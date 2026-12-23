@@ -103,6 +103,10 @@ public class Payment {
         return orderId;
     }
 
+    public String getCustomerId() {
+        return customerId;
+    }
+
     public String getReference() {
         return reference;
     }

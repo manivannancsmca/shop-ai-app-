@@ -36,7 +36,7 @@ spring:
             - id: login
               uri: http://localhost:9000
               predicates:
-                - Path=/api/auth/login,/api/auth/register
+                - Path=/api/auth/login,/api/auth/register,/api/auth/forgot-password,/api/auth/reset-password
               filters:
                 - name: RequestRateLimiter
                   args:   # 5 calls per minute, so nobody can try many passwords
@@ -90,6 +90,12 @@ spring:
                 - Path=/api/payments/**
               filters:
                 - *normal-limit
+            - id: notifications
+              uri: http://localhost:8107
+              predicates:
+                - Path=/api/notifications/**
+              filters:
+                - *normal-limit
 
             # The API descriptions for the Swagger page
             - id: docs-identity
@@ -134,6 +140,12 @@ spring:
                 - Path=/docs/payments
               filters:
                 - SetPath=/v3/api-docs
+            - id: docs-notifications
+              uri: http://localhost:8107
+              predicates:
+                - Path=/docs/notifications
+              filters:
+                - SetPath=/v3/api-docs
 
 # The list at the top right of the Swagger page
 springdoc:
@@ -154,6 +166,8 @@ springdoc:
         url: /docs/orders
       - name: payments
         url: /docs/payments
+      - name: notifications
+        url: /docs/notifications
 
 # Websites that may call the gateway from a browser. 5173 is our React application (later phase).
 cors:

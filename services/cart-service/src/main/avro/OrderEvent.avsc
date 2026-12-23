@@ -19,6 +19,8 @@
           { "name": "quantity", "type": "int" }
         ]
     } } },
-    { "name": "reason", "type": ["null", "string"], "default": null, "doc": "Why the order was cancelled" }
+    { "name": "reason", "type": ["null", "string"], "default": null, "doc": "Why the order was cancelled" },
+    { "name": "courier", "type": ["null", "string"], "default": null, "doc": "Only in OrderShipped" },
+    { "name": "trackingNumber", "type": ["null", "string"], "default": null, "doc": "Only in OrderShipped" }
   ]
 }

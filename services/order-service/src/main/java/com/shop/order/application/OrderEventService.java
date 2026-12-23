@@ -40,7 +40,8 @@ public class OrderEventService {
         OrderEvent event = new OrderEvent(
                 eventId, eventType, now, order.getId(), order.getCustomerId(),
                 order.getTotal().setScale(4, RoundingMode.UNNECESSARY), // the schema says 4 decimals
-                order.getCurrency(), items, reason);
+                order.getCurrency(), items, reason,
+                order.getCourier(), order.getTrackingNumber());
         byte[] avro = avroSerializer.serialize(TOPIC, event);
 
         outboxEventRepository.save(new OutboxEvent(

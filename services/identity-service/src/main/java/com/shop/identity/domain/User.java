@@ -35,6 +35,10 @@ public class User {
         this.role = role;
     }
 
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
     public String getId() {
         return id;
     }

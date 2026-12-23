@@ -80,6 +80,6 @@ class PaymentUpdateServiceTest {
 
     private OrderEvent orderCancelled() {
         return new OrderEvent("event-1", "OrderCancelled", Instant.now(), 10001L, "customer-1",
-                new BigDecimal("57990.0000"), "INR", List.of(), "You cancelled the order.");
+                new BigDecimal("57990.0000"), "INR", List.of(), "You cancelled the order.", null, null);
     }
 }

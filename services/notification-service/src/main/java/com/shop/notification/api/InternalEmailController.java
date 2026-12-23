@@ -1,0 +1,33 @@
+package com.shop.notification.api;
+
+import com.shop.notification.application.EmailSender;
+import com.shop.notification.application.UserInfo;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * For identity-service only, not for browsers.
+ * The link is a secret: with it, anyone can change the password. So we send it directly,
+ * and never write it to Kafka, the database or the log.
+ */
+@RestController
+public class InternalEmailController {
+
+    private final EmailSender emailSender;
+
+    public InternalEmailController(EmailSender emailSender) {
+        this.emailSender = emailSender;
+    }
+
+    @PostMapping("/internal/password-reset-emails")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void sendPasswordReset(@Valid @RequestBody PasswordResetEmailRequest request) {
+        emailSender.send(new UserInfo(request.email(), request.fullName()), "Choose a new password",
+                "Open this link to choose a new password. It works for 30 minutes.\n\n" + request.link()
+                        + "\n\nIf you did not ask for this, you can ignore this email.");
+    }
+}

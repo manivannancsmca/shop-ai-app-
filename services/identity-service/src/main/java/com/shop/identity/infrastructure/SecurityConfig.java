@@ -2,6 +2,7 @@ package com.shop.identity.infrastructure;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -11,7 +12,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
 
-    /** These addresses must be open: people use them before they are logged in. */
+    /** Most addresses must be open: people use them before they are logged in. */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         // CSRF: our only cookie is SameSite=Strict, so another website cannot make the browser send it
@@ -19,9 +20,11 @@ public class SecurityConfig {
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         http.authorizeHttpRequests(requests -> requests
                 .requestMatchers("/api/auth/**", "/.well-known/jwks.json", "/internal/service-token").permitAll()
+                .requestMatchers("/internal/users/**").hasRole("SERVICE") // only our own services
                 .requestMatchers("/actuator/health/**", "/error").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .anyRequest().denyAll());
+        http.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()));
         return http.build();
     }
 

@@ -102,6 +102,6 @@ class ReservationServiceTest {
     private OrderEvent orderPlaced() {
         return new OrderEvent("event-1", "OrderPlaced", Instant.now(), 10001L, "customer-1",
                 new BigDecimal("60189.0000"), "INR",
-                List.of(new OrderEventItem(1L, 1), new OrderEventItem(2L, 1)), null);
+                List.of(new OrderEventItem(1L, 1), new OrderEventItem(2L, 1)), null, null, null);
     }
 }

@@ -12,6 +12,7 @@ We build this shop one application at a time. These Spring Boot applications are
 | 4 | `identity-service` | Users, login and tokens | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 | 5 | `cart-service` | The carts of customers and guests | 8103 | Redis |
+| 6 | `notification-service` | Emails and messages for customers | 8107 | MySQL |
 
 ## Phase 1: how the two product applications work together
 
@@ -137,7 +138,8 @@ login ends and the user must log in again.
 with the role `SERVICE`, which it gets with its own secret (`ServiceTokenClient`). Customers and admins
 cannot call `/internal`, and the gateway does not forward it.
 
-**The rate limit.** The gateway allows 120 calls per minute on each route, and 5 for login and register.
+**The rate limit.** The gateway allows 120 calls per minute on each route, and 5 for login,
+register and "forgot password" together.
 More calls get the answer `429`. If Redis is down, shopping still works, but login is refused.
 
 **Read the code in this order.** `AuthController`, `AuthService` and `TokenService` in `identity-service`,
@@ -176,6 +178,39 @@ only the first change is saved. The other one gets an error (`@Version` in `Orde
 `cart-service`, then `AdminOrderController` and `ShippingService` in `order-service`, then
 `ReservationService.shipStock` in `inventory-service`.
 
+## Phase 6: emails and messages
+
+```
+order-service    -- OrderPlaced, OrderConfirmed, ... -->  notification-service
+payment-service  -- RefundCompleted ----------------->    1. saves a message and an email in MySQL
+                                                          2. EmailJob asks identity-service for the address
+                                                          3. EmailJob sends the email
+```
+
+Nobody had to change for this: `order-service` does not know that emails exist. This is the big advantage
+of events.
+
+**Why not send the email directly in the listener?** If the mail server is down, the email would be lost or
+block the other messages. So we first save it, and `EmailJob` sends it a few seconds later. If that does
+not work, it tries again after 1, 5 and 30 minutes, and then writes `ALERT` in the log.
+
+**Where is the email address?** Only in `identity-service`. We do not put it in events, because events stay
+in Kafka for a long time and many services can read them.
+
+**Forgot password.** The customer writes an email address, and gets a link that works once, for 30 minutes.
+The answer is the same if the email is unknown, so nobody can find out who has an account. The link is a
+secret, so it does not go through Kafka: `identity-service` calls `notification-service` directly. After the
+change, all old logins end.
+
+**Mailpit** is our pretend mailbox. It shows every email at http://localhost:18025 and sends nothing to the
+internet. For a real mail server, change only `spring.mail` in the `application.yml` of `notification-service`.
+
+**Two more safe schema changes:** `OrderEvent.avsc` now has `courier` and `trackingNumber`, and
+`PaymentEvent.avsc` has `customerId`. All of them have a default value.
+
+**Read the code in this order.** `NotificationService`, `EmailJob` and `EmailSender` in
+`notification-service`, then `PasswordResetService` in `identity-service`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -193,6 +228,8 @@ only the first change is saved. The other one gets an error (`@Version` in `Orde
 | **Rate limit** | Nobody can try thousands of passwords or overload the shop. | `RateLimitConfig` |
 | **Local copy from events** | The cart needs names and prices. It keeps its own copy, so it does not have to call another service. | `ProductCopyService` in `cart-service` |
 | **Automatic expiry** | Old carts must not stay forever. Redis deletes them, so we need no cleanup job. | `CartRepository.setQuantity` |
+| **Save first, send later** | The mail server can be down. The email waits in the database, and a job tries again. | `EmailJob` |
+| **Background work** | The answer must not wait for the email, and must not show if the account exists. | `@Async` in `PasswordResetService` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
@@ -263,6 +300,7 @@ Login:
 
 - A new user is always a `CUSTOMER`. The first admin comes from `infra\.env`.
 - Passwords are saved only as a hash. A wrong email and a wrong password give the same error.
+- "Forgot password" sends at most one email per minute to the same person.
 
 ## Tools you need
 
@@ -277,6 +315,7 @@ Maven is not needed, because each service has `mvnw.cmd`. Docker runs everything
 | Debezium | Moves outbox rows to Kafka | `localhost:18083` |
 | Elasticsearch | Read database | `localhost:9200` |
 | Redis | Carts, and counting calls for the rate limit | `localhost:16379` |
+| Mailpit | Pretend mailbox | http://localhost:18025 |
 
 Some ports are different from the requirements document (3307, 9092, 8081, 8083, and 8080 for the gateway), so this project
 can run next to another project that already uses those ports.
@@ -294,7 +333,7 @@ Use the Windows Command Prompt, in this folder.
 
        scripts\start-infra.cmd
 
-3. Start all applications. Eight windows open. In each one, wait for the line with `Started`.
+3. Start all applications. Nine windows open. In each one, wait for the line with `Started`.
 
        scripts\start-apps.cmd
 
@@ -316,9 +355,10 @@ create the new ones yourself before step 3. These commands are safe to run again
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/02-create-order-databases.sh
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/03-create-payment-database.sh
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/04-create-identity-database.sh
+    docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/05-create-notification-database.sh
 
 Also copy the lines that are missing in your `infra\.env` from `infra\.env.example`: `PAYMENT_WEBHOOK_SECRET`,
-`ORDER_SERVICE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more
+`ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more
 after the applications have started.
 
 ## Test the APIs in the browser (Swagger)
@@ -413,6 +453,16 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 6. As the customer, look at the order. You see the tracking number. Try to cancel it: you get `409`.
 7. As admin, call `POST /api/admin/orders/{id}/delivery`. The status is `DELIVERED`.
 
+## Try it: emails and "forgot password"
+
+1. Place an order as a customer, and pay for it. Open http://localhost:18025. You see an email for each step.
+2. Choose `notifications` and call `GET /api/notifications`. The same messages are there, for the shop screen.
+3. Choose `identity` and call `POST /api/auth/forgot-password` with your customer's email.
+4. Open the new email. The link does not open yet, because the website comes in a later phase.
+   Copy only the text after `token=`.
+5. Call `POST /api/auth/reset-password` with `{ "token": "...", "newPassword": "My-new-password-1" }`.
+6. Log in with the new password. The old password gives `401`, and using the link again gives `409`.
+
 ## If something does not work
 
 | Problem | What to check |
@@ -426,6 +476,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | You get `401` | The token is older than 15 minutes, or you did not click **Authorize** |
 | You get `403` | Your role may not do this. Did you use the customer token for an admin call? |
 | You get `429` | Too many calls. Wait one minute |
+| No email arrives | Is Mailpit running? Look for `was not sent` in the window of `notification-service`. It tries again later |
+| A service does not start and says `..._SECRET` | Add this line to `infra\.env`, see `infra\.env.example` |
 | Login or the cart returns `503` | Is Redis running? |
 | The cart says a product was not found | Is it published? Is `product-outbox` running, see above? |
 | You changed `ADMIN_PASSWORD`, but the old one still works | The admin is created only once, at the first start |
@@ -434,9 +486,9 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 
 ## Not ready yet
 
-All applications accept calls only from this computer, and without HTTPS. There is no "forgot password",
-because we cannot send emails yet. The payment provider is only pretend: before
+All applications accept calls only from this computer, and without HTTPS. Emails go only
+to the pretend mailbox. The payment provider is only pretend: before
 production, delete the package `sandbox`, `sandbox-pay.html` and the table `sandbox_payments`.
 
-Emails, returns, reviews and product photos come in later phases. The cart does not show if a product is in
+The website, returns, reviews and product photos come in later phases. The cart does not show if a product is in
 stock. You see that in the quote.

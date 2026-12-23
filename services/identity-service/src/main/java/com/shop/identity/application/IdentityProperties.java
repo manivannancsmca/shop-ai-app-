@@ -11,6 +11,8 @@ public record IdentityProperties(
         String issuer,
         Duration accessTokenValidFor,
         Duration refreshTokenValidFor,
+        Duration passwordResetValidFor,
+        String passwordResetPage,
         String keyFile,
         String adminEmail,
         String adminPassword,

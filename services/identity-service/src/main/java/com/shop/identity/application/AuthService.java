@@ -11,12 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -31,7 +26,6 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final IdentityProperties properties;
-    private final SecureRandom random = new SecureRandom();
     private final String hashForUnknownUser;
 
     public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
@@ -51,10 +45,7 @@ public class AuthService {
         if (userRepository.existsByEmail(cleanEmail)) {
             throw new BusinessRuleException("EMAIL_ALREADY_USED", "An account with this email already exists.");
         }
-        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new BusinessRuleException("PASSWORD_TOO_LONG", "Please choose a shorter password."); // bcrypt limit
-        }
-        return userRepository.save(new User(cleanEmail, passwordEncoder.encode(password), fullName, Role.CUSTOMER));
+        return userRepository.save(new User(cleanEmail, hashPassword(password), fullName, Role.CUSTOMER));
     }
 
     @Transactional
@@ -79,7 +70,7 @@ public class AuthService {
     // noRollbackFor: the deleted session must stay deleted, although we throw an exception
     @Transactional(noRollbackFor = LoginFailedException.class)
     public LoginResult refresh(String refreshToken) {
-        RefreshToken stored = refreshTokenRepository.findAndLock(hash(refreshToken))
+        RefreshToken stored = refreshTokenRepository.findAndLock(SecretToken.hash(refreshToken))
                 .orElseThrow(() -> new LoginFailedException("Please log in again."));
         if (stored.isUsed()) {
             log.warn("ALERT: a used refresh token came back for user {}. Session ended", stored.getUser().getId());
@@ -95,31 +86,33 @@ public class AuthService {
 
     @Transactional
     public void logout(String refreshToken) {
-        refreshTokenRepository.findAndLock(hash(refreshToken))
+        refreshTokenRepository.findAndLock(SecretToken.hash(refreshToken))
                 .ifPresent(stored -> refreshTokenRepository.deleteSession(stored.getSessionId()));
     }
 
+    /** Also ends every login of this user, because an old login may belong to a thief. */
+    @Transactional
+    public void changePassword(User user, String newPassword) {
+        user.changePassword(hashPassword(newPassword));
+        refreshTokenRepository.deleteByUser(user);
+    }
+
+    private String hashPassword(String password) {
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessRuleException("PASSWORD_TOO_LONG", "Please choose a shorter password."); // bcrypt limit
+        }
+        return passwordEncoder.encode(password);
+    }
+
     private LoginResult createTokens(User user, String sessionId) {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String refreshToken = SecretToken.create();
 
         Instant expiresAt = Instant.now().plus(properties.refreshTokenValidFor());
-        refreshTokenRepository.save(new RefreshToken(user, sessionId, hash(refreshToken), expiresAt));
+        refreshTokenRepository.save(new RefreshToken(user, sessionId, SecretToken.hash(refreshToken), expiresAt));
         return new LoginResult(tokenService.createUserToken(user), refreshToken);
     }
 
-    private String cleanEmail(String email) {
+    public static String cleanEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
-    }
-
-    /** We save only the hash. Somebody who reads our database cannot use it to log in. */
-    private String hash(String token) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception);
-        }
     }
 }

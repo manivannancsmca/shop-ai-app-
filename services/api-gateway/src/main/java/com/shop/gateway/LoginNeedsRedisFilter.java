@@ -10,12 +10,17 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.util.Set;
+
 /**
  * When Redis is down, Spring's rate limiter lets every call through. That is good for normal
  * shopping, but not for login: somebody could try thousands of passwords. So we refuse login then.
  */
 @Component
 public class LoginNeedsRedisFilter implements GlobalFilter, Ordered {
+
+    private static final Set<String> PROTECTED = Set.of("/api/auth/login", "/api/auth/register",
+            "/api/auth/forgot-password", "/api/auth/reset-password");
 
     private final ReactiveStringRedisTemplate redis;
 
@@ -26,7 +31,7 @@ public class LoginNeedsRedisFilter implements GlobalFilter, Ordered {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getPath().value();
-        if (!path.equals("/api/auth/login") && !path.equals("/api/auth/register")) {
+        if (!PROTECTED.contains(path)) {
             return chain.filter(exchange);
         }
         // Any small question is enough to see if Redis answers

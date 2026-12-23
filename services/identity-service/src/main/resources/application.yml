@@ -5,6 +5,19 @@ server:
 spring:
   application:
     name: identity-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:   # for /internal/users: we check tokens in the same way as the other services
+          issuer-uri: http://localhost:9000
+          jwk-set-uri: http://localhost:9000/.well-known/jwks.json
+          audiences: shop
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+  http:
+    clients:   # never wait forever for another service
+      connect-timeout: 1s
+      read-timeout: 10s   # notification-service talks to the mail server
   datasource:
     url: jdbc:mysql://localhost:3317/identity?allowPublicKeyRetrieval=true
     username: identity
@@ -18,11 +31,19 @@ identity:
   issuer: http://localhost:9000        # written in every token, and checked by every service
   access-token-valid-for: 15m
   refresh-token-valid-for: 7d
+  password-reset-valid-for: 30m
+  password-reset-page: http://localhost:5173/reset-password   # our React application (later phase)
   key-file: ../../infra/keys/jwt-key.json   # created at the first start. Never put it in Git
   admin-email: ${ADMIN_EMAIL}          # these come from infra\.env
   admin-password: ${ADMIN_PASSWORD}
   service-secrets:                     # our own services that may ask for a service token
     order-service: ${ORDER_SERVICE_SECRET}
+    notification-service: ${NOTIFICATION_SERVICE_SECRET}
+
+# Our other services
+services:
+  notification:
+    url: http://localhost:8107
 
 springdoc:
   paths-to-exclude: /internal/**   # only for our services, so do not show it in Swagger

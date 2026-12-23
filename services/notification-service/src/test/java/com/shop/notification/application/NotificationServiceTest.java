@@ -1,0 +1,58 @@
+package com.shop.notification.application;
+
+import com.shop.events.OrderEvent;
+import com.shop.notification.domain.Email;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class NotificationServiceTest {
+
+    private final NotificationRepository notifications = mock(NotificationRepository.class);
+    private final EmailRepository emails = mock(EmailRepository.class);
+    private final ProcessedEventRepository processedEvents = mock(ProcessedEventRepository.class);
+    private final NotificationService service = new NotificationService(notifications, emails, processedEvents);
+
+    @Test
+    void shippedOrderCreatesAMessageAndAnEmailWithTheTrackingNumber() {
+        service.orderChanged(event("OrderShipped"));
+
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emails).save(saved.capture());
+        verify(notifications).save(any());
+        assertEquals("Your order KD-10001 is on its way", saved.getValue().getSubject());
+        assertEquals("It was sent with Blue Dart. The tracking number is BD-1.", saved.getValue().getText());
+    }
+
+    @Test
+    void sameEventTwiceCreatesOnlyOneMessage() {
+        when(processedEvents.existsById("event-1")).thenReturn(true);
+
+        service.orderChanged(event("OrderShipped"));
+
+        verify(emails, never()).save(any());
+        verify(notifications, never()).save(any());
+    }
+
+    @Test
+    void unknownEventIsIgnored() {
+        service.orderChanged(event("OrderPainted"));
+
+        verify(emails, never()).save(any());
+    }
+
+    private OrderEvent event(String eventType) {
+        return new OrderEvent("event-1", eventType, Instant.now(), 10001L, "customer-1",
+                new BigDecimal("60189.0000"), "INR", List.of(), null, "Blue Dart", "BD-1");
+    }
+}

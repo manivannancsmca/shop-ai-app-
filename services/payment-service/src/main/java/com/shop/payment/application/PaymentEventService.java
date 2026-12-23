@@ -32,7 +32,8 @@ public class PaymentEventService {
         Instant now = Instant.now();
 
         PaymentEvent event = new PaymentEvent(
-                eventId, eventType, now, payment.getOrderId(), payment.getAmount(), payment.getCurrency());
+                eventId, eventType, now, payment.getOrderId(), payment.getAmount(), payment.getCurrency(),
+                payment.getCustomerId());
         byte[] avro = avroSerializer.serialize(TOPIC, event);
 
         outboxEventRepository.save(new OutboxEvent(
