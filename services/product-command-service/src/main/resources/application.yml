@@ -1,0 +1,28 @@
+server:
+  port: 8101
+  address: 127.0.0.1   # only this computer can call it. There is no login yet.
+
+spring:
+  application:
+    name: product-command-service
+  datasource:
+    url: jdbc:mysql://localhost:3317/product_command?allowPublicKeyRetrieval=true
+    username: product_command
+    password: ${SERVICE_DB_PASSWORD}   # comes from infra\.env
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+
+# Where the Avro schemas are stored
+schema-registry:
+  url: http://localhost:18081
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

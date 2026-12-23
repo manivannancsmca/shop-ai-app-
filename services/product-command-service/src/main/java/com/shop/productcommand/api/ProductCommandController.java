@@ -1,0 +1,80 @@
+package com.shop.productcommand.api;
+
+import com.shop.productcommand.application.ProductCommandService;
+import com.shop.productcommand.domain.Product;
+import com.shop.productcommand.domain.ProductStatus;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.Page;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/** Admin API. Login and the ADMIN role check come in a later phase. */
+@RestController
+@RequestMapping("/api/admin/products")
+public class ProductCommandController {
+
+    private final ProductCommandService productCommandService;
+
+    public ProductCommandController(ProductCommandService productCommandService) {
+        this.productCommandService = productCommandService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ProductResponse create(@Valid @RequestBody CreateProductRequest request) {
+        Product product = productCommandService.createProduct(
+                request.sku(), request.name(), request.description(), request.brand(),
+                request.categoryId(), request.price(), request.attributes());
+        return ProductResponse.from(product);
+    }
+
+    @PutMapping("/{id}")
+    public ProductResponse changeDetails(@PathVariable Long id, @Valid @RequestBody ChangeDetailsRequest request) {
+        Product product = productCommandService.changeDetails(
+                id, request.version(), request.name(), request.description(), request.brand(),
+                request.categoryId(), request.attributes());
+        return ProductResponse.from(product);
+    }
+
+    @PutMapping("/{id}/price")
+    public ProductResponse changePrice(@PathVariable Long id, @Valid @RequestBody ChangePriceRequest request) {
+        return ProductResponse.from(productCommandService.changePrice(id, request.version(), request.price()));
+    }
+
+    @PostMapping("/{id}/publish")
+    public ProductResponse publish(@PathVariable Long id, @Valid @RequestBody VersionRequest request) {
+        return ProductResponse.from(productCommandService.publish(id, request.version()));
+    }
+
+    @PostMapping("/{id}/retire")
+    public ProductResponse retire(@PathVariable Long id, @Valid @RequestBody VersionRequest request) {
+        return ProductResponse.from(productCommandService.retire(id, request.version()));
+    }
+
+    /** The admin screen reads from MySQL, so it always shows the newest value. */
+    @GetMapping("/{id}")
+    public ProductResponse get(@PathVariable Long id) {
+        return ProductResponse.from(productCommandService.getProduct(id));
+    }
+
+    @GetMapping
+    public ProductPageResponse list(@RequestParam(required = false) ProductStatus status,
+                                    @RequestParam(defaultValue = "0") @Min(0) int page,
+                                    @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        Page<Product> result = productCommandService.listProducts(status, page, size);
+        List<ProductResponse> products = result.getContent().stream().map(ProductResponse::from).toList();
+        return new ProductPageResponse(products, page, size, result.getTotalElements());
+    }
+}

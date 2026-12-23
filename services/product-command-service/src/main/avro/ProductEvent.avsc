@@ -1,0 +1,22 @@
+{
+  "type": "record",
+  "name": "ProductEvent",
+  "namespace": "com.shop.events",
+  "doc": "Sent when customers can see a product change. It has all product details, so a reader never needs to call us back. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string", "doc": "ProductPublished, ProductUpdated, PriceChanged or ProductRetired" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "productId", "type": "long" },
+    { "name": "version", "type": "long", "doc": "Goes up by 1 on every change. Readers skip old versions." },
+    { "name": "sku", "type": "string" },
+    { "name": "name", "type": "string" },
+    { "name": "description", "type": "string" },
+    { "name": "brand", "type": "string" },
+    { "name": "category", "type": "string" },
+    { "name": "price", "type": { "type": "bytes", "logicalType": "decimal", "precision": 19, "scale": 4 } },
+    { "name": "currency", "type": "string" },
+    { "name": "status", "type": "string" },
+    { "name": "attributes", "type": { "type": "map", "values": "string" } }
+  ]
+}

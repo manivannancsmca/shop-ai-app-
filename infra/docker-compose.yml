@@ -1,0 +1,129 @@
+# Tools our Spring Boot applications need. The applications themselves run on Windows.
+# The ports on the left are the ones we use from Windows.
+name: shop-ai
+
+services:
+
+  # The write database
+  mysql:
+    image: mysql:8.4.13
+    ports:
+      - "127.0.0.1:3317:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SERVICE_DB_PASSWORD: ${SERVICE_DB_PASSWORD}
+      DEBEZIUM_DB_PASSWORD: ${DEBEZIUM_DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # 127.0.0.1 is only open after the init scripts have finished
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      retries: 30
+
+  # Carries events from one application to another
+  kafka:
+    image: confluentinc/cp-kafka:8.4.1
+    ports:
+      - "127.0.0.1:19092:19092"
+    environment:
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m   # memory limit
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_LISTENERS: INTERNAL://:29092,HOST://:19092,CONTROLLER://:29093
+      # Containers use kafka:29092. Spring Boot on Windows uses localhost:19092.
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,HOST://localhost:19092
+      # We have only one Kafka server, so every copy count is 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server kafka:29092"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  # Creates our topics and then stops. "Exited (0)" is normal.
+  kafka-topics:
+    image: confluentinc/cp-kafka:8.4.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ./kafka/create-topics.sh:/create-topics.sh:ro
+    command: ["bash", "/create-topics.sh"]
+
+  # Stores the Avro schemas and refuses a schema change that would break other applications
+  schema-registry:
+    image: confluentinc/cp-schema-registry:8.4.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18081:8081"
+    environment:
+      SCHEMA_REGISTRY_HEAP_OPTS: -Xms128m -Xmx256m
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: kafka:29092
+      # Old and new versions of a schema must be able to read each other
+      SCHEMA_REGISTRY_SCHEMA_COMPATIBILITY_LEVEL: full_transitive
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8081/subjects"]
+      interval: 10s
+      retries: 30
+
+  # Debezium: reads the outbox_event table and sends each new row to Kafka
+  connect:
+    image: quay.io/debezium/connect:3.8
+    depends_on:
+      kafka:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18083:8083"
+    environment:
+      HEAP_OPTS: -Xms256m -Xmx512m
+      CONNECT_PLUGIN_DISCOVERY: service_load   # starts faster
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: shop-connect
+      CONFIG_STORAGE_TOPIC: connect.configs
+      OFFSET_STORAGE_TOPIC: connect.offsets
+      STATUS_STORAGE_TOPIC: connect.status
+      # Lets a connector file say ${env:DEBEZIUM_DB_PASSWORD}, so no password is in Git
+      CONNECT_CONFIG_PROVIDERS: env
+      CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
+      DEBEZIUM_DB_PASSWORD: ${DEBEZIUM_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8083/connectors"]
+      interval: 10s
+      retries: 30
+
+  # The read database, used for searching
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.9
+    ports:
+      - "127.0.0.1:9200:9200"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"   # local development only
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200"]
+      interval: 10s
+      retries: 30
+
+volumes:
+  mysql-data:
+  kafka-data:
+  elasticsearch-data:
