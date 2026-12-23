@@ -1,0 +1,83 @@
+package com.shop.identity.application;
+
+import com.shop.identity.domain.RefreshToken;
+import com.shop.identity.domain.Role;
+import com.shop.identity.domain.User;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class AuthServiceTest {
+
+    private final UserRepository users = mock(UserRepository.class);
+    private final RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
+    private final TokenService tokenService = mock(TokenService.class);
+    private final PasswordEncoder encoder = new BCryptPasswordEncoder(4); // 4 = fast, only for tests
+    private final AuthService service = new AuthService(users, refreshTokens, encoder, tokenService,
+            new IdentityProperties("issuer", Duration.ofMinutes(15), Duration.ofDays(7), "", "", "", Map.of()));
+
+    private final User user =
+            new User("ann@example.com", encoder.encode("correct-password"), "Ann", Role.CUSTOMER);
+
+    @Test
+    void newUserIsACustomerAndThePasswordIsHashed() {
+        when(users.save(any())).thenAnswer(call -> call.getArgument(0));
+
+        User created = service.register(" Ann@Example.com ", "correct-password", "Ann");
+
+        assertEquals("ann@example.com", created.getEmail());
+        assertEquals(Role.CUSTOMER, created.getRole());
+        assertNotEquals("correct-password", created.getPasswordHash());
+    }
+
+    @Test
+    void wrongPasswordAndUnknownEmailGiveTheSameMessage() {
+        when(users.findByEmail("ann@example.com")).thenReturn(Optional.of(user));
+
+        String wrongPassword = assertThrows(LoginFailedException.class,
+                () -> service.login("ann@example.com", "wrong")).getMessage();
+        String unknownEmail = assertThrows(LoginFailedException.class,
+                () -> service.login("bob@example.com", "wrong")).getMessage();
+
+        assertEquals(wrongPassword, unknownEmail);
+    }
+
+    @Test
+    void refreshTokenIsReplaced() {
+        RefreshToken stored = storedToken();
+
+        LoginResult result = service.refresh("old-token");
+
+        assertTrue(stored.isUsed());
+        assertNotEquals("old-token", result.refreshToken());
+    }
+
+    @Test
+    void usingATokenTwiceEndsTheSession() {
+        storedToken();
+        service.refresh("old-token");
+
+        assertThrows(LoginFailedException.class, () -> service.refresh("old-token"));
+        verify(refreshTokens).deleteSession("session-1");
+    }
+
+    private RefreshToken storedToken() {
+        RefreshToken stored = new RefreshToken(user, "session-1", "hash", Instant.now().plusSeconds(60));
+        when(refreshTokens.findAndLock(any())).thenReturn(Optional.of(stored));
+        return stored;
+    }
+}

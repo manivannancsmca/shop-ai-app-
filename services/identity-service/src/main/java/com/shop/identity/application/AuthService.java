@@ -1,0 +1,125 @@
+package com.shop.identity.application;
+
+import com.shop.identity.domain.BusinessRuleException;
+import com.shop.identity.domain.RefreshToken;
+import com.shop.identity.domain.Role;
+import com.shop.identity.domain.User;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.Locale;
+import java.util.UUID;
+
+/** Register, log in, stay logged in and log out. */
+@Service
+public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+
+    private final UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final TokenService tokenService;
+    private final IdentityProperties properties;
+    private final SecureRandom random = new SecureRandom();
+    private final String hashForUnknownUser;
+
+    public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
+                       PasswordEncoder passwordEncoder, TokenService tokenService, IdentityProperties properties) {
+        this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenService = tokenService;
+        this.properties = properties;
+        this.hashForUnknownUser = passwordEncoder.encode(UUID.randomUUID().toString());
+    }
+
+    /** Everybody who registers is a customer. Nobody can make themselves an admin. */
+    @Transactional
+    public User register(String email, String password, String fullName) {
+        String cleanEmail = cleanEmail(email);
+        if (userRepository.existsByEmail(cleanEmail)) {
+            throw new BusinessRuleException("EMAIL_ALREADY_USED", "An account with this email already exists.");
+        }
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessRuleException("PASSWORD_TOO_LONG", "Please choose a shorter password."); // bcrypt limit
+        }
+        return userRepository.save(new User(cleanEmail, passwordEncoder.encode(password), fullName, Role.CUSTOMER));
+    }
+
+    @Transactional
+    public LoginResult login(String email, String password) {
+        User user = userRepository.findByEmail(cleanEmail(email)).orElse(null);
+
+        // Always check a hash, also for an unknown email. Otherwise the answer would be faster,
+        // and an attacker could find out which emails have an account.
+        String hash = user == null ? hashForUnknownUser : user.getPasswordHash();
+        boolean passwordIsRight = passwordEncoder.matches(password, hash);
+        if (user == null || !passwordIsRight) {
+            throw new LoginFailedException("The email or password is wrong.");
+        }
+        return createTokens(user, UUID.randomUUID().toString());
+    }
+
+    /**
+     * Exchanges a refresh token for new tokens.
+     * If a token is used a second time, somebody may have stolen it. Then we end the session,
+     * and both the thief and the customer must log in again.
+     */
+    // noRollbackFor: the deleted session must stay deleted, although we throw an exception
+    @Transactional(noRollbackFor = LoginFailedException.class)
+    public LoginResult refresh(String refreshToken) {
+        RefreshToken stored = refreshTokenRepository.findAndLock(hash(refreshToken))
+                .orElseThrow(() -> new LoginFailedException("Please log in again."));
+        if (stored.isUsed()) {
+            log.warn("ALERT: a used refresh token came back for user {}. Session ended", stored.getUser().getId());
+            refreshTokenRepository.deleteSession(stored.getSessionId());
+            throw new LoginFailedException("Please log in again.");
+        }
+        if (stored.isExpired()) {
+            throw new LoginFailedException("Please log in again.");
+        }
+        stored.markUsed();
+        return createTokens(stored.getUser(), stored.getSessionId());
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        refreshTokenRepository.findAndLock(hash(refreshToken))
+                .ifPresent(stored -> refreshTokenRepository.deleteSession(stored.getSessionId()));
+    }
+
+    private LoginResult createTokens(User user, String sessionId) {
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+
+        Instant expiresAt = Instant.now().plus(properties.refreshTokenValidFor());
+        refreshTokenRepository.save(new RefreshToken(user, sessionId, hash(refreshToken), expiresAt));
+        return new LoginResult(tokenService.createUserToken(user), refreshToken);
+    }
+
+    private String cleanEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** We save only the hash. Somebody who reads our database cannot use it to log in. */
+    private String hash(String token) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+}

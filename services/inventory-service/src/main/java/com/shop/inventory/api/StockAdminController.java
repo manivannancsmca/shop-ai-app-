@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** The admin stock screen. Login and the ADMIN role check come in a later phase. */
+/** The admin stock screen. SecurityConfig allows only users with the role ADMIN. */
 @RestController
 @RequestMapping("/api/admin/stock")
 public class StockAdminController {

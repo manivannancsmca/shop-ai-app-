@@ -2,12 +2,11 @@ package com.shop.order.api;
 
 import com.shop.order.application.QuoteService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,11 +19,10 @@ public class QuoteController {
         this.quoteService = quoteService;
     }
 
-    // TODO login phase: take the customer id from the login token. A header can be faked by anyone.
     @PostMapping("/api/quotes")
     @ResponseStatus(HttpStatus.CREATED)
-    public QuoteResponse create(@RequestHeader("X-Customer-Id") @NotBlank @Size(max = 50) String customerId,
+    public QuoteResponse create(@AuthenticationPrincipal Jwt login,
                                 @Valid @RequestBody CreateQuoteRequest request) {
-        return QuoteResponse.from(quoteService.createQuote(customerId, request.items(), request.address()));
+        return QuoteResponse.from(quoteService.createQuote(login.getSubject(), request.items(), request.address()));
     }
 }

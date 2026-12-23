@@ -1,10 +1,19 @@
 server:
   port: 8106
-  address: 127.0.0.1   # only this computer can call it. There is no login yet.
+  address: 127.0.0.1   # only this computer can call it. Browsers use the gateway.
 
 spring:
   application:
     name: payment-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:   # accept only tokens from our identity-service
+          issuer-uri: http://localhost:9000
+          jwk-set-uri: http://localhost:9000/.well-known/jwks.json
+          audiences: shop
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
   datasource:
     url: jdbc:mysql://localhost:3317/payments?allowPublicKeyRetrieval=true
     username: payments

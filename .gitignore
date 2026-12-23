@@ -1,4 +1,5 @@
 infra/.env
+infra/keys/
 target/
 .idea/
 .vscode/

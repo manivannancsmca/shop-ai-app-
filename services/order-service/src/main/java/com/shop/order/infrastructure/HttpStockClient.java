@@ -16,9 +16,12 @@ import java.util.List;
 public class HttpStockClient implements StockClient {
 
     private final RestClient restClient;
+    private final ServiceTokenClient serviceTokenClient;
 
-    public HttpStockClient(RestClient.Builder builder, @Value("${services.inventory.url}") String url) {
+    public HttpStockClient(RestClient.Builder builder, ServiceTokenClient serviceTokenClient,
+                             @Value("${services.inventory.url}") String url) {
         this.restClient = builder.baseUrl(url).build();
+        this.serviceTokenClient = serviceTokenClient;
     }
 
     @Override
@@ -26,6 +29,7 @@ public class HttpStockClient implements StockClient {
         try {
             return restClient.get()
                     .uri(uri -> uri.path("/internal/stock").queryParam("productIds", productIds).build())
+                    .headers(headers -> headers.setBearerAuth(serviceTokenClient.getToken()))
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<StockInfo>>() { });
         } catch (RestClientException exception) {

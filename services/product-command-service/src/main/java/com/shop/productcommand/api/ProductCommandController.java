@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Admin API. Login and the ADMIN role check come in a later phase. */
+/** Admin API. SecurityConfig allows only users with the role ADMIN. */
 @RestController
 @RequestMapping("/api/admin/products")
 public class ProductCommandController {

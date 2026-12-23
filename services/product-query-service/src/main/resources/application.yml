@@ -1,6 +1,6 @@
 server:
   port: 8102
-  address: 127.0.0.1   # only this computer can call it
+  address: 127.0.0.1   # only this computer can call it. Browsers use the gateway.
 
 spring:
   application:

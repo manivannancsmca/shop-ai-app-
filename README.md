@@ -9,6 +9,8 @@ We build this shop one application at a time. These Spring Boot applications are
 | 2 | `inventory-service` | Counts the stock, and reserves it for orders | 8104 | MySQL |
 | 2 | `order-service` | Quotes, orders and the order status | 8105 | MySQL |
 | 3 | `payment-service` | Payments and refunds, with a pretend payment provider | 8106 | MySQL |
+| 4 | `identity-service` | Users, login and tokens | 9000 | MySQL |
+| 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 
 ## Phase 1: how the two product applications work together
 
@@ -106,6 +108,41 @@ signs each message with a shared secret, and we check the signature.
 **An example of a safe schema change:** the payment needs to know the customer, so `InventoryEvent.avsc`
 has a new field `customerId`. It has a default value, so old events can still be read.
 
+## Phase 4: login and the gateway
+
+Before this phase, anyone could write any customer id in a header. Now the customer must log in.
+
+```
+browser  -- email + password -->  api-gateway  -->  identity-service
+browser  <-- access token -----------------------------|
+
+browser  -- call + access token -->  api-gateway  -->  order-service
+                                     1. too many calls?   1. is the token correct?
+                                     2. is the token      2. may this role do this?
+                                        correct?          3. is it your own order?
+```
+
+**The access token** is a small signed text (a JWT). It contains the user id and the role: `CUSTOMER` or
+`ADMIN`. `identity-service` signs it with a private key. All other services check the signature with the
+public key from http://localhost:9000/.well-known/jwks.json. So they do not need to ask
+`identity-service` for every call, and nobody can change the token without breaking the signature.
+
+**The refresh token.** The access token works for only 15 minutes, so a stolen one is soon useless.
+The refresh token is in a cookie that JavaScript cannot read, and it gets the next access token.
+Each refresh token works once. If somebody uses an old one again, it was probably stolen, so the
+login ends and the user must log in again.
+
+**Services have a login too.** `order-service` asks for prices at `/internal/products`. It shows a token
+with the role `SERVICE`, which it gets with its own secret (`ServiceTokenClient`). Customers and admins
+cannot call `/internal`, and the gateway does not forward it.
+
+**The rate limit.** The gateway allows 120 calls per minute on each route, and 5 for login and register.
+More calls get the answer `429`. If Redis is down, shopping still works, but login is refused.
+
+**Read the code in this order.** `AuthController`, `AuthService` and `TokenService` in `identity-service`,
+then `application.yml` and `SecurityConfig` in `api-gateway`, then `SecurityConfig` and
+`QuoteController` in `order-service`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -117,6 +154,10 @@ has a new field `customerId`. It has a default value, so old events can still be
 | **Saga (choreography)** | An order changes two databases. Each service does its part, and an event undoes it if a later step fails. | `OrderSagaService`, `ReservationService` |
 | **Idempotency key** | The customer clicks "Place order" twice. The browser sends the same key, so there is only one order. | `OrderService.placeOrder` |
 | **Port and adapter** | A real payment company will replace the pretend one. Only the class behind the interface changes. | `PaymentProvider`, `HttpPaymentProvider` |
+| **API gateway** | The browser needs only one address. The token check and the rate limit are in one place. | `application.yml` in `api-gateway` |
+| **Signed token (JWT)** | Every service can check who is calling, without asking another service. | `TokenService`, `SecurityConfig` |
+| **Refresh token rotation** | A stolen token must not work for a long time. | `AuthService.refresh` |
+| **Rate limit** | Nobody can try thousands of passwords or overload the shop. | `RateLimitConfig` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
@@ -176,6 +217,11 @@ Orders and stock:
 - There is one payment per order. A refund is always the full amount.
 - A customer can see and cancel only their own orders.
 
+Login:
+
+- A new user is always a `CUSTOMER`. The first admin comes from `infra\.env`.
+- Passwords are saved only as a hash. A wrong email and a wrong password give the same error.
+
 ## Tools you need
 
 Install **JDK 25** and **Docker Desktop**. Set `JAVA_HOME` to the JDK 25 folder.
@@ -188,15 +234,17 @@ Maven is not needed, because each service has `mvnw.cmd`. Docker runs everything
 | Schema Registry | Stores the Avro schemas | `localhost:18081` |
 | Debezium | Moves outbox rows to Kafka | `localhost:18083` |
 | Elasticsearch | Read database | `localhost:9200` |
+| Redis | Counts calls for the rate limit | `localhost:16379` |
 
-Some ports are different from the requirements document (3307, 9092, 8081, 8083), so this project
+Some ports are different from the requirements document (3307, 9092, 8081, 8083, and 8080 for the gateway), so this project
 can run next to another project that already uses those ports.
 
 ## Run it the first time
 
 Use the Windows Command Prompt, in this folder.
 
-1. Create `infra\.env`, if you do not have it, and change the passwords:
+1. Create `infra\.env`, if you do not have it, and change the passwords and secrets.
+   `ADMIN_EMAIL` and `ADMIN_PASSWORD` are your admin login:
 
        copy infra\.env.example infra\.env
 
@@ -204,7 +252,7 @@ Use the Windows Command Prompt, in this folder.
 
        scripts\start-infra.cmd
 
-3. Start all applications. Five windows open. In each one, wait for the line with `Started`.
+3. Start all applications. Seven windows open. In each one, wait for the line with `Started`.
 
        scripts\start-apps.cmd
 
@@ -221,29 +269,40 @@ Next time you need only steps 2 and 3. To stop, press Ctrl+C in each application
 then run `scripts\stop-infra.cmd`. Your data is kept.
 
 **If you already have data from an earlier phase:** MySQL creates databases only the first time, so
-create the new ones yourself before step 3. Both commands are safe to run again:
+create the new ones yourself before step 3. These commands are safe to run again:
 
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/02-create-order-databases.sh
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/03-create-payment-database.sh
+    docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/04-create-identity-database.sh
 
-Also add the line `PAYMENT_WEBHOOK_SECRET=...` from `infra\.env.example` to your `infra\.env`,
-and run `scripts\register-connectors.cmd` once more after the applications have started.
+Also copy the lines that are missing in your `infra\.env` from `infra\.env.example`: `PAYMENT_WEBHOOK_SECRET`,
+`ORDER_SERVICE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more
+after the applications have started.
 
 ## Test the APIs in the browser (Swagger)
 
-| Application | Swagger page |
-|---|---|
-| product-command-service | http://localhost:8101/swagger-ui.html |
-| product-query-service | http://localhost:8102/swagger-ui.html |
-| inventory-service | http://localhost:8104/swagger-ui.html |
-| order-service | http://localhost:8105/swagger-ui.html |
-| payment-service | http://localhost:8106/swagger-ui.html |
+Open **http://localhost:8088/swagger-ui.html**. This page of the gateway shows all services.
+Choose the service in the list at the top right.
 
 Open a method, click **Try it out**, fill in the values and click **Execute**.
 
+**Log in first:**
+
+1. Choose `identity` and call `POST /api/auth/login`. For the admin, use `ADMIN_EMAIL` and `ADMIN_PASSWORD`
+   from your `infra\.env`. For a customer, call `POST /api/auth/register` first.
+2. Copy the `accessToken` from the answer, without the quotes.
+3. Choose another service, for example `orders`. Click **Authorize**, paste the token, and click
+   **Authorize** again.
+
+The token works for 15 minutes. Then you get `401`, and you log in again. To change from admin to
+customer, click **Authorize**, then **Logout**, and paste the other token.
+
+Each service also has its own page, for example http://localhost:8105/swagger-ui.html. The ports are in
+the first table.
+
 ## Try it: products
 
-1. Open http://localhost:8101/swagger-ui.html and call `POST /api/admin/products` with this body.
+1. Log in as **admin**. Choose `products-admin` and call `POST /api/admin/products` with this body.
    Category 1 is Laptops.
 
    ```json
@@ -258,7 +317,8 @@ Open a method, click **Try it out**, fill in the values and click **Execute**.
    }
    ```
 
-2. Open http://localhost:8102/api/search/products?q=laptop. The list is empty, because it is a draft.
+2. Open http://localhost:8088/api/search/products?q=laptop. Everybody can search, without login.
+   The list is empty, because it is a draft.
 3. Call `POST /api/admin/products/{id}/publish` with the `id` you received and `{ "version": 0 }`.
 4. Search again. After a few seconds the laptop is there.
 5. Call `PUT /api/admin/products/{id}/price` with `{ "version": 1, "price": 56990 }`, and search again.
@@ -268,10 +328,9 @@ Open a method, click **Try it out**, fill in the values and click **Execute**.
 
 You need the published laptop from above. We use product id 1 here.
 
-1. Add stock at http://localhost:8104/swagger-ui.html with `POST /api/admin/stock/1/adjustments`:
+1. As **admin**, choose `stock` and add stock with `POST /api/admin/stock/1/adjustments`:
    `{ "change": 5, "reason": "NEW_DELIVERY" }`
-2. Open http://localhost:8105/swagger-ui.html and call `POST /api/quotes`. Write `customer-1` in
-   `X-Customer-Id`. There is no login yet, so this header says who the customer is.
+2. Log in as a **customer**. Choose `orders` and call `POST /api/quotes`:
 
    ```json
    {
@@ -283,19 +342,20 @@ You need the published laptop from above. We use product id 1 here.
    }
    ```
 
-3. Call `POST /api/orders` with the same customer, any text as `Idempotency-Key`, and
+3. Call `POST /api/orders` with any text as `Idempotency-Key`, and
    `{ "quoteId": "..." }`. The status is `PLACED`. Send it again: you get the same order.
 4. Call `GET /api/orders/{id}`. After a few seconds the status is `STOCK_RESERVED`.
-5. Look at http://localhost:8104/api/admin/stock: 4 available, 1 reserved.
-6. Call `POST /api/orders/{id}/cancellation`. A few seconds later the stock is 5 again.
+5. As **admin**, call `GET /api/admin/stock`: 4 available, 1 reserved.
+6. As the **customer**, call `POST /api/orders/{id}/cancellation`. A few seconds later the stock is 5 again.
+7. Register a second customer and ask for the order of the first one. You get `404`.
 
 ## Try it: payment
 
 Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 minutes to pay.
 
-1. On the payment-service page, call `POST /api/payments/orders/{orderId}/start` with the same customer.
+1. As the same customer, choose `payments` and call `POST /api/payments/orders/{orderId}/start`.
 2. Open the `paymentUrl` from the answer in your browser, and click **Pay now**.
-3. Call `GET /api/orders/{id}` on the order-service page. After a few seconds it is `CONFIRMED`.
+3. Call `GET /api/orders/{id}` in `orders`. After a few seconds it is `CONFIRMED`.
 4. Cancel the order. It becomes `REFUND_PENDING`. A few seconds later it is `REFUNDED`.
 5. Try it again with a new order, and click **Payment fails**. The order becomes `CANCELLED`.
 
@@ -309,13 +369,18 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | A paid order is not `CONFIRMED` | Check `payment-outbox` in the same way as above |
 | `payment-service` does not start and says `PAYMENT_WEBHOOK_SECRET` | Add this line to `infra\.env`, see `infra\.env.example` |
 | Publish or "place order" returns error 500 and the log says `schema registry` | An application needs Schema Registry for its first event after a start. Is it running? http://localhost:18081/subjects |
+| You get `401` | The token is older than 15 minutes, or you did not click **Authorize** |
+| You get `403` | Your role may not do this. Did you use the customer token for an admin call? |
+| You get `429` | Too many calls. Wait one minute |
+| Login returns `503` | Is Redis running? |
+| You changed `ADMIN_PASSWORD`, but the old one still works | The admin is created only once, at the first start |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
 ## Not ready yet
 
-There is no login yet. The admin API is open, and anyone can write any customer id in the header.
-All applications accept calls only from this computer. The payment provider is only pretend: before
+All applications accept calls only from this computer, and without HTTPS. There is no "forgot password",
+because we cannot send emails yet. The payment provider is only pretend: before
 production, delete the package `sandbox`, `sandbox-pay.html` and the table `sandbox_payments`.
 
-Login, the API gateway, the cart, shipping, emails, reviews and product photos come in later phases.
+The cart, shipping, emails, reviews and product photos come in later phases.

@@ -1,0 +1,37 @@
+server:
+  port: 9000
+  address: 127.0.0.1   # only this computer can call it
+
+spring:
+  application:
+    name: identity-service
+  datasource:
+    url: jdbc:mysql://localhost:3317/identity?allowPublicKeyRetrieval=true
+    username: identity
+    password: ${SERVICE_DB_PASSWORD}   # comes from infra\.env
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+
+identity:
+  issuer: http://localhost:9000        # written in every token, and checked by every service
+  access-token-valid-for: 15m
+  refresh-token-valid-for: 7d
+  key-file: ../../infra/keys/jwt-key.json   # created at the first start. Never put it in Git
+  admin-email: ${ADMIN_EMAIL}          # these come from infra\.env
+  admin-password: ${ADMIN_PASSWORD}
+  service-secrets:                     # our own services that may ask for a service token
+    order-service: ${ORDER_SERVICE_SECRET}
+
+springdoc:
+  paths-to-exclude: /internal/**   # only for our services, so do not show it in Swagger
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

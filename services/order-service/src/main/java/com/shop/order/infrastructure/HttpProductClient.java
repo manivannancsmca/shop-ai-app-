@@ -16,9 +16,12 @@ import java.util.List;
 public class HttpProductClient implements ProductClient {
 
     private final RestClient restClient;
+    private final ServiceTokenClient serviceTokenClient;
 
-    public HttpProductClient(RestClient.Builder builder, @Value("${services.product.url}") String url) {
+    public HttpProductClient(RestClient.Builder builder, ServiceTokenClient serviceTokenClient,
+                               @Value("${services.product.url}") String url) {
         this.restClient = builder.baseUrl(url).build();
+        this.serviceTokenClient = serviceTokenClient;
     }
 
     @Override
@@ -26,6 +29,7 @@ public class HttpProductClient implements ProductClient {
         try {
             return restClient.get()
                     .uri(uri -> uri.path("/internal/products").queryParam("ids", productIds).build())
+                    .headers(headers -> headers.setBearerAuth(serviceTokenClient.getToken()))
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<ProductInfo>>() { });
         } catch (RestClientException exception) {

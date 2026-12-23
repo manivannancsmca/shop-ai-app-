@@ -107,6 +107,16 @@ services:
       interval: 10s
       retries: 30
 
+  # Counts the calls for the rate limit in the gateway
+  redis:
+    image: redis:8.4.0
+    ports:
+      - "127.0.0.1:16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
   # The read database, used for searching
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:9.5.9

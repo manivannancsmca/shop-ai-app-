@@ -9,6 +9,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-// TODO login phase: take the customer id from the login token. A header can be faked by anyone.
+/** The customer id always comes from the login token, so nobody can use the id of somebody else. */
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {
@@ -38,30 +40,30 @@ public class OrderController {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public OrderResponse place(@RequestHeader("X-Customer-Id") @NotBlank @Size(max = 50) String customerId,
+    public OrderResponse place(@AuthenticationPrincipal Jwt login,
                                @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
                                @Valid @RequestBody PlaceOrderRequest request) {
-        return OrderResponse.from(orderService.placeOrder(customerId, request.quoteId(), idempotencyKey));
+        return OrderResponse.from(orderService.placeOrder(login.getSubject(), request.quoteId(), idempotencyKey));
     }
 
     @GetMapping("/{id}")
-    public OrderResponse get(@RequestHeader("X-Customer-Id") @NotBlank @Size(max = 50) String customerId,
+    public OrderResponse get(@AuthenticationPrincipal Jwt login,
                              @PathVariable Long id) {
-        return OrderResponse.from(orderService.getOrder(customerId, id));
+        return OrderResponse.from(orderService.getOrder(login.getSubject(), id));
     }
 
     @GetMapping
-    public OrderPageResponse list(@RequestHeader("X-Customer-Id") @NotBlank @Size(max = 50) String customerId,
+    public OrderPageResponse list(@AuthenticationPrincipal Jwt login,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<Order> result = orderService.listOrders(customerId, page, size);
+        Page<Order> result = orderService.listOrders(login.getSubject(), page, size);
         List<OrderResponse> orders = result.getContent().stream().map(OrderResponse::from).toList();
         return new OrderPageResponse(orders, page, size, result.getTotalElements());
     }
 
     @PostMapping("/{id}/cancellation")
-    public OrderResponse cancel(@RequestHeader("X-Customer-Id") @NotBlank @Size(max = 50) String customerId,
+    public OrderResponse cancel(@AuthenticationPrincipal Jwt login,
                                 @PathVariable Long id) {
-        return OrderResponse.from(orderService.cancelOrder(customerId, id));
+        return OrderResponse.from(orderService.cancelOrder(login.getSubject(), id));
     }
 }

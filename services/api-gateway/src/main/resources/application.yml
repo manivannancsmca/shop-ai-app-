@@ -1,0 +1,152 @@
+server:
+  port: 8088
+  address: 127.0.0.1   # only this computer can call it
+
+spring:
+  application:
+    name: api-gateway
+  data:
+    redis:
+      host: localhost
+      port: 16379
+      timeout: 500ms   # if Redis is down, do not make the customer wait long
+  security:
+    oauth2:
+      resourceserver:
+        jwt:   # accept only tokens from our identity-service
+          issuer-uri: http://localhost:9000
+          jwk-set-uri: http://localhost:9000/.well-known/jwks.json
+          audiences: shop
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 1000   # milliseconds
+            response-timeout: 12s   # payment-service can wait 10 seconds for the provider
+
+          # Which address goes to which service. There is no route for /internal on purpose.
+          #
+          # The rate limit works like a bucket of coins. A call costs "requestedTokens" coins,
+          # the bucket holds "burstCapacity" coins, and "replenishRate" coins come back per second.
+          # Each route has its own bucket for each customer, or for each IP address without login.
+          routes:
+            - id: login
+              uri: http://localhost:9000
+              predicates:
+                - Path=/api/auth/login,/api/auth/register
+              filters:
+                - name: RequestRateLimiter
+                  args:   # 5 calls per minute, so nobody can try many passwords
+                    redis-rate-limiter.requestedTokens: 12
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.replenishRate: 1
+            - id: identity
+              uri: http://localhost:9000
+              predicates:
+                - Path=/api/auth/**
+              filters:
+                - &normal-limit   # a name for this block. "*normal-limit" below uses it again
+                  name: RequestRateLimiter
+                  args:   # 120 calls per minute
+                    redis-rate-limiter.requestedTokens: 1
+                    redis-rate-limiter.burstCapacity: 120
+                    redis-rate-limiter.replenishRate: 2
+            - id: products-admin
+              uri: http://localhost:8101
+              predicates:
+                - Path=/api/admin/products/**
+              filters:
+                - *normal-limit
+            - id: products
+              uri: http://localhost:8102
+              predicates:
+                - Path=/api/products/**,/api/search/**
+              filters:
+                - *normal-limit
+            - id: stock-admin
+              uri: http://localhost:8104
+              predicates:
+                - Path=/api/admin/stock/**
+              filters:
+                - *normal-limit
+            - id: orders
+              uri: http://localhost:8105
+              predicates:
+                - Path=/api/quotes/**,/api/orders/**
+              filters:
+                - *normal-limit
+            - id: payments
+              uri: http://localhost:8106
+              predicates:
+                - Path=/api/payments/**
+              filters:
+                - *normal-limit
+
+            # The API descriptions for the Swagger page
+            - id: docs-identity
+              uri: http://localhost:9000
+              predicates:
+                - Path=/docs/identity
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-products-admin
+              uri: http://localhost:8101
+              predicates:
+                - Path=/docs/products-admin
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-products
+              uri: http://localhost:8102
+              predicates:
+                - Path=/docs/products
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-stock
+              uri: http://localhost:8104
+              predicates:
+                - Path=/docs/stock
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-orders
+              uri: http://localhost:8105
+              predicates:
+                - Path=/docs/orders
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-payments
+              uri: http://localhost:8106
+              predicates:
+                - Path=/docs/payments
+              filters:
+                - SetPath=/v3/api-docs
+
+# The list at the top right of the Swagger page
+springdoc:
+  swagger-ui:
+    persist-authorization: true   # keep the token when you choose another service in the list
+    urls:
+      - name: identity
+        url: /docs/identity
+      - name: products-admin
+        url: /docs/products-admin
+      - name: products
+        url: /docs/products
+      - name: stock
+        url: /docs/stock
+      - name: orders
+        url: /docs/orders
+      - name: payments
+        url: /docs/payments
+
+# Websites that may call the gateway from a browser. 5173 is our React application (later phase).
+cors:
+  allowed-origins: http://localhost:5173
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

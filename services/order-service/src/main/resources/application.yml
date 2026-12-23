@@ -1,10 +1,19 @@
 server:
   port: 8105
-  address: 127.0.0.1   # only this computer can call it. There is no login yet.
+  address: 127.0.0.1   # only this computer can call it. Browsers use the gateway.
 
 spring:
   application:
     name: order-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:   # accept only tokens from our identity-service
+          issuer-uri: http://localhost:9000
+          jwk-set-uri: http://localhost:9000/.well-known/jwks.json
+          audiences: shop
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
   datasource:
     url: jdbc:mysql://localhost:3317/orders?allowPublicKeyRetrieval=true
     username: orders
@@ -27,8 +36,11 @@ spring:
     producer:   # only used to send broken messages to the dead-letter topic
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
 
-# Our other services. Later these calls go through the API gateway.
+# Our other services
 services:
+  identity:
+    url: http://localhost:9000
+    secret: ${ORDER_SERVICE_SECRET}   # comes from infra\.env
   product:
     url: http://localhost:8101
   inventory:

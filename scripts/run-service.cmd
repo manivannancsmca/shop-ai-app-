@@ -14,4 +14,6 @@ rem Read the passwords from infra\.env (lines starting with # are skipped)
 for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%~dp0..\infra\.env") do set "%%a=%%b"
 
 cd /d "%~dp0..\services\%~1"
-call .\mvnw.cmd spring-boot:run "-Dspring-boot.run.jvmArguments=-Xmx384m"
+rem Use little memory, because we run many services on one computer
+set "MAVEN_OPTS=-Xmx128m"
+call .\mvnw.cmd spring-boot:run "-Dspring-boot.run.jvmArguments=-Xmx256m"
