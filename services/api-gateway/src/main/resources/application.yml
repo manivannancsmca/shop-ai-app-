@@ -57,7 +57,7 @@ spring:
             - id: products-admin
               uri: http://localhost:8101
               predicates:
-                - Path=/api/admin/products/**
+                - Path=/api/admin/products/**,/api/admin/categories
               filters:
                 - *normal-limit
             - id: products

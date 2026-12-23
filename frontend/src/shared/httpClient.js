@@ -17,6 +17,16 @@ export function setAccessToken(token) {
   accessToken = token;
 }
 
+/** "CUSTOMER" or "ADMIN", or null for a guest. We only read it here. The server checks the token. */
+export function readRole() {
+  if (!accessToken) {
+    return null;
+  }
+  // The middle part of the token is JSON
+  const middle = accessToken.split(".")[1].replaceAll("-", "+").replaceAll("_", "/");
+  return JSON.parse(atob(middle)).roles[0];
+}
+
 /** The function is called when the login has expired. */
 export function setOnSessionEnd(listener) {
   onSessionEnd = listener;

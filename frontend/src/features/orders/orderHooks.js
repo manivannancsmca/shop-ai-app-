@@ -9,7 +9,7 @@ export function useOrders(page) {
 }
 
 /** Something will happen soon in these statuses, so we ask the server often. */
-const WAITING = ["PLACED", "STOCK_RESERVED", "REFUND_PENDING"];
+export const WAITING = ["PLACED", "STOCK_RESERVED", "REFUND_PENDING"];
 
 export function useOrder(id) {
   return useQuery({

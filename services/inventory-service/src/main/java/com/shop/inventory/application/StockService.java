@@ -15,6 +15,9 @@ import java.util.List;
 @Service
 public class StockService {
 
+    /** With fewer items than this, the admin should order more. */
+    private static final int LOW_STOCK = 5;
+
     private final StockItemRepository stockItemRepository;
     private final StockMovementRepository stockMovementRepository;
 
@@ -46,8 +49,13 @@ public class StockService {
         return stockItem;
     }
 
-    public Page<StockItem> listStock(int page, int size) {
-        return stockItemRepository.findAll(PageRequest.of(page, size, Sort.by("name")));
+    /** low = only products that are almost or completely sold out. */
+    public Page<StockItem> listStock(boolean low, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by("name"));
+        if (low) {
+            return stockItemRepository.findByAvailableLessThan(LOW_STOCK, pageRequest);
+        }
+        return stockItemRepository.findAll(pageRequest);
     }
 
     public List<StockItem> getStock(List<Long> productIds) {

@@ -69,11 +69,13 @@ public class ProductCommandController {
         return ProductResponse.from(productCommandService.getProduct(id));
     }
 
+    /** q = a part of the name or of the SKU. */
     @GetMapping
-    public ProductPageResponse list(@RequestParam(required = false) ProductStatus status,
+    public ProductPageResponse list(@RequestParam(defaultValue = "") String q,
+                                    @RequestParam(required = false) ProductStatus status,
                                     @RequestParam(defaultValue = "0") @Min(0) int page,
                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<Product> result = productCommandService.listProducts(status, page, size);
+        Page<Product> result = productCommandService.listProducts(q, status, page, size);
         List<ProductResponse> products = result.getContent().stream().map(ProductResponse::from).toList();
         return new ProductPageResponse(products, page, size, result.getTotalElements());
     }

@@ -1,10 +1,18 @@
-import { Link, NavLink, Outlet, ScrollRestoration, useNavigate, useSearchParams } from "react-router";
+import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "../features/auth/AuthProvider.jsx";
 import { useCart } from "../features/cart/cartHooks.js";
 import { CATEGORIES } from "../features/catalogue/categories.js";
 
 /** The top and bottom of every page. <Outlet /> is the page itself. */
 export function Layout() {
+  const { isAdmin } = useAuth();
+  const location = useLocation();
+
+  // An admin cannot shop, so we always show the admin area
+  if (isAdmin) {
+    const from = location.state?.from ?? "";
+    return <Navigate to={from.startsWith("/admin") ? from : "/admin"} replace />;
+  }
   return (
     <>
       <a className="skip-link" href="#content">

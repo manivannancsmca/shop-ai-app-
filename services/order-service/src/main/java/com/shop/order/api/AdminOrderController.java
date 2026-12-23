@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Packing and shipping. SecurityConfig allows only users with the role ADMIN. */
+/** Packing, shipping and refunds. SecurityConfig allows only users with the role ADMIN. */
 @RestController
 @RequestMapping("/api/admin/orders")
 public class AdminOrderController {
@@ -28,14 +28,19 @@ public class AdminOrderController {
         this.shippingService = shippingService;
     }
 
-    /** Without a status, this is the list of orders to pack. */
+    /** Without a status, this is the list of all orders. The orders to pack have the status CONFIRMED. */
     @GetMapping
-    public OrderPageResponse list(@RequestParam(defaultValue = "CONFIRMED") OrderStatus status,
+    public OrderPageResponse list(@RequestParam(required = false) OrderStatus status,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         Page<Order> result = shippingService.listOrders(status, page, size);
         List<OrderResponse> orders = result.getContent().stream().map(OrderResponse::from).toList();
         return new OrderPageResponse(orders, page, size, result.getTotalElements());
+    }
+
+    @GetMapping("/{id}")
+    public OrderResponse get(@PathVariable Long id) {
+        return OrderResponse.from(shippingService.getOrder(id));
     }
 
     @PostMapping("/{id}/shipment")
@@ -46,5 +51,11 @@ public class AdminOrderController {
     @PostMapping("/{id}/delivery")
     public OrderResponse deliver(@PathVariable Long id) {
         return OrderResponse.from(shippingService.markDelivered(id));
+    }
+
+    /** If the order is paid, payment-service sends the money back. */
+    @PostMapping("/{id}/cancellation")
+    public OrderResponse cancel(@PathVariable Long id) {
+        return OrderResponse.from(shippingService.cancel(id));
     }
 }

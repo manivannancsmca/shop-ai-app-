@@ -14,7 +14,8 @@ public record ProductResponse(
         String category,
         BigDecimal price,
         String currency,
-        Map<String, String> attributes) {
+        Map<String, String> attributes,
+        Long version) { // the admin screen uses it to see if the search is up to date
 
     public static ProductResponse from(ProductDocument product) {
         return new ProductResponse(
@@ -26,6 +27,7 @@ public record ProductResponse(
                 product.category(),
                 product.price(),
                 product.currency(),
-                product.attributes());
+                product.attributes(),
+                product.productVersion());
     }
 }

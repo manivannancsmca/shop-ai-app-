@@ -1,0 +1,96 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { request } from "../../shared/httpClient.js";
+import { WAITING } from "../orders/orderHooks.js";
+
+/**
+ * One page of a list.
+ * @param {string} path for example "/api/admin/orders"
+ * @param {URLSearchParams} [params] for example status=CONFIRMED&page=1
+ */
+export function useAdminList(path, params = "") {
+  const text = params.toString();
+  return useQuery({
+    queryKey: ["admin", "list", path, text],
+    queryFn: () => request("GET", `${path}?${text}`),
+    placeholderData: keepPreviousData, // keep the old list until the new one is there
+  });
+}
+
+/**
+ * Sends a change to the server. After that, all lists and the open order are loaded again.
+ * @param {string} method "POST" or "PUT"
+ * @param {string} path
+ * @param {(answer: object) => void} [onSuccess]
+ */
+export function useAdminChange(method, path, onSuccess) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => request(method, path, body),
+    onSuccess,
+    // Also after an error: maybe somebody else changed the same thing
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "list"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "order"] });
+    },
+  });
+}
+
+export function useAdminOrder(id) {
+  return useQuery({
+    queryKey: ["admin", "order", id],
+    queryFn: () => request("GET", `/api/admin/orders/${encodeURIComponent(id)}`),
+    refetchInterval: (query) => (WAITING.includes(query.state.data?.status) ? 2000 : false),
+  });
+}
+
+const productKey = (id) => ["admin", "product", String(id)];
+
+/**
+ * The product for the edit page. It is loaded once and never again in the background. Otherwise we would
+ * get the new version number of another admin, and overwrite that change with the old values in our form.
+ */
+export function useAdminProduct(id) {
+  return useQuery({
+    queryKey: productKey(id),
+    queryFn: () => request("GET", `/api/admin/products/${encodeURIComponent(id)}`),
+    staleTime: Infinity,
+    gcTime: 0, // forget it when the page closes
+  });
+}
+
+/** Changes a product. The answer has the new version number, which we need for the next change. */
+export function useProductChange(method, product, action = "") {
+  const queryClient = useQueryClient();
+  return useAdminChange(method, `/api/admin/products/${product.id}${action}`, (changed) =>
+    queryClient.setQueryData(productKey(product.id), changed),
+  );
+}
+
+export function useCategories() {
+  return useQuery({ queryKey: ["admin", "categories"], queryFn: () => request("GET", "/api/admin/categories") });
+}
+
+/**
+ * The customers search in Elasticsearch, which gets our change a few seconds later.
+ * Returns true when the change has arrived there.
+ */
+export function useIsInSearch(product) {
+  const { data } = useQuery({
+    queryKey: ["admin", "search-version", product.id, product.version],
+    queryFn: () => readSearchVersion(product.id),
+    enabled: product.status === "PUBLISHED",
+    refetchInterval: (query) => (query.state.data >= product.version ? false : 2000),
+  });
+  return data >= product.version;
+}
+
+async function readSearchVersion(id) {
+  try {
+    return (await request("GET", `/api/products/${id}`)).version;
+  } catch (error) {
+    if (error.status === 404) {
+      return -1; // just published, the search does not know it yet
+    }
+    throw error;
+  }
+}

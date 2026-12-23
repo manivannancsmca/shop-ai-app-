@@ -13,7 +13,7 @@ We build this shop one application at a time. These applications are ready:
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 | 5 | `cart-service` | The carts of customers and guests | 8103 | Redis |
 | 6 | `notification-service` | Emails and messages for customers | 8107 | MySQL |
-| 7 | `frontend` | The website for customers, made with React | 5173 | none |
+| 7, 8 | `frontend` | The website for customers and the admin area, made with React | 5173 | none |
 
 ## Phase 1: how the two product applications work together
 
@@ -250,6 +250,36 @@ moment, they share one refresh, because each refresh token works only once.
 `features/auth/AuthProvider.jsx`, then `features/catalogue`, `features/cart` and `features/orders`.
 Each feature has its pages and one file with the calls to the services, for example `cartHooks.js`.
 
+## Phase 8: the admin area
+
+The admin area is at http://localhost:5173/admin. It is part of the same React application, in `features/admin`.
+Customers do not download it: `router.jsx` loads this code only when somebody opens an admin page (`lazy`).
+
+There is one login page for everybody. After the login, the website reads the role in the token and shows either
+the shop or the admin area. **This is only for the screen.** The real protection is on the server: every service
+checks the role, so a customer gets `403`, even without our website.
+
+| Page | What the admin does there | Service behind it |
+|---|---|---|
+| Overview | Sees the work that waits | order, inventory, product-command |
+| Orders | Packs, ships, delivers, cancels and refunds | `order-service` |
+| Products | Adds, changes, publishes and stops selling | `product-command-service` |
+| Stock | Adds or removes items, with a reason | `inventory-service` |
+
+**Two admins change the same product.** The edit page remembers the `version` it loaded, and sends it with every
+change. If the version on the server is newer, the server refuses the change (`409 STALE_VERSION`). For this
+reason `useAdminProduct` never loads the product again in the background.
+
+**"Updating search".** The admin changes MySQL, but customers search in Elasticsearch. After a change, the page asks
+the read application every 2 seconds for its `version`. When it is the same, the search is up to date. Here you can
+see *eventual consistency* on the screen.
+
+**Refund.** The button "Cancel and refund" only cancels the order. `order-service` sends `OrderCancelled`, and
+`payment-service` does the refund, exactly as when a customer cancels. We needed no new code for it.
+
+**Read the code in this order.** `app/router.jsx`, `AdminLayout.jsx`, `adminHooks.js`, `AdminOrdersPage.jsx`,
+`AdminOrderPage.jsx`, then `EditProductPage.jsx`. On the server: `ShippingService` and `AdminOrderController`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -271,6 +301,7 @@ Each feature has its pages and one file with the calls to the services, for exam
 | **Background work** | The answer must not wait for the email, and must not show if the account exists. | `@Async` in `PasswordResetService` |
 | **Proxy** | The website and the services have different ports. The browser sees only one address. | `vite.config.js` |
 | **Shared refresh** | Many calls get `401` together, but a refresh token works only once. | `httpClient.js` |
+| **Lazy loading** | Customers should not wait for code that only admins need. | `adminPage` in `router.jsx` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
@@ -389,7 +420,7 @@ Use the Windows Command Prompt, in this folder.
 
        scripts\register-connectors.cmd
 
-5. Open the website: **http://localhost:5173**
+5. Open the website: **http://localhost:5173**, and the admin area: **http://localhost:5173/admin**
 
 Next time you need only steps 2 and 3. To stop, press Ctrl+C in each application window,
 then run `scripts\stop-infra.cmd`. Your data is kept.
@@ -406,9 +437,23 @@ Also copy the lines that are missing in your `infra\.env` from `infra\.env.examp
 `ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more
 after the applications have started.
 
+## Try it: the admin area
+
+A browser can have only one login at a time. Use a private window for the customer, then you can see both.
+
+1. Open http://localhost:5173/admin and log in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your `infra\.env`.
+2. **Products**, **Add product**: fill in the form and save. It is a draft, so the shop does not show it.
+3. Click **Publish**. Watch "Updating search..." change to "The search is up to date."
+4. **Stock**: click **Change** next to your product, write `10` and save.
+5. Open the same product in two tabs. Change the price in the first tab, then in the second. The second one gets
+   an error, because its version is old.
+6. When a customer has paid, open the order from **Overview**, **Orders to pack**. Write a courier and
+   a tracking number, and click **Mark as shipped**.
+7. Open another paid order and click **Cancel and refund**. A few seconds later it is "Refunded".
+
 ## Try it: the website
 
-You need a published product with stock. See "Try it: products" and step 1 of "Try it: orders" below.
+You need a published product with stock, see above.
 
 1. Open http://localhost:5173, search for a product and open it. Click **Add to cart**, without login.
 2. Open the cart and go to the checkout. Now you must sign in. Create a new account.
@@ -416,8 +461,7 @@ You need a published product with stock. See "Try it: products" and step 1 of "T
 3. Write an address, check the total, and place the order.
 4. When the button to pay appears, open the payment page and click **Pay now**. Then go back to the shop.
    The status changes without a reload.
-5. As admin, send the order in Swagger ("Try it: cart and shipping", step 5). The order page
-   shows the tracking number after a reload.
+5. Send the order in the admin area. The order page of the customer shows the tracking number after a reload.
 6. Look at your emails at http://localhost:18025.
 
 ## Test the APIs in the browser (Swagger)
@@ -506,7 +550,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
    `{ "quantity": 2 }`. The browser now has a guest cart.
 2. Log in as a customer and call `POST /api/cart/merge`. The items are now in the customer's cart.
 3. Make a quote and an order with the same product, and pay for it. The product is gone from the cart.
-4. As **admin**, choose `orders` and call `GET /api/admin/orders`. This is the list of orders to pack.
+4. As **admin**, choose `orders` and call `GET /api/admin/orders` with the status
+   `CONFIRMED`. This is the list of orders to pack.
 5. Call `POST /api/admin/orders/{id}/shipment` with `{ "courier": "Blue Dart", "trackingNumber": "BD-1001" }`.
    In `stock`, the items are no longer `reserved`.
 6. As the customer, look at the order. You see the tracking number. Try to cancel it: you get `409`.
@@ -532,6 +577,7 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | Publish or "place order" returns error 500 and the log says `schema registry` | An application needs Schema Registry for its first event after a start. Is it running? http://localhost:18081/subjects |
 | You get `401` | The token is older than 15 minutes, or you did not click **Authorize** |
 | You get `403` | Your role may not do this. Did you use the customer token for an admin call? |
+| `/admin` says that the page does not exist | You are signed in as a customer. Sign out first |
 | You get `429` | Too many calls. Wait one minute |
 | No email arrives | Is Mailpit running? Look for `was not sent` in the window of `notification-service`. It tries again later |
 | A service does not start and says `..._SECRET` | Add this line to `infra\.env`, see `infra\.env.example` |
@@ -552,5 +598,8 @@ production, delete the package `sandbox`, `sandbox-pay.html` and the table `sand
 The website runs only with the development server of Vite. The payment page goes back to the shop with the
 browser history. A real provider needs a return address.
 
-Admin screens, returns, reviews, product photos and the AI assistant come in later phases. The pictures on the
-website are simple drawings, one for each category. Until then, the admin uses Swagger.
+The admin area has no pages yet for payments, customers, settings and the AI assistant. There is only one kind of
+admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
+
+Returns, reviews, product photos and the AI assistant come in later phases. The pictures on the website are simple
+drawings, one for each category.

@@ -5,6 +5,7 @@ import com.shop.inventory.domain.StockItem;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,11 +29,18 @@ public class StockAdminController {
     }
 
     @GetMapping
-    public StockPageResponse list(@RequestParam(defaultValue = "0") @Min(0) int page,
+    public StockPageResponse list(@RequestParam(defaultValue = "false") boolean low,
+                                  @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<StockItem> result = stockService.listStock(page, size);
+        Page<StockItem> result = stockService.listStock(low, page, size);
         List<StockResponse> stock = result.getContent().stream().map(StockResponse::from).toList();
         return new StockPageResponse(stock, page, size, result.getTotalElements());
+    }
+
+    /** Stock for the products on one page of the admin product list. */
+    @GetMapping("/products")
+    public List<StockResponse> forProducts(@RequestParam @Size(min = 1, max = 100) List<Long> productIds) {
+        return stockService.getStock(productIds).stream().map(StockResponse::from).toList();
     }
 
     @PostMapping("/{productId}/adjustments")

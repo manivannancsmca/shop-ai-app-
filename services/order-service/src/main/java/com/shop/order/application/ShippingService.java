@@ -8,7 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What an admin can do with orders: find the paid ones, send them, and mark them as delivered. */
+/** What an admin can do with orders: find the paid ones, send them, mark them as delivered, and cancel them. */
 @Service
 public class ShippingService {
 
@@ -20,10 +20,16 @@ public class ShippingService {
         this.orderEventService = orderEventService;
     }
 
-    /** The oldest order comes first, because it has waited the longest. */
+    /** A null status means all orders. */
     @Transactional(readOnly = true)
     public Page<Order> listOrders(OrderStatus status, int page, int size) {
-        Page<Order> orders = orderRepository.findByStatus(status, PageRequest.of(page, size, Sort.by("id")));
+        Page<Order> orders;
+        if (status == null) {
+            orders = orderRepository.findAll(PageRequest.of(page, size, Sort.by("id").descending()));
+        } else {
+            // The oldest order comes first, because it has waited the longest
+            orders = orderRepository.findByStatus(status, PageRequest.of(page, size, Sort.by("id")));
+        }
         orders.forEach(this::loadLists);
         return orders;
     }
@@ -46,6 +52,20 @@ public class ShippingService {
         order.markDelivered();
         orderEventService.saveEvent("OrderDelivered", order, null);
         return order;
+    }
+
+    @Transactional
+    public Order cancel(Long orderId) {
+        Order order = findOrder(orderId);
+        String reason = "The shop cancelled your order.";
+        order.cancel(reason);
+        orderEventService.saveEvent("OrderCancelled", order, reason);
+        return order;
+    }
+
+    @Transactional(readOnly = true)
+    public Order getOrder(Long orderId) {
+        return findOrder(orderId);
     }
 
     private Order findOrder(Long orderId) {

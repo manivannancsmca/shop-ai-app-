@@ -75,12 +75,13 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .footer { border-top: 1px solid var(--line); padding: 1.5rem; text-align: center; color: var(--quiet); }
 
 /* Forms */
-input, select { font: inherit; color: inherit; }
+input, select, textarea { font: inherit; color: inherit; }
 .field { margin-bottom: 1rem; }
 .field label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
-.field input, select { width: 100%; padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 8px; background: white; }
+.field input, .field textarea, select { width: 100%; padding: 0.7rem 0.9rem; border: 1px solid var(--border); border-radius: 8px; background: white; }
 select { width: auto; }
-.field input[aria-invalid="true"] { border-color: var(--red); }
+.field select { width: 100%; }
+.field [aria-invalid="true"] { border-color: var(--red); }
 .error-text { color: var(--red); margin: 0.25rem 0 0; }
 .error-message { color: var(--red); border-left: 4px solid var(--red); padding: 0.5rem 0.75rem; background: #fdf0ed; }
 .small-form { max-width: 26rem; margin: 2rem auto; }
@@ -152,11 +153,43 @@ select { width: auto; }
 .message-list li { padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
 .message-list .unread { background: var(--panel); border-left: 4px solid var(--green); }
 
+/* Admin area */
+.admin { display: grid; grid-template-columns: 14rem minmax(0, 1fr); min-height: 100vh; }
+.admin-menu { background: var(--ink); color: white; padding: 1.5rem 1rem; }
+.admin-menu .logo { font-size: 1.4rem; padding: 0 0.75rem; }
+.admin-menu nav { margin: 1.5rem 0; }
+.admin-menu nav a { display: block; padding: 0.65rem 0.75rem; border-radius: 8px; color: white; text-decoration: none; }
+.admin-menu nav a:hover { text-decoration: underline; }
+.admin-menu nav a.active { background: var(--amber); color: var(--ink); font-weight: 600; }
+.admin-menu .link-button { color: white; padding: 0.65rem 0.75rem; }
+.admin-content { padding: 2rem; max-width: 80rem; }
+.admin-content aside > * { margin-bottom: 1.5rem; }
+.admin-content fieldset { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+.admin-form { max-width: 40rem; }
+.admin-content section > .summary { margin-bottom: 2rem; }
+.admin-filters { display: flex; flex-wrap: wrap; gap: 0 1.5rem; align-items: end; margin-bottom: 1rem; }
+.admin-filters form { display: flex; gap: 0.5rem; align-items: end; }
+.admin-filters .button { margin-bottom: 1rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1rem; }
+.tiles a { display: block; padding: 1.25rem; border-radius: 12px; background: var(--panel); color: inherit; text-decoration: none; }
+.tiles a:hover { text-decoration: underline; }
+.tiles strong { display: block; font-size: 2rem; }
+.table-box { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { color: var(--quiet); font-weight: 400; text-align: left; }
+th, td { padding: 0.75rem 1.5rem 0.75rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+td p { margin: 0; }
+.number { text-align: right; }
+.low { color: var(--red); font-weight: 700; }
+
 /* Phones */
 @media (max-width: 48rem) {
   .hero, .search-layout, .product-layout, .checkout-layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .hero { padding: 1.5rem; }
   .cart-items li, .order-list li { grid-template-columns: 1fr auto; gap: 0.75rem; }
-  .address-fields { grid-template-columns: 1fr; }
+  .address-fields, .admin { grid-template-columns: minmax(0, 1fr); }
+  .admin { grid-template-rows: auto 1fr; }
+  .admin-menu nav { display: flex; flex-wrap: wrap; margin: 0.5rem 0; }
+  .admin-content { padding: 1.25rem; }
   h1 { font-size: 1.8rem; }
 }

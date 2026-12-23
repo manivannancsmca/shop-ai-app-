@@ -15,11 +15,20 @@ import { ErrorPage } from "./ErrorPage.jsx";
 import { Layout } from "./Layout.jsx";
 import { NotFoundPage } from "./NotFoundPage.jsx";
 
+// The admin code is a separate file. The browser loads it only when somebody opens an admin page.
+function adminPage(name) {
+  return async () => {
+    const pages = await import("../features/admin/index.js");
+    return { Component: pages[name] };
+  };
+}
+
 /** Which address shows which page. */
 export const router = createBrowserRouter([
   {
     element: <Layout />,
     errorElement: <ErrorPage />, // shown when a page has a bug
+    hydrateFallbackElement: <p>Loading...</p>,
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/search", element: <SearchPage /> },
@@ -39,6 +48,21 @@ export const router = createBrowserRouter([
       { path: "/forgot-password", element: <ForgotPasswordPage /> },
       { path: "/reset-password", element: <ResetPasswordPage /> },
       { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+  {
+    path: "/admin",
+    lazy: adminPage("AdminLayout"), // also checks that an admin is signed in
+    errorElement: <ErrorPage />,
+    hydrateFallbackElement: <p>Loading...</p>,
+    children: [
+      { index: true, lazy: adminPage("OverviewPage") },
+      { path: "orders", lazy: adminPage("AdminOrdersPage") },
+      { path: "orders/:id", lazy: adminPage("AdminOrderPage") },
+      { path: "products", lazy: adminPage("AdminProductsPage") },
+      { path: "products/new", lazy: adminPage("NewProductPage") },
+      { path: "products/:id", lazy: adminPage("EditProductPage") },
+      { path: "stock", lazy: adminPage("AdminStockPage") },
     ],
   },
 ]);
