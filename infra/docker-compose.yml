@@ -76,7 +76,7 @@ services:
       # Old and new versions of a schema must be able to read each other
       SCHEMA_REGISTRY_SCHEMA_COMPATIBILITY_LEVEL: full_transitive
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8081/subjects"]
+      test: ["CMD", "ub", "sr-ready", "localhost", "8081", "5"]   # this image has no curl
       interval: 10s
       retries: 30
 
