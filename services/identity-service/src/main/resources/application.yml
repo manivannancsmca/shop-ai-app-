@@ -32,7 +32,7 @@ identity:
   access-token-valid-for: 15m
   refresh-token-valid-for: 7d
   password-reset-valid-for: 30m
-  password-reset-page: http://localhost:5173/reset-password   # our React application (later phase)
+  password-reset-page: http://localhost:5173/reset-password   # our React application
   key-file: ../../infra/keys/jwt-key.json   # created at the first start. Never put it in Git
   admin-email: ${ADMIN_EMAIL}          # these come from infra\.env
   admin-password: ${ADMIN_PASSWORD}

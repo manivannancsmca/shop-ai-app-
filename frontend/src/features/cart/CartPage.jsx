@@ -1,0 +1,68 @@
+import { Link } from "react-router";
+import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { formatPrice } from "../../shared/formatters.js";
+import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
+import { useStock } from "../catalogue/catalogueHooks.js";
+import { StockText } from "../catalogue/StockText.jsx";
+import { CheckoutForm } from "../orders/CheckoutForm.jsx";
+import { useCart, useRemoveItem, useSetQuantity } from "./cartHooks.js";
+
+export function CartPage() {
+  const { data: cart, error } = useCart();
+
+  if (error) {
+    return <ErrorMessage error={error} />;
+  }
+  if (!cart) {
+    return <p>Loading...</p>;
+  }
+  return (
+    <>
+      <title>Cart | Kadai</title>
+      <h1>Cart and checkout</h1>
+      {cart.items.length === 0 ? (
+        <p>
+          Your cart is empty. <Link to="/search">See all products</Link>
+        </p>
+      ) : (
+        <CheckoutForm cart={cart}>
+          <CartItems items={cart.items} />
+        </CheckoutForm>
+      )}
+    </>
+  );
+}
+
+function CartItems({ items }) {
+  const stock = useStock(items.map((item) => item.productId));
+  const setQuantity = useSetQuantity();
+  const removeItem = useRemoveItem();
+  const isBusy = setQuantity.isPending || removeItem.isPending;
+
+  return (
+    <>
+      <ul className="cart-items">
+        {items.map((item) => (
+          <li key={item.productId}>
+            <div>
+              <Link to={`/products/${item.productId}`}>{item.name}</Link>
+              {item.canBeBought ? (
+                <StockText stock={stock} productId={item.productId} />
+              ) : (
+                <p className="stock stock-out">No longer sold. Please remove it.</p>
+              )}
+              <button type="button" className="link-button" aria-label={`Remove ${item.name}`} disabled={isBusy}
+                onClick={() => removeItem.mutate(item.productId)}>
+                Remove
+              </button>
+            </div>
+            <QuantityPicker name={item.name} quantity={item.quantity} disabled={isBusy || !item.canBeBought}
+              onChange={(quantity) => setQuantity.mutate({ productId: item.productId, quantity })} />
+            <strong>{formatPrice(item.price * item.quantity)}</strong>
+          </li>
+        ))}
+      </ul>
+      <ErrorMessage error={setQuantity.error ?? removeItem.error} />
+    </>
+  );
+}

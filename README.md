@@ -1,6 +1,6 @@
 # Shop AI
 
-We build this shop one application at a time. These Spring Boot applications are ready:
+We build this shop one application at a time. These applications are ready:
 
 | Phase | Application | Job | Port | Database |
 |---|---|---|---|---|
@@ -13,6 +13,7 @@ We build this shop one application at a time. These Spring Boot applications are
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 | 5 | `cart-service` | The carts of customers and guests | 8103 | Redis |
 | 6 | `notification-service` | Emails and messages for customers | 8107 | MySQL |
+| 7 | `frontend` | The website for customers, made with React | 5173 | none |
 
 ## Phase 1: how the two product applications work together
 
@@ -211,6 +212,44 @@ internet. For a real mail server, change only `spring.mail` in the `application.
 **Read the code in this order.** `NotificationService`, `EmailJob` and `EmailSender` in
 `notification-service`, then `PasswordResetService` in `identity-service`.
 
+## Phase 7: the website
+
+The website is in the folder `frontend`. It is a React application in plain JavaScript.
+
+```
+browser  -->  Vite, port 5173  -- calls that start with /api -->  api-gateway, port 8088  -->  the services
+              sends the pages
+```
+
+For the browser, everything comes from one address. So the login cookie works, and we need no extra
+settings for calls between two addresses (CORS). The setting is `proxy` in `vite.config.js`.
+
+| Tool | Job |
+|---|---|
+| **Vite** | Starts the website and shows your code changes at once |
+| **React Router** | Decides which page belongs to which address |
+| **TanStack Query** | Loads data from the services, and remembers it for a short time |
+
+**How the login works in the browser.** The access token is only in memory, so a bad script cannot find it
+in the browser storage. After a page reload it is gone, and the refresh cookie gets a new one. When a
+call gets `401`, `httpClient.js` gets a new token and sends the call again. If five calls get `401` at the same
+moment, they share one refresh, because each refresh token works only once.
+
+**What happens at the checkout:**
+
+1. The customer writes the address, and the website asks for a quote.
+2. If a price is different from the cart, the customer sees it before ordering.
+3. "Place order" sends an `Idempotency-Key`. If the connection breaks, the next click sends the same key,
+   so there is only one order.
+4. The order page asks for the status every 2 seconds, until nothing more will change soon.
+
+**The stock on the website** comes from a new public address in `inventory-service`:
+`GET /api/stock?productIds=1,2`. It never shows more than 10, so other shops cannot see how much we have.
+
+**Read the code in this order.** `main.jsx`, `app/router.jsx`, `shared/httpClient.js`,
+`features/auth/AuthProvider.jsx`, then `features/catalogue`, `features/cart` and `features/orders`.
+Each feature has its pages and one file with the calls to the services, for example `cartHooks.js`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -230,6 +269,8 @@ internet. For a real mail server, change only `spring.mail` in the `application.
 | **Automatic expiry** | Old carts must not stay forever. Redis deletes them, so we need no cleanup job. | `CartRepository.setQuantity` |
 | **Save first, send later** | The mail server can be down. The email waits in the database, and a job tries again. | `EmailJob` |
 | **Background work** | The answer must not wait for the email, and must not show if the account exists. | `@Async` in `PasswordResetService` |
+| **Proxy** | The website and the services have different ports. The browser sees only one address. | `vite.config.js` |
+| **Shared refresh** | Many calls get `401` together, but a refresh token works only once. | `httpClient.js` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
@@ -255,7 +296,7 @@ Each service has its own copy of the `.avsc` files it uses, because services do 
 Never rename or remove a field that has no default value. Schema Registry refuses such a change,
 because it would break the other application.
 
-## Packages in each application
+## Packages in each Spring Boot application
 
 | Package | What is inside |
 |---|---|
@@ -304,7 +345,7 @@ Login:
 
 ## Tools you need
 
-Install **JDK 25** and **Docker Desktop**. Set `JAVA_HOME` to the JDK 25 folder.
+Install **JDK 25**, **Node.js 24** (for the website) and **Docker Desktop**. Set `JAVA_HOME` to the JDK 25 folder.
 Maven is not needed, because each service has `mvnw.cmd`. Docker runs everything else:
 
 | Tool | Why we need it | Address from Windows |
@@ -333,18 +374,22 @@ Use the Windows Command Prompt, in this folder.
 
        scripts\start-infra.cmd
 
-3. Start all applications. Nine windows open. In each one, wait for the line with `Started`.
+3. Start all applications. Ten windows open. In nine of them, wait for the line with `Started`.
+   The last one is the website. The first time, it downloads its libraries.
 
        scripts\start-apps.cmd
 
    To start only one, for example after you changed its code:
 
        scripts\run-service.cmd order-service
+       scripts\start-website.cmd
 
 4. Connect Debezium. Do this once, when all applications are running.
    You should see `HTTP 201` four times:
 
        scripts\register-connectors.cmd
+
+5. Open the website: **http://localhost:5173**
 
 Next time you need only steps 2 and 3. To stop, press Ctrl+C in each application window,
 then run `scripts\stop-infra.cmd`. Your data is kept.
@@ -360,6 +405,20 @@ create the new ones yourself before step 3. These commands are safe to run again
 Also copy the lines that are missing in your `infra\.env` from `infra\.env.example`: `PAYMENT_WEBHOOK_SECRET`,
 `ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more
 after the applications have started.
+
+## Try it: the website
+
+You need a published product with stock. See "Try it: products" and step 1 of "Try it: orders" below.
+
+1. Open http://localhost:5173, search for a product and open it. Click **Add to cart**, without login.
+2. Open the cart and go to the checkout. Now you must sign in. Create a new account.
+   Your cart is still there. The admin account cannot shop.
+3. Write an address, check the total, and place the order.
+4. When the button to pay appears, open the payment page and click **Pay now**. Then go back to the shop.
+   The status changes without a reload.
+5. As admin, send the order in Swagger ("Try it: cart and shipping", step 5). The order page
+   shows the tracking number after a reload.
+6. Look at your emails at http://localhost:18025.
 
 ## Test the APIs in the browser (Swagger)
 
@@ -458,10 +517,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 1. Place an order as a customer, and pay for it. Open http://localhost:18025. You see an email for each step.
 2. Choose `notifications` and call `GET /api/notifications`. The same messages are there, for the shop screen.
 3. Choose `identity` and call `POST /api/auth/forgot-password` with your customer's email.
-4. Open the new email. The link does not open yet, because the website comes in a later phase.
-   Copy only the text after `token=`.
-5. Call `POST /api/auth/reset-password` with `{ "token": "...", "newPassword": "My-new-password-1" }`.
-6. Log in with the new password. The old password gives `401`, and using the link again gives `409`.
+4. Open the new email and click the link. The website opens. Write a new password.
+5. Log in with the new password. The old password gives `401`, and using the link again gives `409`.
 
 ## If something does not work
 
@@ -481,6 +538,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | Login or the cart returns `503` | Is Redis running? |
 | The cart says a product was not found | Is it published? Is `product-outbox` running, see above? |
 | You changed `ADMIN_PASSWORD`, but the old one still works | The admin is created only once, at the first start |
+| The website says that the shop does not answer | Is `api-gateway` running on port 8088? |
+| The website does not start and says `Port 5173 is already in use` | It is already running in another window |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
@@ -490,5 +549,8 @@ All applications accept calls only from this computer, and without HTTPS. Emails
 to the pretend mailbox. The payment provider is only pretend: before
 production, delete the package `sandbox`, `sandbox-pay.html` and the table `sandbox_payments`.
 
-The website, returns, reviews and product photos come in later phases. The cart does not show if a product is in
-stock. You see that in the quote.
+The website runs only with the development server of Vite. The payment page goes back to the shop with the
+browser history. A real provider needs a return address.
+
+Admin screens, returns, reviews, product photos and the AI assistant come in later phases. The pictures on the
+website are simple drawings, one for each category. Until then, the admin uses Swagger.

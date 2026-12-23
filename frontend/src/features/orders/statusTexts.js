@@ -1,0 +1,27 @@
+/** What the customer reads for each order status. */
+export const STATUS_TITLES = {
+  PLACED: "Order placed",
+  STOCK_RESERVED: "Stock reserved",
+  CONFIRMED: "Paid and confirmed",
+  SHIPPED: "Shipped",
+  DELIVERED: "Delivered",
+  CANCELLED: "Cancelled",
+  REFUND_PENDING: "Refund started",
+  REFUNDED: "Refunded",
+};
+
+const NORMAL_WAY = ["PLACED", "STOCK_RESERVED", "CONFIRMED", "SHIPPED", "DELIVERED"];
+
+/**
+ * The steps that still come. A cancelled order has none.
+ * @param {string} status
+ */
+export function nextSteps(status) {
+  const position = NORMAL_WAY.indexOf(status);
+  return position === -1 ? [] : NORMAL_WAY.slice(position + 1);
+}
+
+/** The same rule as in Order.java: until the order is shipped. */
+export function canBeCancelled(status) {
+  return ["PLACED", "STOCK_RESERVED", "CONFIRMED"].includes(status);
+}

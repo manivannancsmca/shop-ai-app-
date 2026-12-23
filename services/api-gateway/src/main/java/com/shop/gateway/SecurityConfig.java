@@ -27,7 +27,7 @@ public class SecurityConfig {
         http.authorizeExchange(requests -> requests
                 // Open for everybody
                 .pathMatchers("/api/auth/**").permitAll()
-                .pathMatchers(HttpMethod.GET, "/api/products/**", "/api/search/**").permitAll()
+                .pathMatchers(HttpMethod.GET, "/api/products/**", "/api/search/**", "/api/stock").permitAll()
                 .pathMatchers("/api/cart/**").permitAll() // guests have a cart too
                 .pathMatchers("/api/payments/webhooks/**").permitAll() // payment-service checks the signature
                 .pathMatchers("/actuator/health/**").permitAll()

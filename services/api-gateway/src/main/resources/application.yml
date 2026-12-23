@@ -66,10 +66,10 @@ spring:
                 - Path=/api/products/**,/api/search/**
               filters:
                 - *normal-limit
-            - id: stock-admin
+            - id: stock
               uri: http://localhost:8104
               predicates:
-                - Path=/api/admin/stock/**
+                - Path=/api/admin/stock/**,/api/stock
               filters:
                 - *normal-limit
             - id: cart
@@ -169,7 +169,7 @@ springdoc:
       - name: notifications
         url: /docs/notifications
 
-# Websites that may call the gateway from a browser. 5173 is our React application (later phase).
+# Websites that may call the gateway from a browser. 5173 is our React application.
 cors:
   allowed-origins: http://localhost:5173
 

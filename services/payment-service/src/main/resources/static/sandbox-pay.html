@@ -19,6 +19,8 @@
   <button id="pay">Pay now</button>
   <button id="fail">Payment fails</button>
   <p id="message" role="status"></p>
+  <!-- A real provider would send the customer back to an address that we give it -->
+  <button id="back" hidden>Back to the shop</button>
 
   <script>
     const reference = new URLSearchParams(location.search).get("reference");
@@ -33,9 +35,10 @@
       }
       document.getElementById("amount").textContent = payment.currency + " " + payment.amount;
       if (payment.status !== "PENDING") {
-        message.textContent = "Result: " + payment.status + ". You can close this page.";
+        message.textContent = "Result: " + payment.status + ".";
         document.getElementById("pay").hidden = true;
         document.getElementById("fail").hidden = true;
+        document.getElementById("back").hidden = false;
       }
     }
 
@@ -45,6 +48,7 @@
 
     document.getElementById("pay").onclick = () => finish(true);
     document.getElementById("fail").onclick = () => finish(false);
+    document.getElementById("back").onclick = () => history.back();
     fetch(url).then(show);
   </script>
 </body>

@@ -1,0 +1,25 @@
+/**
+ * 57990 -> "₹57,990"
+ * @param {number} amount
+ */
+export function formatPrice(amount, currency = "INR") {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+/**
+ * "2026-12-23T10:15:00Z" -> "23 December 2026"
+ * @param {string} date
+ */
+export function formatDate(date) {
+  return new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+}
+
+/** Like formatDate, but with the time. */
+export function formatDateTime(date) {
+  return new Date(date).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+}

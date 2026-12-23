@@ -1,0 +1,36 @@
+import { useMutation } from "@tanstack/react-query";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { request } from "../../shared/httpClient.js";
+import { PasswordField } from "./PasswordField.jsx";
+
+/** The link in the "forgot password" email opens this page. */
+export function ResetPasswordPage() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const reset = useMutation({
+    mutationFn: (newPassword) =>
+      request("POST", "/api/auth/reset-password", { token: params.get("token") ?? "", newPassword }),
+    onSuccess: () =>
+      navigate("/sign-in", { replace: true, state: { message: "Your password was changed. Please sign in." } }),
+  });
+
+  function submit(event) {
+    event.preventDefault();
+    reset.mutate(new FormData(event.target).get("password"));
+  }
+
+  return (
+    <form className="small-form" onSubmit={submit}>
+      <title>New password | Kadai</title>
+      <h1>Choose a new password</h1>
+      <PasswordField label="New password (10 characters or more)" name="password" autoComplete="new-password"
+        minLength={10} maxLength={72} />
+      <ErrorMessage error={reset.error} />
+      <button className="button" disabled={reset.isPending}>
+        Save password
+      </button>
+      <Link to="/forgot-password">Ask for a new link</Link>
+    </form>
+  );
+}
