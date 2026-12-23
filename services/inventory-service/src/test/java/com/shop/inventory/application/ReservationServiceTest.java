@@ -2,6 +2,8 @@ package com.shop.inventory.application;
 
 import com.shop.events.OrderEvent;
 import com.shop.events.OrderEventItem;
+import com.shop.inventory.domain.Reservation;
+import com.shop.inventory.domain.ReservationStatus;
 import com.shop.inventory.domain.StockItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,6 +68,21 @@ class ReservationServiceTest {
 
         assertEquals(5, laptop.getAvailable());
         verify(events, never()).saveEvent(any(), any(), any());
+    }
+
+    @Test
+    void putsPaidItemsBackWhenTheOrderIsCancelled() {
+        laptop.reserve(1);
+        Reservation paid = new Reservation(10001L, 1L, 1);
+        paid.markCommitted();
+        when(reservations.findByOrderIdAndStatusIn(any(), any())).thenReturn(List.of(paid));
+        OrderEvent order = orderPlaced();
+
+        service.releaseStock(order);
+
+        assertEquals(5, laptop.getAvailable());
+        assertEquals(ReservationStatus.RELEASED, paid.getStatus());
+        verify(events).saveEvent("StockReleased", order, null);
     }
 
     private OrderEvent orderPlaced() {

@@ -1,6 +1,7 @@
 package com.shop.order.application;
 
 import com.shop.events.InventoryEvent;
+import com.shop.events.PaymentEvent;
 import com.shop.order.domain.Order;
 import com.shop.order.domain.OrderStatus;
 import com.shop.order.domain.ProcessedEvent;
@@ -30,8 +31,47 @@ public class OrderSagaService {
     }
 
     @Transactional
+    public void paymentCompleted(PaymentEvent event) {
+        if (alreadyHandled(event.getEventId())) {
+            return;
+        }
+        Order order = findOrder(event.getOrderId());
+        if (!order.isWaitingForPayment()) {
+            // The order was cancelled while the customer was paying. payment-service also
+            // receives OrderCancelled, and will send the money back.
+            log.warn("Order {} is {}, but a payment arrived", order.getId(), order.getStatus());
+            return;
+        }
+        if (order.getStatus() == OrderStatus.PLACED) {
+            // The events come from two topics, so PaymentCompleted can overtake StockReserved.
+            // A payment starts only after the stock is reserved, so this step is certain.
+            order.markStockReserved();
+        }
+        order.confirm();
+        orderEventService.saveEvent("OrderConfirmed", order, null);
+        log.info("Order {}: confirmed", order.getId());
+    }
+
+    @Transactional
+    public void paymentFailed(PaymentEvent event) {
+        if (alreadyHandled(event.getEventId())) {
+            return;
+        }
+        cancelIfNotPaid(findOrder(event.getOrderId()), "The payment was not successful.");
+    }
+
+    @Transactional
+    public void refundCompleted(PaymentEvent event) {
+        if (alreadyHandled(event.getEventId())) {
+            return;
+        }
+        findOrder(event.getOrderId()).markRefunded();
+        log.info("Order {}: refunded", event.getOrderId());
+    }
+
+    @Transactional
     public void stockReserved(InventoryEvent event) {
-        if (alreadyHandled(event)) {
+        if (alreadyHandled(event.getEventId())) {
             return;
         }
         Order order = findOrder(event.getOrderId());
@@ -47,33 +87,32 @@ public class OrderSagaService {
 
     @Transactional
     public void stockRejected(InventoryEvent event) {
-        if (alreadyHandled(event)) {
+        if (alreadyHandled(event.getEventId())) {
             return;
         }
-        cancelIfPossible(findOrder(event.getOrderId()), event.getReason());
+        cancelIfNotPaid(findOrder(event.getOrderId()), event.getReason());
     }
 
     /** Called by OrderTimeoutJob. Cancelling the order also gives the stock back. */
     @Transactional
     public void cancelUnpaidOrder(Long orderId) {
-        cancelIfPossible(findOrder(orderId), "We did not receive a payment in time.");
+        cancelIfNotPaid(findOrder(orderId), "We did not receive a payment in time.");
     }
 
-    private void cancelIfPossible(Order order, String reason) {
-        if (order.canBeCancelled()) {
+    private void cancelIfNotPaid(Order order, String reason) {
+        if (order.isWaitingForPayment()) {
             order.cancel(reason);
             orderEventService.saveEvent("OrderCancelled", order, reason);
             log.info("Order {}: cancelled. {}", order.getId(), reason);
         }
     }
 
-    private boolean alreadyHandled(InventoryEvent event) {
-        if (processedEventRepository.existsById(event.getEventId())) {
-            log.info("Skipped {} for order {}, because it was already handled",
-                    event.getEventType(), event.getOrderId());
+    private boolean alreadyHandled(String eventId) {
+        if (processedEventRepository.existsById(eventId)) {
+            log.info("Skipped event {}, because it was already handled", eventId);
             return true;
         }
-        processedEventRepository.save(new ProcessedEvent(event.getEventId()));
+        processedEventRepository.save(new ProcessedEvent(eventId));
         return false;
     }
 

@@ -38,6 +38,29 @@ class OrderTest {
         assertThrows(BusinessRuleException.class, () -> order.cancel("Again"));
     }
 
+    @Test
+    void paidOrderIsRefundedWhenCancelled() {
+        Order order = newOrder();
+        order.markStockReserved();
+        order.confirm();
+
+        order.cancel("You cancelled the order.");
+        assertEquals(OrderStatus.REFUND_PENDING, order.getStatus());
+
+        order.markRefunded();
+        assertEquals(OrderStatus.REFUNDED, order.getStatus());
+    }
+
+    @Test
+    void cancelledOrderStaysCancelledAfterALatePaymentIsRefunded() {
+        Order order = newOrder();
+        order.cancel("We did not receive a payment in time.");
+
+        order.markRefunded();
+
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+    }
+
     private Order newOrder() {
         List<OrderItem> items = List.of(
                 new OrderItem(1L, "LAP-1042", "Arulon Book 14", new BigDecimal("57990"), 1),

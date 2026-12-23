@@ -1,0 +1,14 @@
+{
+  "type": "record",
+  "name": "PaymentEvent",
+  "namespace": "com.shop.events",
+  "doc": "Tells others what happened to the payment of one order. Never put card data in an event. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string", "doc": "PaymentCompleted, PaymentFailed or RefundCompleted" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "orderId", "type": "long" },
+    { "name": "amount", "type": { "type": "bytes", "logicalType": "decimal", "precision": 19, "scale": 4 } },
+    { "name": "currency", "type": "string" }
+  ]
+}

@@ -35,6 +35,10 @@ public class Reservation {
         this.status = ReservationStatus.RESERVED;
     }
 
+    public void markCommitted() {
+        this.status = ReservationStatus.COMMITTED;
+    }
+
     public void markReleased() {
         this.status = ReservationStatus.RELEASED;
     }

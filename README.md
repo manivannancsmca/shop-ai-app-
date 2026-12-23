@@ -8,6 +8,7 @@ We build this shop one application at a time. These Spring Boot applications are
 | 1 | `product-query-service` | **Read**: customers search and view products | 8102 | Elasticsearch |
 | 2 | `inventory-service` | Counts the stock, and reserves it for orders | 8104 | MySQL |
 | 2 | `order-service` | Quotes, orders and the order status | 8105 | MySQL |
+| 3 | `payment-service` | Payments and refunds, with a pretend payment provider | 8106 | MySQL |
 
 ## Phase 1: how the two product applications work together
 
@@ -63,12 +64,47 @@ So each service does its own small transaction and tells the others with an even
 fails, another event undoes the earlier step. No service is the boss: each one only reacts to events.
 This style is called *choreography*.
 
-There is no payment yet, so every order is cancelled after 15 minutes. You can change
-`payment-timeout` in the `application.yml` of `order-service`.
+The 15 minutes are the setting `payment-timeout` in the `application.yml` of `order-service`.
 
 **Read the code in this order.** `QuoteService`, `OrderService.placeOrder`, then in inventory
 `OrderEventListener` and `ReservationService`, then back in order `InventoryEventListener`,
 `OrderSagaService` and `OrderTimeoutJob`.
+
+## Phase 3: how a payment works
+
+The customer pays on the page of a payment company (the *provider*), so we never see card data.
+We do not have a real provider yet. The package `sandbox` in `payment-service` pretends to be one.
+
+```
+inventory: StockReserved  ->  payment-service creates a payment: NEW
+customer: "Pay"           ->  payment-service asks the provider for a payment page: STARTED
+customer pays there       ->  the provider calls our webhook: SUCCEEDED or FAILED
+payment-service           ->  PaymentCompleted or PaymentFailed
+
+PaymentCompleted  ->  order-service: CONFIRMED  ->  OrderConfirmed  ->  inventory: the items are sold
+PaymentFailed     ->  order-service: CANCELLED  ->  OrderCancelled  ->  inventory: put the items back
+```
+
+A **webhook** is an HTTP call from the provider to us. Anyone could call that address, so the provider
+signs each message with a shared secret, and we check the signature.
+
+**What can go wrong, and what we do:**
+
+| Problem | What happens |
+|---|---|
+| The customer cancels a paid order | `OrderCancelled` starts a refund: `REFUND_PENDING`, then `REFUNDED` |
+| The payment arrives after the order was cancelled | The money goes back automatically |
+| The webhook gets lost | `PaymentJob` asks the provider for the result |
+| The webhook arrives twice | The second one is skipped |
+| The provider does not answer | The payment is `UNKNOWN`. We ask again later and never guess. Trying again is safe, because we always send the same `reference` |
+| A refund does not work | It stays `REFUND_PENDING`, and `PaymentJob` tries again |
+
+**Read the code in this order.** `InventoryEventListener`, `PaymentService.startPayment`,
+`SandboxProviderController.finish`, `WebhookController`, `PaymentUpdateService.saveResult`, then
+`OrderSagaService.paymentCompleted` in `order-service`, and `PaymentJob`.
+
+**An example of a safe schema change:** the payment needs to know the customer, so `InventoryEvent.avsc`
+has a new field `customerId`. It has a default value, so old events can still be read.
 
 ## The patterns, and the problem each one solves
 
@@ -80,6 +116,7 @@ There is no payment yet, so every order is cancelled after 15 minutes. You can c
 | **Idempotent consumer** | Kafka can deliver an event twice. Products: we skip a version that is not newer. Orders and stock: we remember the event id in the `processed_event` table. | `ProductIndexService`, `ReservationService` |
 | **Saga (choreography)** | An order changes two databases. Each service does its part, and an event undoes it if a later step fails. | `OrderSagaService`, `ReservationService` |
 | **Idempotency key** | The customer clicks "Place order" twice. The browser sends the same key, so there is only one order. | `OrderService.placeOrder` |
+| **Port and adapter** | A real payment company will replace the pretend one. Only the class behind the interface changes. | `PaymentProvider`, `HttpPaymentProvider` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
@@ -133,7 +170,10 @@ Orders and stock:
 - The server calculates every price and total. The customer pays the price in the quote.
 - One quote can become only one order. A customer can buy 1 to 10 of each product.
 - An order gets all of its items or none of them. Available stock can never go below zero.
-- Allowed status changes: `PLACED` -> `STOCK_RESERVED`, and both can go to `CANCELLED`.
+- Allowed status changes: `PLACED` -> `STOCK_RESERVED` -> `CONFIRMED`. An order that is not paid can go
+  to `CANCELLED`. A paid order goes to `REFUND_PENDING` and then `REFUNDED`.
+- Paid items stay `reserved` until the order is shipped (a later phase).
+- There is one payment per order. A refund is always the full amount.
 - A customer can see and cancel only their own orders.
 
 ## Tools you need
@@ -164,7 +204,7 @@ Use the Windows Command Prompt, in this folder.
 
        scripts\start-infra.cmd
 
-3. Start all applications. Four windows open. In each one, wait for the line with `Started`.
+3. Start all applications. Five windows open. In each one, wait for the line with `Started`.
 
        scripts\start-apps.cmd
 
@@ -172,18 +212,22 @@ Use the Windows Command Prompt, in this folder.
 
        scripts\run-service.cmd order-service
 
-4. Connect Debezium. Do this once, when all four applications are running.
-   You should see `HTTP 201` three times:
+4. Connect Debezium. Do this once, when all applications are running.
+   You should see `HTTP 201` four times:
 
        scripts\register-connectors.cmd
 
 Next time you need only steps 2 and 3. To stop, press Ctrl+C in each application window,
 then run `scripts\stop-infra.cmd`. Your data is kept.
 
-**If you already have data from Phase 1:** MySQL creates databases only the first time, so create the
-new ones yourself before step 3:
+**If you already have data from an earlier phase:** MySQL creates databases only the first time, so
+create the new ones yourself before step 3. Both commands are safe to run again:
 
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/02-create-order-databases.sh
+    docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/03-create-payment-database.sh
+
+Also add the line `PAYMENT_WEBHOOK_SECRET=...` from `infra\.env.example` to your `infra\.env`,
+and run `scripts\register-connectors.cmd` once more after the applications have started.
 
 ## Test the APIs in the browser (Swagger)
 
@@ -193,6 +237,7 @@ new ones yourself before step 3:
 | product-query-service | http://localhost:8102/swagger-ui.html |
 | inventory-service | http://localhost:8104/swagger-ui.html |
 | order-service | http://localhost:8105/swagger-ui.html |
+| payment-service | http://localhost:8106/swagger-ui.html |
 
 Open a method, click **Try it out**, fill in the values and click **Execute**.
 
@@ -244,6 +289,16 @@ You need the published laptop from above. We use product id 1 here.
 5. Look at http://localhost:8104/api/admin/stock: 4 available, 1 reserved.
 6. Call `POST /api/orders/{id}/cancellation`. A few seconds later the stock is 5 again.
 
+## Try it: payment
+
+Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 minutes to pay.
+
+1. On the payment-service page, call `POST /api/payments/orders/{orderId}/start` with the same customer.
+2. Open the `paymentUrl` from the answer in your browser, and click **Pay now**.
+3. Call `GET /api/orders/{id}` on the order-service page. After a few seconds it is `CONFIRMED`.
+4. Cancel the order. It becomes `REFUND_PENDING`. A few seconds later it is `REFUNDED`.
+5. Try it again with a new order, and click **Payment fails**. The order becomes `CANCELLED`.
+
 ## If something does not work
 
 | Problem | What to check |
@@ -251,6 +306,8 @@ You need the published laptop from above. We use product id 1 here.
 | The application does not start | Read the first `Caused by` line in its window |
 | A product is not in the search | Is it published? Is the `task` `RUNNING` at http://localhost:18083/connectors/product-outbox/status ? |
 | An order stays `PLACED` | Is `inventory-service` running? Check `order-outbox` and `inventory-outbox` in the same way as above |
+| A paid order is not `CONFIRMED` | Check `payment-outbox` in the same way as above |
+| `payment-service` does not start and says `PAYMENT_WEBHOOK_SECRET` | Add this line to `infra\.env`, see `infra\.env.example` |
 | Publish or "place order" returns error 500 and the log says `schema registry` | An application needs Schema Registry for its first event after a start. Is it running? http://localhost:18081/subjects |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
@@ -258,5 +315,7 @@ You need the published laptop from above. We use product id 1 here.
 ## Not ready yet
 
 There is no login yet. The admin API is open, and anyone can write any customer id in the header.
-All applications accept calls only from this computer. Payment comes next. Login, the API gateway, the
-cart, emails, reviews and product photos come in later phases.
+All applications accept calls only from this computer. The payment provider is only pretend: before
+production, delete the package `sandbox`, `sandbox-pay.html` and the table `sandbox_payments`.
+
+Login, the API gateway, the cart, shipping, emails, reviews and product photos come in later phases.

@@ -83,14 +83,35 @@ public class Order {
         changeStatus(OrderStatus.STOCK_RESERVED, "Your items are set aside for you.");
     }
 
-    public void cancel(String reason) {
-        if (!canBeCancelled()) {
-            throw new BusinessRuleException("ORDER_CANNOT_BE_CANCELLED", "This order can no longer be cancelled.");
+    public void confirm() {
+        if (status != OrderStatus.STOCK_RESERVED) {
+            throw new BusinessRuleException("WRONG_ORDER_STATUS", "Only an order with reserved stock can be confirmed.");
         }
-        changeStatus(OrderStatus.CANCELLED, reason);
+        changeStatus(OrderStatus.CONFIRMED, "Payment received. We are packing your order.");
     }
 
-    public boolean canBeCancelled() {
+    /** A paid order needs a refund. An order that is not paid is simply cancelled. */
+    public void cancel(String reason) {
+        if (status == OrderStatus.CONFIRMED) {
+            changeStatus(OrderStatus.REFUND_PENDING, reason + " We are sending your money back.");
+        } else if (isWaitingForPayment()) {
+            changeStatus(OrderStatus.CANCELLED, reason);
+        } else {
+            throw new BusinessRuleException("ORDER_CANNOT_BE_CANCELLED", "This order can no longer be cancelled.");
+        }
+    }
+
+    public void markRefunded() {
+        String note = "We sent your money back.";
+        if (status == OrderStatus.REFUND_PENDING) {
+            changeStatus(OrderStatus.REFUNDED, note);
+        } else {
+            // The payment arrived after the order was cancelled. The order stays cancelled.
+            changeStatus(status, note);
+        }
+    }
+
+    public boolean isWaitingForPayment() {
         return status == OrderStatus.PLACED || status == OrderStatus.STOCK_RESERVED;
     }
 

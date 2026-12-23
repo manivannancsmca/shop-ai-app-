@@ -8,5 +8,5 @@ import java.util.List;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
-    List<Reservation> findByOrderIdAndStatus(Long orderId, ReservationStatus status);
+    List<Reservation> findByOrderIdAndStatusIn(Long orderId, List<ReservationStatus> statuses);
 }

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- The payment page of our PRETEND provider. Only for development. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sandbox payment</title>
+  <style>
+    body { font-family: sans-serif; max-width: 26rem; margin: 4rem auto; padding: 0 1rem; color: #14211f; }
+    button { width: 100%; padding: 1rem; margin-top: 1rem; font-size: 1rem; border-radius: 8px; cursor: pointer; }
+    #pay { background: #115e59; color: white; border: 0; }
+    #fail { background: white; color: #9f2d1c; border: 1px solid #9f2d1c; }
+  </style>
+</head>
+<body>
+  <h1>Sandbox payment</h1>
+  <p>This is a test page. No real money moves.</p>
+  <h2 id="amount">Loading...</h2>
+  <button id="pay">Pay now</button>
+  <button id="fail">Payment fails</button>
+  <p id="message" role="status"></p>
+
+  <script>
+    const reference = new URLSearchParams(location.search).get("reference");
+    const url = "/sandbox/payments/" + encodeURIComponent(reference);
+    const message = document.getElementById("message");
+
+    async function show(response) {
+      const payment = await response.json();
+      if (!response.ok) {
+        message.textContent = payment.detail;
+        return;
+      }
+      document.getElementById("amount").textContent = payment.currency + " " + payment.amount;
+      if (payment.status !== "PENDING") {
+        message.textContent = "Result: " + payment.status + ". You can close this page.";
+        document.getElementById("pay").hidden = true;
+        document.getElementById("fail").hidden = true;
+      }
+    }
+
+    async function finish(success) {
+      await show(await fetch(url + "/result?success=" + success, { method: "POST" }));
+    }
+
+    document.getElementById("pay").onclick = () => finish(true);
+    document.getElementById("fail").onclick = () => finish(false);
+    fetch(url).then(show);
+  </script>
+</body>
+</html>

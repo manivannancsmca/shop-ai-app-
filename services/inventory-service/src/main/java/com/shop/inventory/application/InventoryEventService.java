@@ -32,7 +32,8 @@ public class InventoryEventService {
         Instant now = Instant.now();
 
         InventoryEvent event = new InventoryEvent(
-                eventId, eventType, now, order.getOrderId(), order.getTotal(), order.getCurrency(), reason);
+                eventId, eventType, now, order.getOrderId(), order.getTotal(), order.getCurrency(), reason,
+                order.getCustomerId());
         byte[] avro = avroSerializer.serialize(TOPIC, event);
 
         outboxEventRepository.save(new OutboxEvent(

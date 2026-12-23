@@ -70,15 +70,26 @@ public class ReservationService {
         log.info("Order {}: stock reserved", order.getOrderId());
     }
 
-    /** OrderCancelled: put the reserved items back. */
+    /** OrderConfirmed: the order is paid, so these items are really sold. */
+    @Transactional
+    public void commitStock(OrderEvent order) {
+        if (alreadyHandled(order)) {
+            return;
+        }
+        reservationRepository.findByOrderIdAndStatusIn(order.getOrderId(), List.of(ReservationStatus.RESERVED))
+                .forEach(Reservation::markCommitted);
+        log.info("Order {}: stock committed", order.getOrderId());
+    }
+
+    /** OrderCancelled: put the items back. This also works for a paid order that is not shipped yet. */
     @Transactional
     public void releaseStock(OrderEvent order) {
         if (alreadyHandled(order)) {
             return;
         }
 
-        List<Reservation> reservations =
-                reservationRepository.findByOrderIdAndStatus(order.getOrderId(), ReservationStatus.RESERVED);
+        List<Reservation> reservations = reservationRepository.findByOrderIdAndStatusIn(
+                order.getOrderId(), List.of(ReservationStatus.RESERVED, ReservationStatus.COMMITTED));
         if (reservations.isEmpty()) {
             return; // nothing was reserved, for example because the stock was rejected
         }

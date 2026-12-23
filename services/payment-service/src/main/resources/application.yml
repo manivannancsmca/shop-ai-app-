@@ -1,0 +1,46 @@
+server:
+  port: 8106
+  address: 127.0.0.1   # only this computer can call it. There is no login yet.
+
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:mysql://localhost:3317/payments?allowPublicKeyRetrieval=true
+    username: payments
+    password: ${SERVICE_DB_PASSWORD}   # comes from infra\.env
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+  http:
+    clients:   # never wait forever for the provider
+      connect-timeout: 1s
+      read-timeout: 10s
+  kafka:
+    bootstrap-servers: localhost:19092
+    consumer:
+      group-id: payment-service
+      auto-offset-reset: earliest   # the first time, read all old events too
+      # Avro is binary, so messages are bytes. AvroEventReader turns them into objects.
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:   # only used to send broken messages to the dead-letter topic
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+
+payment:
+  # Our pretend provider runs inside this application. A real one has its own address.
+  provider-url: http://localhost:8106/sandbox
+  webhook-secret: ${PAYMENT_WEBHOOK_SECRET}   # comes from infra\.env
+
+# Where the Avro schemas are stored
+schema-registry:
+  url: http://localhost:18081
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

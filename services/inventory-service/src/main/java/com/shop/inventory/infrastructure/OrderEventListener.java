@@ -25,6 +25,8 @@ public class OrderEventListener {
 
         if (event.getEventType().equals("OrderPlaced")) {
             reservationService.reserveStock(event);
+        } else if (event.getEventType().equals("OrderConfirmed")) {
+            reservationService.commitStock(event);
         } else if (event.getEventType().equals("OrderCancelled")) {
             reservationService.releaseStock(event);
         }
