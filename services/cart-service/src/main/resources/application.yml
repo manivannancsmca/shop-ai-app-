@@ -1,0 +1,47 @@
+server:
+  port: 8103
+  address: 127.0.0.1   # only this computer can call it. Browsers use the gateway.
+
+spring:
+  application:
+    name: cart-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:   # accept only tokens from our identity-service
+          issuer-uri: http://localhost:9000
+          jwk-set-uri: http://localhost:9000/.well-known/jwks.json
+          audiences: shop
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+  data:
+    redis:
+      host: localhost
+      port: 16379
+      timeout: 1s
+  kafka:
+    bootstrap-servers: localhost:19092
+    consumer:
+      group-id: cart-service
+      auto-offset-reset: earliest   # the first time, read all old events too
+      # Avro is binary, so messages are bytes. AvroEventReader turns them into objects.
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:   # only used to send broken messages to the dead-letter topic
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+
+cart:   # Redis deletes a cart that was not changed for this time
+  customer-valid-for: 30d
+  guest-valid-for: 7d
+
+# Where the Avro schemas are stored
+schema-registry:
+  url: http://localhost:18081
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,redis

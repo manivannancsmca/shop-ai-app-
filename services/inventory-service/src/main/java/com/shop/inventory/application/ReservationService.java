@@ -81,6 +81,23 @@ public class ReservationService {
         log.info("Order {}: stock committed", order.getOrderId());
     }
 
+    /** OrderShipped: the items are gone, so they are no longer reserved. */
+    @Transactional
+    public void shipStock(OrderEvent order) {
+        if (alreadyHandled(order)) {
+            return;
+        }
+
+        List<Reservation> reservations = reservationRepository.findByOrderIdAndStatusIn(
+                order.getOrderId(), List.of(ReservationStatus.COMMITTED));
+        Map<Long, StockItem> stock = findAndLock(reservations.stream().map(Reservation::getProductId).toList());
+        for (Reservation reservation : reservations) {
+            stock.get(reservation.getProductId()).ship(reservation.getQuantity());
+            reservation.markShipped();
+        }
+        log.info("Order {}: stock shipped", order.getOrderId());
+    }
+
     /** OrderCancelled: put the items back. This also works for a paid order that is not shipped yet. */
     @Transactional
     public void releaseStock(OrderEvent order) {

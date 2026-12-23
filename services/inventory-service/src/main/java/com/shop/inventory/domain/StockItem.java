@@ -53,6 +53,11 @@ public class StockItem {
         available = available + quantity;
     }
 
+    /** The items left our warehouse, so we do not have them any more. */
+    public void ship(int quantity) {
+        reserved = reserved - quantity;
+    }
+
     /** An admin adds items (for example +10) or removes items (for example -2). */
     public void adjust(int change) {
         if (available + change < 0) {

@@ -20,6 +20,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     // Always search with the customer id, so a customer can never open another customer's order
     Optional<Order> findByIdAndCustomerId(Long id, String customerId);
 
+    // For admins
+    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+
     Page<Order> findByCustomerId(String customerId, Pageable pageable);
 
     @Query("select o.id from Order o where o.status in :statuses and o.placedAt < :time order by o.id")

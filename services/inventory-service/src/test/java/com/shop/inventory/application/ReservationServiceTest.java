@@ -85,6 +85,20 @@ class ReservationServiceTest {
         verify(events).saveEvent("StockReleased", order, null);
     }
 
+    @Test
+    void shippedItemsAreNoLongerReserved() {
+        laptop.reserve(1);
+        Reservation paid = new Reservation(10001L, 1L, 1);
+        paid.markCommitted();
+        when(reservations.findByOrderIdAndStatusIn(any(), any())).thenReturn(List.of(paid));
+
+        service.shipStock(orderPlaced());
+
+        assertEquals(4, laptop.getAvailable());
+        assertEquals(0, laptop.getReserved());
+        assertEquals(ReservationStatus.SHIPPED, paid.getStatus());
+    }
+
     private OrderEvent orderPlaced() {
         return new OrderEvent("event-1", "OrderPlaced", Instant.now(), 10001L, "customer-1",
                 new BigDecimal("60189.0000"), "INR",

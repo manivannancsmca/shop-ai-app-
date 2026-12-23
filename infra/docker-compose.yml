@@ -107,9 +107,12 @@ services:
       interval: 10s
       retries: 30
 
-  # Counts the calls for the rate limit in the gateway
+  # Keeps the carts, and counts the calls for the rate limit in the gateway
   redis:
     image: redis:8.4.0
+    command: ["redis-server", "--appendonly", "yes"]   # save on disk, so carts survive a restart
+    volumes:
+      - redis-data:/data
     ports:
       - "127.0.0.1:16379:6379"
     healthcheck:
@@ -137,3 +140,4 @@ volumes:
   mysql-data:
   kafka-data:
   elasticsearch-data:
+  redis-data:

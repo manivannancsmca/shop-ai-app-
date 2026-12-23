@@ -18,6 +18,8 @@ public record OrderResponse(
         BigDecimal total,
         String currency,
         Instant placedAt,
+        String courier,
+        String trackingNumber,
         List<StatusChange> progress) {
 
     public static OrderResponse from(Order order) {
@@ -30,6 +32,8 @@ public record OrderResponse(
                 order.getTotal(),
                 order.getCurrency(),
                 order.getPlacedAt(),
+                order.getCourier(),
+                order.getTrackingNumber(),
                 order.getHistory());
     }
 }

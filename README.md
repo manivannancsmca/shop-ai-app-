@@ -11,6 +11,7 @@ We build this shop one application at a time. These Spring Boot applications are
 | 3 | `payment-service` | Payments and refunds, with a pretend payment provider | 8106 | MySQL |
 | 4 | `identity-service` | Users, login and tokens | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
+| 5 | `cart-service` | The carts of customers and guests | 8103 | Redis |
 
 ## Phase 1: how the two product applications work together
 
@@ -143,6 +144,38 @@ More calls get the answer `429`. If Redis is down, shopping still works, but log
 then `application.yml` and `SecurityConfig` in `api-gateway`, then `SecurityConfig` and
 `QuoteController` in `order-service`.
 
+## Phase 5: the cart and shipping
+
+**The cart.** `cart-service` keeps carts in Redis, because they change often and may expire. Redis deletes
+a cart by itself: after 30 days for a customer and 7 days for a guest.
+
+```
+product-command-service  -- ProductPublished, PriceChanged -->  cart-service keeps a small copy
+browser                  -- PUT /api/cart/items/1 ----------->  cart-service saves the quantity
+browser                  -- login, then POST /api/cart/merge ->  the guest cart moves to the customer
+order-service            -- OrderPlaced -------------------->   the ordered items leave the cart
+```
+
+- **Guests have a cart too.** A random id in a cookie says which cart it is. After login, the browser calls
+  `merge`. If a product is in both carts, the larger quantity stays.
+- **The price in the cart is only information.** The cart has its own copy of the product names and prices,
+  so it works even when the product services are down. The real price and the stock are checked in the quote.
+
+**Shipping.** The admin sees the paid orders, packs them and sends them. This is part of `order-service`,
+because it is only the next step of the order status:
+
+```
+admin: POST /api/admin/orders/{id}/shipment  ->  SHIPPED    ->  OrderShipped  ->  inventory: the items are gone
+admin: POST /api/admin/orders/{id}/delivery  ->  DELIVERED  ->  OrderDelivered
+```
+
+A shipped order can no longer be cancelled. If the customer cancels at the same moment as the admin ships,
+only the first change is saved. The other one gets an error (`@Version` in `Order`).
+
+**Read the code in this order.** `CartController`, `CartService`, `CartRepository`, the two listeners in
+`cart-service`, then `AdminOrderController` and `ShippingService` in `order-service`, then
+`ReservationService.shipStock` in `inventory-service`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -158,6 +191,8 @@ then `application.yml` and `SecurityConfig` in `api-gateway`, then `SecurityConf
 | **Signed token (JWT)** | Every service can check who is calling, without asking another service. | `TokenService`, `SecurityConfig` |
 | **Refresh token rotation** | A stolen token must not work for a long time. | `AuthService.refresh` |
 | **Rate limit** | Nobody can try thousands of passwords or overload the shop. | `RateLimitConfig` |
+| **Local copy from events** | The cart needs names and prices. It keeps its own copy, so it does not have to call another service. | `ProductCopyService` in `cart-service` |
+| **Automatic expiry** | Old carts must not stay forever. Redis deletes them, so we need no cleanup job. | `CartRepository.setQuantity` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
@@ -211,11 +246,18 @@ Orders and stock:
 - The server calculates every price and total. The customer pays the price in the quote.
 - One quote can become only one order. A customer can buy 1 to 10 of each product.
 - An order gets all of its items or none of them. Available stock can never go below zero.
-- Allowed status changes: `PLACED` -> `STOCK_RESERVED` -> `CONFIRMED`. An order that is not paid can go
+- Allowed status changes: `PLACED` -> `STOCK_RESERVED` -> `CONFIRMED` -> `SHIPPED` -> `DELIVERED`. An order that is not paid can go
   to `CANCELLED`. A paid order goes to `REFUND_PENDING` and then `REFUNDED`.
-- Paid items stay `reserved` until the order is shipped (a later phase).
+- Paid items stay `reserved` until the order is shipped. Then they leave the stock.
+- An order can be cancelled until it is shipped.
 - There is one payment per order. A refund is always the full amount.
 - A customer can see and cancel only their own orders.
+
+Cart:
+
+- A cart has at most 10 different products, and 1 to 10 of each.
+- The cart does not reserve stock. Only an order does that.
+- A product that is no longer sold stays visible in the cart, but it does not count in the total.
 
 Login:
 
@@ -234,7 +276,7 @@ Maven is not needed, because each service has `mvnw.cmd`. Docker runs everything
 | Schema Registry | Stores the Avro schemas | `localhost:18081` |
 | Debezium | Moves outbox rows to Kafka | `localhost:18083` |
 | Elasticsearch | Read database | `localhost:9200` |
-| Redis | Counts calls for the rate limit | `localhost:16379` |
+| Redis | Carts, and counting calls for the rate limit | `localhost:16379` |
 
 Some ports are different from the requirements document (3307, 9092, 8081, 8083, and 8080 for the gateway), so this project
 can run next to another project that already uses those ports.
@@ -252,7 +294,7 @@ Use the Windows Command Prompt, in this folder.
 
        scripts\start-infra.cmd
 
-3. Start all applications. Seven windows open. In each one, wait for the line with `Started`.
+3. Start all applications. Eight windows open. In each one, wait for the line with `Started`.
 
        scripts\start-apps.cmd
 
@@ -359,6 +401,18 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 4. Cancel the order. It becomes `REFUND_PENDING`. A few seconds later it is `REFUNDED`.
 5. Try it again with a new order, and click **Payment fails**. The order becomes `CANCELLED`.
 
+## Try it: cart and shipping
+
+1. Without login (**Authorize**, then **Logout**), choose `cart` and call `PUT /api/cart/items/1` with
+   `{ "quantity": 2 }`. The browser now has a guest cart.
+2. Log in as a customer and call `POST /api/cart/merge`. The items are now in the customer's cart.
+3. Make a quote and an order with the same product, and pay for it. The product is gone from the cart.
+4. As **admin**, choose `orders` and call `GET /api/admin/orders`. This is the list of orders to pack.
+5. Call `POST /api/admin/orders/{id}/shipment` with `{ "courier": "Blue Dart", "trackingNumber": "BD-1001" }`.
+   In `stock`, the items are no longer `reserved`.
+6. As the customer, look at the order. You see the tracking number. Try to cancel it: you get `409`.
+7. As admin, call `POST /api/admin/orders/{id}/delivery`. The status is `DELIVERED`.
+
 ## If something does not work
 
 | Problem | What to check |
@@ -372,7 +426,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | You get `401` | The token is older than 15 minutes, or you did not click **Authorize** |
 | You get `403` | Your role may not do this. Did you use the customer token for an admin call? |
 | You get `429` | Too many calls. Wait one minute |
-| Login returns `503` | Is Redis running? |
+| Login or the cart returns `503` | Is Redis running? |
+| The cart says a product was not found | Is it published? Is `product-outbox` running, see above? |
 | You changed `ADMIN_PASSWORD`, but the old one still works | The admin is created only once, at the first start |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
@@ -383,4 +438,5 @@ All applications accept calls only from this computer, and without HTTPS. There 
 because we cannot send emails yet. The payment provider is only pretend: before
 production, delete the package `sandbox`, `sandbox-pay.html` and the table `sandbox_payments`.
 
-The cart, shipping, emails, reviews and product photos come in later phases.
+Emails, returns, reviews and product photos come in later phases. The cart does not show if a product is in
+stock. You see that in the quote.

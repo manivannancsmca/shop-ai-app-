@@ -72,10 +72,16 @@ spring:
                 - Path=/api/admin/stock/**
               filters:
                 - *normal-limit
+            - id: cart
+              uri: http://localhost:8103
+              predicates:
+                - Path=/api/cart/**
+              filters:
+                - *normal-limit
             - id: orders
               uri: http://localhost:8105
               predicates:
-                - Path=/api/quotes/**,/api/orders/**
+                - Path=/api/quotes/**,/api/orders/**,/api/admin/orders/**
               filters:
                 - *normal-limit
             - id: payments
@@ -102,6 +108,12 @@ spring:
               uri: http://localhost:8102
               predicates:
                 - Path=/docs/products
+              filters:
+                - SetPath=/v3/api-docs
+            - id: docs-cart
+              uri: http://localhost:8103
+              predicates:
+                - Path=/docs/cart
               filters:
                 - SetPath=/v3/api-docs
             - id: docs-stock
@@ -134,6 +146,8 @@ springdoc:
         url: /docs/products-admin
       - name: products
         url: /docs/products
+      - name: cart
+        url: /docs/cart
       - name: stock
         url: /docs/stock
       - name: orders

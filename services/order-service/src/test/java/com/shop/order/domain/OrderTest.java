@@ -61,6 +61,27 @@ class OrderTest {
         assertEquals(OrderStatus.CANCELLED, order.getStatus());
     }
 
+    @Test
+    void shippedOrderCannotBeCancelled() {
+        Order order = newOrder();
+        order.markStockReserved();
+        order.confirm();
+        order.ship("Blue Dart", "BD-1");
+
+        assertThrows(BusinessRuleException.class, () -> order.cancel("You cancelled the order."));
+
+        order.markDelivered();
+        assertEquals(OrderStatus.DELIVERED, order.getStatus());
+    }
+
+    @Test
+    void unpaidOrderCannotBeShipped() {
+        Order order = newOrder();
+        order.markStockReserved();
+
+        assertThrows(BusinessRuleException.class, () -> order.ship("Blue Dart", "BD-1"));
+    }
+
     private Order newOrder() {
         List<OrderItem> items = List.of(
                 new OrderItem(1L, "LAP-1042", "Arulon Book 14", new BigDecimal("57990"), 1),

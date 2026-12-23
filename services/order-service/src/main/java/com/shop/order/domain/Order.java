@@ -55,6 +55,10 @@ public class Order {
 
     private Instant placedAt;
 
+    /** Who brings the parcel, and its number there. Empty until the order is shipped. */
+    private String courier;
+    private String trackingNumber;
+
     /** Stops two changes at the same moment, for example "cancel" and "stock reserved". */
     @Version
     private Long version;
@@ -88,6 +92,22 @@ public class Order {
             throw new BusinessRuleException("WRONG_ORDER_STATUS", "Only an order with reserved stock can be confirmed.");
         }
         changeStatus(OrderStatus.CONFIRMED, "Payment received. We are packing your order.");
+    }
+
+    public void ship(String courier, String trackingNumber) {
+        if (status != OrderStatus.CONFIRMED) {
+            throw new BusinessRuleException("WRONG_ORDER_STATUS", "Only a confirmed order can be shipped.");
+        }
+        this.courier = courier;
+        this.trackingNumber = trackingNumber;
+        changeStatus(OrderStatus.SHIPPED, "Your order is on its way with " + courier + ".");
+    }
+
+    public void markDelivered() {
+        if (status != OrderStatus.SHIPPED) {
+            throw new BusinessRuleException("WRONG_ORDER_STATUS", "Only a shipped order can be delivered.");
+        }
+        changeStatus(OrderStatus.DELIVERED, "Your order was delivered.");
     }
 
     /** A paid order needs a refund. An order that is not paid is simply cancelled. */
@@ -163,5 +183,13 @@ public class Order {
 
     public Instant getPlacedAt() {
         return placedAt;
+    }
+
+    public String getCourier() {
+        return courier;
+    }
+
+    public String getTrackingNumber() {
+        return trackingNumber;
     }
 }
