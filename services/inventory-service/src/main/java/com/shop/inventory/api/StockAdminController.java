@@ -1,0 +1,48 @@
+package com.shop.inventory.api;
+
+import com.shop.inventory.application.StockService;
+import com.shop.inventory.domain.StockItem;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.Page;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/** The admin stock screen. Login and the ADMIN role check come in a later phase. */
+@RestController
+@RequestMapping("/api/admin/stock")
+public class StockAdminController {
+
+    private final StockService stockService;
+
+    public StockAdminController(StockService stockService) {
+        this.stockService = stockService;
+    }
+
+    @GetMapping
+    public StockPageResponse list(@RequestParam(defaultValue = "0") @Min(0) int page,
+                                  @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        Page<StockItem> result = stockService.listStock(page, size);
+        List<StockResponse> stock = result.getContent().stream().map(StockResponse::from).toList();
+        return new StockPageResponse(stock, page, size, result.getTotalElements());
+    }
+
+    @PostMapping("/{productId}/adjustments")
+    public StockResponse adjust(@PathVariable Long productId, @Valid @RequestBody AdjustStockRequest request) {
+        return StockResponse.from(stockService.adjust(productId, request.change(), request.reason()));
+    }
+
+    /** The last 20 changes made by admins. */
+    @GetMapping("/movements")
+    public List<StockMovementResponse> recentMovements() {
+        return stockService.recentMovements().stream().map(StockMovementResponse::from).toList();
+    }
+}

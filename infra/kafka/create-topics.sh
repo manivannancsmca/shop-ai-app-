@@ -10,5 +10,11 @@ create_topic() {
 # -1 = keep forever, so we can rebuild Elasticsearch by reading the topic again
 create_topic product.events.v1 -1
 
-# Dead-letter topic: messages that could not be processed. Kept for 30 days.
+# Order and stock events, kept for 30 days
+create_topic order.events.v1 2592000000
+create_topic inventory.events.v1 2592000000
+
+# Dead-letter topics: messages that could not be processed. Kept for 30 days.
 create_topic product.events.v1-dlt 2592000000
+create_topic order.events.v1-dlt 2592000000
+create_topic inventory.events.v1-dlt 2592000000

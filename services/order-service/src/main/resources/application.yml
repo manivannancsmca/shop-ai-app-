@@ -1,0 +1,52 @@
+server:
+  port: 8105
+  address: 127.0.0.1   # only this computer can call it. There is no login yet.
+
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:mysql://localhost:3317/orders?allowPublicKeyRetrieval=true
+    username: orders
+    password: ${SERVICE_DB_PASSWORD}   # comes from infra\.env
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+  http:
+    clients:   # never wait forever for another service
+      connect-timeout: 1s
+      read-timeout: 2s
+  kafka:
+    bootstrap-servers: localhost:19092
+    consumer:
+      group-id: order-service
+      auto-offset-reset: earliest   # the first time, read all old events too
+      # Avro is binary, so messages are bytes. AvroEventReader turns them into objects.
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:   # only used to send broken messages to the dead-letter topic
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+
+# Our other services. Later these calls go through the API gateway.
+services:
+  product:
+    url: http://localhost:8101
+  inventory:
+    url: http://localhost:8104
+
+order:
+  quote-valid-for: 15m    # the customer can use the quoted price for this time
+  payment-timeout: 15m    # an order that is not paid in this time is cancelled
+
+# Where the Avro schemas are stored
+schema-registry:
+  url: http://localhost:18081
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

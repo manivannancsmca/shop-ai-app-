@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "InventoryEvent",
+  "namespace": "com.shop.events",
+  "doc": "Tells others what happened to the stock of one order. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string", "doc": "StockReserved, StockRejected or StockReleased" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "orderId", "type": "long" },
+    { "name": "total", "type": { "type": "bytes", "logicalType": "decimal", "precision": 19, "scale": 4 }, "doc": "The order total, so the payment service knows how much to charge" },
+    { "name": "currency", "type": "string" },
+    { "name": "reason", "type": ["null", "string"], "default": null, "doc": "Why the stock was rejected" }
+  ]
+}

@@ -1,0 +1,112 @@
+package com.shop.inventory.application;
+
+import com.shop.events.OrderEvent;
+import com.shop.events.OrderEventItem;
+import com.shop.inventory.domain.ProcessedEvent;
+import com.shop.inventory.domain.Reservation;
+import com.shop.inventory.domain.ReservationStatus;
+import com.shop.inventory.domain.StockItem;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The inventory part of the order saga.
+ * Each method is one transaction: the stock, the reservations, the answer event and
+ * the "already handled" mark are saved together, or not at all.
+ */
+@Service
+public class ReservationService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReservationService.class);
+
+    private final StockItemRepository stockItemRepository;
+    private final ReservationRepository reservationRepository;
+    private final ProcessedEventRepository processedEventRepository;
+    private final InventoryEventService inventoryEventService;
+
+    public ReservationService(StockItemRepository stockItemRepository,
+                              ReservationRepository reservationRepository,
+                              ProcessedEventRepository processedEventRepository,
+                              InventoryEventService inventoryEventService) {
+        this.stockItemRepository = stockItemRepository;
+        this.reservationRepository = reservationRepository;
+        this.processedEventRepository = processedEventRepository;
+        this.inventoryEventService = inventoryEventService;
+    }
+
+    /** OrderPlaced: reserve every item of the order. If one item is missing, reserve nothing. */
+    @Transactional
+    public void reserveStock(OrderEvent order) {
+        if (alreadyHandled(order)) {
+            return;
+        }
+
+        List<Long> productIds = order.getItems().stream().map(OrderEventItem::getProductId).toList();
+        Map<Long, StockItem> stock = findAndLock(productIds);
+
+        // First check every item
+        for (OrderEventItem item : order.getItems()) {
+            StockItem stockItem = stock.get(item.getProductId());
+            if (stockItem == null || !stockItem.hasEnough(item.getQuantity())) {
+                String product = stockItem == null ? "product " + item.getProductId() : stockItem.getName();
+                inventoryEventService.saveEvent("StockRejected", order, "Not enough stock for " + product + ".");
+                log.info("Order {}: stock rejected, not enough of {}", order.getOrderId(), product);
+                return;
+            }
+        }
+
+        // Then reserve every item
+        for (OrderEventItem item : order.getItems()) {
+            stock.get(item.getProductId()).reserve(item.getQuantity());
+            reservationRepository.save(new Reservation(order.getOrderId(), item.getProductId(), item.getQuantity()));
+        }
+        inventoryEventService.saveEvent("StockReserved", order, null);
+        log.info("Order {}: stock reserved", order.getOrderId());
+    }
+
+    /** OrderCancelled: put the reserved items back. */
+    @Transactional
+    public void releaseStock(OrderEvent order) {
+        if (alreadyHandled(order)) {
+            return;
+        }
+
+        List<Reservation> reservations =
+                reservationRepository.findByOrderIdAndStatus(order.getOrderId(), ReservationStatus.RESERVED);
+        if (reservations.isEmpty()) {
+            return; // nothing was reserved, for example because the stock was rejected
+        }
+
+        Map<Long, StockItem> stock = findAndLock(reservations.stream().map(Reservation::getProductId).toList());
+        for (Reservation reservation : reservations) {
+            stock.get(reservation.getProductId()).release(reservation.getQuantity());
+            reservation.markReleased();
+        }
+        inventoryEventService.saveEvent("StockReleased", order, null);
+        log.info("Order {}: stock released", order.getOrderId());
+    }
+
+    private boolean alreadyHandled(OrderEvent event) {
+        if (processedEventRepository.existsById(event.getEventId())) {
+            log.info("Skipped {} for order {}, because it was already handled",
+                    event.getEventType(), event.getOrderId());
+            return true;
+        }
+        processedEventRepository.save(new ProcessedEvent(event.getEventId()));
+        return false;
+    }
+
+    private Map<Long, StockItem> findAndLock(List<Long> productIds) {
+        Map<Long, StockItem> stock = new HashMap<>();
+        for (StockItem stockItem : stockItemRepository.findAndLock(productIds)) {
+            stock.put(stockItem.getProductId(), stockItem);
+        }
+        return stock;
+    }
+}

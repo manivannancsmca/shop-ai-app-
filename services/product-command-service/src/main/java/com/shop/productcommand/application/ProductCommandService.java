@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -93,6 +94,12 @@ public class ProductCommandService {
         }
         products.forEach(product -> product.getAttributes().size());
         return products;
+    }
+
+    /** For other services: products that can be sold now. */
+    @Transactional(readOnly = true)
+    public List<Product> getPublishedProducts(List<Long> ids) {
+        return productRepository.findByIdInAndStatus(ids, ProductStatus.PUBLISHED);
     }
 
     private Product findProductForChange(Long id, Long version) {

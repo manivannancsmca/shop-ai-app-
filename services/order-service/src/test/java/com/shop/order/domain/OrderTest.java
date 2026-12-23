@@ -1,0 +1,49 @@
+package com.shop.order.domain;
+
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class OrderTest {
+
+    @Test
+    void newOrderIsPlacedWithTheQuotedTotal() {
+        Order order = newOrder();
+
+        assertEquals(OrderStatus.PLACED, order.getStatus());
+        assertEquals(new BigDecimal("62388"), order.getTotal()); // 57990 + 2 * 2199
+    }
+
+    @Test
+    void historyRemembersEveryStep() {
+        Order order = newOrder();
+        order.markStockReserved();
+        order.cancel("You cancelled the order.");
+
+        List<OrderStatus> steps = order.getHistory().stream().map(StatusChange::status).toList();
+        assertEquals(List.of(OrderStatus.PLACED, OrderStatus.STOCK_RESERVED, OrderStatus.CANCELLED), steps);
+    }
+
+    @Test
+    void cancelledOrderCannotContinue() {
+        Order order = newOrder();
+        order.cancel("Not enough stock.");
+
+        assertThrows(BusinessRuleException.class, order::markStockReserved);
+        assertThrows(BusinessRuleException.class, () -> order.cancel("Again"));
+    }
+
+    private Order newOrder() {
+        List<OrderItem> items = List.of(
+                new OrderItem(1L, "LAP-1042", "Arulon Book 14", new BigDecimal("57990"), 1),
+                new OrderItem(2L, "CHG-2001", "Pebble 65 W charger", new BigDecimal("2199"), 2));
+        DeliveryAddress address = new DeliveryAddress("Test Customer", "9876543210", "1 Main Street", "Chennai", "600001");
+        Quote quote = new Quote("customer-1", items, address, "INR", Instant.now().plusSeconds(900));
+        return new Order(quote, "key-1");
+    }
+}
