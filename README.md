@@ -855,6 +855,9 @@ the page of a customer still works, but it shows an error in place of the orders
 **Why is the search a POST?** We search with an email. The address of a call is written into logs and into Grafana, and
 personal data must not be there. The body of a POST is not written anywhere.
 
+**And the search box at the top?** It also searches products, with `GET /api/admin/products?q=...`, and an admin can write an email
+there. So `run-service.cmd` tells the agent to hide the value: in Grafana you see only `q=REDACTED`.
+
 **What happens when an admin blocks a customer:**
 
 ```

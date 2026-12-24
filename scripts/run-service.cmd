@@ -28,6 +28,8 @@ rem Send the numbers every 15 seconds, not every minute, so we see them soon
 set "OTEL_METRIC_EXPORT_INTERVAL=15000"
 rem The SQL is in the trace already. Without this, Hibernate adds many more lines.
 set "OTEL_INSTRUMENTATION_HIBERNATE_ENABLED=false"
+rem A search text (?q=...) can be the name or email of a customer, so the traces show only q=REDACTED
+set "OTEL_INSTRUMENTATION_SANITIZATION_URL_EXPERIMENTAL_SENSITIVE_QUERY_PARAMETERS=q"
 
 :run
 call .\mvnw.cmd spring-boot:run "-Dspring-boot.run.jvmArguments=%JVM_ARGUMENTS%"
