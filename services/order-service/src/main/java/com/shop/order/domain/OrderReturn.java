@@ -1,0 +1,167 @@
+package com.shop.order.domain;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+/**
+ * A customer sends one product of an order back. The order itself stays DELIVERED,
+ * because the customer may keep the other products.
+ */
+@Entity
+@Table(name = "order_returns")
+public class OrderReturn {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private Long orderId;
+    private String customerId;
+    private Long productId;
+    private String productName;
+    private int quantity;
+    private BigDecimal refundAmount;
+    private String currency;
+
+    /** Why the customer sends it back. */
+    private String reason;
+
+    @Enumerated(EnumType.STRING)
+    private ReturnStatus status;
+
+    /** Why the shop refused it. Empty in all other cases. */
+    private String answer;
+
+    private Instant requestedAt;
+    private Instant updatedAt;
+
+    @Version
+    private Long version;
+
+    protected OrderReturn() {
+        // JPA needs an empty constructor
+    }
+
+    /** The customer gets back the price from the order, not the price of today. */
+    public OrderReturn(Order order, OrderItem item, int quantity, String reason) {
+        if (quantity > item.quantity()) {
+            throw new BusinessRuleException("TOO_MANY_ITEMS", "You bought only " + item.quantity() + " of this product.");
+        }
+        this.orderId = order.getId();
+        this.customerId = order.getCustomerId();
+        this.productId = item.productId();
+        this.productName = item.name();
+        this.quantity = quantity;
+        this.refundAmount = item.price().multiply(BigDecimal.valueOf(quantity));
+        this.currency = order.getCurrency();
+        this.reason = reason;
+        this.requestedAt = Instant.now();
+        changeStatus(ReturnStatus.REQUESTED);
+    }
+
+    public void accept() {
+        if (status != ReturnStatus.REQUESTED) {
+            throw new BusinessRuleException("WRONG_RETURN_STATUS", "Only a new return can be accepted.");
+        }
+        changeStatus(ReturnStatus.ACCEPTED);
+    }
+
+    /** An admin can also say no after the parcel arrived, for example because the product is broken. */
+    public void refuse(String answer) {
+        if (status != ReturnStatus.REQUESTED && status != ReturnStatus.ACCEPTED) {
+            throw new BusinessRuleException("WRONG_RETURN_STATUS", "This return can no longer be refused.");
+        }
+        this.answer = answer;
+        changeStatus(ReturnStatus.REFUSED);
+    }
+
+    /** The product is back in our warehouse, and everything is fine. */
+    public void receive() {
+        if (status != ReturnStatus.ACCEPTED) {
+            throw new BusinessRuleException("WRONG_RETURN_STATUS", "Only an accepted return can arrive.");
+        }
+        changeStatus(ReturnStatus.REFUND_PENDING);
+    }
+
+    public void markRefunded() {
+        if (status != ReturnStatus.REFUND_PENDING) {
+            throw new BusinessRuleException("WRONG_RETURN_STATUS", "There is no open refund for this return.");
+        }
+        changeStatus(ReturnStatus.REFUNDED);
+    }
+
+    private void changeStatus(ReturnStatus newStatus) {
+        this.status = newStatus;
+        this.updatedAt = Instant.now();
+    }
+
+    /** The number the customer writes on the parcel, for example R-12. */
+    public String getReturnNumber() {
+        return "R-" + id;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getOrderId() {
+        return orderId;
+    }
+
+    public String getCustomerId() {
+        return customerId;
+    }
+
+    public Long getProductId() {
+        return productId;
+    }
+
+    public String getProductName() {
+        return productName;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public BigDecimal getRefundAmount() {
+        return refundAmount;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public ReturnStatus getStatus() {
+        return status;
+    }
+
+    public String getAnswer() {
+        return answer;
+    }
+
+    public Instant getRequestedAt() {
+        return requestedAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+}

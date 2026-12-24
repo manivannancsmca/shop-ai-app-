@@ -1,0 +1,55 @@
+package com.shop.order.api;
+
+import com.shop.order.application.ReturnService;
+import com.shop.order.domain.OrderReturn;
+import com.shop.order.domain.ReturnStatus;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.Page;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+/** An admin decides about returns. SecurityConfig allows only users with the role ADMIN. */
+@RestController
+@RequestMapping("/api/admin/returns")
+public class AdminReturnController {
+
+    private final ReturnService returnService;
+
+    public AdminReturnController(ReturnService returnService) {
+        this.returnService = returnService;
+    }
+
+    @GetMapping
+    public ReturnPageResponse list(@RequestParam(required = false) ReturnStatus status,
+                                   @RequestParam(defaultValue = "0") @Min(0) int page,
+                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        Page<OrderReturn> result = returnService.listAllReturns(status, page, size);
+        List<ReturnResponse> returns = result.getContent().stream().map(ReturnResponse::from).toList();
+        return new ReturnPageResponse(returns, page, size, result.getTotalElements());
+    }
+
+    @PostMapping("/{id}/accept")
+    public ReturnResponse accept(@PathVariable Long id, @Valid @RequestBody VersionRequest request) {
+        return ReturnResponse.from(returnService.accept(id, request.version()));
+    }
+
+    @PostMapping("/{id}/refuse")
+    public ReturnResponse refuse(@PathVariable Long id, @Valid @RequestBody RefuseReturnRequest request) {
+        return ReturnResponse.from(returnService.refuse(id, request.version(), request.answer()));
+    }
+
+    /** The product arrived and is fine. The stock and the money go back. */
+    @PostMapping("/{id}/receive")
+    public ReturnResponse receive(@PathVariable Long id, @Valid @RequestBody VersionRequest request) {
+        return ReturnResponse.from(returnService.receive(id, request.version()));
+    }
+}

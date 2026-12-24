@@ -7,7 +7,7 @@ We build this shop one application at a time. These applications are ready:
 | 1, 13 | `product-command-service` | **Write**: admins create and change products. Also keeps the product reviews | 8101 | MySQL |
 | 1 | `product-query-service` | **Read**: customers search and view products | 8102 | Elasticsearch |
 | 2 | `inventory-service` | Counts the stock, and reserves it for orders | 8104 | MySQL |
-| 2 | `order-service` | Quotes, orders and the order status | 8105 | MySQL |
+| 2, 15 | `order-service` | Quotes, orders, the order status and returns | 8105 | MySQL |
 | 3 | `payment-service` | Payments and refunds, with a pretend payment provider | 8106 | MySQL |
 | 4 | `identity-service` | Users, login and tokens | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
@@ -581,6 +581,44 @@ better than an invented one.
 **Read the code in this order.** `ReviewQuestion`, `ReviewAnswerService`, `ReviewFilter` and `AnswerChecker` in
 `ai-assistant-service`, `ReviewTool` and `HttpReviewClient` in `commerce-mcp-server`, then `useRatings` in `reviewHooks.js`.
 
+## Phase 15: returns
+
+A customer can send a delivered product back. The money and the stock go back only after the parcel arrived.
+
+```
+customer                       admin                      what happens
+
+"Return a product"   ---->   new return                  REQUESTED
+                             Accept                      ACCEPTED, the email has the return number, for example R-12
+sends the parcel     ---->   Arrived, refund             REFUND_PENDING
+                                |
+                                '-- order-service sends ReturnReceived
+                                       |-- inventory-service: the pieces can be sold again
+                                       |-- payment-service:   sends the money back  -- RefundCompleted --> REFUNDED
+```
+
+The admin can also click **Refuse**, before or after the parcel arrived. The customer reads the reason in an email.
+
+- **A return is not a new order status.** The customer may keep the other products, so the order stays `DELIVERED`, and
+  every return has its own row in `order_returns`.
+- **A part of the money.** Until now a refund was always the full payment. For a returned product, `payment-service` saves
+  a row in `refunds`. Before that, it adds up all refunds of the order. They can never be more than the payment.
+- **The server calculates the money**: the price in the order, times the returned pieces.
+- **The new field `returnId` in the events** has the default value `null`. So old events can still be read. When
+  `RefundCompleted` has a `returnId`, `order-service` changes the return and not the order.
+
+| What can go wrong | What happens |
+|---|---|
+| The customer clicks twice | The database has a `UNIQUE` rule for order and product, so there is one return |
+| The admin clicks **Arrived, refund** twice | The second click has an old `version` and gets `409` |
+| Kafka delivers `ReturnReceived` twice | `processed_event` knows the event, so the stock and the money go back once |
+| `payment-service` is not running | The return stays "Refund started". The refund is sent when it runs again |
+| The payment company does not answer | `PaymentJob` tries again. It sends the same `reference`, so the money is sent once |
+
+**Read the code in this order.** `ReturnController`, `ReturnService` and `OrderReturn` in `order-service`,
+`ReservationService.takeBackStock` in `inventory-service`, `PaymentUpdateService.returnReceived` and `Refund` in
+`payment-service`, `OrderSagaService.refundCompleted`, then `Returns.jsx` and `AdminReturnsPage.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -589,7 +627,7 @@ better than an invented one.
 | **Outbox** | If we save to MySQL and then send to Kafka, a crash in between loses the event. So we save both in MySQL together. | `ProductEventService` |
 | **CDC** (change data capture) | Something must move the outbox rows to Kafka. Debezium does it, so we write no code for it. | `infra/connect/product-outbox.json` |
 | **Idempotent consumer** | Kafka can deliver an event twice. Products: we skip a version that is not newer. Orders and stock: we remember the event id in the `processed_event` table. Reviews: we look if the row is already there. | `ProductIndexService`, `ReservationService`, `ReviewService` |
-| **Saga (choreography)** | An order changes two databases. Each service does its part, and an event undoes it if a later step fails. | `OrderSagaService`, `ReservationService` |
+| **Saga (choreography)** | An order changes two databases. Each service does its part, and an event undoes it if a later step fails. | `OrderSagaService`, `ReservationService`, `ReturnService` |
 | **Idempotency key** | The customer clicks "Place order" twice. The browser sends the same key, so there is only one order. | `OrderService.placeOrder` |
 | **Port and adapter** | A real payment company will replace the pretend one. Only the class behind the interface changes. | `PaymentProvider`, `HttpPaymentProvider` |
 | **API gateway** | The browser needs only one address. The token check and the rate limit are in one place. | `application.yml` in `api-gateway` |
@@ -679,8 +717,15 @@ Orders and stock:
   to `CANCELLED`. A paid order goes to `REFUND_PENDING` and then `REFUNDED`.
 - Paid items stay `reserved` until the order is shipped. Then they leave the stock.
 - An order can be cancelled until it is shipped.
-- There is one payment per order. A refund is always the full amount.
+- There is one payment per order. If the order is cancelled, the refund is the full amount.
 - A customer can see and cancel only their own orders.
+
+Returns:
+
+- A customer can return a delivered product within 10 days (`order.return-period`). The document about returns must say the same.
+- One return for each product of an order, for one or more pieces. A refused return is final.
+- The money and the stock go back only after an admin says that the parcel arrived.
+- The customer gets the price from the order. All refunds together are never more than the payment.
 
 Cart:
 
@@ -895,6 +940,22 @@ the first table.
 5. Call `PUT /api/admin/products/{id}/price` with `{ "version": 1, "price": 56990 }`, and search again.
 6. Send the same request again. You get `409 STALE_VERSION`, because the version is now 2.
 
+## Try it: returns
+
+You need a customer with a paid order, see "Try it: the website". Best is an order with two pieces of one product.
+
+1. In the admin area, send the order, and then mark it as delivered.
+2. Open the order as the customer and click **Return a product**. Choose 1 piece, write a reason and send it.
+3. In the admin area, **Overview** shows "Returns to decide". Open it and click **Accept**.
+4. Load the order page of the customer again. You see the return number for the parcel. It is also in the email,
+   see http://localhost:18025.
+5. In the admin area, open **Returns** and click **Arrived, refund**. A few seconds later it is "Refunded".
+6. Open **Stock**: there is one piece more, and "Recent changes" shows "Customer return".
+7. Try it with another order, and click **Refuse**. The customer reads your reason, and nothing goes back.
+
+In Swagger, the returns are in `orders`. To test "too late", write `return-period: 1m` in the `application.yml` of
+`order-service` and start it again.
+
 ## Try it: orders
 
 You need the published laptop from above. We use product id 1 here.
@@ -979,6 +1040,7 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | A document stays at "Ask Kadai gets the change in a few seconds" | Is Ollama running? Run `scripts\start-ai.cmd`. The window of `rag-service` shows the problem |
 | Ask Kadai does not know a rule | Is the document published? Open the search address from "Try it: help documents and RAG" with your question |
 | A customer received a product, but cannot review it | Load the page again after a few seconds. Is `order-outbox` running? Kafka keeps order events for 30 days, so older orders do not count |
+| A return stays "Refund started" | Is `payment-service` running? Its window shows the reason. After a restart it can take one minute |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
@@ -986,7 +1048,7 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 
 All applications accept calls only from this computer, and without HTTPS. Emails go only
 to the pretend mailbox. The payment provider is only pretend: before
-production, delete the package `sandbox`, `sandbox-pay.html` and the table `sandbox_payments`.
+production, delete the package `sandbox`, `sandbox-pay.html` and the tables `sandbox_payments` and `sandbox_refunds`.
 
 The website runs only with the development server of Vite. The payment page goes back to the shop with the
 browser history. A real provider needs a return address.
@@ -1007,5 +1069,10 @@ before you publish. The search works for English. The search in a knowledge grap
 Reviews show the text "Verified buyer" and no name. They have no photos, and a customer cannot delete a review. The search
 cannot sort by stars. Ask Kadai reads only the 10 newest reviews of a product, and its filter knows only English.
 
-Returns and product photos come in later phases. The document about returns is only a text: there is no button for it yet. The pictures on the website are simple
+Returns have no label to print and no tracking number. A customer cannot cancel a return. All returned pieces go back into
+the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot
+be returned, for example opened earphones: the admin decides. Ask Kadai knows the rules, but not the status of a return.
+It can be wrong if a question is not clear: "Who pays for the parcel?" got "You pay". With "return parcel" it was right.
+
+Product photos come in a later phase. The pictures on the website are simple
 drawings, one for each category.

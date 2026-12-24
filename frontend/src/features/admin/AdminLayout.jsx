@@ -28,6 +28,7 @@ export function AdminLayout() {
             Overview
           </NavLink>
           <NavLink to="/admin/orders">Orders</NavLink>
+          <NavLink to="/admin/returns">Returns</NavLink>
           <NavLink to="/admin/products">Products</NavLink>
           <NavLink to="/admin/stock">Stock</NavLink>
           <NavLink to="/admin/reviews">Reviews</NavLink>

@@ -5,11 +5,11 @@
   "doc": "Tells others what happened to an order. Never put the address or phone number in an event. Do not rename or remove a field. A new field must have a default value.",
   "fields": [
     { "name": "eventId", "type": "string" },
-    { "name": "eventType", "type": "string", "doc": "OrderPlaced, OrderConfirmed, OrderCancelled, OrderShipped or OrderDelivered" },
+    { "name": "eventType", "type": "string", "doc": "OrderPlaced, OrderConfirmed, OrderCancelled, OrderShipped, OrderDelivered, ReturnRequested, ReturnAccepted, ReturnRefused or ReturnReceived" },
     { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
     { "name": "orderId", "type": "long" },
     { "name": "customerId", "type": "string" },
-    { "name": "total", "type": { "type": "bytes", "logicalType": "decimal", "precision": 19, "scale": 4 } },
+    { "name": "total", "type": { "type": "bytes", "logicalType": "decimal", "precision": 19, "scale": 4 }, "doc": "In a return event: the money for the returned product" },
     { "name": "currency", "type": "string" },
     { "name": "items", "type": { "type": "array", "items": {
         "type": "record",
@@ -19,8 +19,9 @@
           { "name": "quantity", "type": "int" }
         ]
     } } },
-    { "name": "reason", "type": ["null", "string"], "default": null, "doc": "Why the order was cancelled" },
+    { "name": "reason", "type": ["null", "string"], "default": null, "doc": "Why the order was cancelled or the return was refused" },
     { "name": "courier", "type": ["null", "string"], "default": null, "doc": "Only in OrderShipped" },
-    { "name": "trackingNumber", "type": ["null", "string"], "default": null, "doc": "Only in OrderShipped" }
+    { "name": "trackingNumber", "type": ["null", "string"], "default": null, "doc": "Only in OrderShipped" },
+    { "name": "returnId", "type": ["null", "long"], "default": null, "doc": "Only in return events. Added in phase 15, so older events do not have it" }
   ]
 }

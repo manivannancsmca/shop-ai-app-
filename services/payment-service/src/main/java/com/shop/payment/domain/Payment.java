@@ -87,7 +87,7 @@ public class Payment {
         status = PaymentStatus.REFUND_PENDING;
     }
 
-    /** Always the full amount, so a refund can never be more than the payment. */
+    /** The order was cancelled: always the full amount. For one returned product see Refund. */
     public void markRefunded() {
         if (status != PaymentStatus.REFUND_PENDING) {
             throw new BusinessRuleException("REFUND_NOT_POSSIBLE", "There is no open refund for this payment.");

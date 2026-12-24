@@ -48,7 +48,7 @@ public class StockAdminController {
         return StockResponse.from(stockService.adjust(productId, request.change(), request.reason()));
     }
 
-    /** The last 20 changes made by admins. */
+    /** The last 20 changes made by admins, and by returned products. */
     @GetMapping("/movements")
     public List<StockMovementResponse> recentMovements() {
         return stockService.recentMovements().stream().map(StockMovementResponse::from).toList();

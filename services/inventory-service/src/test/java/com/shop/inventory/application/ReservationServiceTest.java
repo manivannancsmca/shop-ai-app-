@@ -25,8 +25,9 @@ class ReservationServiceTest {
     private final ReservationRepository reservations = mock(ReservationRepository.class);
     private final ProcessedEventRepository processedEvents = mock(ProcessedEventRepository.class);
     private final InventoryEventService events = mock(InventoryEventService.class);
+    private final StockMovementRepository movements = mock(StockMovementRepository.class);
     private final ReservationService service =
-            new ReservationService(stock, reservations, processedEvents, events);
+            new ReservationService(stock, reservations, processedEvents, events, movements);
 
     private final StockItem laptop = new StockItem(1L, "LAP-1042", "Arulon Book 14");
     private final StockItem charger = new StockItem(2L, "CHG-2001", "Pebble 65 W charger");
@@ -99,9 +100,30 @@ class ReservationServiceTest {
         assertEquals(ReservationStatus.SHIPPED, paid.getStatus());
     }
 
+    @Test
+    void returnedItemsCanBeSoldAgain() {
+        OrderEvent event = new OrderEvent("event-2", "ReturnReceived", Instant.now(), 10001L, "customer-1",
+                new BigDecimal("115980.0000"), "INR", List.of(new OrderEventItem(1L, 2)), null, null, null, 5L);
+
+        service.takeBackStock(event);
+
+        assertEquals(7, laptop.getAvailable());
+        assertEquals(0, laptop.getReserved());
+        verify(movements).save(any());
+    }
+
+    @Test
+    void sameReturnTwiceChangesTheStockOnlyOnce() {
+        when(processedEvents.existsById("event-1")).thenReturn(true);
+
+        service.takeBackStock(orderPlaced());
+
+        assertEquals(5, laptop.getAvailable());
+    }
+
     private OrderEvent orderPlaced() {
         return new OrderEvent("event-1", "OrderPlaced", Instant.now(), 10001L, "customer-1",
                 new BigDecimal("60189.0000"), "INR",
-                List.of(new OrderEventItem(1L, 1), new OrderEventItem(2L, 1)), null, null, null);
+                List.of(new OrderEventItem(1L, 1), new OrderEventItem(2L, 1)), null, null, null, null);
     }
 }

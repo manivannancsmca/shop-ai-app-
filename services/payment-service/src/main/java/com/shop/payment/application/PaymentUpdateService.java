@@ -2,14 +2,17 @@ package com.shop.payment.application;
 
 import com.shop.events.InventoryEvent;
 import com.shop.events.OrderEvent;
+import com.shop.payment.domain.BusinessRuleException;
 import com.shop.payment.domain.Payment;
 import com.shop.payment.domain.PaymentStatus;
 import com.shop.payment.domain.ProcessedEvent;
+import com.shop.payment.domain.Refund;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 /**
@@ -22,13 +25,16 @@ public class PaymentUpdateService {
     private static final Logger log = LoggerFactory.getLogger(PaymentUpdateService.class);
 
     private final PaymentRepository paymentRepository;
+    private final RefundRepository refundRepository;
     private final ProcessedEventRepository processedEventRepository;
     private final PaymentEventService paymentEventService;
 
     public PaymentUpdateService(PaymentRepository paymentRepository,
+                                RefundRepository refundRepository,
                                 ProcessedEventRepository processedEventRepository,
                                 PaymentEventService paymentEventService) {
         this.paymentRepository = paymentRepository;
+        this.refundRepository = refundRepository;
         this.processedEventRepository = processedEventRepository;
         this.paymentEventService = paymentEventService;
     }
@@ -70,6 +76,35 @@ public class PaymentUpdateService {
             payment.requestRefund();
             log.info("Order {}: cancelled after payment, refund requested", event.getOrderId());
         }
+    }
+
+    /** ReturnReceived: send the money for one returned product back. PaymentJob does it a moment later. */
+    @Transactional
+    public void returnReceived(OrderEvent event) {
+        if (alreadyHandled(event.getEventId())) {
+            return;
+        }
+        // The payment row is locked, so two refunds of one order are checked one after the other
+        Payment payment = findByOrderId(event.getOrderId());
+        BigDecimal sum = event.getTotal();
+        for (Refund refund : refundRepository.findByPaymentId(payment.getId())) {
+            sum = sum.add(refund.getAmount());
+        }
+        if (payment.getStatus() != PaymentStatus.SUCCEEDED || sum.compareTo(payment.getAmount()) > 0) {
+            // This must never happen. The event goes to the dead-letter topic, and no money is sent
+            throw new BusinessRuleException("REFUND_NOT_POSSIBLE",
+                    "Return " + event.getReturnId() + ": we cannot refund more than the customer paid.");
+        }
+        refundRepository.save(new Refund(payment, event.getReturnId(), event.getTotal()));
+        log.info("Order {}: refund for return {} requested", event.getOrderId(), event.getReturnId());
+    }
+
+    @Transactional
+    public void markReturnRefunded(Long refundId) {
+        Refund refund = refundRepository.findById(refundId).orElseThrow();
+        refund.markDone();
+        paymentEventService.saveReturnRefunded(refund);
+        log.info("Order {}: return {} refunded", refund.getPayment().getOrderId(), refund.getReturnId());
     }
 
     @Transactional

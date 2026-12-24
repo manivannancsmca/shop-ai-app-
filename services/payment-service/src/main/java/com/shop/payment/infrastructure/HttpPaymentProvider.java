@@ -20,6 +20,9 @@ public class HttpPaymentProvider implements PaymentProvider {
     private record CreateAnswer(String paymentUrl) {
     }
 
+    private record RefundPartRequest(String refundReference, BigDecimal amount) {
+    }
+
     private record StatusAnswer(ProviderStatus status) {
     }
 
@@ -58,6 +61,18 @@ public class HttpPaymentProvider implements PaymentProvider {
     public void refund(String reference) {
         try {
             restClient.post().uri("/payments/{reference}/refund", reference)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException exception) {
+            throw new ProviderUnavailableException(exception);
+        }
+    }
+
+    @Override
+    public void refundPart(String reference, String refundReference, BigDecimal amount) {
+        try {
+            restClient.post().uri("/payments/{reference}/partial-refunds", reference)
+                    .body(new RefundPartRequest(refundReference, amount))
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException exception) {

@@ -4,6 +4,7 @@ export { AdminLayout } from "./AdminLayout.jsx";
 export { AdminOrderPage } from "./AdminOrderPage.jsx";
 export { AdminOrdersPage } from "./AdminOrdersPage.jsx";
 export { AdminProductsPage } from "./AdminProductsPage.jsx";
+export { AdminReturnsPage } from "./AdminReturnsPage.jsx";
 export { AdminReviewsPage } from "./AdminReviewsPage.jsx";
 export { AdminStockPage } from "./AdminStockPage.jsx";
 export { EditDocumentPage } from "./EditDocumentPage.jsx";

@@ -20,12 +20,14 @@ public class OrderSagaService {
     private static final Logger log = LoggerFactory.getLogger(OrderSagaService.class);
 
     private final OrderRepository orderRepository;
+    private final OrderReturnRepository returnRepository;
     private final ProcessedEventRepository processedEventRepository;
     private final OrderEventService orderEventService;
 
-    public OrderSagaService(OrderRepository orderRepository, ProcessedEventRepository processedEventRepository,
-                            OrderEventService orderEventService) {
+    public OrderSagaService(OrderRepository orderRepository, OrderReturnRepository returnRepository,
+                            ProcessedEventRepository processedEventRepository, OrderEventService orderEventService) {
         this.orderRepository = orderRepository;
+        this.returnRepository = returnRepository;
         this.processedEventRepository = processedEventRepository;
         this.orderEventService = orderEventService;
     }
@@ -63,6 +65,14 @@ public class OrderSagaService {
     @Transactional
     public void refundCompleted(PaymentEvent event) {
         if (alreadyHandled(event.getEventId())) {
+            return;
+        }
+        if (event.getReturnId() != null) {
+            // Only one returned product was paid back, so the order itself does not change
+            returnRepository.findById(event.getReturnId())
+                    .orElseThrow(() -> new NotFoundException("Return " + event.getReturnId() + " was not found."))
+                    .markRefunded();
+            log.info("Order {}: return {} refunded", event.getOrderId(), event.getReturnId());
             return;
         }
         findOrder(event.getOrderId()).markRefunded();

@@ -4,6 +4,7 @@ import com.shop.events.OrderEvent;
 import com.shop.payment.domain.BusinessRuleException;
 import com.shop.payment.domain.Payment;
 import com.shop.payment.domain.PaymentStatus;
+import com.shop.payment.domain.Refund;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -24,9 +25,10 @@ import static org.mockito.Mockito.when;
 class PaymentUpdateServiceTest {
 
     private final PaymentRepository payments = mock(PaymentRepository.class);
+    private final RefundRepository refunds = mock(RefundRepository.class);
     private final PaymentEventService events = mock(PaymentEventService.class);
     private final PaymentUpdateService service =
-            new PaymentUpdateService(payments, mock(ProcessedEventRepository.class), events);
+            new PaymentUpdateService(payments, refunds, mock(ProcessedEventRepository.class), events);
 
     private final Payment payment = new Payment(10001L, "customer-1", new BigDecimal("57990.0000"), "INR");
 
@@ -73,6 +75,32 @@ class PaymentUpdateServiceTest {
         assertThrows(BusinessRuleException.class, () -> saved.getValue().start());
     }
 
+    @Test
+    void aReturnRefundsOnlyAPartOfThePayment() {
+        paymentExists();
+        payment.succeed();
+
+        service.returnReceived(returnReceived("7990.0000"));
+
+        ArgumentCaptor<Refund> saved = ArgumentCaptor.forClass(Refund.class);
+        verify(refunds).save(saved.capture());
+        assertEquals(new BigDecimal("7990.0000"), saved.getValue().getAmount());
+        assertEquals(PaymentStatus.SUCCEEDED, payment.getStatus());
+    }
+
+    @Test
+    void allRefundsTogetherAreNeverMoreThanThePayment() {
+        paymentExists();
+        payment.succeed();
+        when(refunds.findByPaymentId(any())).thenReturn(List.of(new Refund(payment, 4L, new BigDecimal("50000.0000"))));
+
+        assertThrows(BusinessRuleException.class, () -> service.returnReceived(returnReceived("7990.0001")));
+
+        verify(refunds, never()).save(any());
+        service.returnReceived(returnReceived("7990.0000")); // together exactly the full amount
+        verify(refunds).save(any());
+    }
+
     private void paymentExists() {
         when(payments.findAndLockByOrderId(10001L)).thenReturn(Optional.of(payment));
         when(payments.findAndLockByReference(any())).thenReturn(Optional.of(payment));
@@ -80,6 +108,11 @@ class PaymentUpdateServiceTest {
 
     private OrderEvent orderCancelled() {
         return new OrderEvent("event-1", "OrderCancelled", Instant.now(), 10001L, "customer-1",
-                new BigDecimal("57990.0000"), "INR", List.of(), "You cancelled the order.", null, null);
+                new BigDecimal("57990.0000"), "INR", List.of(), "You cancelled the order.", null, null, null);
+    }
+
+    private OrderEvent returnReceived(String amount) {
+        return new OrderEvent("event-2", "ReturnReceived", Instant.now(), 10001L, "customer-1",
+                new BigDecimal(amount), "INR", List.of(), null, null, null, 5L);
     }
 }

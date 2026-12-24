@@ -53,4 +53,12 @@ class AnswerCheckerTest {
     private boolean check(String answer) {
         return checker.hasOnlyRealPrices(answer, FOUND, "quiet laptop under 60000");
     }
+
+    @Test
+    void theNumbersOfAListAreNotFacts() {
+        String rules = "Write the reason. You get an email.";
+
+        assertTrue(checker.hasOnlyKnownNumbers("1. Write the reason.\n2. You get an email.", rules));
+        assertFalse(checker.hasOnlyKnownNumbers("1. You get an email within 3 days.", rules));
+    }
 }

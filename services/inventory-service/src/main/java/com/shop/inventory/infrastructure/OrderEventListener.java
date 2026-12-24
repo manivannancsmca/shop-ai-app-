@@ -31,6 +31,8 @@ public class OrderEventListener {
             reservationService.releaseStock(event);
         } else if (event.getEventType().equals("OrderShipped")) {
             reservationService.shipStock(event);
+        } else if (event.getEventType().equals("ReturnReceived")) {
+            reservationService.takeBackStock(event);
         }
         // Other order events are not interesting for us
     }

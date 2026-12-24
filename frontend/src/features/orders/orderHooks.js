@@ -28,6 +28,27 @@ export function useCancelOrder(id) {
   });
 }
 
+/** The returns of one order: { returnUntil, returns }. */
+export function useReturns(orderId) {
+  return useQuery({
+    queryKey: ["returns", orderId],
+    queryFn: () => request("GET", `/api/orders/${orderId}/returns`),
+    refetchInterval: (query) => (query.state.data?.returns.some(isRefundPending) ? 2000 : false),
+  });
+}
+
+/** For a short time only: the money is sent a few seconds after the parcel arrived. */
+export const isRefundPending = (orderReturn) => orderReturn.status === "REFUND_PENDING";
+
+export function useRequestReturn(orderId, onSuccess) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => request("POST", `/api/orders/${orderId}/returns`, body),
+    onSuccess,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["returns", orderId] }),
+  });
+}
+
 /** Sends the customer to the payment page of the provider. */
 export function useStartPayment(id) {
   return useMutation({

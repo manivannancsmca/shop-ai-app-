@@ -10,7 +10,7 @@ You can return a laptop, a phone or a monitor even if you opened the box and use
 For health reasons we do not take back earphones that go inside the ear, if the box was opened. Gift cards cannot be returned.
 
 ## How to return a product
-Write to our support team with your order number and the reason. We send you a label. Put the label on the box and give it to the courier. You do not pay for the return parcel.
+Click "Return a product" on the page of your order and write the reason. If we accept it, you get an email with a return number. Write this number on the box and give the box to the courier. You do not pay for the return parcel.
 
 ## Refund after a return
 We check the product within 2 working days after it arrives. Then we send the money back to the card or account you paid with. The bank needs 5 to 7 working days.

@@ -27,7 +27,7 @@ import java.util.UUID;
 /**
  * A PRETEND payment company, only for development. No real money moves.
  * The rest of the application talks to it over HTTP, as it would to a real company.
- * Before production: delete this package, sandbox-pay.html and the table sandbox_payments.
+ * Before production: delete this package, sandbox-pay.html and the tables that start with sandbox_.
  */
 @RestController
 @RequestMapping("/sandbox/payments")
@@ -39,14 +39,19 @@ public class SandboxProviderController {
     public record CreateRequest(String reference, BigDecimal amount, String currency) {
     }
 
+    public record RefundPartRequest(String refundReference, BigDecimal amount) {
+    }
+
     private final SandboxPaymentRepository repository;
+    private final SandboxRefundRepository refundRepository;
     private final WebhookSignature webhookSignature;
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
 
-    public SandboxProviderController(SandboxPaymentRepository repository, WebhookSignature webhookSignature,
-                                     ObjectMapper objectMapper, RestClient.Builder builder) {
+    public SandboxProviderController(SandboxPaymentRepository repository, SandboxRefundRepository refundRepository,
+                                     WebhookSignature webhookSignature, ObjectMapper objectMapper, RestClient.Builder builder) {
         this.repository = repository;
+        this.refundRepository = refundRepository;
         this.webhookSignature = webhookSignature;
         this.objectMapper = objectMapper;
         this.restClient = builder.baseUrl(OUR_ADDRESS).build();
@@ -74,6 +79,15 @@ public class SandboxProviderController {
         }
         payment.setStatus(ProviderStatus.REFUNDED);
         return repository.save(payment);
+    }
+
+    /** The same refundReference always means the same refund, so the money is sent only once. */
+    @PostMapping("/{reference}/partial-refunds")
+    public SandboxRefund refundPart(@PathVariable String reference, @RequestBody RefundPartRequest request) {
+        if (find(reference).getStatus() != ProviderStatus.SUCCEEDED) {
+            throw new BusinessRuleException("NOT_PAID", "Only a paid payment can be refunded.");
+        }
+        return refundRepository.save(new SandboxRefund(request.refundReference(), reference, request.amount()));
     }
 
     /**

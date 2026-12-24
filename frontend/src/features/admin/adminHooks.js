@@ -6,13 +6,15 @@ import { WAITING } from "../orders/orderHooks.js";
  * One page of a list.
  * @param {string} path for example "/api/admin/orders"
  * @param {URLSearchParams} [params] for example status=CONFIRMED&page=1
+ * @param {(list: object) => boolean} [isWaiting] true: something will change soon, so ask again every 2 seconds
  */
-export function useAdminList(path, params = "") {
+export function useAdminList(path, params = "", isWaiting = () => false) {
   const text = params.toString();
   return useQuery({
     queryKey: ["admin", "list", path, text],
     queryFn: () => request("GET", `${path}?${text}`),
     placeholderData: keepPreviousData, // keep the old list until the new one is there
+    refetchInterval: (query) => (query.state.data && isWaiting(query.state.data) ? 2000 : false),
   });
 }
 

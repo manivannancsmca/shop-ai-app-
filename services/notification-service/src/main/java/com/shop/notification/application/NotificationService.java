@@ -58,8 +58,22 @@ public class NotificationService {
                 title = "Your order " + order + " was cancelled";
                 text = event.getReason() + " If you already paid, we send your money back.";
             }
+            case "ReturnRequested" -> {
+                title = "We received your return request for order " + order;
+                text = "Please keep the product until we answer. We send you another email.";
+            }
+            case "ReturnAccepted" -> {
+                title = "You can send the product from order " + order + " back";
+                text = "Write the return number R-" + event.getReturnId() + " on the box and give it to the courier. "
+                        + "You do not pay for the parcel. When the product is here, we send you "
+                        + money(event.getTotal(), event.getCurrency()) + " back.";
+            }
+            case "ReturnRefused" -> {
+                title = "We cannot take back the product from order " + order;
+                text = "The reason is: " + event.getReason();
+            }
             default -> {
-                return; // a new kind of event that we do not know yet
+                return; // not interesting for the customer, or a new kind of event that we do not know yet
             }
         }
         saveMessage(event.getEventId(), event.getCustomerId(), title, text);

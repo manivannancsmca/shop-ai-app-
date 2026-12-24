@@ -3,6 +3,7 @@ package com.shop.order.application;
 import com.shop.events.OrderEvent;
 import com.shop.events.OrderEventItem;
 import com.shop.order.domain.Order;
+import com.shop.order.domain.OrderReturn;
 import com.shop.order.domain.OutboxEvent;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import org.springframework.stereotype.Service;
@@ -31,20 +32,32 @@ public class OrderEventService {
     // MANDATORY = fail if the caller did not start a transaction
     @Transactional(propagation = Propagation.MANDATORY)
     public void saveEvent(String eventType, Order order, String reason) {
-        String eventId = UUID.randomUUID().toString();
-        Instant now = Instant.now();
-
         List<OrderEventItem> items = order.getItems().stream()
                 .map(item -> new OrderEventItem(item.productId(), item.quantity()))
                 .toList();
-        OrderEvent event = new OrderEvent(
-                eventId, eventType, now, order.getId(), order.getCustomerId(),
+        saveInOutbox(new OrderEvent(
+                UUID.randomUUID().toString(), eventType, Instant.now(), order.getId(), order.getCustomerId(),
                 order.getTotal().setScale(4, RoundingMode.UNNECESSARY), // the schema says 4 decimals
                 order.getCurrency(), items, reason,
-                order.getCourier(), order.getTrackingNumber());
-        byte[] avro = avroSerializer.serialize(TOPIC, event);
+                order.getCourier(), order.getTrackingNumber(), null));
+    }
 
+    /** Only the returned product is in the event, and the total is the money for it. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void saveReturnEvent(String eventType, OrderReturn orderReturn) {
+        saveInOutbox(new OrderEvent(
+                UUID.randomUUID().toString(), eventType, Instant.now(),
+                orderReturn.getOrderId(), orderReturn.getCustomerId(),
+                orderReturn.getRefundAmount().setScale(4, RoundingMode.UNNECESSARY),
+                orderReturn.getCurrency(),
+                List.of(new OrderEventItem(orderReturn.getProductId(), orderReturn.getQuantity())),
+                orderReturn.getAnswer(), null, null, orderReturn.getId()));
+    }
+
+    private void saveInOutbox(OrderEvent event) {
+        byte[] avro = avroSerializer.serialize(TOPIC, event);
         outboxEventRepository.save(new OutboxEvent(
-                eventId, "order", order.getId().toString(), eventType, avro, now));
+                event.getEventId(), "order", String.valueOf(event.getOrderId()), event.getEventType(), avro,
+                event.getOccurredAt()));
     }
 }

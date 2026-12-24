@@ -5,7 +5,7 @@ import com.shop.payment.application.PaymentUpdateService;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/** Order saga: when an order is cancelled, stop the payment or send the money back. */
+/** Order saga: when an order is cancelled, stop the payment or send the money back. The same for a returned product. */
 @Component
 public class OrderEventListener {
 
@@ -25,6 +25,8 @@ public class OrderEventListener {
 
         if (event.getEventType().equals("OrderCancelled")) {
             paymentUpdateService.orderCancelled(event);
+        } else if (event.getEventType().equals("ReturnReceived")) {
+            paymentUpdateService.returnReceived(event);
         }
     }
 }

@@ -1,8 +1,9 @@
 package com.shop.inventory.domain;
 
-/** The reasons an admin can choose on the stock screen. */
+/** Why the stock changed. An admin chooses one of the first three on the stock screen. */
 public enum AdjustmentReason {
     NEW_DELIVERY,
     COUNT_CORRECTION,
-    DAMAGED
+    DAMAGED,
+    CUSTOMER_RETURN // set by our code when a returned product arrives
 }

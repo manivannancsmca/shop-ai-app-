@@ -135,6 +135,16 @@ public class Order {
         return status == OrderStatus.PLACED || status == OrderStatus.STOCK_RESERVED;
     }
 
+    /** Null if the order is not delivered. */
+    public Instant getDeliveredAt() {
+        for (StatusChange step : history) {
+            if (step.status() == OrderStatus.DELIVERED) {
+                return step.changedAt();
+            }
+        }
+        return null;
+    }
+
     private void changeStatus(OrderStatus newStatus, String note) {
         this.status = newStatus;
         this.history.add(new StatusChange(newStatus, note, Instant.now()));

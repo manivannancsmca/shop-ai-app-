@@ -3,8 +3,11 @@ package com.shop.payment.infrastructure;
 import com.shop.payment.application.PaymentProvider;
 import com.shop.payment.application.PaymentRepository;
 import com.shop.payment.application.PaymentUpdateService;
+import com.shop.payment.application.RefundRepository;
 import com.shop.payment.domain.Payment;
 import com.shop.payment.domain.PaymentStatus;
+import com.shop.payment.domain.Refund;
+import com.shop.payment.domain.RefundStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -21,12 +24,14 @@ public class PaymentJob {
     private static final Logger log = LoggerFactory.getLogger(PaymentJob.class);
 
     private final PaymentRepository paymentRepository;
+    private final RefundRepository refundRepository;
     private final PaymentUpdateService paymentUpdateService;
     private final PaymentProvider paymentProvider;
 
-    public PaymentJob(PaymentRepository paymentRepository, PaymentUpdateService paymentUpdateService,
-                      PaymentProvider paymentProvider) {
+    public PaymentJob(PaymentRepository paymentRepository, RefundRepository refundRepository,
+                      PaymentUpdateService paymentUpdateService, PaymentProvider paymentProvider) {
         this.paymentRepository = paymentRepository;
+        this.refundRepository = refundRepository;
         this.paymentUpdateService = paymentUpdateService;
         this.paymentProvider = paymentProvider;
     }
@@ -61,6 +66,20 @@ public class PaymentJob {
                 paymentUpdateService.markRefunded(payment.getReference());
             } catch (RuntimeException exception) {
                 log.warn("Could not refund order {}. We try again later", payment.getOrderId(), exception);
+            }
+        }
+    }
+
+    /** The same for returned products. */
+    @Scheduled(fixedDelayString = "10s")
+    public void sendReturnRefunds() {
+        for (Refund refund : refundRepository.findByStatus(RefundStatus.PENDING)) {
+            try {
+                paymentProvider.refundPart(
+                        refund.getPayment().getReference(), refund.getReference(), refund.getAmount());
+                paymentUpdateService.markReturnRefunded(refund.getId());
+            } catch (RuntimeException exception) {
+                log.warn("Could not refund return {}. We try again later", refund.getReturnId(), exception);
             }
         }
     }

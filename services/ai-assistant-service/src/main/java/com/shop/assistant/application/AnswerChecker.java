@@ -33,6 +33,9 @@ public class AnswerChecker {
     /** Numbers without a currency: "under 60000", "10 days". */
     private static final Pattern NUMBER = Pattern.compile("\\d[\\d,]*(?:\\.\\d+)?");
 
+    /** The model likes lists: "1. Open your order". This 1 is not a fact. */
+    private static final Pattern LIST_NUMBER = Pattern.compile("^\\s*\\d{1,2}[.)]\\s+", Pattern.MULTILINE);
+
     /** "4.3 out of 5", "4.3 stars" and "12 reviews". */
     private static final Pattern RATING = Pattern.compile(
             "(\\d+(?:\\.\\d+)?)[\\s-]*(?:out of 5|/ ?5|stars?\\b|reviews?\\b)", Pattern.CASE_INSENSITIVE);
@@ -72,7 +75,8 @@ public class AnswerChecker {
 
     /** "14 days" is wrong if our documents say "10 days". known is the text that we gave to the model. */
     public boolean hasOnlyKnownNumbers(String answer, String known) {
-        return NUMBER.matcher(answer).results()
+        String withoutListNumbers = LIST_NUMBER.matcher(answer).replaceAll("");
+        return NUMBER.matcher(withoutListNumbers).results()
                 .allMatch(number -> isIn(toNumber(number.group()), known));
     }
 

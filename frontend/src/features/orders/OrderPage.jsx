@@ -3,6 +3,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDate, formatPrice } from "../../shared/formatters.js";
 import { useCancelOrder, useOrder, useStartPayment } from "./orderHooks.js";
 import { OrderItems, Progress } from "./OrderParts.jsx";
+import { Returns } from "./Returns.jsx";
 import { canBeCancelled, STATUS_TITLES } from "./statusTexts.js";
 
 export function OrderPage() {
@@ -33,6 +34,7 @@ export function OrderPage() {
           <PayButton order={order} />
           <h2>Progress</h2>
           <Progress order={order} />
+          {order.status === "DELIVERED" && <Returns order={order} />}
           {order.status === "DELIVERED" && <ReviewLinks order={order} />}
         </section>
         <aside>

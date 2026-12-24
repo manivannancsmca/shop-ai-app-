@@ -10,6 +10,15 @@ export const STATUS_TITLES = {
   REFUNDED: "Refunded",
 };
 
+/** The same for a product that the customer sends back. */
+export const RETURN_TITLES = {
+  REQUESTED: "Return requested",
+  ACCEPTED: "Return accepted",
+  REFUND_PENDING: "Refund started",
+  REFUNDED: "Refunded",
+  REFUSED: "Return refused",
+};
+
 const NORMAL_WAY = ["PLACED", "STOCK_RESERVED", "CONFIRMED", "SHIPPED", "DELIVERED"];
 
 /**

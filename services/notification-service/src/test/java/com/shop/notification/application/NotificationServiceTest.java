@@ -35,6 +35,17 @@ class NotificationServiceTest {
     }
 
     @Test
+    void acceptedReturnTellsTheReturnNumberAndTheMoney() {
+        service.orderChanged(event("ReturnAccepted"));
+
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emails).save(saved.capture());
+        assertEquals("You can send the product from order KD-10001 back", saved.getValue().getSubject());
+        assertEquals("Write the return number R-5 on the box and give it to the courier. You do not pay for the parcel. "
+                + "When the product is here, we send you INR 60189.00 back.", saved.getValue().getText());
+    }
+
+    @Test
     void sameEventTwiceCreatesOnlyOneMessage() {
         when(processedEvents.existsById("event-1")).thenReturn(true);
 
@@ -53,6 +64,6 @@ class NotificationServiceTest {
 
     private OrderEvent event(String eventType) {
         return new OrderEvent("event-1", eventType, Instant.now(), 10001L, "customer-1",
-                new BigDecimal("60189.0000"), "INR", List.of(), null, "Blue Dart", "BD-1");
+                new BigDecimal("60189.0000"), "INR", List.of(), "The box was opened.", "Blue Dart", "BD-1", 5L);
     }
 }

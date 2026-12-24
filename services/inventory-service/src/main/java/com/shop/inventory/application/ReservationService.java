@@ -2,10 +2,12 @@ package com.shop.inventory.application;
 
 import com.shop.events.OrderEvent;
 import com.shop.events.OrderEventItem;
+import com.shop.inventory.domain.AdjustmentReason;
 import com.shop.inventory.domain.ProcessedEvent;
 import com.shop.inventory.domain.Reservation;
 import com.shop.inventory.domain.ReservationStatus;
 import com.shop.inventory.domain.StockItem;
+import com.shop.inventory.domain.StockMovement;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -29,15 +31,18 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final ProcessedEventRepository processedEventRepository;
     private final InventoryEventService inventoryEventService;
+    private final StockMovementRepository stockMovementRepository;
 
     public ReservationService(StockItemRepository stockItemRepository,
                               ReservationRepository reservationRepository,
                               ProcessedEventRepository processedEventRepository,
-                              InventoryEventService inventoryEventService) {
+                              InventoryEventService inventoryEventService,
+                              StockMovementRepository stockMovementRepository) {
         this.stockItemRepository = stockItemRepository;
         this.reservationRepository = reservationRepository;
         this.processedEventRepository = processedEventRepository;
         this.inventoryEventService = inventoryEventService;
+        this.stockMovementRepository = stockMovementRepository;
     }
 
     /** OrderPlaced: reserve every item of the order. If one item is missing, reserve nothing. */
@@ -118,6 +123,23 @@ public class ReservationService {
         }
         inventoryEventService.saveEvent("StockReleased", order, null);
         log.info("Order {}: stock released", order.getOrderId());
+    }
+
+    /** ReturnReceived: the customer sent a product back, so we can sell it again. */
+    @Transactional
+    public void takeBackStock(OrderEvent event) {
+        if (alreadyHandled(event)) {
+            return;
+        }
+        Map<Long, StockItem> stock = findAndLock(event.getItems().stream().map(OrderEventItem::getProductId).toList());
+        for (OrderEventItem item : event.getItems()) {
+            StockItem stockItem = stock.get(item.getProductId());
+            stockItem.adjust(item.getQuantity());
+            // The admin sees it in the list of recent changes
+            stockMovementRepository.save(
+                    new StockMovement(stockItem, item.getQuantity(), AdjustmentReason.CUSTOMER_RETURN));
+        }
+        log.info("Order {}: returned items are back in stock", event.getOrderId());
     }
 
     private boolean alreadyHandled(OrderEvent event) {

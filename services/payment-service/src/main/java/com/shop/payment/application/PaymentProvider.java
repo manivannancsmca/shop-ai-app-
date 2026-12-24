@@ -16,4 +16,7 @@ public interface PaymentProvider {
 
     /** Sends the full amount back. Calling it twice for one reference refunds only once. */
     void refund(String reference);
+
+    /** Sends a part of the money back. Calling it twice for one refundReference refunds only once. */
+    void refundPart(String reference, String refundReference, BigDecimal amount);
 }

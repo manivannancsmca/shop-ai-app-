@@ -9,6 +9,9 @@ import { ProductStock } from "./ProductStock.jsx";
 
 const REASONS = { NEW_DELIVERY: "New delivery", COUNT_CORRECTION: "Count correction", DAMAGED: "Damaged" };
 
+/** The server sets this reason, so it is not in the form. */
+const ALL_REASONS = { ...REASONS, CUSTOMER_RETURN: "Customer return" };
+
 export function AdminStockPage() {
   const [params, setParams] = useSearchParams();
   const { data, error } = useAdminList("/api/admin/stock", params);
@@ -124,7 +127,7 @@ function RecentChanges() {
               {movement.name}
               <br />
               <span className="quiet">
-                {REASONS[movement.reason]}, {formatDateTime(movement.createdAt)}
+                {ALL_REASONS[movement.reason]}, {formatDateTime(movement.createdAt)}
               </span>
             </span>
             <strong>{movement.change > 0 ? `+${movement.change}` : movement.change}</strong>

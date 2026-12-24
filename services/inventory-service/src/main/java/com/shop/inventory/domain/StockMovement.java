@@ -12,7 +12,7 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** One stock change made by an admin. */
+/** One stock change made by an admin, or by a returned product. */
 @Entity
 @Table(name = "stock_movements")
 public class StockMovement {
