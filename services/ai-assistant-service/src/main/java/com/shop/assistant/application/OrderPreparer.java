@@ -16,10 +16,13 @@ public class OrderPreparer {
 
     private final CommerceClient commerceClient;
     private final ProductFinder productFinder;
+    private final SettingsService settingsService;
 
-    public OrderPreparer(CommerceClient commerceClient, ProductFinder productFinder) {
+    public OrderPreparer(CommerceClient commerceClient, ProductFinder productFinder,
+                         SettingsService settingsService) {
         this.commerceClient = commerceClient;
         this.productFinder = productFinder;
+        this.settingsService = settingsService;
     }
 
     /** Returns null if we do not know the product, for example "I want to buy headphones". Then we search. */
@@ -30,6 +33,10 @@ public class OrderPreparer {
         }
         if (products.isEmpty()) {
             return null;
+        }
+        if (!settingsService.get().buyingOn()) {
+            return Answer.withProducts("I cannot prepare orders at the moment. Please open the product and add it to your cart.",
+                    products);
         }
         if (products.size() > 1) {
             return Answer.withProducts(BuyQuestion.WHICH_ONE, products);

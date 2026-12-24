@@ -14,6 +14,7 @@ export function AssistantPage() {
 function Chat({ chat }) {
   const ask = useAsk(chat.id);
   const newChat = useNewChat(chat.id);
+  const { data: usage } = useUsage();
 
   function send(event) {
     event.preventDefault();
@@ -48,18 +49,32 @@ function Chat({ chat }) {
           </>
         )}
       </div>
-      <AssistantError error={ask.error ?? newChat.error} />
-      <form className="chat-form" onSubmit={send}>
-        <label htmlFor="question">Your message</label>
-        <div className="search-box">
-          <input id="question" name="text" maxLength={500} required autoComplete="off" readOnly={ask.isPending} />
-          <button className="button" disabled={ask.isPending}>
-            Send
-          </button>
-        </div>
-      </form>
-      <Usage />
+      {usage?.assistantOn === false ? (
+        <p className="notice">
+          Ask Kadai is switched off at the moment. You can still <Link to="/search">search the products</Link>.
+        </p>
+      ) : (
+        <>
+          <AssistantError error={ask.error ?? newChat.error} />
+          <QuestionForm onSubmit={send} isPending={ask.isPending} />
+        </>
+      )}
+      {usage && <Usage usage={usage} />}
     </>
+  );
+}
+
+function QuestionForm({ onSubmit, isPending }) {
+  return (
+    <form className="chat-form" onSubmit={onSubmit}>
+      <label htmlFor="question">Your message</label>
+      <div className="search-box">
+        <input id="question" name="text" maxLength={500} required autoComplete="off" readOnly={isPending} />
+        <button className="button" disabled={isPending}>
+          Send
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -125,15 +140,11 @@ function AssistantError({ error }) {
   );
 }
 
-function Usage() {
-  const { data } = useUsage();
-  if (!data) {
-    return null;
-  }
+function Usage({ usage }) {
   return (
     <p className="quiet">
       <label>
-        Used today: {data.usedPercent}% <progress max="100" value={data.usedPercent} />
+        Used today: {usage.usedPercent}% <progress max="100" value={usage.usedPercent} />
       </label>{" "}
       Search and checkout always work.
     </p>

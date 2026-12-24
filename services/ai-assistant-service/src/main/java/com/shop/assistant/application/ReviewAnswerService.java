@@ -29,15 +29,18 @@ public class ReviewAnswerService {
     private final ProductFinder productFinder;
     private final CommerceClient commerceClient;
     private final ModelService modelService;
-    private final AllowanceService allowanceService;
+    private final SettingsService settingsService;
+    private final UsageService usageService;
     private final AnswerChecker answerChecker;
 
     public ReviewAnswerService(ProductFinder productFinder, CommerceClient commerceClient, ModelService modelService,
-                               AllowanceService allowanceService, AnswerChecker answerChecker) {
+                               SettingsService settingsService, UsageService usageService,
+                               AnswerChecker answerChecker) {
         this.productFinder = productFinder;
         this.commerceClient = commerceClient;
         this.modelService = modelService;
-        this.allowanceService = allowanceService;
+        this.settingsService = settingsService;
+        this.usageService = usageService;
         this.answerChecker = answerChecker;
     }
 
@@ -53,6 +56,10 @@ public class ReviewAnswerService {
         }
         if (products.isEmpty()) {
             return null;
+        }
+        if (!settingsService.get().reviewsOn()) {
+            return Answer.withProducts("I cannot read reviews at the moment. Please open the product to see them.",
+                    products);
         }
         if (products.size() > 1) {
             return Answer.withProducts("You can see the stars of each product here. "
@@ -79,7 +86,7 @@ public class ReviewAnswerService {
         }
         String texts = reviews.stream().map(this::write).collect(Collectors.joining("\n"));
         ModelResult result = modelService.askAboutReviews(question.question(), product.name(), texts);
-        allowanceService.addUsedTokens(customer.id(), result.usedTokens());
+        usageService.record(customer.id(), "REVIEWS", result);
 
         String summary = result.text();
         if (answerChecker.isNoAnswer(summary)) {

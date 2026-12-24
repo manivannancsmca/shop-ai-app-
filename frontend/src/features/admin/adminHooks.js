@@ -129,3 +129,26 @@ export function useIsDocumentInSearch(document) {
   });
   return data;
 }
+
+const AI_SETTINGS = ["admin", "ai-settings"];
+
+/** Loaded only once, for the same reason as the product. */
+export function useAiSettings() {
+  return useQuery({
+    queryKey: AI_SETTINGS,
+    queryFn: () => request("GET", "/api/admin/ai/settings"),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
+export function useAiSettingsChange() {
+  const queryClient = useQueryClient();
+  return useAdminChange("PUT", "/api/admin/ai/settings", (changed) => queryClient.setQueryData(AI_SETTINGS, changed));
+}
+
+/** Somebody else changed the settings. This removes the form, and shows a new one with the new values. */
+export function useReloadAiSettings() {
+  const queryClient = useQueryClient();
+  return () => queryClient.resetQueries({ queryKey: AI_SETTINGS });
+}

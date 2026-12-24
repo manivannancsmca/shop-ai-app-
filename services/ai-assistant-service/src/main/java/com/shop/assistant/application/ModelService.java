@@ -8,6 +8,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -22,6 +23,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Talks to the AI model. There are four kinds of questions, and each has its own system prompt.
@@ -85,8 +87,11 @@ public class ModelService {
         }
         text += "\nQUESTION: " + question;
 
+        Instant startTime = Instant.now();
         ChatResponse response = call(new Prompt(createMessages(systemPrompt, List.of(), text)));
-        return new ModelResult(response.getResult().getOutput().getText(), getTokens(response));
+        Usage usage = response.getMetadata().getUsage();
+        return new ModelResult(response.getResult().getOutput().getText(), getVersion(systemPrompt),
+                usage.getPromptTokens(), usage.getCompletionTokens(), 1, Duration.between(startTime, Instant.now()));
     }
 
     /**
@@ -100,21 +105,31 @@ public class ModelService {
         ToolCallingChatOptions options = settings.mutate().toolCallbacks(ToolCallbacks.from(tools)).build();
 
         Prompt prompt = new Prompt(createMessages(productsPrompt, oldMessages, question), options);
-        Instant endTime = Instant.now().plus(maxTime);
-        long usedTokens = 0;
+        Instant startTime = Instant.now();
+        Instant endTime = startTime.plus(maxTime);
+        String text = null;
+        long inputTokens = 0;
+        long outputTokens = 0;
+        int rounds = 0;
 
-        for (int round = 1; round <= maxRounds && Instant.now().isBefore(endTime); round++) {
+        while (text == null && rounds < maxRounds && Instant.now().isBefore(endTime)) {
             ChatResponse response = call(prompt);
-            usedTokens += getTokens(response);
-            if (!response.hasToolCalls()) {
-                return new ModelResult(response.getResult().getOutput().getText(), usedTokens);
+            rounds++;
+            inputTokens += response.getMetadata().getUsage().getPromptTokens();
+            outputTokens += response.getMetadata().getUsage().getCompletionTokens();
+            if (response.hasToolCalls()) {
+                // Run the tools. The new history has the wish of the model and the result
+                List<Message> history = toolCallingManager.executeToolCalls(prompt, response).conversationHistory();
+                prompt = new Prompt(history, options);
+            } else {
+                text = Objects.requireNonNullElse(response.getResult().getOutput().getText(), "");
             }
-            // Run the tools. The new history has the wish of the model and the result
-            List<Message> history = toolCallingManager.executeToolCalls(prompt, response).conversationHistory();
-            prompt = new Prompt(history, options);
         }
-        log.warn("The model did not finish after {} rounds or {}", maxRounds, maxTime);
-        return new ModelResult(null, usedTokens);
+        if (text == null) {
+            log.warn("The model did not finish after {} rounds or {}", maxRounds, maxTime);
+        }
+        return new ModelResult(text, getVersion(productsPrompt), inputTokens, outputTokens, rounds,
+                Duration.between(startTime, Instant.now()));
     }
 
     private List<Message> createMessages(Resource systemPrompt, List<ChatMessage> oldMessages, String question) {
@@ -139,7 +154,8 @@ public class ModelService {
         }
     }
 
-    private long getTokens(ChatResponse response) {
-        return response.getMetadata().getUsage().getTotalTokens();
+    /** "products-v3.txt" -> "products-v3" */
+    private String getVersion(Resource systemPrompt) {
+        return systemPrompt.getFilename().replace(".txt", "");
     }
 }

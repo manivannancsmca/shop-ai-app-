@@ -15,8 +15,12 @@ create_topic order.events.v1 2592000000
 create_topic inventory.events.v1 2592000000
 create_topic payment.events.v1 2592000000
 
+# What the AI model did. ai-governance-service saves it in MySQL
+create_topic ai.usage.v1 2592000000
+
 # Dead-letter topics: messages that could not be processed. Kept for 30 days.
 create_topic product.events.v1-dlt 2592000000
 create_topic order.events.v1-dlt 2592000000
 create_topic inventory.events.v1-dlt 2592000000
 create_topic payment.events.v1-dlt 2592000000
+create_topic ai.usage.v1-dlt 2592000000

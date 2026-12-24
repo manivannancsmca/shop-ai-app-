@@ -1,0 +1,49 @@
+server:
+  port: 8204
+  address: 127.0.0.1   # only this computer can call it. Browsers use the gateway.
+
+spring:
+  application:
+    name: ai-governance-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:   # accept only tokens from our identity-service
+          issuer-uri: http://localhost:9000
+          jwk-set-uri: http://localhost:9000/.well-known/jwks.json
+          audiences: shop
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+  datasource:
+    url: jdbc:mysql://localhost:3317/ai_governance?allowPublicKeyRetrieval=true
+    username: ai_governance
+    password: ${SERVICE_DB_PASSWORD}   # comes from infra\.env
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+  kafka:
+    bootstrap-servers: localhost:19092
+    consumer:
+      group-id: ai-governance-service
+      auto-offset-reset: earliest   # the first time, count everything that is in the topic
+      # Avro is binary, so messages are bytes. AvroEventReader turns them into objects.
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:   # only used to send broken messages to the dead-letter topic
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+
+# Where the Avro schemas are stored
+schema-registry:
+  url: http://localhost:18081
+
+springdoc:
+  paths-to-exclude: /internal/**   # only for our services, so do not show it in Swagger
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db

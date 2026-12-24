@@ -1,0 +1,20 @@
+{
+  "type": "record",
+  "name": "AiUsageEvent",
+  "namespace": "com.shop.events",
+  "doc": "The AI model worked for a customer. Never put the question or the answer in this event. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string", "doc": "AiUsageRecorded" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "customerId", "type": "string" },
+    { "name": "feature", "type": "string", "doc": "PRODUCTS, RULES, ORDERS or REVIEWS" },
+    { "name": "model", "type": "string", "doc": "For example llama3.2:3b" },
+    { "name": "promptVersion", "type": "string", "doc": "The name of the file with our instructions, for example products-v3" },
+    { "name": "inputTokens", "type": "long", "doc": "What the model read" },
+    { "name": "outputTokens", "type": "long", "doc": "What the model wrote" },
+    { "name": "rounds", "type": "int", "doc": "How often we called the model for this answer" },
+    { "name": "durationMs", "type": "long" },
+    { "name": "finished", "type": "boolean", "doc": "false if we stopped the model, because it needed too many rounds or too much time" }
+  ]
+}

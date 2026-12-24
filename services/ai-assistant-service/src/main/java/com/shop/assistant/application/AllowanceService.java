@@ -1,6 +1,5 @@
 package com.shop.assistant.application;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -15,15 +14,15 @@ public class AllowanceService {
     private static final ZoneId SHOP_TIME = ZoneId.of("Asia/Kolkata");
 
     private final StringRedisTemplate redis;
-    private final long tokensPerDay;
+    private final SettingsService settingsService;
 
-    public AllowanceService(StringRedisTemplate redis, @Value("${assistant.tokens-per-day}") long tokensPerDay) {
+    public AllowanceService(StringRedisTemplate redis, SettingsService settingsService) {
         this.redis = redis;
-        this.tokensPerDay = tokensPerDay;
+        this.settingsService = settingsService;
     }
 
     public void check(String customerId) {
-        if (getUsedTokens(customerId) >= tokensPerDay) {
+        if (getUsedTokens(customerId) >= settingsService.get().tokensPerCustomer()) {
             throw new LimitReachedException("ALLOWANCE_USED",
                     "You used all your questions for today. You can ask again after midnight.");
         }
@@ -36,6 +35,7 @@ public class AllowanceService {
     }
 
     public int getUsedPercent(String customerId) {
+        long tokensPerDay = settingsService.get().tokensPerCustomer();
         return (int) Math.min(100, getUsedTokens(customerId) * 100 / tokensPerDay);
     }
 

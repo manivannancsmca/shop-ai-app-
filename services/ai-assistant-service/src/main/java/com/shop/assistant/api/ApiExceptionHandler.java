@@ -1,5 +1,6 @@
 package com.shop.assistant.api;
 
+import com.shop.assistant.application.AssistantOffException;
 import com.shop.assistant.application.LimitReachedException;
 import com.shop.assistant.application.ServiceUnavailableException;
 import org.slf4j.Logger;
@@ -32,6 +33,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(LimitReachedException.class)
     public ProblemDetail handleLimit(LimitReachedException exception) {
         return problem(HttpStatus.TOO_MANY_REQUESTS, exception.getCode(), exception.getMessage());
+    }
+
+    @ExceptionHandler(AssistantOffException.class)
+    public ProblemDetail handleOff(AssistantOffException exception) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "ASSISTANT_OFF", exception.getMessage());
     }
 
     @ExceptionHandler(ServiceUnavailableException.class)

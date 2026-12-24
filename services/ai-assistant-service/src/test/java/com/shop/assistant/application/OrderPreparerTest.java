@@ -3,6 +3,7 @@ package com.shop.assistant.application;
 import com.shop.assistant.domain.Answer;
 import com.shop.assistant.domain.PreparedOrder;
 import com.shop.assistant.domain.Product;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -26,7 +27,13 @@ class OrderPreparerTest {
 
     private final CommerceClient shop = mock(CommerceClient.class);
     private final ChatRepository chats = mock(ChatRepository.class);
-    private final OrderPreparer preparer = new OrderPreparer(shop, new ProductFinder(shop, chats));
+    private final SettingsService settings = mock(SettingsService.class);
+    private final OrderPreparer preparer = new OrderPreparer(shop, new ProductFinder(shop, chats), settings);
+
+    @BeforeEach
+    void everythingIsOn() {
+        when(settings.get()).thenReturn(new AssistantSettings(true, true, true, true, 100_000));
+    }
 
     @Test
     void preparesTheProductOfTheLastAnswer() {

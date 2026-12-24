@@ -33,6 +33,7 @@ export function AdminLayout() {
           <NavLink to="/admin/stock">Stock</NavLink>
           <NavLink to="/admin/reviews">Reviews</NavLink>
           <NavLink to="/admin/documents">Help documents</NavLink>
+          <NavLink to="/admin/ai">AI assistant</NavLink>
         </nav>
         <button className="link-button" onClick={signOut}>
           Sign out

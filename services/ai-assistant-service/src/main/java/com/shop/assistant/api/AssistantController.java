@@ -3,6 +3,7 @@ package com.shop.assistant.api;
 import com.shop.assistant.application.AllowanceService;
 import com.shop.assistant.application.AssistantService;
 import com.shop.assistant.application.Customer;
+import com.shop.assistant.application.SettingsService;
 import com.shop.assistant.domain.Answer;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -26,10 +27,13 @@ public class AssistantController {
 
     private final AssistantService assistantService;
     private final AllowanceService allowanceService;
+    private final SettingsService settingsService;
 
-    public AssistantController(AssistantService assistantService, AllowanceService allowanceService) {
+    public AssistantController(AssistantService assistantService, AllowanceService allowanceService,
+                               SettingsService settingsService) {
         this.assistantService = assistantService;
         this.allowanceService = allowanceService;
+        this.settingsService = settingsService;
     }
 
     @PostMapping("/chats/{chatId}/messages")
@@ -48,6 +52,7 @@ public class AssistantController {
 
     @GetMapping("/usage/me")
     public UsageResponse usage(@AuthenticationPrincipal Jwt login) {
-        return new UsageResponse(allowanceService.getUsedPercent(login.getSubject()));
+        return new UsageResponse(allowanceService.getUsedPercent(login.getSubject()),
+                settingsService.get().assistantOn());
     }
 }

@@ -19,6 +19,15 @@ spring:
       host: localhost
       port: 16379
       timeout: 1s
+  kafka:
+    bootstrap-servers: localhost:19092
+    producer:
+      # Turns the event into Avro bytes, and saves our schema in Schema Registry the first time
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      properties:
+        schema.registry.url: http://localhost:18081
+        value.subject.name.strategy: io.confluent.kafka.serializers.subject.TopicRecordNameStrategy
+        max.block.ms: 3000   # if Kafka is down, the customer must not wait long
   http:
     clients:   # for the AI model. The other clients have their own, shorter times
       connect-timeout: 1s
@@ -37,7 +46,7 @@ spring:
 assistant:
   max-rounds: 4              # how often the model may use a tool for one question
   max-time: 45s              # after this time we do not start another round
-  tokens-per-day: 100000     # for each customer
+  read-settings-every: 5s    # the switches and limits of the admin, from ai-governance-service
   chat-valid-for: 1d         # Redis deletes a chat that was not used for this time
 
 # Our other services
@@ -45,6 +54,8 @@ services:
   identity:
     url: http://localhost:9000
     secret: ${ASSISTANT_SERVICE_SECRET}   # comes from infra\.env
+  governance:   # settings of the admin
+    url: http://localhost:8204
   commerce-mcp:   # products and orders
     url: http://localhost:8202/mcp
   rag:

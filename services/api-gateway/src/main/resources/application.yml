@@ -132,6 +132,13 @@ spring:
               filters:
                 - *normal-limit
 
+            - id: ai-admin
+              uri: http://localhost:8204
+              predicates:
+                - Path=/api/admin/ai/**
+              filters:
+                - *normal-limit
+
             - id: knowledge-search
               uri: http://localhost:8203
               predicates:
@@ -204,6 +211,12 @@ spring:
                 - Path=/docs/assistant
               filters:
                 - SetPath=/v3/api-docs
+            - id: docs-ai-admin
+              uri: http://localhost:8204
+              predicates:
+                - Path=/docs/ai-admin
+              filters:
+                - SetPath=/v3/api-docs
             - id: docs-knowledge
               uri: http://localhost:8203
               predicates:
@@ -234,6 +247,8 @@ springdoc:
         url: /docs/notifications
       - name: assistant
         url: /docs/assistant
+      - name: ai-admin
+        url: /docs/ai-admin
       - name: knowledge
         url: /docs/knowledge
 

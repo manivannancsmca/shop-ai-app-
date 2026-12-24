@@ -10,17 +10,21 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -33,6 +37,8 @@ class AssistantServiceTest {
     private static final Product OTHER = new Product(2L, "Tessera Slim 15", "A big laptop.",
             "Tessera", "Laptops", new BigDecimal("54490"), "INR", Map.of(), 10, 4.3, 12);
 
+    private static final AssistantSettings ALL_ON = new AssistantSettings(true, true, true, true, 100_000);
+
     private static final Order NEW_ORDER = order(12L, "SHIPPED", "The parcel is on the way.");
     private static final Order OLD_ORDER = order(11L, "DELIVERED", "The parcel arrived.");
 
@@ -44,15 +50,18 @@ class AssistantServiceTest {
     private final KnowledgeClient documents = mock(KnowledgeClient.class);
     private final ChatRepository chats = mock(ChatRepository.class);
     private final AllowanceService allowance = mock(AllowanceService.class);
+    private final SettingsService settings = mock(SettingsService.class);
+    private final UsageService usage = mock(UsageService.class);
     private final AnswerChecker checker = new AnswerChecker();
     private final ProductFinder products = new ProductFinder(shop, chats);
     private final AssistantService service =
-            new AssistantService(model, shop, products, new OrderPreparer(shop, products),
-                    new ReviewAnswerService(products, shop, model, allowance, checker),
-                    new KnowledgeService(documents), chats, allowance, checker);
+            new AssistantService(model, shop, products, new OrderPreparer(shop, products, settings),
+                    new ReviewAnswerService(products, shop, model, settings, usage, checker),
+                    new KnowledgeService(documents), chats, allowance, settings, usage, checker);
 
     @BeforeEach
     void twoLaptops() {
+        when(settings.get()).thenReturn(ALL_ON);
         when(shop.findProducts(any(), any(), any(), any())).thenReturn(List.of(LAPTOP, OTHER));
     }
 
@@ -64,7 +73,7 @@ class AssistantServiceTest {
 
         assertEquals("The Arulon Book 14 fits best. It costs ₹57,990.", answer.text());
         assertEquals(List.of(LAPTOP), answer.products());
-        verify(allowance).addUsedTokens("customer-1", 500);
+        verify(usage).record(eq("customer-1"), eq("PRODUCTS"), any());
     }
 
     @Test
@@ -194,6 +203,31 @@ class AssistantServiceTest {
         verifyNoInteractions(model);
     }
 
+    @Test
+    void ifTheAdminSwitchedItOffWeDoNotAskTheModel() {
+        doThrow(new AssistantOffException()).when(settings).checkIsOn();
+
+        assertThrows(AssistantOffException.class, () -> ask("quiet laptop"));
+        verifyNoInteractions(model);
+    }
+
+    @Test
+    void theAdminCanSwitchOffOnlyOnePart() {
+        when(settings.get()).thenReturn(new AssistantSettings(true, false, false, false, 100_000));
+        modelAnswers("The Arulon Book 14 fits best.");
+
+        assertEquals("I cannot look at orders at the moment. Please open the page Orders.", ask("Where is my order?").text());
+        verify(shop, never()).getMyOrders(any(), any());
+
+        // The answer without a prepared order, but with the product card
+        Answer answer = ask("I want to buy the Arulon Book 14");
+        assertEquals(List.of(LAPTOP), answer.products());
+        assertNull(answer.quoteId());
+        verify(shop, never()).prepareOrder(any(), any(), anyInt());
+
+        assertEquals("The Arulon Book 14 fits best.", ask("quiet laptop").text());
+    }
+
     private static Order order(Long id, String status, String meaning) {
         Instant time = Instant.parse("2026-12-20T10:00:00Z");
         return new Order(id, "KD-" + id, status, meaning, time, time, List.of(new Order.Item("Drift mouse", 1)),
@@ -208,15 +242,19 @@ class AssistantServiceTest {
     private void modelAnswers(String text) {
         when(model.askAboutProducts(any(), any(), any())).thenAnswer(call -> {
             call.getArgument(2, ProductTools.class).findProducts("laptop", null);
-            return new ModelResult(text, 500);
+            return result(text);
         });
     }
 
+    private ModelResult result(String text) {
+        return new ModelResult(text, "test-v1", 400, 100, 1, Duration.ofSeconds(5));
+    }
+
     private void modelAnswersFromOrders(String text) {
-        when(model.askAboutOrders(any(), any())).thenReturn(new ModelResult(text, 300));
+        when(model.askAboutOrders(any(), any())).thenReturn(result(text));
     }
 
     private void modelAnswersFromRules(String text) {
-        when(model.askAboutRules(any())).thenReturn(new ModelResult(text, 300));
+        when(model.askAboutRules(any())).thenReturn(result(text));
     }
 }

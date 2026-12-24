@@ -30,6 +30,8 @@ public class AssistantService {
     private final KnowledgeService knowledgeService;
     private final ChatRepository chatRepository;
     private final AllowanceService allowanceService;
+    private final SettingsService settingsService;
+    private final UsageService usageService;
     private final AnswerChecker answerChecker;
 
     public AssistantService(ModelService modelService, CommerceClient commerceClient,
@@ -37,6 +39,7 @@ public class AssistantService {
                             ReviewAnswerService reviewAnswerService,
                             KnowledgeService knowledgeService,
                             ChatRepository chatRepository, AllowanceService allowanceService,
+                            SettingsService settingsService, UsageService usageService,
                             AnswerChecker answerChecker) {
         this.modelService = modelService;
         this.commerceClient = commerceClient;
@@ -46,11 +49,14 @@ public class AssistantService {
         this.knowledgeService = knowledgeService;
         this.chatRepository = chatRepository;
         this.allowanceService = allowanceService;
+        this.settingsService = settingsService;
+        this.usageService = usageService;
         this.answerChecker = answerChecker;
     }
 
     public Answer ask(Customer customer, String chatId, String text) {
         String customerId = customer.id();
+        settingsService.checkIsOn();
         allowanceService.check(customerId);
         if (!freePlaces.tryAcquire()) {
             throw new LimitReachedException("ASSISTANT_BUSY", "Ask Kadai is busy. Please try again in a minute.");
@@ -89,6 +95,9 @@ public class AssistantService {
 
     /** "Where is my order?" Returns null if the orders do not answer the question. */
     private Answer answerFromOrders(Customer customer, OrderQuestion question) {
+        if (!settingsService.get().ordersOn()) {
+            return Answer.withOrders("I cannot look at orders at the moment. Please open the page Orders.", List.of());
+        }
         List<Order> found = commerceClient.getMyOrders(customer.token(), question.orderNumber());
         if (found.isEmpty()) {
             return Answer.withOrders(question.orderNumber() == null
@@ -102,7 +111,7 @@ public class AssistantService {
         Order order = found.getFirst();
         String orderText = OrderTexts.write(order);
         ModelResult result = modelService.askAboutOrders(question, orderText);
-        allowanceService.addUsedTokens(customer.id(), result.usedTokens());
+        usageService.record(customer.id(), "ORDERS", result);
 
         String text = result.text();
         if (answerChecker.isNoAnswer(text) && question.orderNumber() == null) {
@@ -130,7 +139,7 @@ public class AssistantService {
     /** Delivery, returns, warranty, payment. Returns null if our documents do not answer the question. */
     private Answer answerFromRules(String customerId, FoundRules rules) {
         ModelResult result = modelService.askAboutRules(rules);
-        allowanceService.addUsedTokens(customerId, result.usedTokens());
+        usageService.record(customerId, "RULES", result);
 
         String text = result.text();
         if (answerChecker.isNoAnswer(text)) {
@@ -148,7 +157,7 @@ public class AssistantService {
         List<Product> meant = productFinder.findMeantProducts(customer, chatId, question);
         ProductTools tools = new ProductTools(commerceClient, customer.token(), question, meant);
         ModelResult result = modelService.askAboutProducts(oldMessages, question, tools);
-        allowanceService.addUsedTokens(customer.id(), result.usedTokens());
+        usageService.record(customer.id(), "PRODUCTS", result);
 
         String text = result.text();
         List<Product> found = tools.getFound();

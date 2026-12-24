@@ -1,5 +1,8 @@
 package com.shop.assistant.api;
 
-/** How much of today's allowance is used, from 0 to 100. */
-public record UsageResponse(int usedPercent) {
+/**
+ * usedPercent: how much of today's allowance is used, from 0 to 100.
+ * assistantOn: false if the admin switched the assistant off. Then the page shows no input.
+ */
+public record UsageResponse(int usedPercent, boolean assistantOn) {
 }

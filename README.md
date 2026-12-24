@@ -17,6 +17,7 @@ We build this shop one application at a time. These applications are ready:
 | 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products, orders and rules with an AI model | 8201 | Redis |
 | 10 | `rag-service` | Help documents, and the search in them for "Ask Kadai" | 8203 | MySQL and Elasticsearch |
 | 11 | `commerce-mcp-server` | Offers products, reviews and orders to AI applications as tools (MCP) | 8202 | none |
+| 17 | `ai-governance-service` | Counts what the AI costs, and keeps its limits and the off switch | 8204 | MySQL |
 
 ## Phase 1: how the two product applications work together
 
@@ -336,7 +337,7 @@ somebody else.
 
 **Limits.** A question needs a lot of computer power. So there are three limits: 10 questions in a minute
 (gateway), 2 questions at the same moment (`Semaphore` in `AssistantService`), and 100,000 tokens a day for each
-customer (`AllowanceService`).
+customer (`AllowanceService`). Since phase 17, an admin can change the last one.
 
 **If the AI is down**, only the page "Ask Kadai" shows an error. Search, cart and checkout do not use it.
 
@@ -664,6 +665,56 @@ and turns the photo. The server does not know the note, so a photo that you send
 **Read the code in this order.** `PhotoBox` in `EditProductPage.jsx`, `shrinkPhoto.js`, `ProductCommandController`,
 `ProductCommandService.changePhoto`, `PhotoCleaner`, `ProductPhotoController`, then `ProductPicture.jsx`.
 
+## Phase 17: what the AI costs, and the off switch
+
+An AI model can cost much money, and it can say something wrong. So an admin must see how much it is used, and must be
+able to stop it at once, without a new version of the program.
+
+The two services are connected in both directions, and each direction works in another way:
+
+```
+ai-assistant-service                                              ai-governance-service
+
+model answered: 1070 tokens read, 36 written
+   |---- AiUsageRecorded ----> Kafka topic: ai.usage.v1 ------>   save one row in ai_usage, with the cost
+                                                                    |
+                                                                    v
+                                                                  admin page: tokens and money by day,
+                                                                  kind of question, model and customer
+
+every 5 seconds: "what are the settings?" ---- HTTP -------->     assistant on? parts on? tokens for each customer?
+SettingsService remembers the answer      <------------------     (off too, if the money for today is used)
+```
+
+**Why an event for the usage?** The customer must not wait until a report is saved. If `ai-governance-service` is down, the
+event waits in Kafka and is counted later.
+
+**Why no outbox here?** An outbox needs a database, and the assistant has only Redis. So `KafkaUsagePublisher` sends directly.
+If Kafka is down for some minutes, we can lose lines of the report. For an order this would be bad. For a
+report it is good enough. Choose the simple way when a mistake costs little.
+
+**Why does the assistant ask every 5 seconds?** If it asked for every question, each question would wait for one more
+service. Now a change needs up to 5 seconds, and the answers do not become slower.
+
+**What can go wrong, and what we do:**
+
+| Problem | What happens |
+|---|---|
+| `ai-governance-service` stops | The assistant continues with the last settings |
+| The assistant starts and cannot get the settings | It does not answer. Maybe an admin switched it off, and we do not know |
+| Kafka delivers an event twice | The event id is the primary key of `ai_usage`, so it counts once |
+| All customers together use too much money | At 100% of "Money for one day" the assistant stops until midnight. The admin page warns at 50% and 80% |
+| The admin changes the price | Only new answers get the new price. Old rows are like receipts and never change |
+
+**Two counters for the same tokens.** Redis counts for the limit of one customer: it must be fast, and it forgets after two
+days. MySQL counts for the admin: it can be some seconds late, but it forgets nothing.
+
+**What we do not save.** The question and the answer are not in the event and not in the table, because they can be private.
+
+**Read the code in this order.** In the assistant: `AssistantService.ask`, `SettingsService`, `UsageService`,
+`KafkaUsagePublisher`. Then in `ai-governance-service`: `UsageEventListener`, `UsageService`, `AiSettings`, `AiUsageRepository`,
+`AdminAiController`. On the website: `AdminAiPage.jsx` and `AiSettings.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -671,7 +722,7 @@ and turns the photo. The server does not know the note, so a photo that you send
 | **CQRS** (separate write and read) | MySQL is good at safe changes. Elasticsearch is good at search. We use each for what it does best. | The two services |
 | **Outbox** | If we save to MySQL and then send to Kafka, a crash in between loses the event. So we save both in MySQL together. | `ProductEventService` |
 | **CDC** (change data capture) | Something must move the outbox rows to Kafka. Debezium does it, so we write no code for it. | `infra/connect/product-outbox.json` |
-| **Idempotent consumer** | Kafka can deliver an event twice. Products: we skip a version that is not newer. Orders and stock: we remember the event id in the `processed_event` table. Reviews: we look if the row is already there. | `ProductIndexService`, `ReservationService`, `ReviewService` |
+| **Idempotent consumer** | Kafka can deliver an event twice. Products: we skip a version that is not newer. Orders and stock: we remember the event id in the `processed_event` table. Reviews: we look if the row is already there. AI usage: the event id is the primary key. | `ProductIndexService`, `ReservationService`, `ReviewService` |
 | **Saga (choreography)** | An order changes two databases. Each service does its part, and an event undoes it if a later step fails. | `OrderSagaService`, `ReservationService`, `ReturnService` |
 | **Idempotency key** | The customer clicks "Place order" twice. The browser sends the same key, so there is only one order. | `OrderService.placeOrder` |
 | **Port and adapter** | A real payment company will replace the pretend one. Only the class behind the interface changes. | `PaymentProvider`, `HttpPaymentProvider` |
@@ -702,6 +753,9 @@ and turns the photo. The server does not know the note, so a photo that you send
 | **Allow list** | An AI must not get a new power by accident. What is not in the list does not exist. | `capabilities.yml`, `CapabilityRepository` |
 | **Human in the loop** | An AI must not spend the money of a customer. It prepares, and a person confirms. | `PreparedOrder.jsx`, `SecurityConfig` in `order-service` |
 | **Desired state** | Ollama can be down when an admin publishes. A job compares what should be with what is, until both are equal. | `IndexJob` |
+| **Off switch** (feature flag) | An AI can say something wrong. The admin stops it, or one part of it, without a new version. | `SettingsService`, `AiSettings` |
+| **Remembered settings** | Asking another service for every question is slow, and it can be down. We ask every 5 seconds and keep the last answer. | `SettingsService` in `ai-assistant-service` |
+| **Ledger** | The price changes, but the cost of yesterday must stay. Each row keeps its own cost, and no row is changed. | `AiUsage` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
@@ -782,6 +836,12 @@ Cart:
 - The cart does not reserve stock. Only an order does that.
 - A product that is no longer sold stays visible in the cart, but it does not count in the total.
 
+AI assistant:
+
+- An admin can switch off the whole assistant, or only orders, reviews or preparing an order. The shop always works.
+- Each customer has a number of tokens for one day, and all customers together have an amount of money. The day ends at midnight in India.
+- We know the tokens only after the answer. So the last answers of a day can go a little over a limit.
+
 Login:
 
 - A new user is always a `CUSTOMER`. The first admin comes from `infra\.env`.
@@ -795,7 +855,7 @@ Maven is not needed, because each service has `mvnw.cmd`. Docker runs everything
 
 | Tool | Why we need it | Address from Windows |
 |---|---|---|
-| MySQL | Write database, and the help documents | `localhost:3317` |
+| MySQL | Write database, the help documents and the AI usage | `localhost:3317` |
 | Kafka | Carries the events | `localhost:19092` |
 | Schema Registry | Stores the Avro schemas | `localhost:18081` |
 | Debezium | Moves outbox rows to Kafka | `localhost:18083` |
@@ -838,7 +898,7 @@ Use the Windows Command Prompt, in this folder.
 5. Open the website: **http://localhost:5173**, and the admin area: **http://localhost:5173/admin**
 
 6. Only if you want "Ask Kadai": start the AI. The first time, this downloads Ollama and two models (2.3 GB).
-   They need about 4 GB of free memory. Two more windows open. Wait for the line with `Started` in both:
+   They need about 4 GB of free memory. Three more windows open. Wait for the line with `Started` in all of them:
 
        scripts\start-ai.cmd
 
@@ -853,6 +913,7 @@ create the new ones yourself before step 3. These commands are safe to run again
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/04-create-identity-database.sh
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/05-create-notification-database.sh
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/06-create-knowledge-database.sh
+    docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/07-create-ai-governance-database.sh
 
 Also copy the lines that are missing in your `infra\.env` from `infra\.env.example`: `PAYMENT_WEBHOOK_SECRET`,
 `ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `ASSISTANT_SERVICE_SECRET`, `COMMERCE_MCP_SECRET`,
@@ -927,6 +988,24 @@ You need a published product with stock, and step 6 above.
 11. Open http://localhost:8202/mcp in the browser. You get `401`: without the right token nobody can use the tools.
 
 To see the plain JSON, open http://localhost:8088/swagger-ui.html, choose `assistant` and use a customer token.
+
+## Try it: what the AI costs
+
+You need "Ask Kadai", see above.
+
+1. Ask Kadai some questions as a customer, in a private window: about a product, about a rule, and `Show my orders`.
+2. As the admin, open http://localhost:5173/admin/ai. You see the tokens. `Show my orders` is not there, because it needed no model.
+3. Our model is free, so the cost is 0. Pretend that it is a paid one: write `300` for reading and `1500` for writing, and save.
+   Ask Kadai again and load the page again. Now there is a cost, but the old answers still cost nothing.
+4. Remove the check at **Ask Kadai answers questions** and save. Wait 5 seconds, and ask as the customer: it is switched off.
+   Search and cart still work. Switch it on again.
+5. Switch off only **It can prepare an order**. Ask for a product, and write `I want to buy it`.
+6. Write `1` for the money of one day and `100000` for both prices. Ask one question: the assistant stops by itself.
+   Then write your old values again: `500`, `0` and `0`.
+7. Close the window of `ai-governance-service` and ask a question. Kadai still answers. Start the service again
+   (`scripts\run-service.cmd ai-governance-service`): the answer from before is in the report.
+
+With Swagger: choose `ai-admin`. To see the rows: `SELECT * FROM ai_governance.ai_usage`.
 
 ## Try it: the website
 
@@ -1094,6 +1173,9 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | The website says that the shop does not answer | Is `api-gateway` running on port 8088? |
 | The website does not start and says `Port 5173 is already in use` | It is already running in another window |
 | "Ask Kadai is not available now" | Did you run `scripts\start-ai.cmd`? Is the window of `ai-assistant-service` open? |
+| "Ask Kadai is not available now", and its log says `We cannot read the AI settings` | Is the window of `ai-governance-service` open? |
+| "Ask Kadai is switched off at the moment" | Look at http://localhost:5173/admin/ai: is it switched off, or is the money for today used? |
+| `ai-governance-service` does not start and says `Access denied` or `Unknown database` | Create the database `07-...`, see "Run it the first time" |
 | Ask Kadai says "We cannot read our products and orders now" | Is the window of `commerce-mcp-server` open? Its log shows the reason |
 | `commerce-mcp-server` does not start and talks about `capabilities.yml` | Every method with `@McpTool` needs an entry in this file, with the same name |
 | "Ask Kadai" is very slow, or says that it is busy | The model needs the whole processor. Close other programs, and ask one question at a time |
@@ -1113,7 +1195,7 @@ production, delete the package `sandbox`, `sandbox-pay.html` and the tables `san
 The website runs only with the development server of Vite. The payment page goes back to the shop with the
 browser history. A real provider needs a return address.
 
-The admin area has no pages yet for payments, customers, settings and the AI assistant. There is only one kind of
+The admin area has no pages yet for payments and customers. There is only one kind of
 admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 
 "Ask Kadai" can prepare an order for one product only, and only with the address of the last order. For the first order,
@@ -1122,6 +1204,10 @@ word, or praise a product without a reason. `AnswerChecker` checks only numbers,
 
 Only our own assistant can use `commerce-mcp-server`. Another AI application needs its own login first. The `AUDIT` lines
 are only in the log, not in a database.
+
+The page about the AI costs shows customers only with their id. It has one price for all models, so write the new price when you
+change the model. It does not count the tokens of `rag-service` for searching, and not an answer that ended with an error.
+The warnings at 50% and 80% are only on this page, not in an email. There is no list of wrong answers yet.
 
 Help documents are only text: no PDF files and no pictures. Nobody checks them for secret or personal data, so read them
 before you publish. The search works for English. The search in a knowledge graph is not built yet.
@@ -1135,4 +1221,5 @@ be returned, for example opened earphones: the admin decides. Ask Kadai knows th
 It can be wrong if a question is not clear: "Who pays for the parcel?" got "You pay". With "return parcel" it was right.
 
 A product has only one photo, and the cart, the orders and Ask Kadai do not show it. The photos are in MySQL. This is simple
-and good for a small shop. A big shop puts them into a file storage and a CDN.
+and good for a small shop. A big shop puts them into a file storage and a CDN. If somebody sends a much too big file
+without the website, for example with Swagger, the answer is `413`, but its text can be missing.

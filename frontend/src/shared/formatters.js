@@ -12,6 +12,14 @@ export function formatPrice(amount, currency = "INR") {
 }
 
 /**
+ * 123456 -> "1,23,456"
+ * @param {number} number
+ */
+export function formatNumber(number) {
+  return number.toLocaleString("en-IN");
+}
+
+/**
  * "2026-12-23T10:15:00Z" -> "23 December 2026"
  * @param {string} date
  */

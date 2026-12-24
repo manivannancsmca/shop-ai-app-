@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -26,12 +27,15 @@ class ReviewAnswerServiceTest {
 
     private final CommerceClient shop = mock(CommerceClient.class);
     private final ModelService model = mock(ModelService.class);
+    private final SettingsService settings = mock(SettingsService.class);
     private final ReviewAnswerService service = new ReviewAnswerService(
-            new ProductFinder(shop, mock(ChatRepository.class)), shop, model, mock(AllowanceService.class),
+            new ProductFinder(shop, mock(ChatRepository.class)), shop, model, settings,
+            mock(UsageService.class),
             new AnswerChecker());
 
     @BeforeEach
     void oneMouse() {
+        when(settings.get()).thenReturn(new AssistantSettings(true, true, true, true, 100_000));
         when(shop.findProducts(any(), any(), any(), any())).thenReturn(List.of(MOUSE));
     }
 
@@ -101,7 +105,7 @@ class ReviewAnswerServiceTest {
     }
 
     private void modelAnswers(String text) {
-        when(model.askAboutReviews(any(), any(), any())).thenReturn(new ModelResult(text, 300));
+        when(model.askAboutReviews(any(), any(), any())).thenReturn(new ModelResult(text, "test-v1", 200, 100, 1, Duration.ofSeconds(5)));
     }
 
     private String ask() {

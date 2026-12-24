@@ -22,13 +22,15 @@ export function useAsk(chatId) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (text) => request("POST", `/api/ai/chats/${chatId}/messages`, { text }),
+    // Maybe the admin switched the assistant off. Then the page must show it
+    onError: () => queryClient.invalidateQueries({ queryKey: USAGE }),
     onSuccess: (answer, question) => {
       queryClient.setQueryData(CHAT, (chat) => {
         // The customer signed out or started a new chat while we were waiting
         if (chat?.id !== chatId) return chat;
         return { ...chat, messages: [...chat.messages, { question, answer }] };
       });
-      queryClient.setQueryData(USAGE, { usedPercent: answer.usedPercent });
+      queryClient.setQueryData(USAGE, (usage) => ({ ...usage, usedPercent: answer.usedPercent }));
     },
   });
 }
