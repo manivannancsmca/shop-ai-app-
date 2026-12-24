@@ -1,9 +1,9 @@
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
-import { formatDateTime, formatPrice } from "../../shared/formatters.js";
 import { STATUS_TITLES } from "../orders/statusTexts.js";
 import { useAdminList } from "./adminHooks.js";
+import { OrderTable } from "./OrderTable.jsx";
 import { PageButtons } from "./PageButtons.jsx";
 
 export function AdminOrdersPage() {
@@ -31,33 +31,7 @@ export function AdminOrdersPage() {
       </div>
       <ErrorMessage error={error} />
       {data?.total === 0 && <p>There are no orders here.</p>}
-      {data?.total > 0 && (
-        <div className="table-box">
-          <table>
-            <thead>
-              <tr>
-                <th>Order</th>
-                <th>Placed</th>
-                <th className="number">Total</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.orders.map((order) => (
-                <tr key={order.id}>
-                  <td>
-                    <Link to={`/admin/orders/${order.id}`}>{order.orderNumber}</Link>
-                    <p className="quiet">{order.address.fullName}</p>
-                  </td>
-                  <td>{formatDateTime(order.placedAt)}</td>
-                  <td className="number">{formatPrice(order.total, order.currency)}</td>
-                  <td>{STATUS_TITLES[order.status]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {data?.total > 0 && <OrderTable orders={data.orders} />}
       {data && <PageButtons list={data} />}
     </>
   );

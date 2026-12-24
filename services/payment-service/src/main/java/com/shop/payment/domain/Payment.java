@@ -122,4 +122,8 @@ public class Payment {
     public PaymentStatus getStatus() {
         return status;
     }
+
+    public Instant getStartedAt() {
+        return startedAt;
+    }
 }

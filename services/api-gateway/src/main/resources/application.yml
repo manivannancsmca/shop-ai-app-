@@ -54,6 +54,12 @@ spring:
                     redis-rate-limiter.requestedTokens: 1
                     redis-rate-limiter.burstCapacity: 120
                     redis-rate-limiter.replenishRate: 2
+            - id: customers-admin
+              uri: http://localhost:9000
+              predicates:
+                - Path=/api/admin/customers/**
+              filters:
+                - *normal-limit
             - id: products-admin
               uri: http://localhost:8101
               predicates:
@@ -119,7 +125,7 @@ spring:
             - id: payments
               uri: http://localhost:8106
               predicates:
-                - Path=/api/payments/**
+                - Path=/api/payments/**,/api/admin/payments/**
               filters:
                 - *normal-limit
             - id: notifications

@@ -12,6 +12,7 @@ import java.util.List;
 public record OrderResponse(
         Long id,
         String orderNumber,
+        String customerId,
         String status,
         List<OrderItem> items,
         DeliveryAddress address,
@@ -28,6 +29,7 @@ public record OrderResponse(
         return new OrderResponse(
                 order.getId(),
                 order.getOrderNumber(),
+                order.getCustomerId(),
                 order.getStatus().name(),
                 order.getItems(),
                 order.getAddress(),

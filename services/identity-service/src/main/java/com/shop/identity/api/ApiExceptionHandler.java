@@ -1,10 +1,13 @@
 package com.shop.identity.api;
 
+import com.shop.identity.application.AccountBlockedException;
 import com.shop.identity.application.LoginFailedException;
+import com.shop.identity.application.NotFoundException;
 import com.shop.identity.domain.BusinessRuleException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -32,6 +35,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(LoginFailedException.class)
     public ProblemDetail handleLoginFailed(LoginFailedException exception) {
         return problem(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", exception.getMessage());
+    }
+
+    @ExceptionHandler(AccountBlockedException.class)
+    public ProblemDetail handleAccountBlocked(AccountBlockedException exception) {
+        return problem(HttpStatus.FORBIDDEN, "ACCOUNT_BLOCKED", exception.getMessage());
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ProblemDetail handleNotFound(NotFoundException exception) {
+        return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", exception.getMessage());
+    }
+
+    /** Two people changed the same user. Only the first change is saved. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleSameTimeChange(OptimisticLockingFailureException exception) {
+        return problem(HttpStatus.CONFLICT, "STALE_VERSION", "This was changed by somebody else. Load it again and retry.");
     }
 
     @ExceptionHandler(BusinessRuleException.class)

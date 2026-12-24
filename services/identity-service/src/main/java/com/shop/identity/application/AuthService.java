@@ -59,6 +59,10 @@ public class AuthService {
         if (user == null || !passwordIsRight) {
             throw new LoginFailedException("The email or password is wrong.");
         }
+        // Only after the password check. Otherwise everybody could find out who is blocked
+        if (user.isBlocked()) {
+            throw new AccountBlockedException();
+        }
         return createTokens(user, UUID.randomUUID().toString());
     }
 
@@ -78,6 +82,11 @@ public class AuthService {
             throw new LoginFailedException("Please log in again.");
         }
         if (stored.isExpired()) {
+            throw new LoginFailedException("Please log in again.");
+        }
+        // A login of the same moment can create a token after the admin has deleted all of them
+        if (stored.getUser().isBlocked()) {
+            refreshTokenRepository.deleteSession(stored.getSessionId());
             throw new LoginFailedException("Please log in again.");
         }
         stored.markUsed();

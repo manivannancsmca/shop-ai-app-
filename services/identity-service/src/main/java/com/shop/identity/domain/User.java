@@ -7,6 +7,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+import java.time.Instant;
 
 @Entity
 @Table(name = "users")
@@ -24,6 +27,14 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Role role;
 
+    private Instant createdAt;
+    private Instant blockedAt;
+    private String blockReason;
+
+    /** Hibernate counts the changes. So a new password cannot overwrite a block of the same moment. */
+    @Version
+    private long version;
+
     protected User() {
         // JPA needs an empty constructor
     }
@@ -33,10 +44,31 @@ public class User {
         this.passwordHash = passwordHash;
         this.fullName = fullName;
         this.role = role;
+        this.createdAt = Instant.now();
     }
 
     public void changePassword(String newPasswordHash) {
         this.passwordHash = newPasswordHash;
+    }
+
+    public boolean isBlocked() {
+        return blockedAt != null;
+    }
+
+    public void block(String reason) {
+        if (isBlocked()) {
+            throw new BusinessRuleException("ALREADY_BLOCKED", "This customer is already blocked.");
+        }
+        blockedAt = Instant.now();
+        blockReason = reason;
+    }
+
+    public void unblock() {
+        if (!isBlocked()) {
+            throw new BusinessRuleException("NOT_BLOCKED", "This customer is not blocked.");
+        }
+        blockedAt = null;
+        blockReason = null;
     }
 
     public String getId() {
@@ -57,5 +89,21 @@ public class User {
 
     public Role getRole() {
         return role;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getBlockedAt() {
+        return blockedAt;
+    }
+
+    public String getBlockReason() {
+        return blockReason;
+    }
+
+    public long getVersion() {
+        return version;
     }
 }

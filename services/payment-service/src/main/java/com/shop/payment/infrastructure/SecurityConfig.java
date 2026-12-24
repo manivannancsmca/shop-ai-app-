@@ -22,6 +22,7 @@ public class SecurityConfig {
         http.authorizeHttpRequests(requests -> requests
                 .requestMatchers("/actuator/health/**", "/error").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/payments/orders/**").hasRole("CUSTOMER")
                 // The provider has no login. WebhookController checks its signature
                 .requestMatchers("/api/payments/webhooks/**").permitAll()

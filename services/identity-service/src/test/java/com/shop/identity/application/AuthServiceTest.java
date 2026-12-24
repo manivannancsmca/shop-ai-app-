@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,6 +56,30 @@ class AuthServiceTest {
                 () -> service.login("bob@example.com", "wrong")).getMessage();
 
         assertEquals(wrongPassword, unknownEmail);
+    }
+
+    @Test
+    void blockedCustomerCannotLogIn() {
+        when(users.findByEmail("ann@example.com")).thenReturn(Optional.of(user));
+        user.block("Many unpaid orders");
+
+        assertThrows(AccountBlockedException.class, () -> service.login("ann@example.com", "correct-password"));
+        // With a wrong password, the answer does not show that the account is blocked
+        assertThrows(LoginFailedException.class, () -> service.login("ann@example.com", "wrong"));
+
+        user.unblock();
+        service.login("ann@example.com", "correct-password");
+    }
+
+    @Test
+    void blockedCustomerGetsNoNewToken() {
+        RefreshToken stored = storedToken();
+        user.block("Many unpaid orders");
+
+        assertThrows(LoginFailedException.class, () -> service.refresh("old-token"));
+
+        assertFalse(stored.isUsed());
+        verify(refreshTokens).deleteSession("session-1");
     }
 
     @Test

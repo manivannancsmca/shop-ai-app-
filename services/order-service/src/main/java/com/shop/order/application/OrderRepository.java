@@ -28,8 +28,13 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     boolean existsByCustomerIdAndCouponCodeAndStatusNotIn(String customerId, String couponCode,
                                                           List<OrderStatus> statuses);
 
-    // For admins
-    Page<Order> findByStatus(OrderStatus status, Pageable pageable);
+    // For admins. A filter that is null is not used
+    @Query("""
+            select o from Order o
+            where (:status is null or o.status = :status)
+              and (:customerId is null or o.customerId = :customerId)
+            """)
+    Page<Order> search(OrderStatus status, String customerId, Pageable pageable);
 
     Page<Order> findByCustomerId(String customerId, Pageable pageable);
 

@@ -3,8 +3,10 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
 import { OrderItems, Progress } from "../orders/OrderParts.jsx";
+import { WAITING } from "../orders/orderHooks.js";
 import { canBeCancelled, STATUS_TITLES } from "../orders/statusTexts.js";
-import { useAdminChange, useAdminOrder } from "./adminHooks.js";
+import { useAdminChange, useAdminList, useAdminOrder } from "./adminHooks.js";
+import { isRefundOpen, PAYMENT_TITLES } from "./paymentTexts.js";
 
 export function AdminOrderPage() {
   const { id } = useParams();
@@ -35,9 +37,31 @@ export function AdminOrderPage() {
         <aside>
           <OrderItems order={order} />
           <p>Mobile number: {order.address.mobile}</p>
+          <p>
+            <Link to={`/admin/customers/${order.customerId}`}>Open the customer</Link>
+          </p>
+          <PaymentText order={order} />
           {canBeCancelled(order.status) && <CancelButton order={order} />}
         </aside>
       </div>
+    </>
+  );
+}
+
+/** The payment is in another service. It changes a moment after the order, so we ask again. */
+function PaymentText({ order }) {
+  const { data, error } = useAdminList("/api/admin/payments", `orderId=${order.id}`,
+    (list) => WAITING.includes(order.status) || list.payments.some(isRefundOpen));
+  const payment = data?.payments[0];
+  return (
+    <>
+      <ErrorMessage error={error} />
+      {payment && (
+        <p>
+          Payment: {PAYMENT_TITLES[payment.status]}
+          {payment.refunded > 0 && `, ${formatPrice(payment.refunded, payment.currency)} sent back`}
+        </p>
+      )}
     </>
   );
 }

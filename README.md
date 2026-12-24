@@ -8,8 +8,8 @@ We build this shop one application at a time. These applications are ready:
 | 1, 19 | `product-query-service` | **Read**: customers search and view products, by words and by meaning | 8102 | Elasticsearch |
 | 2 | `inventory-service` | Counts the stock, and reserves it for orders | 8104 | MySQL |
 | 2, 15, 18 | `order-service` | Quotes, orders, the order status, returns and coupons | 8105 | MySQL |
-| 3 | `payment-service` | Payments and refunds, with a pretend payment provider | 8106 | MySQL |
-| 4 | `identity-service` | Users, login and tokens | 9000 | MySQL |
+| 3, 21 | `payment-service` | Payments and refunds, with a pretend payment provider | 8106 | MySQL |
+| 4, 21 | `identity-service` | Users, login and tokens. An admin can block a customer | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 | 5, 18 | `cart-service` | The carts of customers and guests, and the wishlists | 8103 | Redis |
 | 6 | `notification-service` | Emails and messages for customers | 8107 | MySQL |
@@ -839,6 +839,42 @@ addresses of the calls, and the words that a customer searched for are in them. 
 `V5__add_trace_to_outbox.sql`, the last lines of `order-outbox.json`, then `monitoring` in `docker-compose.yml`.
 You do not need to read `kadai-dashboard.json`. It is easier to change the page in Grafana and export it.
 
+## Phase 21: customers and payments in the admin area
+
+The admin can now find a customer, see the orders and payments, and block the account.
+
+| Page | What the browser calls | Service |
+|---|---|---|
+| **Customers** | `POST /api/admin/customers/search` | `identity-service` |
+| **One customer** | `GET /api/admin/customers/{id}`, and `GET /api/admin/orders?customerId=...` | `identity-service`, `order-service` |
+| **Payments** | `GET /api/admin/payments`, with a status, a customer or an order | `payment-service` |
+
+Each service keeps only its own data, and the browser puts it together with the customer id. When `order-service` is down,
+the page of a customer still works, but it shows an error in place of the orders.
+
+**Why is the search a POST?** We search with an email. The address of a call is written into logs and into Grafana, and
+personal data must not be there. The body of a POST is not written anywhere.
+
+**What happens when an admin blocks a customer:**
+
+```
+admin blocks  ->  users.blocked_at is set          ->  no new login: "Your account is blocked"
+              ->  all refresh tokens are deleted   ->  open pages are signed out when the access token expires
+```
+
+- **The access token** still works for up to 15 minutes, because the other services check only its signature. This is the price
+  of a signed token: nobody has to ask `identity-service` for each call.
+- **The message** comes only after the right password. Otherwise everybody could find out who is blocked.
+- **The reason** is only for admins.
+- **Two admins at once:** the version decides, as for products. It also protects the block when the customer changes the
+  password at the same moment.
+
+**Payments are read-only.** To send money back, the admin cancels the order or receives the return. If there was a second
+"refund" button here, the order and the payment could say different things.
+
+**Read the code in this order.** `V3__add_blocking.sql`, `User`, `CustomerService`, `AuthService.login` and `AuthService.refresh`,
+then `AdminPaymentController` and `AdminPaymentResponse`. On the website: `AdminCustomerPage.jsx` and `AdminPaymentsPage.jsx`.
+
 ## The grocery shop
 
 In the first phases Kadai sold laptops and phones, so you still see them in some examples above. Now it sells groceries.
@@ -1104,6 +1140,20 @@ A browser can have only one login at a time. Use a private window for the custom
 6. When a customer has paid, open the order from **Overview**, **Orders to pack**. Write a courier and
    a tracking number, and click **Mark as shipped**.
 7. Open another paid order and click **Cancel and refund**. A few seconds later it is "Refunded".
+
+## Try it: customers and payments
+
+You need a customer with an order. Use a private window for the customer.
+
+1. As the admin, open http://localhost:5173/admin/customers. Write a part of the name or the email, and click **Find**.
+2. Open the customer. You see the orders, and a link to the payments of this customer.
+3. Write a reason and click **Block customer**.
+4. In the private window, load the page again: the customer is signed out. Sign in: "Your account is blocked".
+5. As the admin, click **Unblock customer**. Now the customer can sign in again.
+6. Open http://localhost:5173/admin/payments and choose the status **Paid**. Open an order: its payment is on the right.
+7. Click **Cancel and refund** there. A few seconds later you read "Payment: Refunded", with the amount.
+
+In Swagger, the customers are in `identity` and the payments are in `payments`.
 
 ## Try it: product photos
 
@@ -1383,6 +1433,7 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | You get `401` | The token is older than 15 minutes, or you did not click **Authorize** |
 | You get `403` | Your role may not do this. Did you use the customer token for an admin call? |
 | `/admin` says that the page does not exist | You are signed in as a customer. Sign out first |
+| "Your account is blocked" | An admin blocked this customer, see http://localhost:5173/admin/customers?blocked=true |
 | You get `429` | Too many calls. Wait one minute |
 | No email arrives | Is Mailpit running? Look for `was not sent` in the window of `notification-service`. It tries again later |
 | A service does not start and says `..._SECRET` | Add this line to `infra\.env`, see `infra\.env.example` |
@@ -1420,8 +1471,8 @@ production, delete the package `sandbox`, `sandbox-pay.html` and the tables `san
 The website runs only with the development server of Vite. The payment page goes back to the shop with the
 browser history. A real provider needs a return address.
 
-The admin area has no pages yet for payments and customers. There is only one kind of
-admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
+An admin cannot change the name or email of a customer, and cannot delete an account. The payment page has no sums and no
+file for the bookkeeping. There is only one kind of admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 
 "Ask Kadai" can prepare an order for one product only, and only with the address of the last order. For the first order,
 for several products or for another address, use the cart. It cannot change or cancel an order. The model is small: it can misunderstand a rule, choose a bad

@@ -19,7 +19,7 @@ export function useAdminList(path, params = "", isWaiting = () => false) {
 }
 
 /**
- * Sends a change to the server. After that, all lists and the open order are loaded again.
+ * Sends a change to the server. After that, all lists, the open order and the open customer are loaded again.
  * @param {string} method "POST" or "PUT"
  * @param {string} path
  * @param {(answer: object) => void} [onSuccess]
@@ -33,6 +33,7 @@ export function useAdminChange(method, path, onSuccess) {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "list"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "order"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "customer"] });
     },
   });
 }
@@ -42,6 +43,22 @@ export function useAdminOrder(id) {
     queryKey: ["admin", "order", id],
     queryFn: () => request("GET", `/api/admin/orders/${encodeURIComponent(id)}`),
     refetchInterval: (query) => (WAITING.includes(query.state.data?.status) ? 2000 : false),
+  });
+}
+
+/** POST and not GET: the text can be an email, and it must not be in the address of a call. Addresses are in the logs. */
+export function useCustomers(text, onlyBlocked, page) {
+  return useQuery({
+    queryKey: ["admin", "list", "customers", text, onlyBlocked, page],
+    queryFn: () => request("POST", "/api/admin/customers/search", { text, onlyBlocked, page, size: 20 }),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCustomer(id) {
+  return useQuery({
+    queryKey: ["admin", "customer", id],
+    queryFn: () => request("GET", `/api/admin/customers/${encodeURIComponent(id)}`),
   });
 }
 

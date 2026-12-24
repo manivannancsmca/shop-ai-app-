@@ -79,4 +79,8 @@ public class Refund {
     public RefundStatus getStatus() {
         return status;
     }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

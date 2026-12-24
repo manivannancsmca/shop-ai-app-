@@ -12,6 +12,7 @@ export function OverviewPage() {
         <Tile path="/api/admin/orders" filter="status=CONFIRMED" link="/admin/orders" text="Orders to pack" />
         <Tile path="/api/admin/orders" filter="status=SHIPPED" link="/admin/orders" text="Orders on their way" />
         <Tile path="/api/admin/orders" filter="status=REFUND_PENDING" link="/admin/orders" text="Refunds not finished" />
+        <Tile path="/api/admin/payments" filter="status=UNKNOWN" link="/admin/payments" text="Payments without an answer" />
         <Tile path="/api/admin/returns" filter="status=REQUESTED" link="/admin/returns" text="Returns to decide" />
         <Tile path="/api/admin/returns" filter="status=ACCEPTED" link="/admin/returns" text="Returns on their way back" />
         <Tile path="/api/admin/stock" filter="low=true" link="/admin/stock" text="Products low or out of stock" />

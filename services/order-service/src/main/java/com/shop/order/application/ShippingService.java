@@ -20,16 +20,14 @@ public class ShippingService {
         this.orderEventService = orderEventService;
     }
 
-    /** A null status means all orders. */
+    /** A filter that is null is not used. */
     @Transactional(readOnly = true)
-    public Page<Order> listOrders(OrderStatus status, int page, int size) {
-        Page<Order> orders;
+    public Page<Order> listOrders(OrderStatus status, String customerId, int page, int size) {
+        Sort sort = Sort.by("id");
         if (status == null) {
-            orders = orderRepository.findAll(PageRequest.of(page, size, Sort.by("id").descending()));
-        } else {
-            // The oldest order comes first, because it has waited the longest
-            orders = orderRepository.findByStatus(status, PageRequest.of(page, size, Sort.by("id")));
+            sort = sort.descending(); // with a status, the oldest order comes first, because it has waited the longest
         }
+        Page<Order> orders = orderRepository.search(status, customerId, PageRequest.of(page, size, sort));
         orders.forEach(this::loadLists);
         return orders;
     }

@@ -8,7 +8,7 @@ spring:
   security:
     oauth2:
       resourceserver:
-        jwt:   # for /internal/users: we check tokens in the same way as the other services
+        jwt:   # for /internal/users and /api/admin: we check tokens in the same way as the other services
           issuer-uri: http://localhost:9000
           jwk-set-uri: http://localhost:9000/.well-known/jwks.json
           audiences: shop

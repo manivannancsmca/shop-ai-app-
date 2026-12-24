@@ -28,12 +28,13 @@ public class AdminOrderController {
         this.shippingService = shippingService;
     }
 
-    /** Without a status, this is the list of all orders. The orders to pack have the status CONFIRMED. */
+    /** Without a filter, this is the list of all orders. The orders to pack have the status CONFIRMED. */
     @GetMapping
     public OrderPageResponse list(@RequestParam(required = false) OrderStatus status,
+                                  @RequestParam(required = false) String customerId,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<Order> result = shippingService.listOrders(status, page, size);
+        Page<Order> result = shippingService.listOrders(status, customerId, page, size);
         List<OrderResponse> orders = result.getContent().stream().map(OrderResponse::from).toList();
         return new OrderPageResponse(orders, page, size, result.getTotalElements());
     }
