@@ -45,6 +45,14 @@ public class AnswerChecker {
 
     private static final Pattern NO_WORDS = Pattern.compile("\\b(no|not|sorry)\\b|n't\\b", Pattern.CASE_INSENSITIVE);
 
+    /** "We do not have the ...", "Our shop doesn't sell a ..." */
+    private static final String DO_NOT_HAVE = "\\b(?:do not|does not|don't|doesn't|cannot|can't|could not|couldn't)"
+            + " (?:currently |actually )?(?:have|sell|offer|carry|stock|find|see) (?:the |an? |any )?";
+
+    /** "... is not in our shop", "... isn't available" */
+    private static final String IS_NOT_HERE = " (?:is not|isn't|is no longer) (?:currently )?"
+            + "(?:available|sold|in stock|in our (?:shop|store))\\b";
+
     public boolean hasOnlyRealPrices(String answer, List<Product> products, String question) {
         Matcher amounts = AMOUNT.matcher(answer);
         while (amounts.find()) {
@@ -88,6 +96,24 @@ public class AnswerChecker {
     /** "We do not have a pink laptop" is fine without a product name. "We have the Acer 3" is invented. */
     public boolean saysNo(String answer) {
         return NO_WORDS.matcher(answer).find();
+    }
+
+    /**
+     * The model said "We do not have the Pebble 65 W charger", but our search had found it.
+     * Returns the products that we can sell, but that the answer denies.
+     */
+    public List<Product> findDenied(String answer, List<Product> products) {
+        String text = answer.replace('’', '\'');
+        return products.stream()
+                .filter(product -> product.available() > 0 && isDenied(product.name(), text))
+                .toList();
+    }
+
+    private boolean isDenied(String name, String text) {
+        // "We do not have the Book 14 Pro" says nothing about our Book 14, so no big letter or number may follow
+        String product = Pattern.quote(name) + "\\b(?-i:(?! [A-Z0-9]))";
+        return Pattern.compile(DO_NOT_HAVE + product + "|\\b" + product + IS_NOT_HERE, Pattern.CASE_INSENSITIVE)
+                .matcher(text).find();
     }
 
     /**

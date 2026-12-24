@@ -98,6 +98,16 @@ class AssistantServiceTest {
     }
 
     @Test
+    void theModelCannotSayThatWeDoNotHaveAProductThatWeFound() {
+        modelAnswers("We do not have the Arulon Book 14 in our shop. It is not available for purchase.");
+
+        Answer answer = ask("How much is the Arulon Book 14?");
+
+        assertEquals("We have the Arulon Book 14. Its card shows the price and the stock.", answer.text());
+        assertEquals(List.of(LAPTOP), answer.products());
+    }
+
+    @Test
     void anAnswerAboutOurRulesShowsItsSource() {
         when(documents.search("Can I return it?")).thenReturn(List.of(RULE));
         modelAnswersFromRules("Yes, within 10 days.");
@@ -167,6 +177,25 @@ class AssistantServiceTest {
 
         assertEquals(List.of(NEW_ORDER, OLD_ORDER), ask("Show my orders").orders());
         verifyNoInteractions(model);
+    }
+
+    @Test
+    void aListWithOnlyOneOrderNeedsNoModelToo() {
+        when(shop.getMyOrders("token-1", null)).thenReturn(List.of(NEW_ORDER));
+
+        Answer answer = ask("Show my orders");
+
+        assertEquals(List.of(NEW_ORDER), answer.orders());
+        assertEquals("Here is your order. Open it to see everything about it.", answer.text());
+        verifyNoInteractions(model);
+    }
+
+    @Test
+    void anotherQuestionAboutTheOnlyOrderStillAsksTheModel() {
+        when(shop.getMyOrders("token-1", null)).thenReturn(List.of(NEW_ORDER));
+        modelAnswersFromOrders("You ordered 1 Drift mouse.");
+
+        assertEquals("You ordered 1 Drift mouse.", ask("What did I order?").text());
     }
 
     @Test

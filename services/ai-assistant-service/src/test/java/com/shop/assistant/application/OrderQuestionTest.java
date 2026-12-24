@@ -30,6 +30,19 @@ class OrderQuestionTest {
         assertNull(OrderQuestion.find(question, List.of()));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"Show my orders", "show me my last orders please", "Can you list all my orders?", "My orders"})
+    void asksForTheList(String question) {
+        assertTrue(OrderQuestion.find(question, List.of()).asksForList());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"What did I order?", "Where is my order?", "Where are my orders?", "Show my orders from May",
+            "How much did I pay for my orders?", "KD-10001"})
+    void asksMoreThanTheList(String question) {
+        assertFalse(OrderQuestion.find(question, List.of()).asksForList());
+    }
+
     @Test
     void myOrderMeansTheNewestOne() {
         assertTrue(OrderQuestion.find("Where is my order?", List.of()).onlyNewest());

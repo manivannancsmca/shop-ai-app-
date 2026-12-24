@@ -24,6 +24,11 @@ public record OrderQuestion(String question, String earlierQuestion, String orde
     private static final Pattern ONE_ORDER = Pattern.compile(
             "\\b(my|the) (\\w+ )?(order|parcel|package|delivery|tracking)\\b", Pattern.CASE_INSENSITIVE);
 
+    /** Only "Show my orders", and not "Show my orders from May". */
+    private static final Pattern LIST = Pattern.compile(
+            "^(please )?((can|could) you )?((show|list|give|see|view)( me)? )?(all )?(of )?my (\\w+ )?orders( please)?[.!?]*$",
+            Pattern.CASE_INSENSITIVE);
+
     /** "Can I return my order?" is a question about our rules. */
     private static final Pattern ABOUT_RULES = Pattern.compile(
             "\\b(can i|may i|how (do|can|long)|cancel|return|if)\\b", Pattern.CASE_INSENSITIVE);
@@ -33,6 +38,11 @@ public record OrderQuestion(String question, String earlierQuestion, String orde
             "\\b(it|they|them|that|this one)\\b|^and\\b", Pattern.CASE_INSENSITIVE);
 
     private static final int SHORT_QUESTION = 8; // words
+
+    /** The customer wants to see the orders, and asks nothing about them. */
+    public boolean asksForList() {
+        return LIST.matcher(question.strip()).matches();
+    }
 
     /** Returns null if the question is not about orders. */
     public static OrderQuestion find(String question, List<ChatMessage> oldMessages) {

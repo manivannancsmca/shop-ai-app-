@@ -2,11 +2,14 @@ package com.shop.assistant.application;
 
 import com.shop.assistant.domain.Product;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,6 +51,31 @@ class AnswerCheckerTest {
         assertTrue(checker.hasOnlyRealRatings("It has 4.3 out of 5 stars from 12 reviews.", FOUND, "good laptop"));
         assertFalse(checker.hasOnlyRealRatings("It has 4.9 stars.", FOUND, "good laptop"));
         assertFalse(checker.hasOnlyRealRatings("It has 300 reviews.", FOUND, "good laptop"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"We do not have the Arulon Book 14 in our shop.", "Sorry, we don't sell the Arulon Book 14.",
+            "Our shop does not offer an arulon book 14.", "The Arulon Book 14 is not in our shop.",
+            "The Arulon Book 14 isn’t available for purchase.", "We cannot find the Arulon Book 14."})
+    void findsADeniedProduct(String answer) {
+        assertEquals(FOUND, checker.findDenied(answer, FOUND));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"The Arulon Book 14 costs ₹57,990.", "The Arulon Book 14 does not have a touchscreen.",
+            "We do not have a pink laptop, but the Arulon Book 14 is quiet.", "The Arulon Book 14 is not heavy.",
+            "We do not have reviews for the Arulon Book 14.",
+            "We do not have the Arulon Book 14 Pro."})
+    void aNormalNoIsNotADeniedProduct(String answer) {
+        assertEquals(List.of(), checker.findDenied(answer, FOUND));
+    }
+
+    @Test
+    void aSoldOutProductCanBeNotAvailable() {
+        Product soldOut = new Product(1L, "Arulon Book 14", "A quiet laptop.",
+                "Arulon", "Laptops", new BigDecimal("57990.0"), "INR", Map.of(), 0, 4.3, 12);
+
+        assertEquals(List.of(), checker.findDenied("The Arulon Book 14 is not available now.", List.of(soldOut)));
     }
 
     private boolean check(String answer) {

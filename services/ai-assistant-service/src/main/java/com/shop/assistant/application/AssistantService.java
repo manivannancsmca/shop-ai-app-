@@ -108,6 +108,10 @@ public class AssistantService {
             // In our tests the model forgot orders when it got several. A list needs no model
             return Answer.withOrders("Here are your last orders. Open one to see everything about it.", found);
         }
+        if (question.asksForList()) {
+            // In our tests the model did not know what to say, because this is not a real question
+            return Answer.withOrders("Here is your order. Open it to see everything about it.", found);
+        }
         Order order = found.getFirst();
         String orderText = OrderTexts.write(order);
         ModelResult result = modelService.askAboutOrders(question, orderText);
@@ -172,6 +176,14 @@ public class AssistantService {
         if (answerChecker.talksAboutRules(text)) {
             log.warn("The answer had a rule that is not from our documents, so we did not show it: {}", text);
             return pleaseReadOurRules(rules);
+        }
+        List<Product> denied = answerChecker.findDenied(text, found);
+        if (!denied.isEmpty()) {
+            log.warn("The answer said that we do not have a product that we found, so we did not show it: {}", text);
+            String names = String.join(" and the ", denied.stream().map(Product::name).toList());
+            return Answer.withProducts("We have the " + names + (denied.size() == 1
+                    ? ". Its card shows the price and the stock."
+                    : ". The cards show the prices and the stock."), denied);
         }
         // Cards only for the products in the text. The search can find more than the model recommends
         List<Product> named = found.stream()
