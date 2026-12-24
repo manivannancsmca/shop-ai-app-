@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { useAdminList } from "./adminHooks.js";
+import { Badge } from "./Badge.jsx";
 import { documentStatus } from "./documentTexts.js";
 
 export function AdminDocumentsPage() {
@@ -35,7 +36,11 @@ export function AdminDocumentsPage() {
                     <Link to={`/admin/documents/${document.id}`}>{document.title}</Link>
                   </td>
                   <td className="number">{document.version}</td>
-                  <td>{documentStatus(document)}</td>
+                  <td>
+                    <Badge tone={documentStatus(document) === "Published" ? "success" : "warning"}>
+                      {documentStatus(document)}
+                    </Badge>
+                  </td>
                 </tr>
               ))}
             </tbody>

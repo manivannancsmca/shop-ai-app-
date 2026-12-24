@@ -2,6 +2,11 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { request } from "../../shared/httpClient.js";
 import { WAITING } from "../orders/orderHooks.js";
 
+/** @param {string} text the parameters, for example "status=CONFIRMED&page=1" */
+export function adminListQuery(path, text) {
+  return { queryKey: ["admin", "list", path, text], queryFn: () => request("GET", `${path}?${text}`) };
+}
+
 /**
  * One page of a list.
  * @param {string} path for example "/api/admin/orders"
@@ -9,10 +14,8 @@ import { WAITING } from "../orders/orderHooks.js";
  * @param {(list: object) => boolean} [isWaiting] true: something will change soon, so ask again every 2 seconds
  */
 export function useAdminList(path, params = "", isWaiting = () => false) {
-  const text = params.toString();
   return useQuery({
-    queryKey: ["admin", "list", path, text],
-    queryFn: () => request("GET", `${path}?${text}`),
+    ...adminListQuery(path, params.toString()),
     placeholderData: keepPreviousData, // keep the old list until the new one is there
     refetchInterval: (query) => (query.state.data && isWaiting(query.state.data) ? 2000 : false),
   });
@@ -36,6 +39,11 @@ export function useAdminChange(method, path, onSuccess) {
       queryClient.invalidateQueries({ queryKey: ["admin", "customer"] });
     },
   });
+}
+
+/** The numbers for the dashboard and the sales report. @param {{from: string, to: string}} period */
+export function useSalesReport({ from, to }) {
+  return useAdminList("/api/admin/reports/sales", new URLSearchParams({ from, to }));
 }
 
 export function useAdminOrder(id) {

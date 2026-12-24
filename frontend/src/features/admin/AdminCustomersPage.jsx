@@ -3,6 +3,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDate } from "../../shared/formatters.js";
 import { useCustomers } from "./adminHooks.js";
+import { Badge } from "./Badge.jsx";
 import { PageButtons } from "./PageButtons.jsx";
 
 export function AdminCustomersPage() {
@@ -54,7 +55,9 @@ export function AdminCustomersPage() {
                     <p className="quiet">{customer.email}</p>
                   </td>
                   <td>{customer.createdAt ? formatDate(customer.createdAt) : "-"}</td>
-                  <td>{customer.blockedAt ? "Blocked" : "Active"}</td>
+                  <td>
+                    {customer.blockedAt ? <Badge tone="error">Blocked</Badge> : <Badge tone="success">Active</Badge>}
+                  </td>
                 </tr>
               ))}
             </tbody>

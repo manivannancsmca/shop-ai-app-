@@ -265,7 +265,7 @@ checks the role, so a customer gets `403`, even without our website.
 
 | Page | What the admin does there | Service behind it |
 |---|---|---|
-| Overview | Sees the work that waits | order, inventory, product-command |
+| Dashboard | Sees the work that waits, and how the shop is doing | order, payment, inventory, product-command |
 | Orders | Packs, ships, delivers, cancels and refunds | `order-service` |
 | Products | Adds, changes, publishes and stops selling | `product-command-service` |
 | Stock | Adds or removes items, with a reason | `inventory-service` |
@@ -895,6 +895,37 @@ In the first phases Kadai sold laptops and phones, so you still see them in some
   not allow changes in a file that already ran.
 - **The old gadgets** are "retired" and not deleted, because old orders still need them.
 
+## The dashboard and the sales report
+
+The first admin page shows the work that waits and the numbers of the shop. **Sales report** shows the same numbers as
+tables, with a file for Excel. The search box at the top finds products and customers, and `KD-12` opens an order.
+
+```
+website: a guest looks at a product -- POST /api/visits --> order-service: +1 in the table daily_visits
+admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds up orders and visits
+```
+
+| What | Where |
+|---|---|
+| The calculation | `SalesReportService`, `SalesRepository` and `VisitRepository` in `order-service` |
+| Counting the visitors | `features/visits/visits.js`, `VisitController`, `V6__add_visits.sql` |
+| The dashboard and its charts | `features/admin/dashboard`. The charts are plain SVG, without a library |
+| The menu and the bar at the top | `AdminMenu.jsx`, `AdminTopBar.jsx`, `waitingWork.js` |
+| The colours | `shop/styles/tokens.css`, the same file as for the shop. Only for the admin area: `admin.css` |
+
+- **What is revenue?** The total of all orders that are paid and not cancelled. A returned product is not subtracted. For the best
+  sellers, we use the price before a coupon.
+- **What is a day?** A day in India (`ShopTime`). The database saves the time in UTC.
+- **What do we save about a visitor?** Only a number for each day, step and source. No name, no address and no cookie. One
+  browser tab counts once for each step.
+- **Where does a visitor come from?** The browser tells us the page before. For your own emails and adverts, add
+  `?utm_medium=email`, `?utm_medium=social` or `?utm_medium=ads` to the link.
+- **Are the visits exact?** No. Everybody can call `/api/visits`, so somebody could send wrong numbers. The gateway allows only a
+  few calls in a minute. Never use these numbers for money.
+
+**Read the code in this order.** `DashboardPage.jsx`, `period.js`, `reportMath.js`, `RevenueChart.jsx`. On the server:
+`AdminReportController`, `SalesReportService`, `SalesReport`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -1137,9 +1168,17 @@ A browser can have only one login at a time. Use a private window for the custom
 4. **Stock**: click **Change** next to your product, write `10` and save.
 5. Open the same product in two tabs. Change the price in the first tab, then in the second. The second one gets
    an error, because its version is old.
-6. When a customer has paid, open the order from **Overview**, **Orders to pack**. Write a courier and
+6. When a customer has paid, open the order from **Dashboard**, **Orders to pack**. Write a courier and
    a tracking number, and click **Mark as shipped**.
 7. Open another paid order and click **Cancel and refund**. A few seconds later it is "Refunded".
+
+## Try it: the dashboard
+
+1. Open http://localhost:5173/?utm_medium=email in a private window. Open a product and add it to the cart.
+2. As the admin, open http://localhost:5173/admin. In **From visit to sale** and **Traffic sources**, you see the visit from an email.
+3. Point at the line of **Sales revenue** to read one day, or click it and use the arrow keys. Choose **Weekly**.
+4. Choose another **Period**, then click **Open sales report** and **Download for Excel**.
+5. Write `KD-` and the number of an order in the search box at the top. Then try a part of a product name.
 
 ## Try it: customers and payments
 
@@ -1354,7 +1393,7 @@ You need a customer with a paid order, see "Try it: the website". Best is an ord
 
 1. In the admin area, send the order, and then mark it as delivered.
 2. Open the order as the customer and click **Return a product**. Choose 1 piece, write a reason and send it.
-3. In the admin area, **Overview** shows "Returns to decide". Open it and click **Accept**.
+3. In the admin area, **Dashboard** shows "Returns to decide". Open it and click **Accept**.
 4. Load the order page of the customer again. You see the return number for the parcel. It is also in the email,
    see http://localhost:18025.
 5. In the admin area, open **Returns** and click **Arrived, refund**. A few seconds later it is "Refunded".

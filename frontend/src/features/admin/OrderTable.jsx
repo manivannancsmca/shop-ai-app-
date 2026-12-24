@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
-import { STATUS_TITLES } from "../orders/statusTexts.js";
+import { StatusBadge } from "../orders/StatusBadge.jsx";
 
 export function OrderTable({ orders }) {
   return (
@@ -23,7 +23,9 @@ export function OrderTable({ orders }) {
               </td>
               <td>{formatDateTime(order.placedAt)}</td>
               <td className="number">{formatPrice(order.total, order.currency)}</td>
-              <td>{STATUS_TITLES[order.status]}</td>
+              <td>
+                <StatusBadge status={order.status} />
+              </td>
             </tr>
           ))}
         </tbody>

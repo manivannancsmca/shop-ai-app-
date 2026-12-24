@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { useAuth } from "../features/auth/AuthProvider.jsx";
+import { countStep } from "../features/visits/visits.js";
 import { Footer } from "./Footer.jsx";
 import { Header } from "./Header.jsx";
 
@@ -7,6 +9,12 @@ import { Header } from "./Header.jsx";
 export function Layout() {
   const { isAdmin } = useAuth();
   const location = useLocation();
+
+  useEffect(() => {
+    if (!isAdmin) {
+      countStep("VISIT");
+    }
+  }, [isAdmin]);
 
   // An admin cannot shop, so we always show the admin area
   if (isAdmin) {

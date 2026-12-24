@@ -3,6 +3,8 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDate, formatNumber, formatPrice } from "../../shared/formatters.js";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
+import { Badge } from "./Badge.jsx";
+import { today } from "./dashboard/period.js";
 import { PageButtons } from "./PageButtons.jsx";
 
 export function AdminCouponsPage() {
@@ -63,7 +65,9 @@ function CouponRow({ coupon }) {
         {formatNumber(coupon.uses)} of {formatNumber(coupon.maxUses)}
       </td>
       <td>{formatDate(coupon.lastDay)}</td>
-      <td>{statusText(coupon)}</td>
+      <td>
+        <Badge tone={statusText(coupon) === "Active" ? "success" : undefined}>{statusText(coupon)}</Badge>
+      </td>
       <td>
         <button className="link-button" aria-label={`${action} ${coupon.code}`} disabled={change.isPending}
           onClick={() => change.mutate({ version: coupon.version })}>
@@ -83,11 +87,6 @@ function statusText(coupon) {
     return "Ended";
   }
   return coupon.uses >= coupon.maxUses ? "Used up" : "Active";
-}
-
-/** The day in India like "2026-12-24". Sweden writes a date in this way. */
-function today() {
-  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" });
 }
 
 function NewCoupon() {

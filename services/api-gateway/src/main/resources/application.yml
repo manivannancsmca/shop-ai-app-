@@ -109,9 +109,19 @@ spring:
             - id: orders
               uri: http://localhost:8105
               predicates:
-                - Path=/api/quotes/**,/api/orders/**,/api/admin/orders/**,/api/admin/returns/**,/api/admin/coupons/**
+                - Path=/api/quotes/**,/api/orders/**,/api/admin/orders/**,/api/admin/returns/**,/api/admin/coupons/**,/api/admin/reports/**
               filters:
                 - *normal-limit
+            - id: visits
+              uri: http://localhost:8105
+              predicates:
+                - Path=/api/visits
+              filters:
+                - name: RequestRateLimiter
+                  args:   # 10 per minute, so nobody can make the numbers much too high
+                    redis-rate-limiter.requestedTokens: 6
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.replenishRate: 1
             - id: coupons
               uri: http://localhost:8105
               predicates:

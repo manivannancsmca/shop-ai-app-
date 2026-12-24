@@ -1,4 +1,6 @@
-// All admin pages. router.jsx loads this file only for admins.
+// All admin pages. router.jsx loads this file, and the styles, only for admins.
+import "./admin.css";
+
 export { AdminAiPage } from "./AdminAiPage.jsx";
 export { AdminCouponsPage } from "./AdminCouponsPage.jsx";
 export { AdminCustomerPage } from "./AdminCustomerPage.jsx";
@@ -9,11 +11,13 @@ export { AdminOrderPage } from "./AdminOrderPage.jsx";
 export { AdminOrdersPage } from "./AdminOrdersPage.jsx";
 export { AdminPaymentsPage } from "./AdminPaymentsPage.jsx";
 export { AdminProductsPage } from "./AdminProductsPage.jsx";
+export { AdminReportPage } from "./AdminReportPage.jsx";
 export { AdminReturnsPage } from "./AdminReturnsPage.jsx";
 export { AdminReviewsPage } from "./AdminReviewsPage.jsx";
+export { AdminSearchPage } from "./AdminSearchPage.jsx";
 export { AdminStockPage } from "./AdminStockPage.jsx";
 export { EditDocumentPage } from "./EditDocumentPage.jsx";
 export { EditProductPage } from "./EditProductPage.jsx";
 export { NewDocumentPage } from "./NewDocumentPage.jsx";
 export { NewProductPage } from "./NewProductPage.jsx";
-export { OverviewPage } from "./OverviewPage.jsx";
+export { DashboardPage } from "./dashboard/DashboardPage.jsx";

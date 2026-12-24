@@ -1,8 +1,8 @@
 /*
- * The design system of the customer website. All colours, sizes and shadows are here, and only here.
- * They count only inside <div class="shop">, so the admin area keeps its own look from styles.css.
+ * The design system of the shop and of the admin area. All colours, sizes and shadows are here, and only here.
+ * They count inside <div class="shop"> and <div class="admin">.
  */
-.shop {
+.shop, .admin {
   /* Brand */
   --primary: #1e7c2e;
   --primary-dark: #14602a;

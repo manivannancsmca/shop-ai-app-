@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
@@ -10,6 +10,7 @@ import { Loading } from "../../shop/Loading.jsx";
 import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { useAddToCart } from "../cart/cartHooks.js";
 import { Reviews } from "../reviews/Reviews.jsx";
+import { countStep } from "../visits/visits.js";
 import { WishlistButton } from "../wishlist/WishlistButton.jsx";
 import { useProduct, useStock } from "./catalogueHooks.js";
 import { categoryLink } from "./categories.js";
@@ -18,6 +19,12 @@ import { StockText } from "./StockText.jsx";
 export function ProductPage() {
   const { id } = useParams();
   const { data: product, error } = useProduct(id);
+
+  useEffect(() => {
+    if (product) {
+      countStep("PRODUCT_VIEW");
+    }
+  }, [product]);
 
   if (error) {
     return <ErrorMessage error={error} />;

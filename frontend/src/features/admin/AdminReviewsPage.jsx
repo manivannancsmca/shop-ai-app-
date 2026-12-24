@@ -4,6 +4,7 @@ import { Field } from "../../shared/Field.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { Stars } from "../reviews/Stars.jsx";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
+import { Badge } from "./Badge.jsx";
 import { PageButtons } from "./PageButtons.jsx";
 
 export function AdminReviewsPage() {
@@ -67,7 +68,7 @@ function ReviewRow({ review }) {
         <ErrorMessage error={change.error} />
       </td>
       <td>{formatDateTime(review.updatedAt)}</td>
-      <td>{isHidden ? "Hidden" : "Visible"}</td>
+      <td>{isHidden ? <Badge tone="warning">Hidden</Badge> : <Badge tone="success">Visible</Badge>}</td>
       <td>
         {/* The version tells the server which text we have read */}
         <button className="button button-white" disabled={change.isPending}

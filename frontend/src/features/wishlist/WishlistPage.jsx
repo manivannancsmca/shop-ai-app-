@@ -7,6 +7,7 @@ import { Loading } from "../../shop/Loading.jsx";
 import { useCart, useSetQuantity } from "../cart/cartHooks.js";
 import { useStock } from "../catalogue/catalogueHooks.js";
 import { StockText } from "../catalogue/StockText.jsx";
+import { countStep } from "../visits/visits.js";
 import { useWishlist, useWishlistChange } from "./wishlistHooks.js";
 
 export function WishlistPage() {
@@ -36,7 +37,15 @@ function WishlistItems({ items }) {
   function moveToCart(productId) {
     // If the product is already in the cart, its quantity stays the same
     const quantity = cart.items.find((item) => item.productId === productId)?.quantity ?? 1;
-    setQuantity.mutate({ productId, quantity }, { onSuccess: () => remove.mutate(productId) });
+    setQuantity.mutate(
+      { productId, quantity },
+      {
+        onSuccess: () => {
+          countStep("ADD_TO_CART");
+          remove.mutate(productId);
+        },
+      },
+    );
   }
 
   return (

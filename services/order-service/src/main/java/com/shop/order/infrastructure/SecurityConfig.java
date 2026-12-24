@@ -29,6 +29,7 @@ public class SecurityConfig {
         http.authorizeHttpRequests(requests -> requests
                 .requestMatchers("/actuator/health/**", "/error").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/visits").permitAll() // guests visit the shop too
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // An AI application may read orders and prepare a quote for the customer...
                 .requestMatchers(HttpMethod.GET, "/api/orders/**").hasRole("CUSTOMER")

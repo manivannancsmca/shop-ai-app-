@@ -1,5 +1,8 @@
 export const PRODUCT_STATUS_TITLES = { DRAFT: "Draft", PUBLISHED: "Published", RETIRED: "Retired" };
 
+/** The colour of the badge. A status without a tone is grey. */
+export const PRODUCT_STATUS_TONES = { DRAFT: "warning", PUBLISHED: "success" };
+
 /**
  * { Weight: "1.3 kg" } -> "Weight: 1.3 kg", one line for each specification
  * @param {Record<string, string>} specifications

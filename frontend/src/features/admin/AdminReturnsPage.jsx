@@ -6,7 +6,11 @@ import { formatDateTime, formatPrice } from "../../shared/formatters.js";
 import { isRefundPending } from "../orders/orderHooks.js";
 import { RETURN_TITLES } from "../orders/statusTexts.js";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
+import { Badge } from "./Badge.jsx";
 import { PageButtons } from "./PageButtons.jsx";
+
+/** The colour of the badge. A status without a tone is grey. */
+const RETURN_TONES = { REQUESTED: "warning", ACCEPTED: "warning", REFUND_PENDING: "warning", REFUNDED: "success", REFUSED: "error" };
 
 export function AdminReturnsPage() {
   const [params, setParams] = useSearchParams();
@@ -74,7 +78,9 @@ function ReturnRow({ orderReturn }) {
       </td>
       <td>{formatDateTime(orderReturn.updatedAt)}</td>
       <td className="number">{formatPrice(orderReturn.refundAmount, orderReturn.currency)}</td>
-      <td>{RETURN_TITLES[orderReturn.status]}</td>
+      <td>
+        <Badge tone={RETURN_TONES[orderReturn.status]}>{RETURN_TITLES[orderReturn.status]}</Badge>
+      </td>
       <td>
         <ReturnActions orderReturn={orderReturn} />
       </td>

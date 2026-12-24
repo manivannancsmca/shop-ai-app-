@@ -1,5 +1,5 @@
-/* Text, buttons, inputs and the components of src/shop. Pages do not repeat these rules. */
-.shop {
+/* Text, buttons, inputs and the components of src/shop, for the shop and the admin area. Pages do not repeat these rules. */
+.shop, .admin {
   color: var(--text);
   background: var(--background);
   font-family: var(--font);
@@ -85,7 +85,7 @@
 @keyframes shop-turn { to { transform: rotate(1turn); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .shop *, .shop *::before { animation-duration: 3s !important; transition: none !important; }
+  :is(.shop, .admin) *, :is(.shop, .admin) *::before { animation-duration: 3s !important; transition: none !important; }
 }
 
 /* Without the Layout around it, this page needs its own space */

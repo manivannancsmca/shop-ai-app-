@@ -1,0 +1,34 @@
+import { useQueries } from "@tanstack/react-query";
+import { adminListQuery } from "./adminHooks.js";
+
+const WORK = [
+  { list: "orders", filter: "status=CONFIRMED", text: "Orders to pack", icon: "box" },
+  { list: "orders", filter: "status=SHIPPED", text: "Orders on their way", icon: "truck" },
+  { list: "orders", filter: "status=REFUND_PENDING", text: "Refunds not finished", icon: "rupee" },
+  { list: "payments", filter: "status=UNKNOWN", text: "Payments without an answer", icon: "card" },
+  { list: "returns", filter: "status=REQUESTED", text: "Returns to decide", icon: "return" },
+  { list: "returns", filter: "status=ACCEPTED", text: "Returns on their way back", icon: "truck" },
+  { list: "stock", filter: "low=true", text: "Products low or out of stock", icon: "shelf" },
+  { list: "products", filter: "status=DRAFT", text: "Products not published yet", icon: "document" },
+];
+
+/**
+ * The work that waits for the admin, for the dashboard and the bell. It is loaded again every minute.
+ * We need only the number, so we ask for very short lists (size=1).
+ * @returns {{text: string, icon: string, link: string, total: number | undefined, error: Error | null}[]}
+ */
+export function useWaitingWork() {
+  const answers = useQueries({
+    queries: WORK.map(({ list, filter }) => ({
+      ...adminListQuery(`/api/admin/${list}`, `${filter}&size=1`),
+      refetchInterval: 60_000,
+    })),
+  });
+  return WORK.map(({ list, filter, text, icon }, index) => ({
+    text,
+    icon,
+    link: `/admin/${list}?${filter}`,
+    total: answers[index].data?.total,
+    error: answers[index].error,
+  }));
+}

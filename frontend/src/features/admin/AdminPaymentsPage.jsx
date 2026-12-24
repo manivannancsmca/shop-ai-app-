@@ -3,8 +3,9 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
 import { useAdminList } from "./adminHooks.js";
+import { Badge } from "./Badge.jsx";
 import { PageButtons } from "./PageButtons.jsx";
-import { isRefundOpen, PAYMENT_TITLES } from "./paymentTexts.js";
+import { isRefundOpen, PAYMENT_TITLES, PAYMENT_TONES } from "./paymentTexts.js";
 
 export function AdminPaymentsPage() {
   const [params, setParams] = useSearchParams();
@@ -82,7 +83,7 @@ function PaymentRow({ payment }) {
       <td className="number">{formatPrice(payment.amount, payment.currency)}</td>
       <td className="number">{payment.refunded > 0 ? formatPrice(payment.refunded, payment.currency) : "-"}</td>
       <td>
-        {PAYMENT_TITLES[payment.status]}
+        <Badge tone={PAYMENT_TONES[payment.status]}>{PAYMENT_TITLES[payment.status]}</Badge>
         {openRefunds > 0 && <p className="quiet">Refund of a return started</p>}
       </td>
     </tr>

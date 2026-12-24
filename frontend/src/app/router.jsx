@@ -69,7 +69,7 @@ export const router = createBrowserRouter([
     errorElement: <ErrorPage />,
     hydrateFallbackElement: <p>Loading...</p>,
     children: [
-      { index: true, lazy: adminPage("OverviewPage") },
+      { index: true, lazy: adminPage("DashboardPage") },
       { path: "orders", lazy: adminPage("AdminOrdersPage") },
       { path: "orders/:id", lazy: adminPage("AdminOrderPage") },
       { path: "returns", lazy: adminPage("AdminReturnsPage") },
@@ -80,6 +80,8 @@ export const router = createBrowserRouter([
       { path: "products", lazy: adminPage("AdminProductsPage") },
       { path: "products/new", lazy: adminPage("NewProductPage") },
       { path: "products/:id", lazy: adminPage("EditProductPage") },
+      { path: "reports", lazy: adminPage("AdminReportPage") },
+      { path: "search", lazy: adminPage("AdminSearchPage") },
       { path: "stock", lazy: adminPage("AdminStockPage") },
       { path: "reviews", lazy: adminPage("AdminReviewsPage") },
       { path: "ai", lazy: adminPage("AdminAiPage") },

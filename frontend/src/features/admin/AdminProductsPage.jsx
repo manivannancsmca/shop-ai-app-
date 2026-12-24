@@ -3,9 +3,10 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { useAdminList } from "./adminHooks.js";
+import { Badge } from "./Badge.jsx";
 import { PageButtons } from "./PageButtons.jsx";
 import { ProductStock } from "./ProductStock.jsx";
-import { PRODUCT_STATUS_TITLES } from "./productTexts.js";
+import { PRODUCT_STATUS_TITLES, PRODUCT_STATUS_TONES } from "./productTexts.js";
 
 export function AdminProductsPage() {
   const [params, setParams] = useSearchParams();
@@ -81,7 +82,9 @@ function ProductTable({ products }) {
                 </td>
                 <td className="number">{formatPrice(product.price, product.currency)}</td>
                 <ProductStock item={stock?.find((item) => item.productId === product.id)} />
-                <td>{PRODUCT_STATUS_TITLES[product.status]}</td>
+                <td>
+                  <Badge tone={PRODUCT_STATUS_TONES[product.status]}>{PRODUCT_STATUS_TITLES[product.status]}</Badge>
+                </td>
               </tr>
             ))}
           </tbody>

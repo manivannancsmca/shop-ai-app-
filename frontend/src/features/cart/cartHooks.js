@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "../../shared/httpClient.js";
+import { countStep } from "../visits/visits.js";
 
 const CART = ["cart"];
 
@@ -24,7 +25,10 @@ export function useAddToCart(productId) {
 
   function add(quantity) {
     // The API sets the new quantity, so we add the number that is already in the cart
-    saveQuantity.mutate({ productId, quantity: Math.min(inCart + quantity, 10) });
+    saveQuantity.mutate(
+      { productId, quantity: Math.min(inCart + quantity, 10) },
+      { onSuccess: () => countStep("ADD_TO_CART") },
+    );
   }
 
   return {
