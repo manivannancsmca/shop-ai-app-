@@ -9,4 +9,6 @@ docker compose --project-directory "%~dp0..\infra" --profile ai exec ollama olla
 if errorlevel 1 exit /b 1
 docker compose --project-directory "%~dp0..\infra" --profile ai exec ollama ollama pull llama3.2:3b
 if errorlevel 1 exit /b 1
+rem This one offers the products and orders to the assistant
+start "commerce-mcp-server" cmd /k call "%~dp0run-service.cmd" commerce-mcp-server
 start "ai-assistant-service" cmd /k call "%~dp0run-service.cmd" ai-assistant-service

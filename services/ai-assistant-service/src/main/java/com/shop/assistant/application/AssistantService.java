@@ -3,6 +3,7 @@ package com.shop.assistant.application;
 import com.shop.assistant.domain.Answer;
 import com.shop.assistant.domain.ChatMessage;
 import com.shop.assistant.domain.Evidence;
+import com.shop.assistant.domain.Order;
 import com.shop.assistant.domain.Product;
 import com.shop.assistant.domain.Source;
 import org.slf4j.Logger;
@@ -22,24 +23,25 @@ public class AssistantService {
     private final Semaphore freePlaces = new Semaphore(2);
 
     private final ModelService modelService;
-    private final ProductClient productClient;
+    private final CommerceClient commerceClient;
     private final KnowledgeService knowledgeService;
     private final ChatRepository chatRepository;
     private final AllowanceService allowanceService;
     private final AnswerChecker answerChecker;
 
-    public AssistantService(ModelService modelService, ProductClient productClient, KnowledgeService knowledgeService,
+    public AssistantService(ModelService modelService, CommerceClient commerceClient, KnowledgeService knowledgeService,
                             ChatRepository chatRepository, AllowanceService allowanceService,
                             AnswerChecker answerChecker) {
         this.modelService = modelService;
-        this.productClient = productClient;
+        this.commerceClient = commerceClient;
         this.knowledgeService = knowledgeService;
         this.chatRepository = chatRepository;
         this.allowanceService = allowanceService;
         this.answerChecker = answerChecker;
     }
 
-    public Answer ask(String customerId, String chatId, String text) {
+    public Answer ask(Customer customer, String chatId, String text) {
+        String customerId = customer.id();
         allowanceService.check(customerId);
         if (!freePlaces.tryAcquire()) {
             throw new LimitReachedException("ASSISTANT_BUSY", "Ask Kadai is busy. Please try again in a minute.");
@@ -49,13 +51,13 @@ public class AssistantService {
             List<ChatMessage> oldMessages = chatRepository.find(customerId, chatId);
 
             // Our code decides which kind of question it is, not the model
-            FoundRules rules = knowledgeService.findRules(question, oldMessages);
             Answer answer = null;
-            if (!rules.evidence().isEmpty()) {
-                answer = answerFromRules(customerId, rules);
+            OrderQuestion orderQuestion = OrderQuestion.find(question, oldMessages);
+            if (orderQuestion != null) {
+                answer = answerFromOrders(customer, orderQuestion);
             }
             if (answer == null) {
-                answer = answerFromProducts(customerId, oldMessages, question, rules);
+                answer = answerFromRulesOrProducts(customer, oldMessages, question);
             }
             chatRepository.add(customerId, chatId, question, answer.text());
             return answer;
@@ -64,27 +66,71 @@ public class AssistantService {
         }
     }
 
+    /** "Where is my order?" Returns null if the orders do not answer the question. */
+    private Answer answerFromOrders(Customer customer, OrderQuestion question) {
+        List<Order> found = commerceClient.getMyOrders(customer.token(), question.orderNumber());
+        if (found.isEmpty()) {
+            return Answer.withOrders(question.orderNumber() == null
+                    ? "You have no orders yet."
+                    : "I cannot find the order " + question.orderNumber() + " in your account.", found);
+        }
+        if (found.size() > 1 && !question.onlyNewest()) {
+            // In our tests the model forgot orders when it got several. A list needs no model
+            return Answer.withOrders("Here are your last orders. Open one to see everything about it.", found);
+        }
+        Order order = found.getFirst();
+        String orderText = OrderTexts.write(order);
+        ModelResult result = modelService.askAboutOrders(question, orderText);
+        allowanceService.addUsedTokens(customer.id(), result.usedTokens());
+
+        String text = result.text();
+        if (isNoAnswer(text) && question.orderNumber() == null) {
+            return null; // perhaps our rules help, for example for "Is my parcel insured?"
+        }
+        if (isNoAnswer(text) || !answerChecker.hasOnlyKnownNumbers(text, orderText + " " + question.question())) {
+            log.warn("The answer does not fit to the order, so we did not show it: {}", text);
+            return Answer.withOrders("Please open your order to see everything about it.", List.of(order));
+        }
+        return Answer.withOrders(text.strip(), List.of(order));
+    }
+
+    private Answer answerFromRulesOrProducts(Customer customer, List<ChatMessage> oldMessages, String question) {
+        FoundRules rules = knowledgeService.findRules(question, oldMessages);
+        if (!rules.evidence().isEmpty()) {
+            Answer answer = answerFromRules(customer.id(), rules);
+            if (answer != null) {
+                return answer;
+            }
+        }
+        return answerFromProducts(customer, oldMessages, question, rules);
+    }
+
     /** Delivery, returns, warranty, payment. Returns null if our documents do not answer the question. */
     private Answer answerFromRules(String customerId, FoundRules rules) {
         ModelResult result = modelService.askAboutRules(rules);
         allowanceService.addUsedTokens(customerId, result.usedTokens());
 
         String text = result.text();
-        if (text == null || text.isBlank() || text.toLowerCase().contains("do not know")) {
+        if (isNoAnswer(text)) {
             return null;
         }
-        if (!answerChecker.hasOnlyKnownNumbers(text, rules)) {
+        if (!answerChecker.hasOnlyKnownNumbers(text, rules.allText())) {
             log.warn("The answer had a number that is not in our documents, so we did not show it: {}", text);
             return pleaseReadOurRules(rules);
         }
-        return new Answer(text.strip(), List.of(), toSources(knowledgeService.findSources(text, rules.evidence())));
+        return Answer.withSources(text.strip(), toSources(knowledgeService.findSources(text, rules.evidence())));
     }
 
-    private Answer answerFromProducts(String customerId, List<ChatMessage> oldMessages, String question,
+    /** The prompts say: answer "I do not know that" if the facts do not help. */
+    private boolean isNoAnswer(String text) {
+        return text == null || text.isBlank() || text.toLowerCase().contains("do not know");
+    }
+
+    private Answer answerFromProducts(Customer customer, List<ChatMessage> oldMessages, String question,
                                       FoundRules rules) {
-        ProductTools tools = new ProductTools(productClient, question);
+        ProductTools tools = new ProductTools(commerceClient, customer.token(), question);
         ModelResult result = modelService.askAboutProducts(oldMessages, question, tools);
-        allowanceService.addUsedTokens(customerId, result.usedTokens());
+        allowanceService.addUsedTokens(customer.id(), result.usedTokens());
 
         String text = result.text();
         List<Product> found = tools.getFound();
@@ -103,7 +149,7 @@ public class AssistantService {
         List<Product> named = found.stream()
                 .filter(product -> text.toLowerCase().contains(product.name().toLowerCase()))
                 .toList();
-        return new Answer(text.strip(), named, List.of());
+        return Answer.withProducts(text.strip(), named);
     }
 
     /** If something is wrong with the answer, we show our own sentence and the products with the real prices. */
@@ -111,12 +157,12 @@ public class AssistantService {
         String text = found.isEmpty()
                 ? "Sorry, I am not sure about this. Please ask in another way, or use the search."
                 : "These products could fit. Please check the details on the product page.";
-        return new Answer(text, found, List.of());
+        return Answer.withProducts(text, found);
     }
 
     /** With the two best parts of our documents, if we found some. */
     private Answer pleaseReadOurRules(FoundRules rules) {
-        return new Answer("I am not sure about this. Please read our rules on the page Help.", List.of(),
+        return Answer.withSources("I am not sure about this. Please read our rules on the page Help.",
                 toSources(rules.evidence().stream().limit(2).toList()));
     }
 

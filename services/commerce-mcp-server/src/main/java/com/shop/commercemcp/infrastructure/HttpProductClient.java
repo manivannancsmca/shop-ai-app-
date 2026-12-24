@@ -1,17 +1,17 @@
-package com.shop.assistant.infrastructure;
+package com.shop.commercemcp.infrastructure;
 
-import com.shop.assistant.application.ProductClient;
-import com.shop.assistant.application.ServiceUnavailableException;
-import com.shop.assistant.domain.Product;
+import com.shop.commercemcp.application.ProductClient;
+import com.shop.commercemcp.application.ShopUnavailableException;
+import com.shop.commercemcp.domain.Product;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,22 +19,23 @@ import java.util.stream.Collectors;
 
 /**
  * Asks two services: product-query-service for the products, and inventory-service for the stock.
- * It uses only the public addresses, so the assistant can never see more than a customer.
+ * It uses only the public addresses, so an AI can never see more than a customer.
  */
 @Component
 public class HttpProductClient implements ProductClient {
 
+    private static final Logger log = LoggerFactory.getLogger(HttpProductClient.class);
     private static final int MAX_PRODUCTS = 4; // more products mean more tokens, and a slower answer
+    private static final int MAX_DESCRIPTION = 500; // letters
 
     private final RestClient restClient;
     private final String productUrl;
     private final String inventoryUrl;
 
-    public HttpProductClient(@Value("${services.product-query.url}") String productUrl,
+    public HttpProductClient(RestClient.Builder builder,
+                             @Value("${services.product-query.url}") String productUrl,
                              @Value("${services.inventory.url}") String inventoryUrl) {
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory();
-        requestFactory.setReadTimeout(Duration.ofSeconds(2));
-        this.restClient = RestClient.builder().requestFactory(requestFactory).build();
+        this.restClient = builder.build();
         this.productUrl = productUrl;
         this.inventoryUrl = inventoryUrl;
     }
@@ -51,7 +52,8 @@ public class HttpProductClient implements ProductClient {
                     .map(product -> product.withStock(stock.getOrDefault(product.id(), 0)))
                     .toList();
         } catch (RestClientException exception) {
-            throw new ServiceUnavailableException("We cannot search the products now. Please try again.", exception);
+            log.error("We cannot search the products", exception);
+            throw new ShopUnavailableException("The product search is not available now.");
         }
     }
 
@@ -87,7 +89,9 @@ public class HttpProductClient implements ProductClient {
                                 BigDecimal price, String currency, Map<String, String> attributes) {
 
         Product withStock(int available) {
-            return new Product(id, name, description, brand, category, price, currency, attributes, available);
+            String shortDescription = description.length() <= MAX_DESCRIPTION
+                    ? description : description.substring(0, MAX_DESCRIPTION) + "...";
+            return new Product(id, name, shortDescription, brand, category, price, currency, attributes, available);
         }
     }
 }

@@ -9,6 +9,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 class KnowledgeServiceTest {
@@ -35,14 +36,22 @@ class KnowledgeServiceTest {
     }
 
     @Test
-    void aNewTopicOrAStockQuestionIsSearchedAlone() {
+    void aNewTopicIsSearchedAlone() {
         List<ChatMessage> old = List.of(new ChatMessage(true, "Can I return a laptop?"));
 
         service.findRules("I need headphones", old);
-        service.findRules("Is it in stock?", old);
 
         verify(client).search("I need headphones");
-        verify(client).search("Is it in stock?");
         verifyNoMoreInteractions(client);
+    }
+
+    /** Without this, "How much is it?" found the price of gift wrapping. */
+    @Test
+    void thePriceAndStockOfTheLastProductAreNotSearched() {
+        List<ChatMessage> old = List.of(new ChatMessage(true, "Which laptop is light?"));
+
+        assertEquals(List.of(), service.findRules("How much is it?", old).evidence());
+        assertEquals(List.of(), service.findRules("Is it in stock?", old).evidence());
+        verifyNoInteractions(client);
     }
 }

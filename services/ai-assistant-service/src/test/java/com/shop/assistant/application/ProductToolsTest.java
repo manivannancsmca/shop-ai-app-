@@ -18,16 +18,17 @@ class ProductToolsTest {
             "Arulon", "Laptops", new BigDecimal("57990"), "INR", Map.of(), 2);
     private static final Product MOUSE = new Product(2L, "Drift mouse", "A small mouse.",
             "Drift", "Keyboards and mice", new BigDecimal("1299"), "INR", Map.of(), 10);
+    private static final String TOKEN = "token-1";
     private static final BigDecimal LIMIT = new BigDecimal("60000");
 
-    private final ProductClient client = mock(ProductClient.class); // finds nothing, if a test does not say more
+    private final CommerceClient client = mock(CommerceClient.class); // finds nothing, if a test does not say more
 
     @Test
     void aProductNameInTheQuestionWinsOverAWrongCategory() {
         String question = "How heavy is the arulon book 14?";
-        when(client.findProducts(question, null, null)).thenReturn(List.of(LAPTOP, MOUSE));
+        when(client.findProducts(TOKEN, question, null, null)).thenReturn(List.of(LAPTOP, MOUSE));
 
-        ProductTools tools = new ProductTools(client, question);
+        ProductTools tools = new ProductTools(client, TOKEN, question);
         tools.findProducts(null, "Keyboards and mice");
 
         assertEquals(List.of(LAPTOP), tools.getFound());
@@ -35,25 +36,25 @@ class ProductToolsTest {
 
     @Test
     void thePriceLimitOfTheQuestionIsUsed() {
-        when(client.findProducts("light", "Laptops", LIMIT)).thenReturn(List.of(LAPTOP));
+        when(client.findProducts(TOKEN, "light", "Laptops", LIMIT)).thenReturn(List.of(LAPTOP));
 
-        assertEquals(1, new ProductTools(client, "Light laptop under 60,000").findProducts("light", "Laptops").size());
+        assertEquals(1, new ProductTools(client, TOKEN, "Light laptop under 60,000").findProducts("light", "Laptops").size());
     }
 
     @Test
     void showsTheCategoryWhenTheWordsFindNothing() {
-        when(client.findProducts(null, "Laptops", null)).thenReturn(List.of(LAPTOP));
+        when(client.findProducts(TOKEN, null, "Laptops", null)).thenReturn(List.of(LAPTOP));
 
-        var products = new ProductTools(client, "Silent laptop").findProducts("silent", "laptops");
+        var products = new ProductTools(client, TOKEN, "Silent laptop").findProducts("silent", "laptops");
 
         assertEquals("only 2 left", products.get(0).stock());
     }
 
     @Test
     void anEmptySearchFindsNothing() {
-        when(client.findProducts(null, null, null)).thenReturn(List.of(LAPTOP, MOUSE));
+        when(client.findProducts(TOKEN, null, null, null)).thenReturn(List.of(LAPTOP, MOUSE));
 
-        ProductTools tools = new ProductTools(client, "Do you sell washing machines?");
+        ProductTools tools = new ProductTools(client, TOKEN, "Do you sell washing machines?");
 
         assertEquals(List.of(), tools.findProducts("", null));
         assertEquals(List.of(), tools.findProducts(" ", "Washing machines"));

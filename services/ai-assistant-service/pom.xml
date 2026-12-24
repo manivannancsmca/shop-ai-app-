@@ -68,6 +68,12 @@
             <artifactId>spring-ai-starter-model-ollama</artifactId>
         </dependency>
 
+        <!-- Calls the tools of commerce-mcp-server -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-mcp-client</artifactId>
+        </dependency>
+
         <!-- Keeps the chats and counts the tokens -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

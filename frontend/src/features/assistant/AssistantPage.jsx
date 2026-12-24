@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { ProductGrid } from "../catalogue/ProductGrid.jsx";
+import { OrderList } from "../orders/OrderParts.jsx";
 import { useAsk, useChat, useNewChat, useUsage } from "./assistantHooks.js";
 
 export function AssistantPage() {
@@ -29,8 +30,8 @@ function Chat({ chat }) {
         </button>
       </div>
       <p className="quiet">
-        Ask about our products, delivery, returns, warranty or payment in your own words. Kadai is an AI and can make
-        mistakes. The product cards and the texts from our help pages are always right.
+        Ask about our products, your orders, delivery, returns, warranty or payment in your own words. Kadai is an AI
+        and can make mistakes. The product cards, the order lines and the texts from our help pages are always right.
       </p>
       {/* role="log": a screen reader reads new messages */}
       <div role="log" className="chat">
@@ -40,7 +41,7 @@ function Chat({ chat }) {
         {ask.isPending && (
           <>
             <p className="chat-question">{ask.variables}</p>
-            <p className="quiet">Looking at our products and help pages. This can take up to a minute...</p>
+            <p className="quiet">Looking at our shop and help pages. This can take up to a minute...</p>
           </>
         )}
       </div>
@@ -67,6 +68,7 @@ function Message({ question, answer }) {
       <p className="chat-question">{question}</p>
       <p className="chat-answer">{answer.text}</p>
       {answer.products.length > 0 && <ProductGrid products={answer.products} stock={stock} />}
+      {answer.orders.length > 0 && <OrderList orders={answer.orders} />}
       {answer.sources.length > 0 && <Sources sources={answer.sources} />}
     </>
   );

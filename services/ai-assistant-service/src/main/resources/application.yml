@@ -20,7 +20,7 @@ spring:
       port: 16379
       timeout: 1s
   http:
-    clients:   # for the AI model. ProductClient has its own, shorter time
+    clients:   # for the AI model. The other clients have their own, shorter times
       connect-timeout: 1s
       read-timeout: 60s
   ai:
@@ -42,10 +42,11 @@ assistant:
 
 # Our other services
 services:
-  product-query:
-    url: http://localhost:8102
-  inventory:
-    url: http://localhost:8104
+  identity:
+    url: http://localhost:9000
+    secret: ${ASSISTANT_SERVICE_SECRET}   # comes from infra\.env
+  commerce-mcp:   # products and orders
+    url: http://localhost:8202/mcp
   rag:
     url: http://localhost:8203
 

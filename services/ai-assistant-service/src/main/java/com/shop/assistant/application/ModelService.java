@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Talks to the AI model. There are two kinds of questions, and each has its own system prompt.
+ * Talks to the AI model. There are three kinds of questions, and each has its own system prompt.
  * A small model makes fewer mistakes when it gets only what it needs for one kind.
  */
 @Service
@@ -36,18 +36,21 @@ public class ModelService {
     private final ToolCallingManager toolCallingManager;
     private final Resource productsPrompt;
     private final Resource rulesPrompt;
+    private final Resource ordersPrompt;
     private final int maxRounds;
     private final Duration maxTime;
 
     public ModelService(ChatModel chatModel, ToolCallingManager toolCallingManager,
                         @Value("classpath:prompts/products-v2.txt") Resource productsPrompt,
                         @Value("classpath:prompts/rules-v1.txt") Resource rulesPrompt,
+                        @Value("classpath:prompts/orders-v1.txt") Resource ordersPrompt,
                         @Value("${assistant.max-rounds}") int maxRounds,
                         @Value("${assistant.max-time}") Duration maxTime) {
         this.chatModel = chatModel;
         this.toolCallingManager = toolCallingManager;
         this.productsPrompt = productsPrompt;
         this.rulesPrompt = rulesPrompt;
+        this.ordersPrompt = ordersPrompt;
         this.maxRounds = maxRounds;
         this.maxTime = maxTime;
     }
@@ -59,12 +62,22 @@ public class ModelService {
             text.append(part.title()).append(", ").append(part.section()).append(": ")
                     .append(part.text()).append("\n");
         }
-        if (!rules.earlierQuestions().isEmpty()) {
-            text.append("\nEARLIER QUESTIONS, already answered: ").append(rules.earlierQuestions()).append("\n");
-        }
-        text.append("\nQUESTION: ").append(rules.question());
+        return askOnce(rulesPrompt, text.toString(), rules.earlierQuestions(), rules.question());
+    }
 
-        ChatResponse response = call(new Prompt(createMessages(rulesPrompt, List.of(), text.toString())));
+    /** Our code already read the order, so this is one call without tools too. */
+    public ModelResult askAboutOrders(OrderQuestion question, String order) {
+        return askOnce(ordersPrompt, "ORDER:\n" + order + "\n", question.earlierQuestion(), question.question());
+    }
+
+    private ModelResult askOnce(Resource systemPrompt, String facts, String earlierQuestions, String question) {
+        String text = facts;
+        if (!earlierQuestions.isEmpty()) {
+            text += "\nEARLIER QUESTIONS, already answered: " + earlierQuestions + "\n";
+        }
+        text += "\nQUESTION: " + question;
+
+        ChatResponse response = call(new Prompt(createMessages(systemPrompt, List.of(), text)));
         return new ModelResult(response.getResult().getOutput().getText(), getTokens(response));
     }
 

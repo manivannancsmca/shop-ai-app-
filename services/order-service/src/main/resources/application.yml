@@ -11,7 +11,7 @@ spring:
         jwt:   # accept only tokens from our identity-service
           issuer-uri: http://localhost:9000
           jwk-set-uri: http://localhost:9000/.well-known/jwks.json
-          audiences: shop
+          audiences: shop, order-service   # order-service: tokens that commerce-mcp-server exchanged for a customer
           authorities-claim-name: roles
           authority-prefix: ROLE_
   datasource:

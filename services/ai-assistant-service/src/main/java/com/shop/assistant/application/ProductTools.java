@@ -13,7 +13,8 @@ import java.util.Map;
 
 /**
  * The tools of the model. The model cannot call anything itself: it only answers "please call findProducts
- * with these values". Our code makes the call. There are only tools that read, so the model can break nothing.
+ * with these values". Our code checks the values and calls find_products of commerce-mcp-server.
+ * There are only tools that read, so the model can break nothing.
  *
  * We create a new object for every question. It remembers what was found, for the checks and the product cards.
  */
@@ -24,13 +25,15 @@ public class ProductTools {
     private static final List<String> CATEGORIES =
             List.of("Laptops", "Phones", "Audio", "Monitors", "Keyboards and mice", "Chargers and hubs");
 
-    private final ProductClient productClient;
+    private final CommerceClient commerceClient;
+    private final String customerToken;
     private final String question;
     private final BigDecimal priceLimit;
     private final List<Product> found = new ArrayList<>();
 
-    public ProductTools(ProductClient productClient, String question) {
-        this.productClient = productClient;
+    public ProductTools(CommerceClient commerceClient, String customerToken, String question) {
+        this.commerceClient = commerceClient;
+        this.customerToken = customerToken;
         this.question = question;
         this.priceLimit = PriceLimit.find(question);
     }
@@ -63,7 +66,7 @@ public class ProductTools {
 
     /** If the customer wrote the full name of a product, we do not need the search words of the model. */
     private List<Product> findNamedProducts() {
-        return productClient.findProducts(question, null, null).stream()
+        return find(question, null, null).stream()
                 .filter(product -> question.toLowerCase().contains(product.name().toLowerCase()))
                 .toList();
     }
@@ -75,14 +78,18 @@ public class ProductTools {
 
         if (ourCategory == null) {
             // No words and no category: this would find everything, and the model would think that it fits
-            return hasWords ? productClient.findProducts(searchWords, null, priceLimit) : List.of();
+            return hasWords ? find(searchWords, null, priceLimit) : List.of();
         }
-        List<Product> products = productClient.findProducts(hasWords ? searchWords : question, ourCategory, priceLimit);
+        List<Product> products = find(hasWords ? searchWords : question, ourCategory, priceLimit);
         if (products.isEmpty()) {
             // No product has these words. Show what the category has
-            products = productClient.findProducts(null, ourCategory, priceLimit);
+            products = find(null, ourCategory, priceLimit);
         }
         return products;
+    }
+
+    private List<Product> find(String text, String category, BigDecimal maxPrice) {
+        return commerceClient.findProducts(customerToken, text, category, maxPrice);
     }
 
     public List<Product> getFound() {

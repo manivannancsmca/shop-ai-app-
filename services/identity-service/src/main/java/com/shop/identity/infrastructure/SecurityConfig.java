@@ -19,7 +19,9 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable());
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         http.authorizeHttpRequests(requests -> requests
-                .requestMatchers("/api/auth/**", "/.well-known/jwks.json", "/internal/service-token").permitAll()
+                .requestMatchers("/api/auth/**", "/.well-known/jwks.json").permitAll()
+                // The services send their secret here
+                .requestMatchers("/internal/service-token", "/internal/token-exchange").permitAll()
                 .requestMatchers("/internal/users/**").hasRole("SERVICE") // only our own services
                 .requestMatchers("/actuator/health/**", "/error").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()

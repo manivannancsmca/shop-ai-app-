@@ -47,12 +47,10 @@ public class AnswerChecker {
         return true;
     }
 
-    /** For answers about our rules: "14 days" is wrong if our documents say "10 days". */
-    public boolean hasOnlyKnownNumbers(String answer, FoundRules rules) {
-        StringBuilder known = new StringBuilder(rules.question() + " " + rules.earlierQuestions());
-        rules.evidence().forEach(part -> known.append("\n").append(part.section()).append("\n").append(part.text()));
+    /** "14 days" is wrong if our documents say "10 days". known is the text that we gave to the model. */
+    public boolean hasOnlyKnownNumbers(String answer, String known) {
         return NUMBER.matcher(answer).results()
-                .allMatch(number -> isIn(toNumber(number.group()), known.toString()));
+                .allMatch(number -> isIn(toNumber(number.group()), known));
     }
 
     /** An answer that did not come from our documents must not talk about our rules. It would be invented. */

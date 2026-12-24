@@ -1,5 +1,26 @@
-import { formatDateTime, formatPrice } from "../../shared/formatters.js";
+import { Link } from "react-router";
+import { formatDate, formatDateTime, formatPrice } from "../../shared/formatters.js";
 import { nextSteps, STATUS_TITLES } from "./statusTexts.js";
+
+/** One line for each order, with a link to its page. */
+export function OrderList({ orders }) {
+  return (
+    <ul className="order-list">
+      {orders.map((order) => (
+        <li key={order.id}>
+          <div>
+            <Link to={`/orders/${order.id}`}>Order {order.orderNumber}</Link>
+            <p className="quiet">
+              {formatDate(order.placedAt)}: {order.items.map((item) => item.name).join(", ")}
+            </p>
+          </div>
+          <span>{STATUS_TITLES[order.status]}</span>
+          <strong>{formatPrice(order.total, order.currency)}</strong>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** What happened with the order, and what comes next. */
 export function Progress({ order }) {

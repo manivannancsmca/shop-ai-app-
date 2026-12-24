@@ -3,12 +3,14 @@ package com.shop.assistant.application;
 import com.shop.assistant.domain.Answer;
 import com.shop.assistant.domain.ChatMessage;
 import com.shop.assistant.domain.Evidence;
+import com.shop.assistant.domain.Order;
 import com.shop.assistant.domain.Product;
 import com.shop.assistant.domain.Source;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -31,20 +33,23 @@ class AssistantServiceTest {
     private static final Product OTHER = new Product(2L, "Tessera Slim 15", "A big laptop.",
             "Tessera", "Laptops", new BigDecimal("54490"), "INR", Map.of(), 10);
 
+    private static final Order NEW_ORDER = order(12L, "SHIPPED", "The parcel is on the way.");
+    private static final Order OLD_ORDER = order(11L, "DELIVERED", "The parcel arrived.");
+
     private static final Evidence RULE = new Evidence(3L, 1, "Returns", "Time to return",
             "You can return a product within 10 days.");
 
     private final ModelService model = mock(ModelService.class);
-    private final ProductClient products = mock(ProductClient.class);
+    private final CommerceClient shop = mock(CommerceClient.class);
     private final KnowledgeClient documents = mock(KnowledgeClient.class);
     private final ChatRepository chats = mock(ChatRepository.class);
     private final AllowanceService allowance = mock(AllowanceService.class);
     private final AssistantService service =
-            new AssistantService(model, products, new KnowledgeService(documents), chats, allowance, new AnswerChecker());
+            new AssistantService(model, shop, new KnowledgeService(documents), chats, allowance, new AnswerChecker());
 
     @BeforeEach
     void twoLaptops() {
-        when(products.findProducts(any(), any(), any())).thenReturn(List.of(LAPTOP, OTHER));
+        when(shop.findProducts(any(), any(), any(), any())).thenReturn(List.of(LAPTOP, OTHER));
     }
 
     @Test
@@ -123,6 +128,42 @@ class AssistantServiceTest {
     }
 
     @Test
+    void myOrderMeansTheNewestOrder() {
+        when(shop.getMyOrders("token-1", null)).thenReturn(List.of(NEW_ORDER, OLD_ORDER));
+        modelAnswersFromOrders("Your order KD-12 is on the way.");
+
+        Answer answer = ask("Where is my order?");
+
+        assertEquals("Your order KD-12 is on the way.", answer.text());
+        assertEquals(List.of(NEW_ORDER), answer.orders());
+    }
+
+    @Test
+    void aListOfOrdersNeedsNoModel() {
+        when(shop.getMyOrders("token-1", null)).thenReturn(List.of(NEW_ORDER, OLD_ORDER));
+
+        assertEquals(List.of(NEW_ORDER, OLD_ORDER), ask("Show my orders").orders());
+        verifyNoInteractions(model);
+    }
+
+    @Test
+    void anInventedDeliveryDateIsNotShown() {
+        when(shop.getMyOrders("token-1", "KD-12")).thenReturn(List.of(NEW_ORDER));
+        modelAnswersFromOrders("Your order KD-12 arrives on 28 December.");
+
+        Answer answer = ask("When does kd-12 arrive?");
+
+        assertFalse(answer.text().contains("28"));
+        assertEquals(List.of(NEW_ORDER), answer.orders());
+    }
+
+    @Test
+    void theOrderOfSomebodyElseIsNotFound() {
+        assertEquals("I cannot find the order KD-99 in your account.", ask("Where is KD-99?").text());
+        verifyNoInteractions(model);
+    }
+
+    @Test
     void theModelNeverSeesPersonalData() {
         modelAnswers("Sorry, I help only with products.");
 
@@ -139,8 +180,14 @@ class AssistantServiceTest {
         verifyNoInteractions(model);
     }
 
+    private static Order order(Long id, String status, String meaning) {
+        Instant time = Instant.parse("2026-12-20T10:00:00Z");
+        return new Order(id, "KD-" + id, status, meaning, time, time, List.of(new Order.Item("Drift mouse", 1)),
+                new BigDecimal("1299"), "INR", "Blue Dart", "BD-1");
+    }
+
     private Answer ask(String question) {
-        return service.ask("customer-1", "chat-1", question);
+        return service.ask(new Customer("customer-1", "token-1"), "chat-1", question);
     }
 
     /** The model calls the tool first, and then answers with this text. */
@@ -149,6 +196,10 @@ class AssistantServiceTest {
             call.getArgument(2, ProductTools.class).findProducts("laptop", null);
             return new ModelResult(text, 500);
         });
+    }
+
+    private void modelAnswersFromOrders(String text) {
+        when(model.askAboutOrders(any(), any())).thenReturn(new ModelResult(text, 300));
     }
 
     private void modelAnswersFromRules(String text) {

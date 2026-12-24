@@ -28,8 +28,8 @@ class AuthServiceTest {
     private final TokenService tokenService = mock(TokenService.class);
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4); // 4 = fast, only for tests
     private final AuthService service = new AuthService(users, refreshTokens, encoder, tokenService,
-            new IdentityProperties("issuer", Duration.ofMinutes(15), Duration.ofDays(7),
-                    Duration.ofMinutes(30), "", "", "", "", Map.of()));
+            new IdentityProperties("issuer", Duration.ofMinutes(15), Duration.ofMinutes(2), Duration.ofDays(7),
+                    Duration.ofMinutes(30), "", "", "", "", Map.of(), Map.of()));
 
     private final User user =
             new User("ann@example.com", encoder.encode("correct-password"), "Ann", Role.CUSTOMER);

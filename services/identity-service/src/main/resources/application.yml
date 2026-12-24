@@ -30,15 +30,25 @@ spring:
 identity:
   issuer: http://localhost:9000        # written in every token, and checked by every service
   access-token-valid-for: 15m
+  exchanged-token-valid-for: 2m
   refresh-token-valid-for: 7d
   password-reset-valid-for: 30m
   password-reset-page: http://localhost:5173/reset-password   # our React application
   key-file: ../../infra/keys/jwt-key.json   # created at the first start. Never put it in Git
   admin-email: ${ADMIN_EMAIL}          # these come from infra\.env
   admin-password: ${ADMIN_PASSWORD}
-  service-secrets:                     # our own services that may ask for a service token
+  service-secrets:                     # our own services that may ask for tokens
     order-service: ${ORDER_SERVICE_SECRET}
     notification-service: ${NOTIFICATION_SERVICE_SECRET}
+    ai-assistant-service: ${ASSISTANT_SERVICE_SECRET}
+    commerce-mcp-server: ${COMMERCE_MCP_SECRET}
+  token-exchange:                      # who may change a customer token, from which audience to which
+    ai-assistant-service:
+      from: shop
+      to: commerce-mcp
+    commerce-mcp-server:
+      from: commerce-mcp
+      to: order-service
 
 # Our other services
 services:

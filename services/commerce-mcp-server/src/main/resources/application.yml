@@ -1,0 +1,51 @@
+server:
+  port: 8202
+  address: 127.0.0.1   # only this computer can call it. The gateway has no route to it.
+
+spring:
+  application:
+    name: commerce-mcp-server
+  config:
+    import: classpath:capabilities.yml   # what we offer, and to whom
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9000
+          jwk-set-uri: http://localhost:9000/.well-known/jwks.json
+          audiences: commerce-mcp   # the token of the browser (audience "shop") does not work here
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+  http:
+    clients:   # the customer is waiting
+      connect-timeout: 1s
+      read-timeout: 2s
+  ai:
+    mcp:
+      server:
+        name: commerce-mcp-server
+        version: 1.0.0
+        protocol: MODERN   # one POST for each call. The server remembers nothing between two calls
+        instructions: Products and orders of the online shop Kadai.
+        modern:
+          mcp-endpoint: /mcp
+          subscriptions: false          # our list of tools changes only when we restart
+          list-cache-scope: private     # the list depends on the role, so callers must not share it
+
+# Our other services
+services:
+  identity:
+    url: http://localhost:9000
+    secret: ${COMMERCE_MCP_SECRET}   # comes from infra\.env
+  product-query:
+    url: http://localhost:8102
+  inventory:
+    url: http://localhost:8104
+  order:
+    url: http://localhost:8105
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

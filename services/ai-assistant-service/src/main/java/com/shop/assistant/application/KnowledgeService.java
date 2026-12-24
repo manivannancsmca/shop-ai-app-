@@ -39,13 +39,23 @@ public class KnowledgeService {
                 return new FoundRules(question, earlierQuestions, evidence);
             }
         }
+        if (!oldMessages.isEmpty() && isPriceOfLastProduct(question)) {
+            return new FoundRules(question, "", List.of());
+        }
         return new FoundRules(question, "", knowledgeClient.search(question));
     }
 
     private boolean isFollowUp(String question) {
-        return question.split("\\s+").length <= SHORT_QUESTION
-                && NEEDS_LAST_QUESTIONS.matcher(question).find()
-                && !PRICE_OR_STOCK.matcher(question).find();
+        return needsLastQuestions(question) && !PRICE_OR_STOCK.matcher(question).find();
+    }
+
+    /** "How much is it?" */
+    private boolean isPriceOfLastProduct(String question) {
+        return needsLastQuestions(question) && PRICE_OR_STOCK.matcher(question).find();
+    }
+
+    private boolean needsLastQuestions(String question) {
+        return question.split("\\s+").length <= SHORT_QUESTION && NEEDS_LAST_QUESTIONS.matcher(question).find();
     }
 
     /** Two questions, because the last one can be a short one too. */

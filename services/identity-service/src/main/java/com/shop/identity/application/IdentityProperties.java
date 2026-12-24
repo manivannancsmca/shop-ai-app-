@@ -10,11 +10,17 @@ import java.util.Map;
 public record IdentityProperties(
         String issuer,
         Duration accessTokenValidFor,
+        Duration exchangedTokenValidFor,
         Duration refreshTokenValidFor,
         Duration passwordResetValidFor,
         String passwordResetPage,
         String keyFile,
         String adminEmail,
         String adminPassword,
-        Map<String, String> serviceSecrets) {
+        Map<String, String> serviceSecrets,
+        Map<String, ExchangeRule> tokenExchange) {
+
+    /** A token for the audience "from" can become a token for the audience "to". */
+    public record ExchangeRule(String from, String to) {
+    }
 }

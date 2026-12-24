@@ -1,0 +1,37 @@
+package com.shop.commercemcp.api;
+
+import com.shop.commercemcp.application.ProductClient;
+import com.shop.commercemcp.domain.Product;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpToolParam;
+import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+/** A tool is like a REST endpoint for an AI. The model reads the descriptions to decide how to use it. */
+@Component
+public class ProductTool {
+
+    /** The result of a tool must be an object, not a list. */
+    public record ProductList(List<Product> products) {
+    }
+
+    private final ProductClient productClient;
+
+    public ProductTool(ProductClient productClient) {
+        this.productClient = productClient;
+    }
+
+    @McpTool(name = "find_products", generateOutputSchema = true,
+            description = "Finds up to 4 products of the shop with price, features and stock.",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = false))
+    public ProductList findProducts(
+            @McpToolParam(required = false, description = "Search words: a name, a brand or a feature") String text,
+            @McpToolParam(required = false, description = """
+                    One of: Laptops, Phones, Audio, Monitors, Keyboards and mice, Chargers and hubs""") String category,
+            @McpToolParam(required = false, description = "The highest price in rupees") BigDecimal maxPrice) {
+        return new ProductList(productClient.findProducts(text, category, maxPrice));
+    }
+}

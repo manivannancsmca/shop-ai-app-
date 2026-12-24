@@ -36,7 +36,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ServiceUnavailableException.class)
     public ProblemDetail handleUnavailable(ServiceUnavailableException exception) {
-        log.error("The AI model does not answer", exception);
+        log.error("The AI model or our shop does not answer", exception);
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "ASSISTANT_NOT_AVAILABLE", exception.getMessage());
     }
 

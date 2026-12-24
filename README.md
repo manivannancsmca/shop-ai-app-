@@ -14,8 +14,9 @@ We build this shop one application at a time. These applications are ready:
 | 5 | `cart-service` | The carts of customers and guests | 8103 | Redis |
 | 6 | `notification-service` | Emails and messages for customers | 8107 | MySQL |
 | 7, 8 | `frontend` | The website for customers and the admin area, made with React | 5173 | none |
-| 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products with an AI model | 8201 | Redis |
+| 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products, orders and rules with an AI model | 8201 | Redis |
 | 10 | `rag-service` | Help documents, and the search in them for "Ask Kadai" | 8203 | MySQL and Elasticsearch |
+| 11 | `commerce-mcp-server` | Offers products and orders to AI applications as tools (MCP) | 8202 | none |
 
 ## Phase 1: how the two product applications work together
 
@@ -304,7 +305,7 @@ customer: "light laptop under 60,000"
 ai-assistant-service -- question + list of tools -->  model
    |                 <-- "call findProducts(laptop)" --  (the model only asks, it cannot call anything)
    |
-   |-- ProductTools --> product-query-service (names, prices) and inventory-service (stock)
+   |-- ProductTools --> commerce-mcp-server, see phase 11 --> product-query-service and inventory-service
    |
    |                 -- the products it found      -->  model
    |                 <-- the answer in words      --
@@ -410,6 +411,64 @@ answered that the customer pays. With "You do not pay for the return parcel" it 
 **Read the code in this order.** Publish: `DocumentService`, `IndexJob`, `TextSplitter`, `TextEmbedder`.
 Search: `SearchService`, `RankFusion`. Answer, in `ai-assistant-service`: `KnowledgeService`, `AssistantService`, `ModelService`.
 
+## Phase 11: tools for an AI, and "Where is my order?" (MCP)
+
+**MCP** means *Model Context Protocol*. It is a standard way to offer functions to an AI application, like a socket in
+the wall: every plug that follows the standard fits. A function is called a **tool**, and the server can say which tools
+it has. Before this phase, the assistant called our services with its own code. Now `commerce-mcp-server` offers:
+
+| Tool | What it does | Input |
+|---|---|---|
+| `find_products` | Products with price, features and stock | words, category, highest price |
+| `get_my_orders` | The last 5 orders, or one order | order number, or nothing |
+
+```
+customer: "Where is my order?"
+   |
+   v
+ai-assistant-service: OrderQuestion says: this is about an order, and "my order" means the newest one
+   |
+   |-- MCP: call get_my_orders --> commerce-mcp-server --> order-service
+   |<------------------------------ the real order -----------'
+   |
+   |-- the order as simple sentences --> model --> one or two sentences
+   v
+AnswerChecker: is every number really in the order?  --> answer + a line with the real status and a link
+```
+
+**Three tokens, one customer.** Each token opens only one door:
+
+```
+browser ---- token for "shop" ----------> ai-assistant-service
+                                             | exchange at identity-service
+             token for "commerce-mcp" ----> commerce-mcp-server
+                                             | exchange at identity-service
+             token for "order-service" ---> order-service: "these are the orders of the customer in the token"
+```
+
+The new tokens live 2 minutes. If somebody steals the second one, they cannot place an order, open the cart or pay with it.
+`identity-service` decides which service may exchange which token (`token-exchange` in its `application.yml`).
+
+**`capabilities.yml` is the list of what an AI may do.** The server does not start if a tool is missing in this list, or
+if a tool has the risk `COMMIT`: an AI never buys, cancels or pays alone. A tool with `enabled: false` is not in the list,
+and nobody can call it. Try it.
+
+| What can go wrong | What our code does |
+|---|---|
+| Somebody asks for the orders of another customer | The tool has no input for a customer. `order-service` takes the customer from the token |
+| The model talks about the wrong order | Our code chooses the order. In our tests the model often took another one |
+| The model forgets one of several orders | A list of orders needs no model. Our code writes the sentence |
+| The model invents a delivery day | `AnswerChecker` finds the number, and the customer sees only the real order |
+| The address of the customer goes to the model | The tool does not return it |
+| We want to know who used what | `commerce-mcp-server` writes a line with `AUDIT` for every call, without the private data |
+
+**Why does the model not call `get_my_orders` itself?** Our model is small. With only one kind of facts and one short
+prompt it makes fewer mistakes, and an answer takes 2 to 7 seconds. With a stronger model you can give it the tools directly.
+
+**Read the code in this order.** Server: `OrderTool`, `CapabilityRepository`, `HttpOrderClient`, `TokenExchangeClient`.
+Tokens: `TokenExchangeService` in `identity-service`. Assistant: `OrderQuestion`, `McpCommerceClient`,
+`AssistantService.answerFromOrders`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -439,6 +498,9 @@ Search: `SearchService`, `RankFusion`. Answer, in `ai-assistant-service`: `Knowl
 | **RAG** | The model does not know our rules. We find the right text and send it with the question. | `SearchService`, `ModelService.askAboutRules` |
 | **Hybrid search** | Words find "UPI". Meaning finds "give back". Together they find more. | `SearchService`, `RankFusion` |
 | **Router** | A small model gets confused by many instructions. Our code chooses the kind of question first. | `AssistantService.ask` |
+| **MCP server** | Every AI application would need its own code for our services. Now there is one standard address with tools. | `ProductTool`, `OrderTool` |
+| **Token exchange** | A token that opens every door is dangerous. Each service gets a new one that opens only the next door. | `TokenExchangeService` |
+| **Allow list** | An AI must not get a new power by accident. What is not in the list does not exist. | `capabilities.yml`, `CapabilityRepository` |
 | **Desired state** | Ollama can be down when an admin publishes. A job compares what should be with what is, until both are equal. | `IndexJob` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
@@ -562,7 +624,7 @@ Use the Windows Command Prompt, in this folder.
 5. Open the website: **http://localhost:5173**, and the admin area: **http://localhost:5173/admin**
 
 6. Only if you want "Ask Kadai": start the AI. The first time, this downloads Ollama and two models (2.3 GB).
-   They need about 4 GB of free memory. One more window opens. Wait for the line with `Started`:
+   They need about 4 GB of free memory. Two more windows open. Wait for the line with `Started` in both:
 
        scripts\start-ai.cmd
 
@@ -579,8 +641,8 @@ create the new ones yourself before step 3. These commands are safe to run again
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/06-create-knowledge-database.sh
 
 Also copy the lines that are missing in your `infra\.env` from `infra\.env.example`: `PAYMENT_WEBHOOK_SECRET`,
-`ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more
-after the applications have started.
+`ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `ASSISTANT_SERVICE_SECRET`, `COMMERCE_MCP_SECRET`,
+`ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more after the applications have started.
 
 ## Try it: the admin area
 
@@ -621,6 +683,17 @@ You need a published product with stock, and step 6 above.
 4. Change the price in the admin area, wait for "The search is up to date", and ask again in a **New chat**.
 5. Ask for something you do not sell, for example a washing machine.
 6. Close the window of `ai-assistant-service` and ask again. You see an error, but the search still works.
+
+**Your orders.** Place an order and pay it, see "Try it: the website". Then:
+
+1. Ask `Where is my order?` The answer says that we pack it. The line below has the real status and a link.
+2. Send the order in the admin area with a courier and a tracking number. Ask again in the same chat.
+3. Ask `And when will it arrive?` Kadai knows that you still mean this order.
+4. Ask `Show my orders`. This answer comes at once, because it needs no model.
+5. Create a second account in a private window, and ask there for the number of the first order: `Where is KD-...?`
+   Kadai cannot find it.
+6. Look at the window of `commerce-mcp-server`. Every call has a line with `AUDIT`.
+7. Open http://localhost:8202/mcp in the browser. You get `401`: without the right token nobody can use the tools.
 
 To see the plain JSON, open http://localhost:8088/swagger-ui.html, choose `assistant` and use a customer token.
 
@@ -760,6 +833,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | The website says that the shop does not answer | Is `api-gateway` running on port 8088? |
 | The website does not start and says `Port 5173 is already in use` | It is already running in another window |
 | "Ask Kadai is not available now" | Did you run `scripts\start-ai.cmd`? Is the window of `ai-assistant-service` open? |
+| Ask Kadai says "We cannot read our products and orders now" | Is the window of `commerce-mcp-server` open? Its log shows the reason |
+| `commerce-mcp-server` does not start and talks about `capabilities.yml` | Every method with `@McpTool` needs an entry in this file, with the same name |
 | "Ask Kadai" is very slow, or says that it is busy | The model needs the whole processor. Close other programs, and ask one question at a time |
 | A document stays at "Ask Kadai gets the change in a few seconds" | Is Ollama running? Run `scripts\start-ai.cmd`. The window of `rag-service` shows the problem |
 | Ask Kadai does not know a rule | Is the document published? Open the search address from "Try it: help documents and RAG" with your question |
@@ -778,8 +853,11 @@ browser history. A real provider needs a return address.
 The admin area has no pages yet for payments, customers, settings and the AI assistant. There is only one kind of
 admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 
-"Ask Kadai" cannot answer questions about your orders. The model is small: it can misunderstand a rule, choose a bad
+"Ask Kadai" can read orders, but it cannot place, change or cancel one. The model is small: it can misunderstand a rule, choose a bad
 word, or praise a product without a reason. `AnswerChecker` checks only numbers, not every word. The answer comes in one piece, not word by word, because we check it first.
+
+Only our own assistant can use `commerce-mcp-server`. Another AI application needs its own login first. The `AUDIT` lines
+are only in the log, not in a database.
 
 Help documents are only text: no PDF files and no pictures. Nobody checks them for secret or personal data, so read them
 before you publish. The search works for English. The search in a knowledge graph is not built yet.

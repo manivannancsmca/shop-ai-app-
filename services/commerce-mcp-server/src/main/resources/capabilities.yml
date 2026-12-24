@@ -1,0 +1,19 @@
+# What an AI application may do in our shop. A change here must be reviewed, like a change of the code.
+# The server does not start if a tool is missing here, or if something here has no tool.
+#
+# risk:  READ     only reads
+#        PREPARE  prepares something, and the customer must confirm it on our website
+#        COMMIT   changes something. The server refuses to start with it: an AI never does this alone
+# roles: who sees the tool and may call it
+commerce:
+  capabilities:
+    - name: find_products
+      version: 1
+      enabled: true
+      risk: READ
+      roles: CUSTOMER
+    - name: get_my_orders
+      version: 1
+      enabled: true
+      risk: READ
+      roles: CUSTOMER

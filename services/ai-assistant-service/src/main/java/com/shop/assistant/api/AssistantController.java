@@ -2,6 +2,7 @@ package com.shop.assistant.api;
 
 import com.shop.assistant.application.AllowanceService;
 import com.shop.assistant.application.AssistantService;
+import com.shop.assistant.application.Customer;
 import com.shop.assistant.domain.Answer;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,8 @@ public class AssistantController {
     @PostMapping("/chats/{chatId}/messages")
     public AnswerResponse ask(@AuthenticationPrincipal Jwt login, @PathVariable UUID chatId,
                               @Valid @RequestBody AskRequest request) {
-        Answer answer = assistantService.ask(login.getSubject(), chatId.toString(), request.text());
+        Customer customer = new Customer(login.getSubject(), login.getTokenValue());
+        Answer answer = assistantService.ask(customer, chatId.toString(), request.text());
         return AnswerResponse.from(answer, allowanceService.getUsedPercent(login.getSubject()));
     }
 
