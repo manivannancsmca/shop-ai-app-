@@ -15,7 +15,8 @@ spring:
           authorities-claim-name: roles
           authority-prefix: ROLE_
   datasource:
-    url: jdbc:mysql://localhost:3317/inventory?allowPublicKeyRetrieval=true
+    # The monitoring agent already shows the SQL. The driver must not send it a second time.
+    url: jdbc:mysql://localhost:3317/inventory?allowPublicKeyRetrieval=true&openTelemetry=DISABLED
     username: inventory
     password: ${SERVICE_DB_PASSWORD}   # comes from infra\.env
   jpa:

@@ -49,6 +49,6 @@ public class PaymentEventService {
         byte[] avro = avroSerializer.serialize(TOPIC, event);
 
         outboxEventRepository.save(new OutboxEvent(
-                eventId, "payment", payment.getOrderId().toString(), eventType, avro, now));
+                eventId, "payment", payment.getOrderId().toString(), eventType, avro, now, CurrentTrace.get()));
     }
 }

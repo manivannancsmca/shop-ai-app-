@@ -58,6 +58,6 @@ public class OrderEventService {
         byte[] avro = avroSerializer.serialize(TOPIC, event);
         outboxEventRepository.save(new OutboxEvent(
                 event.getEventId(), "order", String.valueOf(event.getOrderId()), event.getEventType(), avro,
-                event.getOccurredAt()));
+                event.getOccurredAt(), CurrentTrace.get()));
     }
 }

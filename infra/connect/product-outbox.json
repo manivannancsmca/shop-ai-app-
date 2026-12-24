@@ -19,6 +19,7 @@
   "transforms.outbox.table.field.event.id": "id",
   "transforms.outbox.table.field.event.key": "aggregate_id",
   "transforms.outbox.table.field.event.payload": "payload",
+  "transforms.outbox.table.fields.additional.placement": "trace_parent:header:traceparent",
   "transforms.outbox.route.by.field": "aggregate_type",
   "transforms.outbox.route.topic.replacement": "${routedByValue}.events.v1",
 

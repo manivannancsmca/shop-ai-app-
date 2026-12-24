@@ -5,3 +5,4 @@ target/
 .vscode/
 node_modules/
 frontend/dist/
+infra/monitoring/*.jar

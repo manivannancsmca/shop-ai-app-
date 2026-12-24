@@ -27,18 +27,22 @@ public class OutboxEvent {
 
     private Instant createdAt;
 
+    /** The request that made this event, only for the monitoring. Null if the monitoring is off. */
+    private String traceParent;
+
     protected OutboxEvent() {
         // JPA needs an empty constructor
     }
 
     public OutboxEvent(String id, String aggregateType, String aggregateId,
-                       String eventType, byte[] payload, Instant createdAt) {
+                       String eventType, byte[] payload, Instant createdAt, String traceParent) {
         this.id = id;
         this.aggregateType = aggregateType;
         this.aggregateId = aggregateId;
         this.eventType = eventType;
         this.payload = payload;
         this.createdAt = createdAt;
+        this.traceParent = traceParent;
     }
 
     public String getEventType() {

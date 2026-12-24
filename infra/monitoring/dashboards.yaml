@@ -1,0 +1,7 @@
+# Tells Grafana to load our own page
+apiVersion: 1
+providers:
+  - name: Kadai
+    type: file
+    options:
+      path: /kadai/kadai-dashboard.json

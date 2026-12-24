@@ -57,6 +57,6 @@ public class ProductEventService {
         byte[] avro = avroSerializer.serialize(TOPIC, event);
 
         outboxEventRepository.save(new OutboxEvent(
-                eventId, "product", product.getId().toString(), eventType, avro, now));
+                eventId, "product", product.getId().toString(), eventType, avro, now, CurrentTrace.get()));
     }
 }

@@ -37,6 +37,6 @@ public class InventoryEventService {
         byte[] avro = avroSerializer.serialize(TOPIC, event);
 
         outboxEventRepository.save(new OutboxEvent(
-                eventId, "inventory", String.valueOf(order.getOrderId()), eventType, avro, now));
+                eventId, "inventory", String.valueOf(order.getOrderId()), eventType, avro, now, CurrentTrace.get()));
     }
 }

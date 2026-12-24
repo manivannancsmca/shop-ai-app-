@@ -16,4 +16,18 @@ for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%~dp0..\infra\.env") do set
 cd /d "%~dp0..\services\%~1"
 rem Use little memory, because we run many services on one computer
 set "MAVEN_OPTS=-Xmx128m"
-call .\mvnw.cmd spring-boot:run "-Dspring-boot.run.jvmArguments=-Xmx256m"
+set "JVM_ARGUMENTS=-Xmx256m"
+
+rem Is Grafana running (scripts\start-monitoring.cmd)? Then the agent watches this service.
+curl -s -o NUL --max-time 2 http://127.0.0.1:4318
+if errorlevel 1 goto run
+echo The monitoring is on.
+set "JVM_ARGUMENTS=%JVM_ARGUMENTS% -javaagent:../../infra/monitoring/opentelemetry-javaagent.jar"
+set "OTEL_SERVICE_NAME=%~1"
+rem Send the numbers every 15 seconds, not every minute, so we see them soon
+set "OTEL_METRIC_EXPORT_INTERVAL=15000"
+rem The SQL is in the trace already. Without this, Hibernate adds many more lines.
+set "OTEL_INSTRUMENTATION_HIBERNATE_ENABLED=false"
+
+:run
+call .\mvnw.cmd spring-boot:run "-Dspring-boot.run.jvmArguments=%JVM_ARGUMENTS%"
