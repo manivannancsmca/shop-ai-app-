@@ -795,6 +795,50 @@ loses right products, a lower one shows more wrong ones. Of 14 questions like "p
 **Read the code in this order.** `ProductSearchService`, `TextEmbedder`, `EmbeddingJob`, `ProductIndexService.saveEmbedding`,
 then on the website `SearchBox.jsx` and `useSuggestions` in `catalogueHooks.js`.
 
+## Phase 20: monitoring
+
+One order goes through seven applications. When it is slow or stops, we do not want to read thirteen windows.
+**Grafana** shows everything on one page: http://localhost:3300. It is optional. The shop works the same without it.
+
+```
+each Spring Boot application                        container "monitoring"
++--------------------------+                        +-----------------------------+
+| our code                 |                        | Prometheus: numbers         |
+| OpenTelemetry agent  ----+--- every few seconds ->| Loki: logs                  |--> Grafana, port 3300
++--------------------------+      port 4318         | Tempo: traces               |
+                                                    +-----------------------------+
+```
+
+- **Numbers** (metrics): how many requests, how fast, how many errors, how much memory.
+- **Logs**: the same lines as in the windows, but from all services in one place, and with a search.
+- **Trace**: the path of one request. Each step is a **span** with a start, a length and a parent.
+- **The agent** is one jar file. `run-service.cmd` adds it with `-javaagent` when Grafana is running. It watches Spring, SQL,
+  Kafka and Redis from inside, so we did not write code for this in thirteen services.
+
+**The hard part: the outbox.** The agent sends the trace id to the next service in a header called `traceparent`. It does this for
+HTTP calls and for Kafka. But our events go to Kafka through a table, and Debezium does not know the trace. So we save the id in
+the same row:
+
+```
+order-service                 MySQL                       Debezium                     inventory-service
+CurrentTrace.get()  ------->  outbox_event.trace_parent ->  Kafka header "traceparent" ->  the agent reads it: same trace
+```
+
+Without Grafana the column is empty, and everything works as before.
+
+| What can go wrong | What happens |
+|---|---|
+| Grafana stops while the shop is running | The shop works. The windows show `Failed to export`. The data of this time can be lost |
+| A service was started before Grafana | It has no agent and sends nothing. Its part is missing in the traces |
+| The connectors have the old settings | Events work, but the trace ends at the outbox. Run `scripts\register-connectors.cmd` again |
+
+**What you can see there.** The agent does not send passwords, tokens or the values in the SQL (you see `?`). But it sends the
+addresses of the calls, and the words that a customer searched for are in them. So only this computer can open Grafana.
+
+**Read the code in this order.** `run-service.cmd`, `CurrentTrace` and `OrderEventService` in `order-service`,
+`V5__add_trace_to_outbox.sql`, the last lines of `order-outbox.json`, then `monitoring` in `docker-compose.yml`.
+You do not need to read `kadai-dashboard.json`. It is easier to change the page in Grafana and export it.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -802,6 +846,7 @@ then on the website `SearchBox.jsx` and `useSuggestions` in `catalogueHooks.js`.
 | **CQRS** (separate write and read) | MySQL is good at safe changes. Elasticsearch is good at search. We use each for what it does best. | The two services |
 | **Outbox** | If we save to MySQL and then send to Kafka, a crash in between loses the event. So we save both in MySQL together. | `ProductEventService` |
 | **CDC** (change data capture) | Something must move the outbox rows to Kafka. Debezium does it, so we write no code for it. | `infra/connect/product-outbox.json` |
+| **Distributed tracing** | One order goes through seven applications. All of them write down the same trace id, so we see the whole path on one page. | `CurrentTrace`, `run-service.cmd` |
 | **Idempotent consumer** | Kafka can deliver an event twice. Products: we skip a version that is not newer. Orders and stock: we remember the event id in the `processed_event` table. Reviews: we look if the row is already there. AI usage: the event id is the primary key. | `ProductIndexService`, `ReservationService`, `ReviewService` |
 | **Saga (choreography)** | An order changes two databases. Each service does its part, and an event undoes it if a later step fails. | `OrderSagaService`, `ReservationService`, `ReturnService` |
 | **Idempotency key** | The customer clicks "Place order" twice. The browser sends the same key, so there is only one order. | `OrderService.placeOrder` |
@@ -960,6 +1005,7 @@ Maven is not needed, because each service has `mvnw.cmd`. Docker runs everything
 | Redis | Carts, chats, and counting calls for the rate limit | `localhost:16379` |
 | Mailpit | Pretend mailbox | http://localhost:18025 |
 | Ollama | Runs the two AI models. Only for "Ask Kadai" | `localhost:11434` |
+| Grafana | Logs, numbers and traces. Only if you want to watch the shop | http://localhost:3300 |
 
 Some ports are different from the requirements document (3307, 9092, 8081, 8083, and 8080 for the gateway), so this project
 can run next to another project that already uses those ports.
@@ -998,6 +1044,11 @@ Use the Windows Command Prompt, in this folder.
    They need about 4 GB of free memory. Three more windows open. Wait for the line with `Started` in all of them:
 
        scripts\start-ai.cmd
+
+7. Only if you want to watch the shop: start Grafana **between step 2 and step 3**. The first time, this downloads the agent
+   (26 MB) and a container. It needs about 1 to 2 GB of memory, and each application needs more time to start:
+
+       scripts\start-monitoring.cmd
 
 Next time you need only steps 2 and 3, and step 6 for "Ask Kadai". To stop, press Ctrl+C in each application window,
 then run `scripts\stop-infra.cmd`. Your data is kept.
@@ -1130,6 +1181,23 @@ publish a product, it has its vector.
 5. Stop Ollama: `docker compose --project-directory infra --profile ai stop ollama`. Search again: only the words count now.
    Start it again with `docker compose --project-directory infra --profile ai start ollama`.
 6. How many products have a vector? http://localhost:9200/products/_count?q=_exists_:embedding
+
+## Try it: monitoring
+
+Start Grafana before the applications, see step 7 of "Run it the first time". You need a published product with stock.
+
+1. Open http://localhost:3300. You do not need a login. "Services running" shows 13, or 10 without "Ask Kadai".
+2. Place an order in the shop: http://localhost:5173. Wait 30 seconds.
+3. **Last orders**: click on the trace ID. You see the order in `api-gateway` and `order-service`, and then the same order in
+   the cart, stock, payment and email services. The time between them is the way through MySQL, Debezium and Kafka.
+4. In the trace, click **Related logs**: only the lines that belong to this order.
+5. Go back to http://localhost:3300 and click on a service in **All services**. The charts and logs below change.
+6. Ask Kadai a question. In Grafana, open **Explore**, choose **Tempo** and **TraceQL**, and write
+   `{resource.service.name="ai-assistant-service" && kind=server}`. The longest line is the model.
+7. Close the window of `payment-service` and place an order. The trace has no payment part. Start it again with
+   `scripts\run-service.cmd payment-service`: now the payment part is there, a long time after the others.
+
+To stop it: `docker compose --project-directory infra --profile monitoring stop monitoring`, and start the applications again.
 
 ## Try it: wishlist and coupons
 
@@ -1312,6 +1380,10 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | A return stays "Refund started" | Is `payment-service` running? Its window shows the reason. After a restart it can take one minute |
 | A coupon does not work, and you do not know why | Look at http://localhost:5173/admin/coupons: is it stopped, ended or used up? Each customer can use it once |
 | The search finds a product by its name, but not by its meaning | Is Ollama running? The window of `product-query-service` says "No search by meaning". After a start of Ollama, wait one minute |
+| Grafana shows no data, or not all services | A service must start after Grafana. Its window says "The monitoring is on". Close it and start it again |
+| A trace of an order ends in `order-service` | Run `scripts\register-connectors.cmd` again, when all applications are running |
+| The windows say `Failed to export` | Grafana stopped. Start it with `scripts\start-monitoring.cmd`, or start the applications again without it |
+| A service starts a second time after you changed `run-service.cmd` | Windows reads this file while it runs. Close all application windows before you change it or get a new version |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
@@ -1362,3 +1434,7 @@ sends no email when a price goes down, and it has no photos.
 A product has only one photo, and the cart, the orders and Ask Kadai do not show it. The photos are in MySQL. This is simple
 and good for a small shop. A big shop puts them into a file storage and a CDN. If somebody sends a much too big file
 without the website, for example with Swagger, the answer is `413`, but its text can be missing.
+
+Grafana is only for this computer: it has no login, and everything in it is gone when its container is removed. It sends no
+warning when something is wrong, so somebody must look at the page. The website itself is not watched, only the calls from it.
+A service that stopped stays in the numbers for about 5 minutes. A real shop saves only some traces, because all of them are too many.
