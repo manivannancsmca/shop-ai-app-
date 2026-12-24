@@ -58,11 +58,11 @@ class ProductIndexServiceTest {
 
     private ProductEvent eventWithVersion(long version) {
         return new ProductEvent("event-1", "PriceChanged", Instant.now(), 1L, version, "LAP-1042", "Arulon Book 14", "A quiet laptop",
-                "Arulon", "Laptops", new BigDecimal("57990"), "INR", "PUBLISHED", Map.of());
+                "Arulon", "Laptops", new BigDecimal("57990"), "INR", "PUBLISHED", Map.of(), "photo-1");
     }
 
     private ProductDocument documentWithVersion(long version) {
         return new ProductDocument(1L, version, "LAP-1042", "Arulon Book 14", "A quiet laptop",
-                "Arulon", "Laptops", new BigDecimal("57990"), "INR", "PUBLISHED", Map.of());
+                "Arulon", "Laptops", new BigDecimal("57990"), "INR", "PUBLISHED", Map.of(), "photo-1");
     }
 }

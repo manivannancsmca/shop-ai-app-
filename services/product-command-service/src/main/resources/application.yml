@@ -1,6 +1,8 @@
 server:
   port: 8101
   address: 127.0.0.1   # only this computer can call it. Browsers use the gateway.
+  tomcat:
+    max-swallow-size: 20MB   # read the rest of a file that is too big, so the admin gets our error message
 
 spring:
   application:
@@ -22,6 +24,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+  servlet:
+    multipart:   # for the product photos
+      max-file-size: 2MB
+      max-request-size: 3MB
   kafka:   # we receive order events, to know who received which product
     bootstrap-servers: localhost:19092
     consumer:

@@ -1,9 +1,21 @@
+import { useState } from "react";
+
 const COLOURS = ["#2a9087", "#d9654a", "#3f6fb2", "#ffb43a", "#8b77b8", "#6b9a4b"];
 const DARK = "#14211f";
 const GREY = "#9fafab";
 
-/** We have no photos yet, so we draw a simple picture for each category. */
-export function ProductPicture({ category, id = 0 }) {
+/** The photo of the product. Without a photo, or if it cannot be loaded, we draw a simple picture for the category. */
+export function ProductPicture({ category, id = 0, photoId }) {
+  const [brokenPhotoId, setBrokenPhotoId] = useState(null);
+
+  if (photoId && photoId !== brokenPhotoId) {
+    return (
+      <div className="picture">
+        {/* alt="": the product name is next to the picture, so a screen reader can skip it */}
+        <img src={`/api/product-photos/${photoId}`} alt="" loading="lazy" onError={() => setBrokenPhotoId(photoId)} />
+      </div>
+    );
+  }
   const colour = COLOURS[id % COLOURS.length];
   return (
     <div className="picture">

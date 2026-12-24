@@ -15,6 +15,7 @@ public record ProductResponse(
         BigDecimal price,
         String currency,
         Map<String, String> attributes,
+        String photoId,
         Long version) { // the admin screen uses it to see if the search is up to date
 
     public static ProductResponse from(ProductDocument product) {
@@ -28,6 +29,7 @@ public record ProductResponse(
                 product.price(),
                 product.currency(),
                 product.attributes(),
+                product.photoId(),
                 product.productVersion());
     }
 }

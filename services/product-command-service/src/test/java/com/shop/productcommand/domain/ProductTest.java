@@ -45,6 +45,7 @@ class ProductTest {
         product.retire();
 
         assertThrows(BusinessRuleException.class, () -> product.changePrice(new BigDecimal("100")));
+        assertThrows(BusinessRuleException.class, () -> product.changePhoto("photo-1"));
     }
 
     private Product newProduct() {

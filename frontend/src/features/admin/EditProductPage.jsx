@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
+import { ProductPicture } from "../../shared/ProductPicture.jsx";
 import { useAdminProduct, useIsInSearch, useProductChange } from "./adminHooks.js";
 import { DetailsFields, readDetails } from "./DetailsFields.jsx";
 import { PRODUCT_STATUS_TITLES } from "./productTexts.js";
+import { shrinkPhoto } from "./shrinkPhoto.js";
 
 /**
  * Details, price and status are three separate changes on the server, so there are three small forms.
@@ -29,6 +31,7 @@ export function EditProductPage() {
         <DetailsForm product={product} />
         <aside>
           <StatusBox product={product} />
+          <PhotoBox product={product} />
           <PriceForm product={product} />
         </aside>
       </fieldset>
@@ -81,6 +84,44 @@ function PriceForm({ product }) {
       </button>
       <p className="quiet">Checkout uses the new price at once. Search shows it a few seconds later.</p>
     </form>
+  );
+}
+
+function PhotoBox({ product }) {
+  const [fileError, setFileError] = useState(null);
+  const save = useProductChange("PUT", product, `/photo?version=${product.version}`);
+  const remove = useProductChange("DELETE", product, `/photo?version=${product.version}`);
+  const isBusy = save.isPending || remove.isPending;
+
+  async function upload(event) {
+    const input = event.target;
+    remove.reset(); // forget the result of an older click
+    try {
+      const form = new FormData();
+      form.append("file", await shrinkPhoto(input.files[0]), "photo.jpg");
+      setFileError(null);
+      save.mutate(form);
+    } catch (error) {
+      setFileError(error);
+    }
+    input.value = ""; // so the admin can choose the same file again
+  }
+
+  return (
+    <div className="summary">
+      <h2>Photo</h2>
+      <ProductPicture category={product.category} id={product.id} photoId={product.photoId} />
+      {!product.photoId && <p className="quiet">There is no photo yet, so customers see this drawing.</p>}
+      <Field label={product.photoId ? "Choose another photo" : "Choose a photo"} type="file"
+        accept="image/jpeg,image/png,image/webp" required={false} disabled={isBusy} onChange={upload} />
+      {isBusy && <p role="status">Saving...</p>}
+      <Result change={remove.error ? remove : save} error={fileError} />
+      {product.photoId && (
+        <button type="button" className="link-button" disabled={isBusy} onClick={() => remove.mutate()}>
+          Remove photo
+        </button>
+      )}
+    </div>
   );
 }
 

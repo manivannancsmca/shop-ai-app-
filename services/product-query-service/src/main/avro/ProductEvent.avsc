@@ -17,6 +17,7 @@
     { "name": "price", "type": { "type": "bytes", "logicalType": "decimal", "precision": 19, "scale": 4 } },
     { "name": "currency", "type": "string" },
     { "name": "status", "type": "string" },
-    { "name": "attributes", "type": { "type": "map", "values": "string" } }
+    { "name": "attributes", "type": { "type": "map", "values": "string" } },
+    { "name": "photoId", "type": ["null", "string"], "default": null, "doc": "The photo is at /api/product-photos/{photoId}. Added in phase 16, so older events do not have it" }
   ]
 }

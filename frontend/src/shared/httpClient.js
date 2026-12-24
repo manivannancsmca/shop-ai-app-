@@ -37,7 +37,7 @@ export function setOnSessionEnd(listener) {
  * If the access token is too old (401), it gets a new one and tries once more.
  * @param {string} method for example "GET"
  * @param {string} path for example "/api/cart"
- * @param {object} [body] is sent as JSON
+ * @param {object} [body] is sent as JSON. FormData is sent as it is, for files
  * @param {object} [headers] extra headers
  */
 export async function request(method, path, body, headers = {}) {
@@ -83,14 +83,15 @@ async function callRefresh() {
 
 async function send(method, path, body, headers, withToken = true) {
   const allHeaders = { ...headers };
-  if (body !== undefined) {
+  const isFile = body instanceof FormData; // the browser sets the content type for it
+  if (body !== undefined && !isFile) {
     allHeaders["Content-Type"] = "application/json";
   }
   if (withToken && accessToken) {
     allHeaders.Authorization = `Bearer ${accessToken}`;
   }
   try {
-    return await fetch(path, { method, headers: allHeaders, body: body && JSON.stringify(body) });
+    return await fetch(path, { method, headers: allHeaders, body: isFile ? body : body && JSON.stringify(body) });
   } catch {
     throw new ApiError(0, "NO_CONNECTION", "We cannot reach the shop. Please check your connection.");
   }

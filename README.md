@@ -4,7 +4,7 @@ We build this shop one application at a time. These applications are ready:
 
 | Phase | Application | Job | Port | Database |
 |---|---|---|---|---|
-| 1, 13 | `product-command-service` | **Write**: admins create and change products. Also keeps the product reviews | 8101 | MySQL |
+| 1, 13, 16 | `product-command-service` | **Write**: admins create and change products. Also keeps the reviews and the photos | 8101 | MySQL |
 | 1 | `product-query-service` | **Read**: customers search and view products | 8102 | Elasticsearch |
 | 2 | `inventory-service` | Counts the stock, and reserves it for orders | 8104 | MySQL |
 | 2, 15 | `order-service` | Quotes, orders, the order status and returns | 8105 | MySQL |
@@ -619,6 +619,51 @@ The admin can also click **Refuse**, before or after the parcel arrived. The cus
 `ReservationService.takeBackStock` in `inventory-service`, `PaymentUpdateService.returnReceived` and `Refund` in
 `payment-service`, `OrderSagaService.refundCompleted`, then `Returns.jsx` and `AdminReturnsPage.jsx` on the website.
 
+## Phase 16: product photos
+
+An admin chooses a photo on the product page. Before, the shop showed only a simple drawing for each category.
+
+```
+admin chooses a photo (for example 8 MB from a phone)
+   |
+   v
+website: shrinkPhoto.js makes it smaller, at most 1200 pixels        (about 0.4 MB)
+   |
+   |-- PUT /api/admin/products/1/photo?version=3
+   v
+product-command-service
+   PhotoCleaner reads the picture and writes a new JPEG file
+   MySQL: the file in product_photos, its id in products.photo_id
+   |
+   |-- ProductUpdated with the photoId (not the picture) --> Kafka --> product-query-service --> Elasticsearch
+   v
+customer: the search answer has the photoId, and the browser loads /api/product-photos/{photoId}
+```
+
+- **The picture does not go through Kafka.** Events must be small. The event has only the id of the photo.
+- **A photo never changes.** A new photo gets a new id. So the browser may keep a photo for one year without asking again
+  (`Cache-Control: immutable`), and still nobody sees an old photo.
+- **The id is random (UUID).** The browser loads a photo without a token, so everybody with the address can see it. But
+  nobody can guess the address of a photo that is not published yet.
+- **The drawing is still there.** The customer sees it if a product has no photo, or if the photo cannot be loaded.
+- **Photos have their own rate limit in the gateway**, because one page loads many of them.
+
+**Never trust an uploaded file.** Its name and its type can lie:
+
+| What can go wrong | What we do |
+|---|---|
+| The file is not a photo, for example a web page with a script | `PhotoCleaner` looks at the content, not at the name. It accepts only JPEG and PNG |
+| The photo has hidden data, for example the place where it was taken | We save only the new JPEG file. The hidden data is not in it |
+| A small file has millions of pixels and fills the memory | We check the width and height before we read the picture |
+| The file is very big | Spring stops at 2 MB (`application.yml`) and the admin gets `413` |
+| Two admins change the photo together | The `version`, as for every change. The second one gets `409` |
+
+A phone often saves a photo on its side, with a note "please turn me". The browser reads this note in `shrinkPhoto.js`
+and turns the photo. The server does not know the note, so a photo that you send with Swagger can be on its side.
+
+**Read the code in this order.** `PhotoBox` in `EditProductPage.jsx`, `shrinkPhoto.js`, `ProductCommandController`,
+`ProductCommandService.changePhoto`, `PhotoCleaner`, `ProductPhotoController`, then `ProductPicture.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -644,6 +689,9 @@ The admin can also click **Refuse**, before or after the parcel arrived. The cus
 | **Tool calling** | The model does not know our products. It asks for a Java method, and our code runs it. | `ModelService`, `ProductTools` |
 | **Check the output** | A model can invent a price. We check the answer before the customer sees it. | `AnswerChecker` |
 | **Untrusted text** | A review can contain orders for the AI. We filter it, give the model no tools, and check the summary. | `ReviewFilter`, `ReviewAnswerService` |
+| **Reference in the event** | A picture is too big for Kafka. The event has only its id, and who needs the picture loads it. | `ProductCommandService.changePhoto` |
+| **Clean the upload** | A file can lie about what it is. We read it and write a new file. | `PhotoCleaner` |
+| **Files that never change** | The browser should not load the same photo again. A new photo has a new address. | `ProductPhotoController` |
 | **Bulkhead** | Many slow questions must not use the whole computer. Only 2 run together, the others get `429`. | `Semaphore` in `AssistantService` |
 | **Daily allowance** | One customer must not use all the AI time. | `AllowanceService` |
 | **RAG** | The model does not know our rules. We find the right text and send it with the question. | `SearchService`, `ModelService.askAboutRules` |
@@ -701,6 +749,7 @@ Products:
 - The price must be above zero, and the SKU must be unique.
 - A retired product cannot be changed, and it disappears from search.
 - Every change must send the `version` the admin last saw.
+- A product has one photo or none: JPEG or PNG, at most 2 MB and 2000 x 2000 pixels. The website makes bigger photos smaller.
 
 Reviews:
 
@@ -822,6 +871,17 @@ A browser can have only one login at a time. Use a private window for the custom
 6. When a customer has paid, open the order from **Overview**, **Orders to pack**. Write a courier and
    a tracking number, and click **Mark as shipped**.
 7. Open another paid order and click **Cancel and refund**. A few seconds later it is "Refunded".
+
+## Try it: product photos
+
+1. In the admin area, open **Products** and then your product. In the box **Photo**, choose a photo from your computer.
+2. Wait for "The search is up to date", and open the product in a private window. Look at the search page too.
+3. Take a photo with your phone, and try it with this one. It is the right way up, and it loads fast.
+4. Rename a text file to `test.jpg` and choose it. You get an error, and the old photo stays.
+5. Choose another photo. Right-click both photos and compare the addresses: the id is new.
+6. Click **Remove photo**. The customer sees the drawing again.
+
+With Swagger: choose `products-admin` and call `PUT /api/admin/products/{id}/photo`.
 
 ## Try it: help documents and RAG
 
@@ -1074,5 +1134,5 @@ the stock, so an admin must take a broken one out with the reason "Damaged". Our
 be returned, for example opened earphones: the admin decides. Ask Kadai knows the rules, but not the status of a return.
 It can be wrong if a question is not clear: "Who pays for the parcel?" got "You pay". With "return parcel" it was right.
 
-Product photos come in a later phase. The pictures on the website are simple
-drawings, one for each category.
+A product has only one photo, and the cart, the orders and Ask Kadai do not show it. The photos are in MySQL. This is simple
+and good for a small shop. A big shop puts them into a file storage and a CDN.

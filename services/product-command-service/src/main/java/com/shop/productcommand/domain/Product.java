@@ -53,6 +53,9 @@ public class Product {
     @Column(name = "value")
     private Map<String, String> attributes = new HashMap<>();
 
+    /** Empty if the product has no photo. */
+    private String photoId;
+
     /** JPA adds 1 on every change. It stops two admins from overwriting each other. */
     @Version
     private Long version;
@@ -91,6 +94,12 @@ public class Product {
         checkNotRetired();
         checkPrice(newPrice);
         this.price = newPrice;
+    }
+
+    /** Null removes the photo. */
+    public void changePhoto(String photoId) {
+        checkNotRetired();
+        this.photoId = photoId;
     }
 
     public void publish() {
@@ -161,6 +170,10 @@ public class Product {
 
     public Map<String, String> getAttributes() {
         return attributes;
+    }
+
+    public String getPhotoId() {
+        return photoId;
     }
 
     public Long getVersion() {

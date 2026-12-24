@@ -17,6 +17,7 @@ public record ProductResponse(
         String currency,
         String status,
         Map<String, String> attributes,
+        String photoId,
         Long version) {
 
     public static ProductResponse from(Product product) {
@@ -32,6 +33,7 @@ public record ProductResponse(
                 product.getCurrency(),
                 product.getStatus().name(),
                 product.getAttributes(),
+                product.getPhotoId(),
                 product.getVersion());
     }
 }

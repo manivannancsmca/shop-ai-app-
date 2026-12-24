@@ -29,6 +29,7 @@ public class SecurityConfig {
                 .pathMatchers("/api/auth/**").permitAll()
                 .pathMatchers(HttpMethod.GET, "/api/products/**", "/api/search/**", "/api/stock", "/api/knowledge/**").permitAll()
                 .pathMatchers(HttpMethod.GET, "/api/reviews", "/api/reviews/ratings").permitAll() // but "/api/reviews/mine" needs a login
+                .pathMatchers(HttpMethod.GET, "/api/product-photos/**").permitAll()
                 .pathMatchers("/api/cart/**").permitAll() // guests have a cart too
                 .pathMatchers("/api/payments/webhooks/**").permitAll() // payment-service checks the signature
                 .pathMatchers("/actuator/health/**").permitAll()

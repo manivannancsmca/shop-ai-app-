@@ -3,6 +3,7 @@ package com.shop.productcommand.application;
 import com.shop.productcommand.domain.BusinessRuleException;
 import com.shop.productcommand.domain.Category;
 import com.shop.productcommand.domain.Product;
+import com.shop.productcommand.domain.ProductPhoto;
 import com.shop.productcommand.domain.ProductStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,13 +25,19 @@ public class ProductCommandService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
     private final ProductEventService productEventService;
+    private final ProductPhotoRepository photoRepository;
+    private final PhotoCleaner photoCleaner;
 
     public ProductCommandService(ProductRepository productRepository,
                                  CategoryRepository categoryRepository,
-                                 ProductEventService productEventService) {
+                                 ProductEventService productEventService,
+                                 ProductPhotoRepository photoRepository,
+                                 PhotoCleaner photoCleaner) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.productEventService = productEventService;
+        this.photoRepository = photoRepository;
+        this.photoCleaner = photoCleaner;
     }
 
     /** Saves a draft. No event, because customers must not see drafts. */
@@ -58,6 +65,35 @@ public class ProductCommandService {
         Product product = findProductForChange(id, version);
         product.changePrice(newPrice);
         return saveAndTellOthers(product, "PriceChanged");
+    }
+
+    @Transactional
+    public Product changePhoto(Long id, Long version, byte[] file) {
+        Product product = findProductForChange(id, version);
+        ProductPhoto photo = photoRepository.save(new ProductPhoto(photoCleaner.clean(file)));
+        return replacePhoto(product, photo.getId());
+    }
+
+    @Transactional
+    public Product removePhoto(Long id, Long version) {
+        return replacePhoto(findProductForChange(id, version), null);
+    }
+
+    /** The event has only the id of the photo. A picture is much too big for Kafka. */
+    private Product replacePhoto(Product product, String newPhotoId) {
+        String oldPhotoId = product.getPhotoId();
+        product.changePhoto(newPhotoId);
+        Product saved = saveAndTellOthers(product, "ProductUpdated");
+        if (oldPhotoId != null) {
+            photoRepository.deleteById(oldPhotoId);
+        }
+        return saved;
+    }
+
+    public byte[] getPhoto(String photoId) {
+        return photoRepository.findById(photoId)
+                .orElseThrow(() -> new NotFoundException("Photo " + photoId + " was not found."))
+                .getData();
     }
 
     @Transactional

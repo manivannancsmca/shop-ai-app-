@@ -37,6 +37,7 @@ class ProductEventServiceTest {
         // Normally the database sets these two values
         ReflectionTestUtils.setField(product, "id", 1L);
         ReflectionTestUtils.setField(product, "version", 2L);
+        product.changePhoto("photo-1");
 
         new ProductEventService(repository, serializer).saveEvent("PriceChanged", product);
 
@@ -49,5 +50,6 @@ class ProductEventServiceTest {
         assertEquals(2L, event.getVersion());
         assertEquals(new BigDecimal("57990.0000"), event.getPrice());
         assertEquals("1.3 kg", event.getAttributes().get("Weight"));
+        assertEquals("photo-1", event.getPhotoId());
     }
 }

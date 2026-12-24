@@ -12,7 +12,7 @@ export function ProductGrid({ products, stock }) {
       {products.map((product) => (
         <li key={product.id}>
           <Link className="product-card" to={`/products/${product.id}`}>
-            <ProductPicture category={product.category} id={product.id} />
+            <ProductPicture category={product.category} id={product.id} photoId={product.photoId} />
             <h3>{product.name}</h3>
             <p className="quiet">{Object.values(product.attributes).slice(0, 3).join(", ")}</p>
             <p className="price">{formatPrice(product.price, product.currency)}</p>

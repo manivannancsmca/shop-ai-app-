@@ -50,7 +50,8 @@ public class ProductEventService {
                 product.getPrice().setScale(4, RoundingMode.UNNECESSARY), // the schema says 4 decimals
                 product.getCurrency(),
                 product.getStatus().name(),
-                product.getAttributes());
+                product.getAttributes(),
+                product.getPhotoId());
 
         // ProductEvent is created from src/main/avro/ProductEvent.avsc
         byte[] avro = avroSerializer.serialize(TOPIC, event);

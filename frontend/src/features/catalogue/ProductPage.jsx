@@ -27,7 +27,7 @@ export function ProductPage() {
         <Link to={`/search?category=${encodeURIComponent(product.category)}`}>{product.category}</Link> / {product.name}
       </nav>
       <div className="product-layout">
-        <ProductPicture category={product.category} id={product.id} />
+        <ProductPicture category={product.category} id={product.id} photoId={product.photoId} />
         <div>
           <h1>{product.name}</h1>
           <p className="quiet">

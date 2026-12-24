@@ -44,7 +44,8 @@ public class ProductIndexService {
                 event.getPrice(),
                 event.getCurrency(),
                 event.getStatus(),
-                event.getAttributes()));
+                event.getAttributes(),
+                event.getPhotoId()));
         log.info("Saved {} for product {} version {}", event.getEventType(), event.getProductId(), event.getVersion());
     }
 }

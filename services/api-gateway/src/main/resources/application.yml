@@ -66,6 +66,16 @@ spring:
                 - Path=/api/reviews/**,/api/admin/reviews/**
               filters:
                 - *normal-limit
+            - id: product-photos
+              uri: http://localhost:8101
+              predicates:
+                - Path=/api/product-photos/**
+              filters:
+                - name: RequestRateLimiter
+                  args:   # 600 per minute, because one page can show 20 photos
+                    redis-rate-limiter.requestedTokens: 1
+                    redis-rate-limiter.burstCapacity: 300
+                    redis-rate-limiter.replenishRate: 10
             - id: products
               uri: http://localhost:8102
               predicates:

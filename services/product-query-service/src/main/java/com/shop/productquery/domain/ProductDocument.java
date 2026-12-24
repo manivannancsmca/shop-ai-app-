@@ -26,5 +26,6 @@ public record ProductDocument(
         @Field(type = FieldType.Scaled_Float, scalingFactor = 100) BigDecimal price,
         @Field(type = FieldType.Keyword) String currency,
         @Field(type = FieldType.Keyword) String status,
-        @Field(type = FieldType.Flattened) Map<String, String> attributes) {
+        @Field(type = FieldType.Flattened) Map<String, String> attributes,
+        @Field(type = FieldType.Keyword) String photoId) { // null if there is no photo
 }
