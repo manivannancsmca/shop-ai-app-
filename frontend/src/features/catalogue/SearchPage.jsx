@@ -65,6 +65,7 @@ export function SearchPage() {
         </div>
         <ErrorMessage error={error} />
         {!data && !error && <Loading />}
+        {data?.onlySimilar && <p className="notice">No product has these words. Maybe one of these is what you mean:</p>}
         {data?.total === 0 && <EmptyState icon="search" text="We found nothing. Try other words or fewer filters." />}
         <ProductGrid products={data?.products ?? []} stock={stock} />
         {data && <Pagination page={page} size={PAGE_SIZE} total={data.total} onChange={goToPage} />}

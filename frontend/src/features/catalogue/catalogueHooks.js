@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { request } from "../../shared/httpClient.js";
 
 /**
@@ -11,6 +12,33 @@ export function useProductSearch(params) {
     queryFn: () => request("GET", `/api/search/products?${text}`),
     placeholderData: keepPreviousData, // keep the old list until the new one is there
   });
+}
+
+/**
+ * Product names for the search box. If this does not work, there are only no suggestions.
+ * @param {string} typed what the customer has typed until now
+ */
+export function useSuggestions(typed) {
+  const text = useDelayed(typed.trim());
+  const { data } = useQuery({
+    queryKey: ["products", "suggestions", text],
+    queryFn: () => request("GET", `/api/search/suggestions?q=${encodeURIComponent(text)}`),
+    enabled: text.length >= 2,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    retry: false,
+  });
+  return text.length >= 2 ? (data ?? []) : [];
+}
+
+/** The value, but only after it did not change for 200 milliseconds. So we do not ask the server for every letter. */
+function useDelayed(value) {
+  const [delayed, setDelayed] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDelayed(value), 200);
+    return () => clearTimeout(timer);
+  }, [value]);
+  return delayed;
 }
 
 export function useProduct(id) {

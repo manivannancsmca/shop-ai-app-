@@ -5,7 +5,7 @@ We build this shop one application at a time. These applications are ready:
 | Phase | Application | Job | Port | Database |
 |---|---|---|---|---|
 | 1, 13, 16 | `product-command-service` | **Write**: admins create and change products. Also keeps the reviews and the photos | 8101 | MySQL |
-| 1 | `product-query-service` | **Read**: customers search and view products | 8102 | Elasticsearch |
+| 1, 19 | `product-query-service` | **Read**: customers search and view products, by words and by meaning | 8102 | Elasticsearch |
 | 2 | `inventory-service` | Counts the stock, and reserves it for orders | 8104 | MySQL |
 | 2, 15, 18 | `order-service` | Quotes, orders, the order status, returns and coupons | 8105 | MySQL |
 | 3 | `payment-service` | Payments and refunds, with a pretend payment provider | 8106 | MySQL |
@@ -339,7 +339,7 @@ somebody else.
 (gateway), 2 questions at the same moment (`Semaphore` in `AssistantService`), and 100,000 tokens a day for each
 customer (`AllowanceService`). Since phase 17, an admin can change the last one.
 
-**If the AI is down**, only the page "Ask Kadai" shows an error. Search, cart and checkout do not use it.
+**If the AI is down**, only the page "Ask Kadai" shows an error. Search (by words), cart and checkout work without it.
 
 **To use another model**, change the name in `application.yml` and in `scripts\start-ai.cmd`. We tried `qwen3:4b` too,
 but it did not use the tool, and needed up to 71 seconds. To use a paid model in the cloud, replace
@@ -754,6 +754,47 @@ sees the lower total
 `Order.getPaidPrice` in `order-service`, then `CouponBox.jsx`, `CheckoutForm.jsx` and `AdminCouponsPage.jsx` on the website.
 For the wishlist: `WishlistRepository`, `WishlistService` and `WishlistPage.jsx`.
 
+## Phase 19: better search
+
+**Search by meaning.** Until now, "earbuds for jogging" found nothing, because the product says "earphones for running".
+Now `product-query-service` searches in two ways, like the help documents in phase 10, but in **one** Elasticsearch query.
+
+```
+a product changes                                         a customer searches
+
+Kafka --> ProductIndexService                             "laptop for a student"
+             | saves it without a vector                     | 1. search by words
+             v                                               | 2. three words or more, or nothing found?
+        Elasticsearch                                        |    Ollama makes a vector for the question
+             ^                                               | 3. one query: words + the 5 nearest vectors
+             | adds the vector                               v
+EmbeddingJob, every 5 seconds  <--> Ollama                best products first
+```
+
+- **A vector** is a list of 768 numbers for the meaning of a text. Similar meaning, similar numbers.
+- **When do we use the meaning?** "mouse" and "Marlin One" are clear, so words are enough. With the meaning, "mouse" would
+  also show keyboards. So we use it only for 3 or more words, or when the words find nothing.
+- **Honest answer.** When no product has the words, the answer has `onlySimilar: true`, and the website says
+  "No product has these words. Maybe one of these is what you mean".
+- **Filters and pages** work as before, because Elasticsearch does everything in one query.
+- **Suggestions.** While you type, the website asks for up to 5 names. It waits until you stop for 200 milliseconds. The list
+  is a normal `<datalist>`, so the browser does the keys, the mouse and the screen reader.
+- **"Ask Kadai"** uses the same search, so it finds more too.
+
+| What can go wrong | What happens |
+|---|---|
+| Ollama is off | Search by words works. After an error we do not ask Ollama for 30 seconds, so not every customer waits |
+| Ollama hangs | One customer waits 2 seconds, then the same pause |
+| A product changes while the job makes its vector | `saveEmbedding` compares the version and saves nothing. The job takes the new version next time |
+| The index is from an older phase | At the start it gets the new field (`alwaysWriteMapping`), and the job adds the vectors |
+
+**How good is it?** We measured it with 22 products and 25 questions. A right product was first for 14 questions with words
+only, and for 23 with words and meaning. The number `min-similarity` comes from this test. It is a balance: a higher number
+loses right products, a lower one shows more wrong ones. Of 14 questions like "pizza", some still show a few products.
+
+**Read the code in this order.** `ProductSearchService`, `TextEmbedder`, `EmbeddingJob`, `ProductIndexService.saveEmbedding`,
+then on the website `SearchBox.jsx` and `useSuggestions` in `catalogueHooks.js`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -785,13 +826,15 @@ For the wishlist: `WishlistRepository`, `WishlistService` and `WishlistPage.jsx`
 | **Bulkhead** | Many slow questions must not use the whole computer. Only 2 run together, the others get `429`. | `Semaphore` in `AssistantService` |
 | **Daily allowance** | One customer must not use all the AI time. | `AllowanceService` |
 | **RAG** | The model does not know our rules. We find the right text and send it with the question. | `SearchService`, `ModelService.askAboutRules` |
-| **Hybrid search** | Words find "UPI". Meaning finds "give back". Together they find more. | `SearchService`, `RankFusion` |
+| **Hybrid search** | Words find "UPI". Meaning finds "give back". Together they find more. | `SearchService`, `RankFusion`, `ProductSearchService` |
+| **Circuit breaker** | A program that is down should not make every customer wait. After an error we do not ask it for some time. | `TextEmbedder` in `product-query-service` |
+| **Debounce** | Not every letter should be a call to the server. We wait until the customer stops typing. | `useDelayed` in `catalogueHooks.js` |
 | **Router** | A small model gets confused by many instructions. Our code chooses the kind of question first. | `AssistantService.ask` |
 | **MCP server** | Every AI application would need its own code for our services. Now there is one standard address with tools. | `ProductTool`, `OrderTool` |
 | **Token exchange** | A token that opens every door is dangerous. Each service gets a new one that opens only the next door. | `TokenExchangeService` |
 | **Allow list** | An AI must not get a new power by accident. What is not in the list does not exist. | `capabilities.yml`, `CapabilityRepository` |
 | **Human in the loop** | An AI must not spend the money of a customer. It prepares, and a person confirms. | `PreparedOrder.jsx`, `SecurityConfig` in `order-service` |
-| **Desired state** | Ollama can be down when an admin publishes. A job compares what should be with what is, until both are equal. | `IndexJob` |
+| **Desired state** | Ollama can be down when an admin publishes. A job compares what should be with what is, until both are equal. | `IndexJob`, `EmbeddingJob` |
 | **Off switch** (feature flag) | An AI can say something wrong. The admin stops it, or one part of it, without a new version. | `SettingsService`, `AiSettings` |
 | **Remembered settings** | Asking another service for every question is slow, and it can be down. We ask every 5 seconds and keep the last answer. | `SettingsService` in `ai-assistant-service` |
 | **Ledger** | The price changes, but the cost of yesterday must stay. Each row keeps its own cost, and no row is changed. | `AiUsage` |
@@ -844,6 +887,12 @@ Products:
 - A retired product cannot be changed, and it disappears from search.
 - Every change must send the `version` the admin last saw.
 - A product has one photo or none: JPEG or PNG, at most 2 MB and 2000 x 2000 pixels. The website makes bigger photos smaller.
+
+Search:
+
+- Customers find only published products. Names and model numbers come first.
+- Up to 5 products are added because of their meaning, for a text with 3 or more words or if the words find nothing.
+- The search always works without the AI model, then only by words.
 
 Reviews:
 
@@ -1068,6 +1117,20 @@ You need a published product with stock, see above.
 5. Send the order in the admin area. The order page of the customer shows the tracking number after a reload.
 6. Look at your emails at http://localhost:18025.
 
+## Try it: better search
+
+You need Ollama (`scripts\start-ai.cmd`) and some published products with good descriptions. A few seconds after you
+publish a product, it has its vector.
+
+1. Open http://localhost:5173 and type the first letters of a product in the search box. Choose a name with the arrow keys.
+2. Search for something that is not in the text of your product. For the laptop: `notebook for a student`.
+3. Search for one other word, for example `powerbank` if you have only a charger. You see the note about similar products.
+4. The plain JSON: http://localhost:8088/api/search/products?q=notebook%20for%20a%20student and
+   http://localhost:8088/api/search/suggestions?q=mar
+5. Stop Ollama: `docker compose --project-directory infra --profile ai stop ollama`. Search again: only the words count now.
+   Start it again with `docker compose --project-directory infra --profile ai start ollama`.
+6. How many products have a vector? http://localhost:9200/products/_count?q=_exists_:embedding
+
 ## Try it: wishlist and coupons
 
 You need two published products with stock, and a customer.
@@ -1248,6 +1311,7 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | A customer received a product, but cannot review it | Load the page again after a few seconds. Is `order-outbox` running? Kafka keeps order events for 30 days, so older orders do not count |
 | A return stays "Refund started" | Is `payment-service` running? Its window shows the reason. After a restart it can take one minute |
 | A coupon does not work, and you do not know why | Look at http://localhost:5173/admin/coupons: is it stopped, ended or used up? Each customer can use it once |
+| The search finds a product by its name, but not by its meaning | Is Ollama running? The window of `product-query-service` says "No search by meaning". After a start of Ollama, wait one minute |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
@@ -1284,6 +1348,12 @@ Returns have no label to print and no tracking number. A customer cannot cancel 
 the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot
 be returned, for example opened earphones: the admin decides. Ask Kadai knows the rules, but not the status of a return.
 It can be wrong if a question is not clear: "Who pays for the parcel?" got "You pay". With "return parcel" it was right.
+
+The search by meaning works for English, and it needs good descriptions. It always has some wrong products at the end of the
+list, because "nearest" does not mean "right". After each change of a product, for example its price, it is found only by words
+for some seconds. If you change the embedding model, delete the index `products` and read all events again. The suggestions are
+only product names: no categories, and no help with typing mistakes. There is one instance of each service. With two of
+`product-query-service`, `synchronized` would not be enough.
 
 A coupon is only a percentage of the whole order. There is no fixed amount, no coupon for one category, and no start day.
 Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. The wishlist

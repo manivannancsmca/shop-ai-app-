@@ -1,11 +1,11 @@
 package com.shop.productquery.api;
 
+import com.shop.productquery.application.ProductSearchResult;
 import com.shop.productquery.application.ProductSearchService;
 import com.shop.productquery.application.SortOption;
-import com.shop.productquery.domain.ProductDocument;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import org.springframework.data.elasticsearch.core.SearchHits;
+import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -38,12 +38,18 @@ public class ProductQueryController {
                                  @RequestParam(defaultValue = "BEST_MATCH") SortOption sort,
                                  @RequestParam(defaultValue = "0") @Min(0) @Max(99) int page,
                                  @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        SearchHits<ProductDocument> hits =
+        ProductSearchResult result =
                 productSearchService.search(q, category, brand, maxPrice, sort, page, size);
 
-        List<ProductResponse> products = hits.stream()
+        List<ProductResponse> products = result.hits().stream()
                 .map(hit -> ProductResponse.from(hit.getContent()))
                 .toList();
-        return new SearchResponse(products, page, size, hits.getTotalHits());
+        return new SearchResponse(products, page, size, result.hits().getTotalHits(), result.onlySimilar());
+    }
+
+    /** Names for the search box, while the customer is typing. */
+    @GetMapping("/api/search/suggestions")
+    public List<String> suggest(@RequestParam @Size(max = 100) String q) {
+        return productSearchService.suggest(q);
     }
 }

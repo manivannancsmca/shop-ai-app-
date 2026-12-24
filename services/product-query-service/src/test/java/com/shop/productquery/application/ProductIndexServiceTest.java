@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -56,6 +57,24 @@ class ProductIndexServiceTest {
         verify(repository, never()).save(any());
     }
 
+    @Test
+    void savesTheEmbedding() {
+        when(repository.findById(1L)).thenReturn(Optional.of(documentWithVersion(2)));
+
+        service.saveEmbedding(documentWithVersion(2), new float[]{1});
+
+        verify(repository).save(argThat(product -> product.embedding() != null && product.productVersion() == 2));
+    }
+
+    @Test
+    void anOldEmbeddingDoesNotOverwriteANewerProduct() {
+        when(repository.findById(1L)).thenReturn(Optional.of(documentWithVersion(3)));
+
+        service.saveEmbedding(documentWithVersion(2), new float[]{1});
+
+        verify(repository, never()).save(any());
+    }
+
     private ProductEvent eventWithVersion(long version) {
         return new ProductEvent("event-1", "PriceChanged", Instant.now(), 1L, version, "LAP-1042", "Arulon Book 14", "A quiet laptop",
                 "Arulon", "Laptops", new BigDecimal("57990"), "INR", "PUBLISHED", Map.of(), "photo-1");
@@ -63,6 +82,6 @@ class ProductIndexServiceTest {
 
     private ProductDocument documentWithVersion(long version) {
         return new ProductDocument(1L, version, "LAP-1042", "Arulon Book 14", "A quiet laptop",
-                "Arulon", "Laptops", new BigDecimal("57990"), "INR", "PUBLISHED", Map.of(), "photo-1");
+                "Arulon", "Laptops", new BigDecimal("57990"), "INR", "PUBLISHED", Map.of(), "photo-1", null);
     }
 }

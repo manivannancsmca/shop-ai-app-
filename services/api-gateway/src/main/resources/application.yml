@@ -76,6 +76,12 @@ spring:
                     redis-rate-limiter.requestedTokens: 1
                     redis-rate-limiter.burstCapacity: 300
                     redis-rate-limiter.replenishRate: 10
+            - id: suggestions   # its own limit, so a customer who types a lot can still open products
+              uri: http://localhost:8102
+              predicates:
+                - Path=/api/search/suggestions
+              filters:
+                - *normal-limit
             - id: products
               uri: http://localhost:8102
               predicates:

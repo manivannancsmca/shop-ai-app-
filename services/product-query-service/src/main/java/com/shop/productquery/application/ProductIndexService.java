@@ -8,7 +8,10 @@ import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
-/** Keeps the Elasticsearch copy up to date. */
+/**
+ * Keeps the Elasticsearch copy up to date.
+ * "synchronized": the Kafka listener and EmbeddingJob never change a product at the same moment.
+ */
 @Service
 public class ProductIndexService {
 
@@ -24,7 +27,7 @@ public class ProductIndexService {
      * Kafka can deliver the same event twice. We compare version numbers and
      * skip an event that is not newer, so a repeated event does no harm.
      */
-    public void apply(ProductEvent event) {
+    public synchronized void apply(ProductEvent event) {
         Optional<ProductDocument> existing = repository.findById(event.getProductId());
         if (existing.isPresent() && existing.get().productVersion() >= event.getVersion()) {
             log.info("Skipped old {} for product {} version {}",
@@ -45,7 +48,15 @@ public class ProductIndexService {
                 event.getCurrency(),
                 event.getStatus(),
                 event.getAttributes(),
-                event.getPhotoId()));
+                event.getPhotoId(),
+                null)); // EmbeddingJob makes it. Kafka must not wait for the AI model
         log.info("Saved {} for product {} version {}", event.getEventType(), event.getProductId(), event.getVersion());
+    }
+
+    /** Between reading and saving, a new event can arrive. Then we do nothing, and the job finds the new version. */
+    public synchronized void saveEmbedding(ProductDocument product, float[] embedding) {
+        repository.findById(product.id())
+                .filter(now -> now.productVersion().equals(product.productVersion()))
+                .ifPresent(now -> repository.save(now.withEmbedding(embedding)));
     }
 }
