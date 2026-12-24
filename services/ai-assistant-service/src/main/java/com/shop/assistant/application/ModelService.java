@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Talks to the AI model. There are three kinds of questions, and each has its own system prompt.
+ * Talks to the AI model. There are four kinds of questions, and each has its own system prompt.
  * A small model makes fewer mistakes when it gets only what it needs for one kind.
  */
 @Service
@@ -37,13 +37,15 @@ public class ModelService {
     private final Resource productsPrompt;
     private final Resource rulesPrompt;
     private final Resource ordersPrompt;
+    private final Resource reviewsPrompt;
     private final int maxRounds;
     private final Duration maxTime;
 
     public ModelService(ChatModel chatModel, ToolCallingManager toolCallingManager,
-                        @Value("classpath:prompts/products-v2.txt") Resource productsPrompt,
+                        @Value("classpath:prompts/products-v3.txt") Resource productsPrompt,
                         @Value("classpath:prompts/rules-v1.txt") Resource rulesPrompt,
                         @Value("classpath:prompts/orders-v1.txt") Resource ordersPrompt,
+                        @Value("classpath:prompts/reviews-v1.txt") Resource reviewsPrompt,
                         @Value("${assistant.max-rounds}") int maxRounds,
                         @Value("${assistant.max-time}") Duration maxTime) {
         this.chatModel = chatModel;
@@ -51,6 +53,7 @@ public class ModelService {
         this.productsPrompt = productsPrompt;
         this.rulesPrompt = rulesPrompt;
         this.ordersPrompt = ordersPrompt;
+        this.reviewsPrompt = reviewsPrompt;
         this.maxRounds = maxRounds;
         this.maxTime = maxTime;
     }
@@ -68,6 +71,11 @@ public class ModelService {
     /** Our code already read the order, so this is one call without tools too. */
     public ModelResult askAboutOrders(OrderQuestion question, String order) {
         return askOnce(ordersPrompt, "ORDER:\n" + order + "\n", question.earlierQuestion(), question.question());
+    }
+
+    /** Reviews are text from strangers. The model has no tools here, so a bad review cannot make it do anything. */
+    public ModelResult askAboutReviews(String question, String productName, String reviews) {
+        return askOnce(reviewsPrompt, "PRODUCT: " + productName + "\nREVIEWS:\n" + reviews + "\n", "", question);
     }
 
     private ModelResult askOnce(Resource systemPrompt, String facts, String earlierQuestions, String question) {

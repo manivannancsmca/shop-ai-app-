@@ -1,8 +1,10 @@
 package com.shop.commercemcp.infrastructure;
 
 import com.shop.commercemcp.application.ProductClient;
+import com.shop.commercemcp.application.ReviewClient;
 import com.shop.commercemcp.application.ShopUnavailableException;
 import com.shop.commercemcp.domain.Product;
+import com.shop.commercemcp.domain.Rating;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,7 +20,8 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Asks two services: product-query-service for the products, and inventory-service for the stock.
+ * Asks three services: product-query-service for the products, inventory-service for the stock,
+ * and product-command-service for the ratings.
  * It uses only the public addresses, so an AI can never see more than a customer.
  */
 @Component
@@ -29,13 +32,16 @@ public class HttpProductClient implements ProductClient {
     private static final int MAX_DESCRIPTION = 500; // letters
 
     private final RestClient restClient;
+    private final ReviewClient reviewClient;
     private final String productUrl;
     private final String inventoryUrl;
 
     public HttpProductClient(RestClient.Builder builder,
+                             ReviewClient reviewClient,
                              @Value("${services.product-query.url}") String productUrl,
                              @Value("${services.inventory.url}") String inventoryUrl) {
         this.restClient = builder.build();
+        this.reviewClient = reviewClient;
         this.productUrl = productUrl;
         this.inventoryUrl = inventoryUrl;
     }
@@ -47,9 +53,11 @@ public class HttpProductClient implements ProductClient {
             if (found.isEmpty()) {
                 return List.of();
             }
-            Map<Long, Integer> stock = getStock(found.stream().map(FoundProduct::id).toList());
+            List<Long> ids = found.stream().map(FoundProduct::id).toList();
+            Map<Long, Integer> stock = getStock(ids);
+            Map<Long, Rating> ratings = reviewClient.getRatings(ids);
             return found.stream()
-                    .map(product -> product.withStock(stock.getOrDefault(product.id(), 0)))
+                    .map(product -> product.toProduct(stock.getOrDefault(product.id(), 0), ratings.get(product.id())))
                     .toList();
         } catch (RestClientException exception) {
             log.error("We cannot search the products", exception);
@@ -88,10 +96,12 @@ public class HttpProductClient implements ProductClient {
     private record FoundProduct(Long id, String name, String description, String brand, String category,
                                 BigDecimal price, String currency, Map<String, String> attributes) {
 
-        Product withStock(int available) {
+        /** rating is null if there are no reviews. */
+        Product toProduct(int available, Rating rating) {
             String shortDescription = description.length() <= MAX_DESCRIPTION
                     ? description : description.substring(0, MAX_DESCRIPTION) + "...";
-            return new Product(id, name, shortDescription, brand, category, price, currency, attributes, available);
+            return new Product(id, name, shortDescription, brand, category, price, currency, attributes, available,
+                    rating == null ? null : rating.averageRating(), rating == null ? 0 : rating.reviewCount());
         }
     }
 }

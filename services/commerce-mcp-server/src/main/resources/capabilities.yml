@@ -12,6 +12,11 @@ commerce:
       enabled: true
       risk: READ
       roles: CUSTOMER
+    - name: get_product_reviews
+      version: 1
+      enabled: true
+      risk: READ
+      roles: CUSTOMER
     - name: get_my_orders
       version: 1
       enabled: true

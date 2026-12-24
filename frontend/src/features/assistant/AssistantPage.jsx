@@ -3,6 +3,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { ProductGrid } from "../catalogue/ProductGrid.jsx";
 import { OrderList } from "../orders/OrderParts.jsx";
 import { PreparedOrder } from "../orders/PreparedOrder.jsx";
+import { Stars } from "../reviews/Stars.jsx";
 import { useAsk, useChat, useNewChat, useUsage } from "./assistantHooks.js";
 
 export function AssistantPage() {
@@ -31,7 +32,7 @@ function Chat({ chat }) {
         </button>
       </div>
       <p className="quiet">
-        Ask about our products, your orders, delivery, returns, warranty or payment in your own words. If you like a
+        Ask about our products, what customers say about them, your orders, delivery, returns, warranty or payment in your own words. If you like a
         product, write "I want to buy it". Kadai is an AI and can make mistakes. The product cards, the orders and the
         texts from our help pages are always right.
       </p>
@@ -70,6 +71,7 @@ function Message({ question, answer }) {
       <p className="chat-question">{question}</p>
       <p className="chat-answer">{answer.text}</p>
       {answer.products.length > 0 && <ProductGrid products={answer.products} stock={stock} />}
+      {answer.reviews.length > 0 && <CustomerReviews reviews={answer.reviews} />}
       {answer.quoteId && <PreparedOrder quoteId={answer.quoteId} />}
       {answer.orders.length > 0 && <OrderList orders={answer.orders} />}
       {answer.sources.length > 0 && <Sources sources={answer.sources} />}
@@ -86,6 +88,21 @@ function Sources({ sources }) {
         <blockquote key={text}>
           <p>{text}</p>
           <Link to={`/help/${documentId}`}>{section ? `${title}: ${section}` : title}</Link>
+        </blockquote>
+      ))}
+    </div>
+  );
+}
+
+/** What the customers really wrote. The answer above is only a summary by the AI. */
+function CustomerReviews({ reviews }) {
+  return (
+    <div className="sources">
+      <p className="quiet">From the newest reviews:</p>
+      {reviews.map(({ rating, text }, index) => (
+        <blockquote key={index}>
+          <Stars rating={rating} />
+          <p>{text}</p>
         </blockquote>
       ))}
     </div>

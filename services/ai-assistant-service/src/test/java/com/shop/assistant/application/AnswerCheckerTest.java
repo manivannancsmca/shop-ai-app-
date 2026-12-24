@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AnswerCheckerTest {
 
     private static final List<Product> FOUND = List.of(new Product(1L, "Arulon Book 14", "A quiet laptop.",
-            "Arulon", "Laptops", new BigDecimal("57990.0"), "INR", Map.of(), 10));
+            "Arulon", "Laptops", new BigDecimal("57990.0"), "INR", Map.of(), 10, 4.3, 12));
 
     private final AnswerChecker checker = new AnswerChecker();
 
@@ -41,6 +41,13 @@ class AnswerCheckerTest {
     @Test
     void otherNumbersAreNotPrices() {
         assertTrue(check("It has 16 GB, weighs 1.3 kg and shows 1920 x 1200 points."));
+    }
+
+    @Test
+    void refusesInventedStars() {
+        assertTrue(checker.hasOnlyRealRatings("It has 4.3 out of 5 stars from 12 reviews.", FOUND, "good laptop"));
+        assertFalse(checker.hasOnlyRealRatings("It has 4.9 stars.", FOUND, "good laptop"));
+        assertFalse(checker.hasOnlyRealRatings("It has 300 reviews.", FOUND, "good laptop"));
     }
 
     private boolean check(String answer) {

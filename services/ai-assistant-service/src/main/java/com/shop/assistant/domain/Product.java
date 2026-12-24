@@ -3,7 +3,7 @@ package com.shop.assistant.domain;
 import java.math.BigDecimal;
 import java.util.Map;
 
-/** A product the assistant found. available is the public number: 0 to 10. */
+/** A product the assistant found. available is the public number: 0 to 10. averageRating is null if there are no reviews. */
 public record Product(
         Long id,
         String name,
@@ -13,5 +13,7 @@ public record Product(
         BigDecimal price,
         String currency,
         Map<String, String> attributes,
-        int available) {
+        int available,
+        Double averageRating,
+        long reviewCount) {
 }

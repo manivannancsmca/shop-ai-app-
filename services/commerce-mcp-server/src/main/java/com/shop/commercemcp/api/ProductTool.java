@@ -24,7 +24,7 @@ public class ProductTool {
     }
 
     @McpTool(name = "find_products", generateOutputSchema = true,
-            description = "Finds up to 4 products of the shop with price, features and stock.",
+            description = "Finds up to 4 products of the shop with price, features, stock and customer rating.",
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
     public ProductList findProducts(

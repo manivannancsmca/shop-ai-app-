@@ -26,7 +26,7 @@ spring:
         name: commerce-mcp-server
         version: 1.0.0
         protocol: MODERN   # one POST for each call. The server remembers nothing between two calls
-        instructions: Products and orders of the online shop Kadai.
+        instructions: Products, reviews and orders of the online shop Kadai.
         modern:
           mcp-endpoint: /mcp
           subscriptions: false          # our list of tools changes only when we restart
@@ -39,6 +39,8 @@ services:
     secret: ${COMMERCE_MCP_SECRET}   # comes from infra\.env
   product-query:
     url: http://localhost:8102
+  product-command:   # the reviews
+    url: http://localhost:8101
   inventory:
     url: http://localhost:8104
   order:

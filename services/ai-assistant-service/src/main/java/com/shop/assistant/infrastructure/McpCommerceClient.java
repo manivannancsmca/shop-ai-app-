@@ -5,6 +5,7 @@ import com.shop.assistant.application.ServiceUnavailableException;
 import com.shop.assistant.domain.Order;
 import com.shop.assistant.domain.PreparedOrder;
 import com.shop.assistant.domain.Product;
+import com.shop.assistant.domain.ProductReviews;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
 import io.modelcontextprotocol.modern.client.McpClient;
@@ -57,6 +58,13 @@ public class McpCommerceClient implements CommerceClient {
         input.put("category", category);
         input.put("maxPrice", maxPrice);
         return call(customerToken, "find_products", input, ProductList.class).products();
+    }
+
+    @Override
+    public ProductReviews getReviews(String customerToken, Long productId) {
+        Map<String, Object> input = new HashMap<>();
+        input.put("productId", productId);
+        return call(customerToken, "get_product_reviews", input, ProductReviews.class);
     }
 
     @Override

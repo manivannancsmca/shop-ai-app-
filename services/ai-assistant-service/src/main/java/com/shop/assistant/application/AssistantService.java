@@ -24,19 +24,25 @@ public class AssistantService {
 
     private final ModelService modelService;
     private final CommerceClient commerceClient;
+    private final ProductFinder productFinder;
     private final OrderPreparer orderPreparer;
+    private final ReviewAnswerService reviewAnswerService;
     private final KnowledgeService knowledgeService;
     private final ChatRepository chatRepository;
     private final AllowanceService allowanceService;
     private final AnswerChecker answerChecker;
 
-    public AssistantService(ModelService modelService, CommerceClient commerceClient, OrderPreparer orderPreparer,
+    public AssistantService(ModelService modelService, CommerceClient commerceClient,
+                            ProductFinder productFinder, OrderPreparer orderPreparer,
+                            ReviewAnswerService reviewAnswerService,
                             KnowledgeService knowledgeService,
                             ChatRepository chatRepository, AllowanceService allowanceService,
                             AnswerChecker answerChecker) {
         this.modelService = modelService;
         this.commerceClient = commerceClient;
+        this.productFinder = productFinder;
         this.orderPreparer = orderPreparer;
+        this.reviewAnswerService = reviewAnswerService;
         this.knowledgeService = knowledgeService;
         this.chatRepository = chatRepository;
         this.allowanceService = allowanceService;
@@ -63,8 +69,12 @@ public class AssistantService {
             if (answer == null && orderQuestion != null) {
                 answer = answerFromOrders(customer, orderQuestion);
             }
+            ReviewQuestion reviewQuestion = ReviewQuestion.find(question, oldMessages);
+            if (answer == null && reviewQuestion != null) {
+                answer = reviewAnswerService.answer(customer, chatId, reviewQuestion);
+            }
             if (answer == null) {
-                answer = answerFromRulesOrProducts(customer, oldMessages, question);
+                answer = answerFromRulesOrProducts(customer, chatId, oldMessages, question);
             }
             chatRepository.add(customerId, chatId, question, answer.text());
             if (!answer.products().isEmpty()) {
@@ -95,17 +105,18 @@ public class AssistantService {
         allowanceService.addUsedTokens(customer.id(), result.usedTokens());
 
         String text = result.text();
-        if (isNoAnswer(text) && question.orderNumber() == null) {
+        if (answerChecker.isNoAnswer(text) && question.orderNumber() == null) {
             return null; // perhaps our rules help, for example for "Is my parcel insured?"
         }
-        if (isNoAnswer(text) || !answerChecker.hasOnlyKnownNumbers(text, orderText + " " + question.question())) {
+        if (answerChecker.isNoAnswer(text) || !answerChecker.hasOnlyKnownNumbers(text, orderText + " " + question.question())) {
             log.warn("The answer does not fit to the order, so we did not show it: {}", text);
             return Answer.withOrders("Please open your order to see everything about it.", List.of(order));
         }
         return Answer.withOrders(text.strip(), List.of(order));
     }
 
-    private Answer answerFromRulesOrProducts(Customer customer, List<ChatMessage> oldMessages, String question) {
+    private Answer answerFromRulesOrProducts(Customer customer, String chatId, List<ChatMessage> oldMessages,
+                                             String question) {
         FoundRules rules = knowledgeService.findRules(question, oldMessages);
         if (!rules.evidence().isEmpty()) {
             Answer answer = answerFromRules(customer.id(), rules);
@@ -113,7 +124,7 @@ public class AssistantService {
                 return answer;
             }
         }
-        return answerFromProducts(customer, oldMessages, question, rules);
+        return answerFromProducts(customer, chatId, oldMessages, question, rules);
     }
 
     /** Delivery, returns, warranty, payment. Returns null if our documents do not answer the question. */
@@ -122,7 +133,7 @@ public class AssistantService {
         allowanceService.addUsedTokens(customerId, result.usedTokens());
 
         String text = result.text();
-        if (isNoAnswer(text)) {
+        if (answerChecker.isNoAnswer(text)) {
             return null;
         }
         if (!answerChecker.hasOnlyKnownNumbers(text, rules.allText())) {
@@ -132,14 +143,10 @@ public class AssistantService {
         return Answer.withSources(text.strip(), toSources(knowledgeService.findSources(text, rules.evidence())));
     }
 
-    /** The prompts say: answer "I do not know that" if the facts do not help. */
-    private boolean isNoAnswer(String text) {
-        return text == null || text.isBlank() || text.toLowerCase().contains("do not know");
-    }
-
-    private Answer answerFromProducts(Customer customer, List<ChatMessage> oldMessages, String question,
+    private Answer answerFromProducts(Customer customer, String chatId, List<ChatMessage> oldMessages, String question,
                                       FoundRules rules) {
-        ProductTools tools = new ProductTools(commerceClient, customer.token(), question);
+        List<Product> meant = productFinder.findMeantProducts(customer, chatId, question);
+        ProductTools tools = new ProductTools(commerceClient, customer.token(), question, meant);
         ModelResult result = modelService.askAboutProducts(oldMessages, question, tools);
         allowanceService.addUsedTokens(customer.id(), result.usedTokens());
 
@@ -148,8 +155,9 @@ public class AssistantService {
         if (text == null || text.isBlank()) {
             return safeAnswer(found);
         }
-        if (!answerChecker.hasOnlyRealPrices(text, found, question)) {
-            log.warn("The answer had a price that is not real, so we did not show it: {}", text);
+        if (!answerChecker.hasOnlyRealPrices(text, found, question)
+                || !answerChecker.hasOnlyRealRatings(text, found, question)) {
+            log.warn("The answer had a price or a rating that is not real, so we did not show it: {}", text);
             return safeAnswer(found);
         }
         if (answerChecker.talksAboutRules(text)) {

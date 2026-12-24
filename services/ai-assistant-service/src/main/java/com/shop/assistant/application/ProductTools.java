@@ -28,19 +28,23 @@ public class ProductTools {
     private final CommerceClient commerceClient;
     private final String customerToken;
     private final String question;
+    private final List<Product> lastProducts;
     private final BigDecimal priceLimit;
     private final List<Product> found = new ArrayList<>();
 
-    public ProductTools(CommerceClient commerceClient, String customerToken, String question) {
+    /** lastProducts: what "it" means in the question. Empty if the question does not say "it". */
+    public ProductTools(CommerceClient commerceClient, String customerToken, String question,
+                        List<Product> lastProducts) {
         this.commerceClient = commerceClient;
         this.customerToken = customerToken;
         this.question = question;
+        this.lastProducts = lastProducts;
         this.priceLimit = PriceLimit.find(question);
     }
 
     // The model reads these descriptions to decide if and how it uses the tool
     @Tool(name = "findProducts", description = """
-            Finds products of our shop with their price in rupees, features and stock.
+            Finds products of our shop with their price in rupees, features, stock and customer rating.
             Use it for every question about products, also to compare products or to check a price.""")
     public List<ProductForModel> findProducts(
             @ToolParam(required = false, description = """
@@ -55,6 +59,10 @@ public class ProductTools {
         List<Product> products = findNamedProducts();
         if (products.isEmpty()) {
             products = search(searchWords, category);
+        }
+        if (products.isEmpty()) {
+            // "How much is it?" In our tests the model often sent an empty search for this
+            products = lastProducts;
         }
         for (Product product : products) {
             if (!found.contains(product)) {
@@ -98,7 +106,7 @@ public class ProductTools {
 
     /** Only the fields the model needs. Fewer fields mean fewer tokens. */
     public record ProductForModel(String name, String description, String brand, String priceInRupees,
-                                  Map<String, String> features, String stock) {
+                                  Map<String, String> features, String stock, String rating) {
 
         static ProductForModel from(Product product) {
             String stock = "in stock";
@@ -108,7 +116,14 @@ public class ProductTools {
                 stock = "only " + product.available() + " left";
             }
             return new ProductForModel(product.name(), product.description(), product.brand(),
-                    product.price().stripTrailingZeros().toPlainString(), product.attributes(), stock);
+                    product.price().stripTrailingZeros().toPlainString(), product.attributes(), stock, writeRating(product));
+        }
+
+        private static String writeRating(Product product) {
+            if (product.averageRating() == null) {
+                return "no reviews yet";
+            }
+            return product.averageRating() + " out of 5 stars, " + product.reviewCount() + " reviews";
         }
     }
 }

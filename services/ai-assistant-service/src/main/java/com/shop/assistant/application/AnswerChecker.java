@@ -4,7 +4,9 @@ import com.shop.assistant.domain.Product;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,11 +21,21 @@ public class AnswerChecker {
     private static final Pattern AMOUNT = Pattern.compile(
             "(?:₹|\\bRs\\.?|\\bINR)\\s*(\\d[\\d,]*(?:\\.\\d+)?)"
                     + "|\\b(\\d{1,3}(?:,\\d{2,3})+(?:\\.\\d+)?)"
-                    + "|\\b(\\d+(?:\\.\\d+)?)\\s*(?:rupees|INR)\\b",
+                    + "|\\b(\\d+(?:\\.\\d+)?)\\s*(?:rupees?|INR)\\b",
             Pattern.CASE_INSENSITIVE);
+
+    /** Words that a summary needs, but that say nothing about the product. */
+    private static final Set<String> SMALL_WORDS = Set.of(("a after also and are but can complain customer customers does find finds "
+            + "for from get gets has have however its like many mention more most not one other others people product review "
+            + "reviewer reviewers reviews say says some than that the their them they think this very was what when which "
+            + "while with you").split(" "));
 
     /** Numbers without a currency: "under 60000", "10 days". */
     private static final Pattern NUMBER = Pattern.compile("\\d[\\d,]*(?:\\.\\d+)?");
+
+    /** "4.3 out of 5", "4.3 stars" and "12 reviews". */
+    private static final Pattern RATING = Pattern.compile(
+            "(\\d+(?:\\.\\d+)?)[\\s-]*(?:out of 5|/ ?5|stars?\\b|reviews?\\b)", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern RULE_WORDS = Pattern.compile(
             "\\b(return|refund|warrant|guarantee|deliver|ship)", Pattern.CASE_INSENSITIVE);
@@ -49,6 +61,15 @@ public class AnswerChecker {
         return true;
     }
 
+    /** The model must not invent stars, and not write the stars of a product that has no reviews. */
+    public boolean hasOnlyRealRatings(String answer, List<Product> products, String question) {
+        return RATING.matcher(answer).results().map(rating -> new BigDecimal(rating.group(1)))
+                .allMatch(number -> isIn(number, question) || products.stream().anyMatch(product ->
+                        number.compareTo(BigDecimal.valueOf(product.reviewCount())) == 0
+                                || product.averageRating() != null
+                                && number.compareTo(BigDecimal.valueOf(product.averageRating())) == 0));
+    }
+
     /** "14 days" is wrong if our documents say "10 days". known is the text that we gave to the model. */
     public boolean hasOnlyKnownNumbers(String answer, String known) {
         return NUMBER.matcher(answer).results()
@@ -63,6 +84,40 @@ public class AnswerChecker {
     /** "We do not have a pink laptop" is fine without a product name. "We have the Acer 3" is invented. */
     public boolean saysNo(String answer) {
         return NO_WORDS.matcher(answer).find();
+    }
+
+    /**
+     * In our tests the model got one short review, and invented "ergonomic design" and "long battery life".
+     * So most words of its summary must be in the facts: the reviews and the product.
+     */
+    public boolean usesWordsOf(String summary, String facts) {
+        List<String> words = getWords(summary);
+        long found = words.stream().filter(word -> isWordIn(word, facts)).count();
+        return found >= words.size() * 0.6;
+    }
+
+    /** "Is it waterproof?" No review says so, but the model answered "Customers say it is not waterproof". */
+    public boolean repeatsUnknownWords(String summary, String question, String facts) {
+        List<String> summaryWords = getWords(summary);
+        return getWords(question).stream().anyMatch(word -> summaryWords.contains(word) && !isWordIn(word, facts));
+    }
+
+    /** Only the words that say something, so without "the" and "customers". */
+    private List<String> getWords(String text) {
+        return Arrays.stream(text.toLowerCase().split("[^a-z]+"))
+                .filter(word -> word.length() > 2 && !SMALL_WORDS.contains(word))
+                .toList();
+    }
+
+    /** We compare only the first 5 letters: "comfort" fits to "comfortable". */
+    private boolean isWordIn(String word, String facts) {
+        String start = word.substring(0, Math.min(5, word.length()));
+        return Arrays.stream(facts.toLowerCase().split("[^a-z]+")).anyMatch(fact -> fact.startsWith(start));
+    }
+
+    /** The prompts say: answer "I do not know that" if the facts do not help. */
+    public boolean isNoAnswer(String answer) {
+        return answer == null || answer.isBlank() || answer.toLowerCase().contains("do not know");
     }
 
     private boolean isIn(BigDecimal amount, String text) {

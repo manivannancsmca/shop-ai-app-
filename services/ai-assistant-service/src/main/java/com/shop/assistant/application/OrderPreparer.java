@@ -15,18 +15,18 @@ import java.util.List;
 public class OrderPreparer {
 
     private final CommerceClient commerceClient;
-    private final ChatRepository chatRepository;
+    private final ProductFinder productFinder;
 
-    public OrderPreparer(CommerceClient commerceClient, ChatRepository chatRepository) {
+    public OrderPreparer(CommerceClient commerceClient, ProductFinder productFinder) {
         this.commerceClient = commerceClient;
-        this.chatRepository = chatRepository;
+        this.productFinder = productFinder;
     }
 
     /** Returns null if we do not know the product, for example "I want to buy headphones". Then we search. */
     public Answer prepare(Customer customer, String chatId, BuyQuestion question) {
-        List<Product> products = findNamedProducts(customer, question.question());
+        List<Product> products = productFinder.findNamedProducts(customer, question.question());
         if (products.isEmpty() && question.meansLastProduct()) {
-            products = findLastProducts(customer, chatId);
+            products = productFinder.findLastProducts(customer, chatId);
         }
         if (products.isEmpty()) {
             return null;
@@ -43,25 +43,5 @@ public class OrderPreparer {
         }
         return Answer.withPreparedOrder("I prepared this order. Please check it. "
                 + "Nothing is ordered until you click the button.", order.quoteId());
-    }
-
-    private List<Product> findNamedProducts(Customer customer, String question) {
-        String text = question.toLowerCase();
-        List<Product> named = commerceClient.findProducts(customer.token(), question, null, null).stream()
-                .filter(product -> text.contains(product.name().toLowerCase()))
-                .toList();
-        // "Drift mouse Pro" has the name "Drift mouse" inside. Take only the longer one
-        return named.stream()
-                .filter(product -> named.stream().noneMatch(other -> other != product
-                        && other.name().toLowerCase().contains(product.name().toLowerCase())))
-                .toList();
-    }
-
-    /** The products of the last answer with product cards. We load them again, because the stock changes. */
-    private List<Product> findLastProducts(Customer customer, String chatId) {
-        return chatRepository.findLastProducts(customer.id(), chatId).stream()
-                .flatMap(name -> commerceClient.findProducts(customer.token(), name, null, null).stream()
-                        .filter(product -> product.name().equals(name)).limit(1))
-                .toList();
     }
 }

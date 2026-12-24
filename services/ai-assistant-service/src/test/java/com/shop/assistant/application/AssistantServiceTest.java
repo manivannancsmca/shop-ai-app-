@@ -29,9 +29,9 @@ import static org.mockito.Mockito.when;
 class AssistantServiceTest {
 
     private static final Product LAPTOP = new Product(1L, "Arulon Book 14", "A quiet laptop.",
-            "Arulon", "Laptops", new BigDecimal("57990"), "INR", Map.of(), 10);
+            "Arulon", "Laptops", new BigDecimal("57990"), "INR", Map.of(), 10, 4.3, 12);
     private static final Product OTHER = new Product(2L, "Tessera Slim 15", "A big laptop.",
-            "Tessera", "Laptops", new BigDecimal("54490"), "INR", Map.of(), 10);
+            "Tessera", "Laptops", new BigDecimal("54490"), "INR", Map.of(), 10, 4.3, 12);
 
     private static final Order NEW_ORDER = order(12L, "SHIPPED", "The parcel is on the way.");
     private static final Order OLD_ORDER = order(11L, "DELIVERED", "The parcel arrived.");
@@ -44,8 +44,12 @@ class AssistantServiceTest {
     private final KnowledgeClient documents = mock(KnowledgeClient.class);
     private final ChatRepository chats = mock(ChatRepository.class);
     private final AllowanceService allowance = mock(AllowanceService.class);
+    private final AnswerChecker checker = new AnswerChecker();
+    private final ProductFinder products = new ProductFinder(shop, chats);
     private final AssistantService service =
-            new AssistantService(model, shop, new OrderPreparer(shop, chats), new KnowledgeService(documents), chats, allowance, new AnswerChecker());
+            new AssistantService(model, shop, products, new OrderPreparer(shop, products),
+                    new ReviewAnswerService(products, shop, model, allowance, checker),
+                    new KnowledgeService(documents), chats, allowance, checker);
 
     @BeforeEach
     void twoLaptops() {

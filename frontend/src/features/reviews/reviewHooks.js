@@ -10,6 +10,21 @@ export function useReviews(productId, page) {
   });
 }
 
+/**
+ * The stars for some products, as a map: product id -> { averageRating, reviewCount }.
+ * A product without reviews is missing. The map is undefined while it is loading, or if it does not work.
+ * @param {number[]} productIds
+ */
+export function useRatings(productIds) {
+  const ids = productIds.join(",");
+  const { data } = useQuery({
+    queryKey: ["ratings", ids],
+    queryFn: () => request("GET", `/api/reviews/ratings?productIds=${ids}`),
+    enabled: productIds.length > 0,
+  });
+  return data && new Map(data.map((rating) => [rating.productId, rating]));
+}
+
 /** The review of the customer who is signed in: { canReview, rating, text, status }. */
 export function useOwnReview(productId) {
   return useQuery({
@@ -25,6 +40,7 @@ export function useSaveReview(productId) {
     onSuccess: (ownReview) => {
       queryClient.setQueryData(["own-review", productId], ownReview);
       queryClient.invalidateQueries({ queryKey: ["reviews", productId] });
+      queryClient.invalidateQueries({ queryKey: ["ratings"] });
     },
   });
 }

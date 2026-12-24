@@ -25,7 +25,7 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/reviews/mine").hasRole("CUSTOMER")
-                .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/reviews/ratings").permitAll()
                 .requestMatchers("/internal/**").hasRole("SERVICE") // only our own services
                 .anyRequest().denyAll());
         http.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()));

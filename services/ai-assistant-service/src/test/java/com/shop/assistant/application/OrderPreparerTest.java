@@ -26,7 +26,7 @@ class OrderPreparerTest {
 
     private final CommerceClient shop = mock(CommerceClient.class);
     private final ChatRepository chats = mock(ChatRepository.class);
-    private final OrderPreparer preparer = new OrderPreparer(shop, chats);
+    private final OrderPreparer preparer = new OrderPreparer(shop, new ProductFinder(shop, chats));
 
     @Test
     void preparesTheProductOfTheLastAnswer() {
@@ -76,6 +76,6 @@ class OrderPreparerTest {
     }
 
     private static Product product(Long id, String name) {
-        return new Product(id, name, "", "Drift", "Keyboards and mice", new BigDecimal("1299"), "INR", Map.of(), 10);
+        return new Product(id, name, "", "Drift", "Keyboards and mice", new BigDecimal("1299"), "INR", Map.of(), 10, 4.3, 12);
     }
 }

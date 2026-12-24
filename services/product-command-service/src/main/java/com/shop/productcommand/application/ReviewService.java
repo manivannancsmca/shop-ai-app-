@@ -13,6 +13,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 /** Product reviews. Only a customer who received the product can write one. */
@@ -79,10 +80,9 @@ public class ReviewService {
                 productId, ReviewStatus.VISIBLE, PageRequest.of(page, size, NEWEST_FIRST));
     }
 
-    /** Hidden reviews do not count. The result is null when there are no reviews. */
-    public Double averageRating(Long productId) {
-        Double average = reviewRepository.findAverageRating(productId, ReviewStatus.VISIBLE);
-        return average == null ? null : Math.round(average * 10) / 10.0; // one decimal, for example 4.3
+    /** Hidden reviews do not count. A product without reviews is missing in the result. */
+    public List<RatingSummary> getRatings(List<Long> productIds) {
+        return reviewRepository.findRatings(productIds, ReviewStatus.VISIBLE);
     }
 
     /** For the admin. A null status means all reviews. */

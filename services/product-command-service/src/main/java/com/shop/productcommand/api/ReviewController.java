@@ -1,10 +1,12 @@
 package com.shop.productcommand.api;
 
+import com.shop.productcommand.application.RatingSummary;
 import com.shop.productcommand.application.ReviewService;
 import com.shop.productcommand.domain.Review;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -34,8 +36,15 @@ public class ReviewController {
                                    @RequestParam(defaultValue = "5") @Min(1) @Max(50) int size) {
         Page<Review> result = reviewService.listVisibleReviews(productId, page, size);
         List<ReviewResponse> reviews = result.getContent().stream().map(ReviewResponse::from).toList();
-        return new ReviewPageResponse(reviewService.averageRating(productId), reviews,
-                page, size, result.getTotalElements());
+        List<RatingSummary> ratings = reviewService.getRatings(List.of(productId));
+        Double averageRating = ratings.isEmpty() ? null : ratings.getFirst().averageRating();
+        return new ReviewPageResponse(averageRating, reviews, page, size, result.getTotalElements());
+    }
+
+    /** For the stars on the product cards. A product without reviews is missing in the answer. */
+    @GetMapping("/ratings")
+    public List<RatingSummary> getRatings(@RequestParam @Size(min = 1, max = 100) List<Long> productIds) {
+        return reviewService.getRatings(productIds);
     }
 
     /** The customer id comes from the token. So nobody can write a review for another person. */
