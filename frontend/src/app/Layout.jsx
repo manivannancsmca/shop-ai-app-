@@ -48,6 +48,7 @@ function Header() {
             Ask Kadai
           </NavLink>
           <NavLink to="/orders">Orders</NavLink>
+          <NavLink to="/wishlist">Wishlist</NavLink>
           {isSignedIn ? <NavLink to="/account">Account</NavLink> : <NavLink to="/sign-in">Sign in</NavLink>}
           <NavLink to="/cart">Cart ({count})</NavLink>
         </nav>

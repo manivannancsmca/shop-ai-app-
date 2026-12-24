@@ -17,12 +17,17 @@ public class OrderService {
 
     private final QuoteRepository quoteRepository;
     private final OrderRepository orderRepository;
+    private final CouponRepository couponRepository;
+    private final CouponService couponService;
     private final OrderEventService orderEventService;
 
     public OrderService(QuoteRepository quoteRepository, OrderRepository orderRepository,
+                        CouponRepository couponRepository, CouponService couponService,
                         OrderEventService orderEventService) {
         this.quoteRepository = quoteRepository;
         this.orderRepository = orderRepository;
+        this.couponRepository = couponRepository;
+        this.couponService = couponService;
         this.orderEventService = orderEventService;
     }
 
@@ -34,6 +39,12 @@ public class OrderService {
     public Order placeOrder(String customerId, String quoteId, String idempotencyKey) {
         Quote quote = quoteRepository.findAndLock(quoteId, customerId)
                 .orElseThrow(() -> new NotFoundException("Quote " + quoteId + " was not found."));
+
+        if (quote.getCouponCode() != null) {
+            // Only one order at a time can use this coupon. The lock must come before we read any order: MySQL
+            // shows a transaction the data from its first normal read, so later we would miss a new order.
+            couponRepository.findAndLock(quote.getCouponCode());
+        }
 
         // The customer clicked twice: return the order from the first click
         Optional<Order> existing = orderRepository.findByQuoteId(quoteId);
@@ -49,6 +60,11 @@ public class OrderService {
         }
         if (quote.isExpired()) {
             throw new BusinessRuleException("QUOTE_EXPIRED", "This offer has expired. Please check the price again.");
+        }
+
+        if (quote.getCouponCode() != null) {
+            // Again, because somebody could use it up since the quote, or an admin stopped it
+            couponService.check(quote.getCouponCode(), customerId, quote.getItemsTotal());
         }
 
         Order order = orderRepository.saveAndFlush(new Order(quote, idempotencyKey)); // flush gives us the order id

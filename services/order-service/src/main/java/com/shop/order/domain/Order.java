@@ -15,6 +15,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +43,8 @@ public class Order {
     @Embedded
     private DeliveryAddress address;
 
+    private String couponCode;
+    private BigDecimal discount;
     private BigDecimal total;
     private String currency;
 
@@ -74,6 +77,8 @@ public class Order {
         this.idempotencyKey = idempotencyKey;
         this.items.addAll(quote.getItems());
         this.address = quote.getAddress();
+        this.couponCode = quote.getCouponCode();
+        this.discount = quote.getDiscount();
         this.total = quote.getTotal();
         this.currency = quote.getCurrency();
         this.placedAt = Instant.now();
@@ -135,6 +140,18 @@ public class Order {
         return status == OrderStatus.PLACED || status == OrderStatus.STOCK_RESERVED;
     }
 
+    /**
+     * What the customer really paid for some pieces of a product. A coupon makes every product cheaper by the
+     * same percentage. We round down, so all products together are never more than the payment.
+     */
+    public BigDecimal getPaidPrice(OrderItem item, int quantity) {
+        BigDecimal price = item.price().multiply(BigDecimal.valueOf(quantity));
+        if (discount.signum() == 0) {
+            return price;
+        }
+        return price.multiply(total).divide(getItemsTotal(), 2, RoundingMode.DOWN);
+    }
+
     /** Null if the order is not delivered. */
     public Instant getDeliveredAt() {
         for (StatusChange step : history) {
@@ -175,6 +192,21 @@ public class Order {
         return address;
     }
 
+    /** Null if there is no coupon. */
+    public String getCouponCode() {
+        return couponCode;
+    }
+
+    public BigDecimal getDiscount() {
+        return discount;
+    }
+
+    /** What the products cost without the coupon. */
+    public BigDecimal getItemsTotal() {
+        return total.add(discount);
+    }
+
+    /** What the customer pays. */
     public BigDecimal getTotal() {
         return total;
     }

@@ -59,3 +59,18 @@ export function useStartPayment(id) {
     onSuccess: ({ paymentUrl }) => window.location.assign(paymentUrl),
   });
 }
+
+/**
+ * What the coupon does for this cart. When the cart changes, we ask the server again.
+ * @param {string | null} code null: the customer has no coupon
+ * @param {number} total the total of the cart
+ */
+export function useCoupon(code, total) {
+  return useQuery({
+    queryKey: ["orders", "coupon", code, total],
+    queryFn: () => request("GET", `/api/coupons/${encodeURIComponent(code)}?total=${total}`),
+    enabled: code !== null,
+    retry: false,
+    gcTime: 0, // always ask again, because a coupon can be used up
+  });
+}

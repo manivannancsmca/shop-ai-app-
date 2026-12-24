@@ -26,7 +26,8 @@ class QuoteServiceTest {
     private final StockClient stock = mock(StockClient.class);
     private final QuoteRepository quotes = mock(QuoteRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
-    private final QuoteService service = new QuoteService(products, stock, quotes, orders, Duration.ofMinutes(15));
+    private final QuoteService service = new QuoteService(products, stock, quotes, orders,
+            mock(CouponService.class), Duration.ofMinutes(15));
 
     private final DeliveryAddress address =
             new DeliveryAddress("Test Customer", "9876543210", "1 Main Street", "Chennai", "600001");
@@ -37,7 +38,7 @@ class QuoteServiceTest {
         when(stock.getStock(any())).thenReturn(List.of(new StockInfo(1L, 5)));
         when(quotes.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        Quote quote = service.createQuote("customer-1", List.of(new RequestedItem(1L, 2)), address);
+        Quote quote = service.createQuote("customer-1", List.of(new RequestedItem(1L, 2)), address, null);
 
         assertEquals(new BigDecimal("115980"), quote.getTotal());
     }
@@ -66,7 +67,7 @@ class QuoteServiceTest {
         when(lastOrder.getAddress()).thenReturn(address);
         when(orders.findFirstByCustomerIdOrderByIdDesc("customer-1")).thenReturn(Optional.of(lastOrder));
 
-        Quote quote = service.createQuote("customer-1", List.of(new RequestedItem(1L, 1)), null);
+        Quote quote = service.createQuote("customer-1", List.of(new RequestedItem(1L, 1)), null, null);
 
         assertEquals(address, quote.getAddress());
     }
@@ -74,13 +75,13 @@ class QuoteServiceTest {
     @Test
     void withoutAnyAddressThereIsNoQuote() {
         BusinessRuleException error = assertThrows(BusinessRuleException.class,
-                () -> service.createQuote("customer-1", List.of(new RequestedItem(1L, 1)), null));
+                () -> service.createQuote("customer-1", List.of(new RequestedItem(1L, 1)), null, null));
 
         assertEquals("ADDRESS_MISSING", error.getCode());
     }
 
     private String codeFor(List<RequestedItem> items) {
         return assertThrows(BusinessRuleException.class,
-                () -> service.createQuote("customer-1", items, address)).getCode();
+                () -> service.createQuote("customer-1", items, address, null)).getCode();
     }
 }

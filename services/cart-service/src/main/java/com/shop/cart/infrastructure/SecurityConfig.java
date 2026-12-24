@@ -23,6 +23,7 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health/**", "/error").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/cart/merge").hasRole("CUSTOMER")
+                .requestMatchers("/api/wishlist/**").hasRole("CUSTOMER")
                 .requestMatchers("/api/cart/**").permitAll() // guests have a cart too
                 .anyRequest().denyAll());
         http.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()));

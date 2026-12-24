@@ -1,6 +1,7 @@
 package com.shop.order.application;
 
 import com.shop.order.domain.BusinessRuleException;
+import com.shop.order.domain.Coupon;
 import com.shop.order.domain.DeliveryAddress;
 import com.shop.order.domain.Order;
 import com.shop.order.domain.OrderItem;
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -24,19 +26,23 @@ public class QuoteService {
     private final StockClient stockClient;
     private final QuoteRepository quoteRepository;
     private final OrderRepository orderRepository;
+    private final CouponService couponService;
     private final Duration quoteValidFor;
 
     public QuoteService(ProductClient productClient, StockClient stockClient, QuoteRepository quoteRepository,
-                        OrderRepository orderRepository, @Value("${order.quote-valid-for}") Duration quoteValidFor) {
+                        OrderRepository orderRepository, CouponService couponService,
+                        @Value("${order.quote-valid-for}") Duration quoteValidFor) {
         this.productClient = productClient;
         this.stockClient = stockClient;
         this.quoteRepository = quoteRepository;
         this.orderRepository = orderRepository;
+        this.couponService = couponService;
         this.quoteValidFor = quoteValidFor;
     }
 
     // No @Transactional here: we must not keep a database connection busy while we wait for other services
-    public Quote createQuote(String customerId, List<RequestedItem> requestedItems, DeliveryAddress address) {
+    public Quote createQuote(String customerId, List<RequestedItem> requestedItems, DeliveryAddress address,
+                             String couponCode) {
         List<Long> productIds = requestedItems.stream().map(RequestedItem::productId).toList();
         if (productIds.stream().distinct().count() < productIds.size()) {
             throw new BusinessRuleException("DUPLICATE_PRODUCT", "Send each product once, with its quantity.");
@@ -68,7 +74,14 @@ public class QuoteService {
         }
 
         String currency = products.get(productIds.get(0)).currency(); // the shop has one currency
-        Quote quote = new Quote(customerId, items, deliveryAddress, currency, Instant.now().plus(quoteValidFor));
+        BigDecimal itemsTotal = BigDecimal.ZERO;
+        for (OrderItem item : items) {
+            itemsTotal = itemsTotal.add(item.lineTotal());
+        }
+        boolean hasCoupon = couponCode != null && !couponCode.isBlank();
+        Coupon coupon = hasCoupon ? couponService.check(couponCode, customerId, itemsTotal) : null;
+
+        Quote quote = new Quote(customerId, items, deliveryAddress, currency, Instant.now().plus(quoteValidFor), coupon);
         return quoteRepository.save(quote);
     }
 

@@ -6,6 +6,8 @@ import { Field } from "../../shared/Field.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { request } from "../../shared/httpClient.js";
 import { useAuth } from "../auth/AuthProvider.jsx";
+import { CouponBox } from "./CouponBox.jsx";
+import { useCoupon } from "./orderHooks.js";
 
 /** The address and the order summary. "children" is the list of products in the cart. */
 export function CheckoutForm({ cart, children }) {
@@ -15,6 +17,10 @@ export function CheckoutForm({ cart, children }) {
 
   // The total from the last quote, if it was different from the total in the cart
   const [newTotal, setNewTotal] = useState(null);
+  const [couponCode, setCouponCode] = useState(null);
+  const coupon = useCoupon(couponCode, cart.total);
+  // What the customer sees now
+  const total = newTotal ?? coupon.data?.total ?? cart.total;
   // An order that we sent, but we do not know if it arrived
   const openOrder = useRef(null);
 
@@ -23,10 +29,10 @@ export function CheckoutForm({ cart, children }) {
       if (!openOrder.current) {
         // 1. The server checks the price and the stock, and makes an offer
         const items = cart.items.map(({ productId, quantity }) => ({ productId, quantity }));
-        const quote = await request("POST", "/api/quotes", { items, address });
+        const quote = await request("POST", "/api/quotes", { items, address, couponCode: coupon.data?.code });
 
         // 2. Never order for a price that the customer has not seen
-        if (quote.total !== (newTotal ?? cart.total)) {
+        if (quote.total !== total) {
           setNewTotal(quote.total);
           throw new Error(`The total is now ${formatPrice(quote.total)}. Click "Place order" again if this is fine.`);
         }
@@ -56,8 +62,13 @@ export function CheckoutForm({ cart, children }) {
     placeOrder.mutate(Object.fromEntries(new FormData(event.target)));
   }
 
-  const canOrder = cart.items.every((item) => item.canBeBought);
-  const total = newTotal ?? cart.total;
+  function changeCoupon(code) {
+    setCouponCode(code);
+    setNewTotal(null); // it was for the old coupon
+    placeOrder.reset();
+  }
+
+  const canOrder = cart.items.every((item) => item.canBeBought) && !coupon.isFetching;
   const fieldError = (name) => placeOrder.error?.fieldErrors?.[`address.${name}`];
 
   return (
@@ -88,6 +99,7 @@ export function CheckoutForm({ cart, children }) {
         <p className="summary-line">
           <span>Delivery</span> <strong>Free</strong>
         </p>
+        {isSignedIn && <CouponBox coupon={coupon} onChange={changeCoupon} />}
         <p className="summary-line summary-total">
           <span>Total, tax included</span> <strong>{formatPrice(total)}</strong>
         </p>

@@ -56,6 +56,11 @@ export function OrderItems({ order }) {
           <strong>{formatPrice(item.price * item.quantity, order.currency)}</strong>
         </p>
       ))}
+      {order.discount > 0 && (
+        <p className="summary-line">
+          <span>Coupon {order.couponCode}</span> <strong>-{formatPrice(order.discount, order.currency)}</strong>
+        </p>
+      )}
       <p className="summary-line summary-total">
         <span>Total</span> <strong>{formatPrice(order.total, order.currency)}</strong>
       </p>

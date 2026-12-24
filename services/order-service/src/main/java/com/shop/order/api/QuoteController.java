@@ -25,7 +25,8 @@ public class QuoteController {
     @ResponseStatus(HttpStatus.CREATED)
     public QuoteResponse create(@AuthenticationPrincipal Jwt login,
                                 @Valid @RequestBody CreateQuoteRequest request) {
-        return QuoteResponse.from(quoteService.createQuote(login.getSubject(), request.items(), request.address()));
+        return QuoteResponse.from(quoteService.createQuote(
+                login.getSubject(), request.items(), request.address(), request.couponCode()));
     }
 
     @GetMapping("/api/quotes/{id}")

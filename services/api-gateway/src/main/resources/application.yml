@@ -91,15 +91,25 @@ spring:
             - id: cart
               uri: http://localhost:8103
               predicates:
-                - Path=/api/cart/**
+                - Path=/api/cart/**,/api/wishlist/**
               filters:
                 - *normal-limit
             - id: orders
               uri: http://localhost:8105
               predicates:
-                - Path=/api/quotes/**,/api/orders/**,/api/admin/orders/**,/api/admin/returns/**
+                - Path=/api/quotes/**,/api/orders/**,/api/admin/orders/**,/api/admin/returns/**,/api/admin/coupons/**
               filters:
                 - *normal-limit
+            - id: coupons
+              uri: http://localhost:8105
+              predicates:
+                - Path=/api/coupons/**
+              filters:
+                - name: RequestRateLimiter
+                  args:   # 20 per minute, so nobody can guess codes
+                    redis-rate-limiter.requestedTokens: 3
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.replenishRate: 1
             - id: payments
               uri: http://localhost:8106
               predicates:

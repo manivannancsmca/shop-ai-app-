@@ -1,0 +1,92 @@
+package com.shop.order.application;
+
+import com.shop.order.domain.BusinessRuleException;
+import com.shop.order.domain.Coupon;
+import com.shop.order.domain.OrderStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
+
+/** Checks coupons for customers, and creates and stops them for admins. */
+@Service
+public class CouponService {
+
+    /** After a cancelled order, the coupon can be used again. */
+    private static final List<OrderStatus> CANCELLED =
+            List.of(OrderStatus.CANCELLED, OrderStatus.REFUND_PENDING, OrderStatus.REFUNDED);
+
+    private final CouponRepository couponRepository;
+    private final OrderRepository orderRepository;
+
+    public CouponService(CouponRepository couponRepository, OrderRepository orderRepository) {
+        this.couponRepository = couponRepository;
+        this.orderRepository = orderRepository;
+    }
+
+    /** Throws an exception with a clear text if this customer cannot use the coupon for these products. */
+    @Transactional(readOnly = true)
+    public Coupon check(String code, String customerId, BigDecimal itemsTotal) {
+        String upperCode = code.strip().toUpperCase(Locale.ROOT); // customers also write "save10"
+        Coupon coupon = couponRepository.findByCode(upperCode)
+                .orElseThrow(() -> new BusinessRuleException("COUPON_NOT_VALID",
+                        "The coupon " + upperCode + " is not valid."));
+        coupon.check(itemsTotal);
+        if (orderRepository.existsByCustomerIdAndCouponCodeAndStatusNotIn(customerId, upperCode, CANCELLED)) {
+            throw new BusinessRuleException("COUPON_ALREADY_USED", "You already used the coupon " + upperCode + ".");
+        }
+        if (countUses(coupon) >= coupon.getMaxUses()) {
+            throw new BusinessRuleException("COUPON_USED_UP", "The coupon " + upperCode + " is used up.");
+        }
+        return coupon;
+    }
+
+    /** We count the orders. So there is no second number that could be wrong after a cancelled order. */
+    @Transactional(readOnly = true)
+    public long countUses(Coupon coupon) {
+        return orderRepository.countByCouponCodeAndStatusNotIn(coupon.getCode(), CANCELLED);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Coupon> list(int page, int size) {
+        return couponRepository.findAll(PageRequest.of(page, size, Sort.by("id").descending()));
+    }
+
+    @Transactional
+    public Coupon create(String code, int percent, BigDecimal minimumTotal, int maxUses, LocalDate lastDay) {
+        String upperCode = code.toUpperCase(Locale.ROOT);
+        if (couponRepository.existsByCode(upperCode)) {
+            throw new BusinessRuleException("COUPON_ALREADY_EXISTS", "There is already a coupon " + upperCode + ".");
+        }
+        return couponRepository.save(new Coupon(upperCode, percent, minimumTotal, maxUses, lastDay));
+    }
+
+    @Transactional
+    public Coupon stop(Long id, Long version) {
+        Coupon coupon = findForChange(id, version);
+        coupon.stop();
+        return couponRepository.saveAndFlush(coupon); // flush now, so the answer has the new version
+    }
+
+    @Transactional
+    public Coupon start(Long id, Long version) {
+        Coupon coupon = findForChange(id, version);
+        coupon.start();
+        return couponRepository.saveAndFlush(coupon);
+    }
+
+    private Coupon findForChange(Long id, Long version) {
+        Coupon coupon = couponRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Coupon " + id + " was not found."));
+        if (!coupon.getVersion().equals(version)) {
+            throw new BusinessRuleException("STALE_VERSION", "This coupon was just changed. Please read it again.");
+        }
+        return coupon;
+    }
+}

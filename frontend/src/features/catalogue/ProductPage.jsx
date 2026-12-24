@@ -6,6 +6,7 @@ import { ProductPicture } from "../../shared/ProductPicture.jsx";
 import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
 import { useCart, useSetQuantity } from "../cart/cartHooks.js";
 import { Reviews } from "../reviews/Reviews.jsx";
+import { WishlistButton } from "../wishlist/WishlistButton.jsx";
 import { useProduct, useStock } from "./catalogueHooks.js";
 import { StockText } from "./StockText.jsx";
 
@@ -37,6 +38,7 @@ export function ProductPage() {
             <span className="big-price">{formatPrice(product.price, product.currency)}</span> Tax included
           </p>
           <AddToCart key={product.id} product={product} />
+          <WishlistButton key={`wishlist-${product.id}`} productId={product.id} />
         </div>
       </div>
       <section>

@@ -12,12 +12,14 @@ public record QuoteResponse(
         String quoteId,
         List<OrderItem> items,
         DeliveryAddress address,
+        String couponCode,
+        BigDecimal discount,
         BigDecimal total,
         String currency,
         Instant expiresAt) {
 
     public static QuoteResponse from(Quote quote) {
         return new QuoteResponse(quote.getId(), quote.getItems(), quote.getAddress(),
-                quote.getTotal(), quote.getCurrency(), quote.getExpiresAt());
+                quote.getCouponCode(), quote.getDiscount(), quote.getTotal(), quote.getCurrency(), quote.getExpiresAt());
     }
 }

@@ -33,8 +33,8 @@ public class SecurityConfig {
                 // An AI application may read orders and prepare a quote for the customer...
                 .requestMatchers(HttpMethod.GET, "/api/orders/**").hasRole("CUSTOMER")
                 .requestMatchers(HttpMethod.POST, "/api/quotes").hasRole("CUSTOMER")
-                // ...but only the customer can place or cancel an order, or see the address of a quote
-                .requestMatchers("/api/quotes/**", "/api/orders/**")
+                // ...but only the customer can place or cancel an order, see the address of a quote, or try coupons
+                .requestMatchers("/api/quotes/**", "/api/orders/**", "/api/coupons/**")
                 .access(AuthorizationManagers.allOf(AuthorityAuthorizationManager.hasRole("CUSTOMER"), fromBrowser()))
                 .anyRequest().denyAll());
         http.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()));

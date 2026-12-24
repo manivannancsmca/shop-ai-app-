@@ -13,6 +13,7 @@ import { HelpDocumentPage } from "../features/help/HelpDocumentPage.jsx";
 import { HelpPage } from "../features/help/HelpPage.jsx";
 import { OrderPage } from "../features/orders/OrderPage.jsx";
 import { OrdersPage } from "../features/orders/OrdersPage.jsx";
+import { WishlistPage } from "../features/wishlist/WishlistPage.jsx";
 import { ErrorPage } from "./ErrorPage.jsx";
 import { Layout } from "./Layout.jsx";
 import { NotFoundPage } from "./NotFoundPage.jsx";
@@ -49,6 +50,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "/orders", element: <OrdersPage /> },
           { path: "/orders/:id", element: <OrderPage /> },
+          { path: "/wishlist", element: <WishlistPage /> },
           { path: "/account", element: <AccountPage /> },
           { path: "/assistant", lazy: assistantPage },
         ],
@@ -70,6 +72,7 @@ export const router = createBrowserRouter([
       { path: "orders", lazy: adminPage("AdminOrdersPage") },
       { path: "orders/:id", lazy: adminPage("AdminOrderPage") },
       { path: "returns", lazy: adminPage("AdminReturnsPage") },
+      { path: "coupons", lazy: adminPage("AdminCouponsPage") },
       { path: "products", lazy: adminPage("AdminProductsPage") },
       { path: "products/new", lazy: adminPage("NewProductPage") },
       { path: "products/:id", lazy: adminPage("EditProductPage") },

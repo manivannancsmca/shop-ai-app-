@@ -7,11 +7,11 @@ We build this shop one application at a time. These applications are ready:
 | 1, 13, 16 | `product-command-service` | **Write**: admins create and change products. Also keeps the reviews and the photos | 8101 | MySQL |
 | 1 | `product-query-service` | **Read**: customers search and view products | 8102 | Elasticsearch |
 | 2 | `inventory-service` | Counts the stock, and reserves it for orders | 8104 | MySQL |
-| 2, 15 | `order-service` | Quotes, orders, the order status and returns | 8105 | MySQL |
+| 2, 15, 18 | `order-service` | Quotes, orders, the order status, returns and coupons | 8105 | MySQL |
 | 3 | `payment-service` | Payments and refunds, with a pretend payment provider | 8106 | MySQL |
 | 4 | `identity-service` | Users, login and tokens | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
-| 5 | `cart-service` | The carts of customers and guests | 8103 | Redis |
+| 5, 18 | `cart-service` | The carts of customers and guests, and the wishlists | 8103 | Redis |
 | 6 | `notification-service` | Emails and messages for customers | 8107 | MySQL |
 | 7, 8 | `frontend` | The website for customers and the admin area, made with React | 5173 | none |
 | 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products, orders and rules with an AI model | 8201 | Redis |
@@ -715,6 +715,45 @@ days. MySQL counts for the admin: it can be some seconds late, but it forgets no
 `KafkaUsagePublisher`. Then in `ai-governance-service`: `UsageEventListener`, `UsageService`, `AiSettings`, `AiUsageRepository`,
 `AdminAiController`. On the website: `AdminAiPage.jsx` and `AiSettings.jsx`.
 
+## Phase 18: wishlist and coupons
+
+**The wishlist** is in `cart-service`, because this service already has a copy of all products. Redis keeps one *sorted set*
+for each customer. A product can be in it only once, and the time is its number, so the newest product comes first. A cart
+is deleted after some time. A wishlist stays.
+
+**A coupon** makes an order some percent cheaper. It is in `order-service`, because this service calculates the total.
+
+```
+customer in the cart                order-service
+
+writes SAVE10, "Apply"     ---->    GET /api/coupons/SAVE10     only a preview, nothing is saved
+sees the lower total
+"Place order"              ---->    POST /api/quotes            checks the coupon with the real prices,
+                                                                the quote gets the discount and the lower total
+                           ---->    POST /api/orders            locks the coupon, checks it again, saves the order
+                                         |
+                                         '-- OrderPlaced has the lower total --> payment-service
+```
+
+- **No other service knows coupons.** The event has the total that the customer pays, as before. So the payment, the emails
+  and the refund of a cancelled order needed no change.
+- **We count the orders.** There is no number "used" in the table `coupons`. We count the orders with this code that are not
+  cancelled. So a cancelled order gives the coupon back, and we need no code for it.
+- **A return pays back what the customer paid.** With 10% off, a mouse for ₹1,299 gives back ₹1,169.10. We round down,
+  so all returns together are never more than the payment.
+
+| What can go wrong | What happens |
+|---|---|
+| Two customers take the last use at the same moment | `placeOrder` locks the row of the coupon. The second one waits, and then gets `409` |
+| One customer has two quotes with the same coupon | The same lock: only one of them becomes an order |
+| An admin stops the coupon after the quote | The order is checked again, so the customer sees "not valid" and can order without it |
+| The price changes while the customer looks at the cart | As before: the website shows the new total, and the customer must click again |
+| Somebody tries many codes | The gateway allows about 20 tries per minute |
+
+**Read the code in this order.** `Coupon`, `CouponService.check`, `QuoteService.createQuote`, `OrderService.placeOrder` and
+`Order.getPaidPrice` in `order-service`, then `CouponBox.jsx`, `CheckoutForm.jsx` and `AdminCouponsPage.jsx` on the website.
+For the wishlist: `WishlistRepository`, `WishlistService` and `WishlistPage.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -756,7 +795,8 @@ days. MySQL counts for the admin: it can be some seconds late, but it forgets no
 | **Off switch** (feature flag) | An AI can say something wrong. The admin stops it, or one part of it, without a new version. | `SettingsService`, `AiSettings` |
 | **Remembered settings** | Asking another service for every question is slow, and it can be down. We ask every 5 seconds and keep the last answer. | `SettingsService` in `ai-assistant-service` |
 | **Ledger** | The price changes, but the cost of yesterday must stay. Each row keeps its own cost, and no row is changed. | `AiUsage` |
-| **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
+| **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. The last use of a coupon works in the same way. | `StockItemRepository.findAndLock`, `CouponRepository.findAndLock` |
+| **Count, do not store** | A saved number can become wrong, for example after a cancelled order. We count the orders each time. | `CouponService.countUses` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
 
@@ -828,13 +868,21 @@ Returns:
 - A customer can return a delivered product within 10 days (`order.return-period`). The document about returns must say the same.
 - One return for each product of an order, for one or more pieces. A refused return is final.
 - The money and the stock go back only after an admin says that the parcel arrived.
-- The customer gets the price from the order. All refunds together are never more than the payment.
+- The customer gets the price from the order, minus their coupon. All refunds together are never more than the payment.
+
+Coupons:
+
+- A coupon gives 1 to 90 percent off all products of an order. An order can have one coupon.
+- It has a minimum order, a number of orders and a last day. The last day ends at midnight in India.
+- Each customer can use it once. A cancelled order does not count, but a returned product does.
+- An admin cannot change a coupon, only stop it and start it again. Old orders stay the same.
 
 Cart:
 
 - A cart has at most 10 different products, and 1 to 10 of each.
 - The cart does not reserve stock. Only an order does that.
 - A product that is no longer sold stays visible in the cart, but it does not count in the total.
+- A wishlist needs a login and has at most 50 products. It shows the price of today.
 
 AI assistant:
 
@@ -1020,6 +1068,22 @@ You need a published product with stock, see above.
 5. Send the order in the admin area. The order page of the customer shows the tracking number after a reload.
 6. Look at your emails at http://localhost:18025.
 
+## Try it: wishlist and coupons
+
+You need two published products with stock, and a customer.
+
+1. As the admin, open http://localhost:5173/admin/coupons and create `SAVE10`: 10 percent, minimum order 2000, 1 order,
+   last day tomorrow.
+2. In a private window, open a product as the customer and click **Add to wishlist**. Do the same with another product.
+3. Open http://localhost:5173/wishlist and click **Move to cart** at one of them.
+4. In the cart, write `save10` and click **Apply**. Below 2000 rupees you see why it does not work. Add more pieces: now you
+   see the discount and the lower total.
+5. Place the order and pay. The payment page asks for the lower total. The coupon page of the admin shows "1 of 1", "Used up".
+6. Cancel the order, and load the coupon page again: "0 of 1". The customer can use the coupon again.
+7. Click **Apply** in the cart, and then **Stop** in the admin area. Now place the order: the coupon is not valid any more.
+
+In Swagger, the coupons are in `orders`, and the wishlist is in `cart`.
+
 ## Try it: reviews
 
 You need a customer with a paid order, see "Try it: the website".
@@ -1183,6 +1247,7 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | Ask Kadai does not know a rule | Is the document published? Open the search address from "Try it: help documents and RAG" with your question |
 | A customer received a product, but cannot review it | Load the page again after a few seconds. Is `order-outbox` running? Kafka keeps order events for 30 days, so older orders do not count |
 | A return stays "Refund started" | Is `payment-service` running? Its window shows the reason. After a restart it can take one minute |
+| A coupon does not work, and you do not know why | Look at http://localhost:5173/admin/coupons: is it stopped, ended or used up? Each customer can use it once |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
@@ -1219,6 +1284,10 @@ Returns have no label to print and no tracking number. A customer cannot cancel 
 the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot
 be returned, for example opened earphones: the admin decides. Ask Kadai knows the rules, but not the status of a return.
 It can be wrong if a question is not clear: "Who pays for the parcel?" got "You pay". With "return parcel" it was right.
+
+A coupon is only a percentage of the whole order. There is no fixed amount, no coupon for one category, and no start day.
+Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. The wishlist
+sends no email when a price goes down, and it has no photos.
 
 A product has only one photo, and the cart, the orders and Ask Kadai do not show it. The photos are in MySQL. This is simple
 and good for a small shop. A big shop puts them into a file storage and a CDN. If somebody sends a much too big file

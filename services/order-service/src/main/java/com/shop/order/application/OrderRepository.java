@@ -22,6 +22,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     Optional<Order> findFirstByCustomerIdOrderByIdDesc(String customerId);
 
+    /** How often a coupon was used. Orders with one of these statuses do not count. */
+    long countByCouponCodeAndStatusNotIn(String couponCode, List<OrderStatus> statuses);
+
+    boolean existsByCustomerIdAndCouponCodeAndStatusNotIn(String customerId, String couponCode,
+                                                          List<OrderStatus> statuses);
+
     // For admins
     Page<Order> findByStatus(OrderStatus status, Pageable pageable);
 

@@ -121,7 +121,7 @@ select { width: auto; }
 .filters input[type="range"] { width: 100%; margin: 0; accent-color: var(--green); }
 .checkbox { display: flex; gap: 0.6rem; align-items: center; padding: 0.35rem 0; }
 .checkbox input { width: 1.2rem; height: 1.2rem; accent-color: var(--green); }
-.pages { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 2rem; }
+.pages { display: flex; gap: 1rem; align-items: center; justify-content: center; margin: 2rem 0; }
 .breadcrumb { margin-bottom: 1.25rem; }
 .product-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-bottom: 3rem; }
 .add-to-cart { display: flex; gap: 1rem; margin: 1.25rem 0; }
@@ -151,6 +151,9 @@ select { width: auto; }
 .address-fields .wide { grid-column: 1 / -1; }
 .summary { padding: 1.5rem; border-radius: 12px; background: var(--panel); }
 .summary .button { width: 100%; margin-bottom: 1rem; }
+.coupon-field { display: flex; gap: 0.5rem; align-items: end; }
+.coupon-field .field { flex: 1; min-width: 0; }
+.coupon-field .button { width: auto; }
 .summary-line { display: flex; justify-content: space-between; gap: 1rem; }
 .summary-total { border-top: 1px solid var(--border); padding-top: 1rem; font-size: 1.2rem; }
 .notice { padding: 1.25rem; border-radius: 12px; background: var(--amber-light); margin-bottom: 2rem; }

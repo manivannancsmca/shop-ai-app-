@@ -51,7 +51,7 @@ public class OrderReturn {
         // JPA needs an empty constructor
     }
 
-    /** The customer gets back the price from the order, not the price of today. */
+    /** The customer gets back what they paid, not the price of today. */
     public OrderReturn(Order order, OrderItem item, int quantity, String reason) {
         if (quantity > item.quantity()) {
             throw new BusinessRuleException("TOO_MANY_ITEMS", "You bought only " + item.quantity() + " of this product.");
@@ -61,7 +61,7 @@ public class OrderReturn {
         this.productId = item.productId();
         this.productName = item.name();
         this.quantity = quantity;
-        this.refundAmount = item.price().multiply(BigDecimal.valueOf(quantity));
+        this.refundAmount = order.getPaidPrice(item, quantity);
         this.currency = order.getCurrency();
         this.reason = reason;
         this.requestedAt = Instant.now();
