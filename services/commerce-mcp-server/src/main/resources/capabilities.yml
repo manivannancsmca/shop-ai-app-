@@ -17,3 +17,8 @@ commerce:
       enabled: true
       risk: READ
       roles: CUSTOMER
+    - name: prepare_order
+      version: 1
+      enabled: true
+      risk: PREPARE
+      roles: CUSTOMER

@@ -24,16 +24,19 @@ public class AssistantService {
 
     private final ModelService modelService;
     private final CommerceClient commerceClient;
+    private final OrderPreparer orderPreparer;
     private final KnowledgeService knowledgeService;
     private final ChatRepository chatRepository;
     private final AllowanceService allowanceService;
     private final AnswerChecker answerChecker;
 
-    public AssistantService(ModelService modelService, CommerceClient commerceClient, KnowledgeService knowledgeService,
+    public AssistantService(ModelService modelService, CommerceClient commerceClient, OrderPreparer orderPreparer,
+                            KnowledgeService knowledgeService,
                             ChatRepository chatRepository, AllowanceService allowanceService,
                             AnswerChecker answerChecker) {
         this.modelService = modelService;
         this.commerceClient = commerceClient;
+        this.orderPreparer = orderPreparer;
         this.knowledgeService = knowledgeService;
         this.chatRepository = chatRepository;
         this.allowanceService = allowanceService;
@@ -52,14 +55,22 @@ public class AssistantService {
 
             // Our code decides which kind of question it is, not the model
             Answer answer = null;
+            BuyQuestion buyQuestion = BuyQuestion.find(question, oldMessages);
+            if (buyQuestion != null) {
+                answer = orderPreparer.prepare(customer, chatId, buyQuestion);
+            }
             OrderQuestion orderQuestion = OrderQuestion.find(question, oldMessages);
-            if (orderQuestion != null) {
+            if (answer == null && orderQuestion != null) {
                 answer = answerFromOrders(customer, orderQuestion);
             }
             if (answer == null) {
                 answer = answerFromRulesOrProducts(customer, oldMessages, question);
             }
             chatRepository.add(customerId, chatId, question, answer.text());
+            if (!answer.products().isEmpty()) {
+                chatRepository.saveLastProducts(customerId, chatId,
+                        answer.products().stream().map(Product::name).toList());
+            }
             return answer;
         } finally {
             freePlaces.release();
@@ -149,6 +160,10 @@ public class AssistantService {
         List<Product> named = found.stream()
                 .filter(product -> text.toLowerCase().contains(product.name().toLowerCase()))
                 .toList();
+        if (named.isEmpty() && !found.isEmpty() && !answerChecker.saysNo(text)) {
+            log.warn("The answer names no product that we found, so we did not show it: {}", text);
+            return safeAnswer(found);
+        }
         return Answer.withProducts(text.strip(), named);
     }
 

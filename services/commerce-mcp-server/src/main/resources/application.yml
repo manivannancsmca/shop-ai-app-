@@ -19,7 +19,7 @@ spring:
   http:
     clients:   # the customer is waiting
       connect-timeout: 1s
-      read-timeout: 2s
+      read-timeout: 4s   # for a quote, order-service asks two more services
   ai:
     mcp:
       server:

@@ -161,6 +161,8 @@ select { width: auto; }
 .sources { max-width: 42rem; margin: 1rem 0; }
 .sources blockquote { margin: 0.5rem 0; padding: 0.75rem 1rem; border-left: 4px solid var(--green); background: var(--panel); white-space: pre-line; }
 .sources blockquote p { margin: 0 0 0.5rem; }
+.prepared-order { max-width: 42rem; margin: 1rem 0 2rem; }
+.prepared-order .summary { margin-bottom: 1rem; }
 .chat-form { margin: 2rem 0 1rem; }
 .chat-form label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
 

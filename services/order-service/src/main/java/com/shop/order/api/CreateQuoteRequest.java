@@ -9,7 +9,8 @@ import jakarta.validation.constraints.Size;
 
 import java.util.List;
 
+/** address can be missing. Then we use the address of the customer's last order. */
 public record CreateQuoteRequest(
         @NotEmpty @Size(max = 10) List<@NotNull @Valid RequestedItem> items,
-        @NotNull @Valid DeliveryAddress address) {
+        @Valid DeliveryAddress address) {
 }

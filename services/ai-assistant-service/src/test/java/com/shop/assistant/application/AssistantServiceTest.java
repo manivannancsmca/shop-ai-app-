@@ -45,7 +45,7 @@ class AssistantServiceTest {
     private final ChatRepository chats = mock(ChatRepository.class);
     private final AllowanceService allowance = mock(AllowanceService.class);
     private final AssistantService service =
-            new AssistantService(model, shop, new KnowledgeService(documents), chats, allowance, new AnswerChecker());
+            new AssistantService(model, shop, new OrderPreparer(shop, chats), new KnowledgeService(documents), chats, allowance, new AnswerChecker());
 
     @BeforeEach
     void twoLaptops() {
@@ -72,6 +72,16 @@ class AssistantServiceTest {
         assertFalse(answer.text().contains("39,990"));
         assertEquals(List.of(LAPTOP, OTHER), answer.products()); // the cards have the real prices
         verify(chats).add("customer-1", "chat-1", "quiet laptop", answer.text());
+    }
+
+    @Test
+    void anInventedProductIsNotShown() {
+        modelAnswers("We have the Acer Aspire 3. It is light.");
+
+        Answer answer = ask("quiet laptop");
+
+        assertFalse(answer.text().contains("Acer"));
+        assertEquals(List.of(LAPTOP, OTHER), answer.products());
     }
 
     @Test

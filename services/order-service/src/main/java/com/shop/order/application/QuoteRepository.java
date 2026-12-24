@@ -10,6 +10,8 @@ import java.util.Optional;
 
 public interface QuoteRepository extends JpaRepository<Quote, String> {
 
+    Optional<Quote> findByIdAndCustomerId(String id, String customerId);
+
     /** If the customer clicks twice, the second click waits here until the first one is saved. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select q from Quote q where q.id = :id and q.customerId = :customerId")

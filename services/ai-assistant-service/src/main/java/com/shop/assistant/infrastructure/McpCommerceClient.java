@@ -3,6 +3,7 @@ package com.shop.assistant.infrastructure;
 import com.shop.assistant.application.CommerceClient;
 import com.shop.assistant.application.ServiceUnavailableException;
 import com.shop.assistant.domain.Order;
+import com.shop.assistant.domain.PreparedOrder;
 import com.shop.assistant.domain.Product;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
@@ -63,6 +64,14 @@ public class McpCommerceClient implements CommerceClient {
         Map<String, Object> input = new HashMap<>();
         input.put("orderNumber", orderNumber);
         return call(customerToken, "get_my_orders", input, OrderList.class).orders();
+    }
+
+    @Override
+    public PreparedOrder prepareOrder(String customerToken, Long productId, int quantity) {
+        Map<String, Object> input = new HashMap<>();
+        input.put("productId", productId);
+        input.put("quantity", quantity);
+        return call(customerToken, "prepare_order", input, PreparedOrder.class);
     }
 
     private <T> T call(String customerToken, String tool, Map<String, Object> input, Class<T> type) {

@@ -28,6 +28,8 @@ public class AnswerChecker {
     private static final Pattern RULE_WORDS = Pattern.compile(
             "\\b(return|refund|warrant|guarantee|deliver|ship)", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern NO_WORDS = Pattern.compile("\\b(no|not|sorry)\\b|n't\\b", Pattern.CASE_INSENSITIVE);
+
     public boolean hasOnlyRealPrices(String answer, List<Product> products, String question) {
         Matcher amounts = AMOUNT.matcher(answer);
         while (amounts.find()) {
@@ -56,6 +58,11 @@ public class AnswerChecker {
     /** An answer that did not come from our documents must not talk about our rules. It would be invented. */
     public boolean talksAboutRules(String answer) {
         return RULE_WORDS.matcher(answer).find();
+    }
+
+    /** "We do not have a pink laptop" is fine without a product name. "We have the Acer 3" is invented. */
+    public boolean saysNo(String answer) {
+        return NO_WORDS.matcher(answer).find();
     }
 
     private boolean isIn(BigDecimal amount, String text) {

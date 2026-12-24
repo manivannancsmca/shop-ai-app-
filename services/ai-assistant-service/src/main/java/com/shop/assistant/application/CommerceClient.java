@@ -1,6 +1,7 @@
 package com.shop.assistant.application;
 
 import com.shop.assistant.domain.Order;
+import com.shop.assistant.domain.PreparedOrder;
 import com.shop.assistant.domain.Product;
 
 import java.math.BigDecimal;
@@ -14,4 +15,7 @@ public interface CommerceClient {
 
     /** One order, or the last orders if orderNumber is null. Empty if this customer has no such order. */
     List<Order> getMyOrders(String customerToken, String orderNumber);
+
+    /** This does not place the order. Only the customer can do that, on the website. */
+    PreparedOrder prepareOrder(String customerToken, Long productId, int quantity);
 }

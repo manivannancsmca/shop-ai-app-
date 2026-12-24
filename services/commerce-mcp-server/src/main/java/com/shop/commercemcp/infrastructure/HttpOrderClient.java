@@ -3,6 +3,7 @@ package com.shop.commercemcp.infrastructure;
 import com.shop.commercemcp.application.OrderClient;
 import com.shop.commercemcp.application.ShopUnavailableException;
 import com.shop.commercemcp.domain.Order;
+import com.shop.commercemcp.domain.PreparedOrder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,6 +57,25 @@ public class HttpOrderClient implements OrderClient {
         }
     }
 
+    @Override
+    public PreparedOrder prepareOrder(String customerToken, long productId, int quantity) {
+        QuoteRequest request = new QuoteRequest(List.of(new QuoteItem(productId, quantity)));
+        try {
+            String orderToken = tokenExchangeClient.exchange(customerToken);
+            return restClient.post().uri("/api/quotes")
+                    .headers(headers -> headers.setBearerAuth(orderToken))
+                    .body(request)
+                    .retrieve()
+                    .body(PreparedOrder.class); // the answer has the address too, but we do not take it
+        } catch (HttpClientErrorException.Conflict exception) {
+            // For example "Not enough stock". order-service wrote this text for customers
+            return PreparedOrder.withProblem(exception.getResponseBodyAs(Problem.class).detail());
+        } catch (RestClientException exception) {
+            log.error("We cannot prepare the order", exception);
+            throw new ShopUnavailableException("We cannot prepare an order now.");
+        }
+    }
+
     private <T> T get(String customerToken, String address, Class<T> type) {
         try {
             String orderToken = tokenExchangeClient.exchange(customerToken);
@@ -69,6 +89,15 @@ public class HttpOrderClient implements OrderClient {
             log.error("We cannot read the orders", exception);
             throw new ShopUnavailableException("The orders are not available now.");
         }
+    }
+
+    private record QuoteRequest(List<QuoteItem> items) {
+    }
+
+    private record QuoteItem(long productId, int quantity) {
+    }
+
+    private record Problem(String detail) {
     }
 
     private record FoundOrders(List<FoundOrder> orders) {

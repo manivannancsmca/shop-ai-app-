@@ -2,6 +2,7 @@ package com.shop.commercemcp.api;
 
 import com.shop.commercemcp.application.OrderClient;
 import com.shop.commercemcp.domain.Order;
+import com.shop.commercemcp.domain.PreparedOrder;
 import com.shop.commercemcp.infrastructure.McpConfig;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -47,5 +48,21 @@ public class OrderTool {
             return new OrderList(List.of());
         }
         return new OrderList(orderClient.findOrder(customerToken, Long.parseLong(number.group(1))));
+    }
+
+    @McpTool(name = "prepare_order", generateOutputSchema = true,
+            description = """
+                    Prepares an order for one product, only if the customer clearly wants to buy it.
+                    It does NOT place the order: the customer must confirm it on the website.""",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = false, destructiveHint = false,
+                    idempotentHint = false, openWorldHint = false))
+    public PreparedOrder prepareOrder(
+            @McpToolParam(description = "The id of the product from find_products") Long productId,
+            @McpToolParam(description = "1 to 10") Integer quantity,
+            McpModernRequestContext context) {
+        if (quantity < 1 || quantity > 10) {
+            return PreparedOrder.withProblem("You can order 1 to 10 pieces of a product.");
+        }
+        return orderClient.prepareOrder(McpConfig.getLogin(context.context()).getTokenValue(), productId, quantity);
     }
 }

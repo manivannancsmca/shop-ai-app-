@@ -321,12 +321,13 @@ AnswerChecker: are the prices real?  -- yes -->  answer + product cards
 | What can go wrong | What our code does |
 |---|---|
 | The model invents a price | `AnswerChecker` compares every amount with the real prices. If one is wrong, the customer does not see the text |
+| It invents a product | If the answer names no product that we found, the customer sees our own sentence and the real cards |
 | It ignores "under 60,000" | `PriceLimit` reads the limit from the question, and `ProductTools` removes products that cost more |
 | It searches for the wrong thing | If the question contains the full name of a product, `ProductTools` returns exactly that product, whatever the model searched for |
 | It writes a wrong link or HTML | The website shows the answer as plain text. The cards come from our own data |
 | A customer types a phone number or email | `PersonalData` hides it before the model sees it |
 
-The assistant can only read. It cannot change a cart, an order or a price.
+The assistant cannot change a cart, an order or a price.
 
 **The model has no memory.** For every question we send the last 6 messages again. They are in Redis, and Redis
 deletes them one day after the last message. The key contains the customer id, so nobody can open the chat of
@@ -421,6 +422,7 @@ it has. Before this phase, the assistant called our services with its own code. 
 |---|---|---|
 | `find_products` | Products with price, features and stock | words, category, highest price |
 | `get_my_orders` | The last 5 orders, or one order | order number, or nothing |
+| `prepare_order` | An offer that the customer can accept, see phase 12 | product, quantity |
 
 ```
 customer: "Where is my order?"
@@ -469,6 +471,40 @@ prompt it makes fewer mistakes, and an answer takes 2 to 7 seconds. With a stron
 Tokens: `TokenExchangeService` in `identity-service`. Assistant: `OrderQuestion`, `McpCommerceClient`,
 `AssistantService.answerFromOrders`.
 
+## Phase 12: "I want to buy it" (the AI prepares, the customer decides)
+
+The assistant can prepare an order now. But it can never place one:
+
+```
+customer: "I want to buy two of these"
+   |
+   v
+ai-assistant-service: BuyQuestion finds the wish and the quantity, OrderPreparer finds the product
+   |
+   |-- MCP: prepare_order --> commerce-mcp-server --> order-service: POST /api/quotes (price, stock, address)
+   |<-- only the id of the quote --------------------------'
+   v
+website: loads the quote from order-service and shows the card
+   |
+   |-- the customer clicks "Place order" --> order-service: POST /api/orders
+```
+
+**There is no model in this part.** It is about money, so our own code finds the product and the quantity, and writes the
+sentence. If it is not clear which product the customer means, Kadai asks.
+
+| What can go wrong | What our code does |
+|---|---|
+| Somebody tricks the AI to place or cancel an order | `order-service` refuses it. The token of `commerce-mcp-server` can only read orders and ask for a quote, see `SecurityConfig` |
+| The text of the AI shows a wrong price | The card does not use the text. It loads items, address, total and expiry from `order-service` |
+| The address of the customer goes to the AI | `order-service` takes the address of the last order by itself. The tool does not return it |
+| The customer clicks twice | The quote can become only one order, and the second click returns the same one |
+| "I don't want to buy it", "How can I order?" | `BuyQuestion` is strict. Without a clear wish, nothing is prepared |
+
+A quote is valid for 15 minutes and does not reserve the stock. The stock is reserved when the customer places the order.
+
+**Read the code in this order.** `BuyQuestion` and `OrderPreparer` in `ai-assistant-service`, `OrderTool.prepareOrder` in
+`commerce-mcp-server`, `QuoteService` and `SecurityConfig` in `order-service`, then `PreparedOrder.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -501,6 +537,7 @@ Tokens: `TokenExchangeService` in `identity-service`. Assistant: `OrderQuestion`
 | **MCP server** | Every AI application would need its own code for our services. Now there is one standard address with tools. | `ProductTool`, `OrderTool` |
 | **Token exchange** | A token that opens every door is dangerous. Each service gets a new one that opens only the next door. | `TokenExchangeService` |
 | **Allow list** | An AI must not get a new power by accident. What is not in the list does not exist. | `capabilities.yml`, `CapabilityRepository` |
+| **Human in the loop** | An AI must not spend the money of a customer. It prepares, and a person confirms. | `PreparedOrder.jsx`, `SecurityConfig` in `order-service` |
 | **Desired state** | Ollama can be down when an admin publishes. A job compares what should be with what is, until both are equal. | `IndexJob` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
@@ -692,8 +729,11 @@ You need a published product with stock, and step 6 above.
 4. Ask `Show my orders`. This answer comes at once, because it needs no model.
 5. Create a second account in a private window, and ask there for the number of the first order: `Where is KD-...?`
    Kadai cannot find it.
-6. Look at the window of `commerce-mcp-server`. Every call has a line with `AUDIT`.
-7. Open http://localhost:8202/mcp in the browser. You get `401`: without the right token nobody can use the tools.
+6. Ask for a product, and then write `I want to buy it`. You see a card with your address from the last order.
+   Look at **Orders**: there is nothing new yet. Click **Place order**, and now there is.
+7. Write `Buy 50 ...` with the name of a product. The shop says no.
+8. Look at the window of `commerce-mcp-server`. Every call has a line with `AUDIT`.
+9. Open http://localhost:8202/mcp in the browser. You get `401`: without the right token nobody can use the tools.
 
 To see the plain JSON, open http://localhost:8088/swagger-ui.html, choose `assistant` and use a customer token.
 
@@ -853,7 +893,8 @@ browser history. A real provider needs a return address.
 The admin area has no pages yet for payments, customers, settings and the AI assistant. There is only one kind of
 admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 
-"Ask Kadai" can read orders, but it cannot place, change or cancel one. The model is small: it can misunderstand a rule, choose a bad
+"Ask Kadai" can prepare an order for one product only, and only with the address of the last order. For the first order,
+for several products or for another address, use the cart. It cannot change or cancel an order. The model is small: it can misunderstand a rule, choose a bad
 word, or praise a product without a reason. `AnswerChecker` checks only numbers, not every word. The answer comes in one piece, not word by word, because we check it first.
 
 Only our own assistant can use `commerce-mcp-server`. Another AI application needs its own login first. The `AUDIT` lines

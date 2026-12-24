@@ -40,7 +40,23 @@ public class ChatRepository {
     }
 
     public void delete(String customerId, String chatId) {
-        redis.delete(key(customerId, chatId));
+        redis.delete(List.of(key(customerId, chatId), productsKey(customerId, chatId)));
+    }
+
+    /** The names on the product cards of the last answer. We need them for "I want to buy it". */
+    public List<String> findLastProducts(String customerId, String chatId) {
+        return redis.opsForList().range(productsKey(customerId, chatId), 0, -1);
+    }
+
+    public void saveLastProducts(String customerId, String chatId, List<String> names) {
+        String key = productsKey(customerId, chatId);
+        redis.delete(key);
+        redis.opsForList().rightPushAll(key, names);
+        redis.expire(key, validFor);
+    }
+
+    private String productsKey(String customerId, String chatId) {
+        return "chat-products:" + customerId + ":" + chatId;
     }
 
     private String key(String customerId, String chatId) {
