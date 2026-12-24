@@ -1,0 +1,83 @@
+package com.shop.productcommand.application;
+
+import com.shop.events.OrderEvent;
+import com.shop.events.OrderEventItem;
+import com.shop.productcommand.domain.BusinessRuleException;
+import com.shop.productcommand.domain.Review;
+import com.shop.productcommand.domain.VerifiedPurchase;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class ReviewServiceTest {
+
+    private final ReviewRepository reviewRepository = mock(ReviewRepository.class);
+    private final VerifiedPurchaseRepository purchaseRepository = mock(VerifiedPurchaseRepository.class);
+    private final ReviewService reviewService =
+            new ReviewService(reviewRepository, purchaseRepository, mock(ProductRepository.class));
+
+    @Test
+    void deliveredOrderIsRememberedOnlyOncePerProduct() {
+        when(purchaseRepository.existsByCustomerIdAndProductId("customer-1", 1L)).thenReturn(true);
+
+        reviewService.orderDelivered(deliveredOrder(1L, 2L));
+
+        // Product 1 is already there, so only product 2 is saved
+        ArgumentCaptor<VerifiedPurchase> saved = ArgumentCaptor.forClass(VerifiedPurchase.class);
+        verify(purchaseRepository).save(saved.capture());
+        assertEquals("customer-1", saved.getValue().getCustomerId());
+        assertEquals(2L, saved.getValue().getProductId());
+    }
+
+    @Test
+    void customerWhoDidNotReceiveTheProductCannotReviewIt() {
+        BusinessRuleException error = assertThrows(BusinessRuleException.class,
+                () -> reviewService.saveReview("customer-1", 1L, 5, "Great"));
+
+        assertEquals("NOT_RECEIVED", error.getCode());
+        verify(reviewRepository, never()).save(any());
+    }
+
+    @Test
+    void secondReviewChangesTheFirstOne() {
+        Review first = new Review(null, "customer-1", 5, "Great");
+        when(purchaseRepository.existsByCustomerIdAndProductId("customer-1", 1L)).thenReturn(true);
+        when(reviewRepository.findByProductIdAndCustomerId(1L, "customer-1")).thenReturn(Optional.of(first));
+
+        reviewService.saveReview("customer-1", 1L, 2, "It broke");
+
+        assertEquals(2, first.getRating());
+        assertEquals("It broke", first.getText());
+        verify(reviewRepository, never()).save(any());
+    }
+
+    @Test
+    void adminCannotChangeAnOldVersion() {
+        Review review = new Review(null, "customer-1", 1, "Text");
+        ReflectionTestUtils.setField(review, "version", 3L); // normally the database sets this
+        when(reviewRepository.findById(9L)).thenReturn(Optional.of(review));
+
+        BusinessRuleException error = assertThrows(BusinessRuleException.class, () -> reviewService.show(9L, 2L));
+
+        assertEquals("STALE_VERSION", error.getCode());
+    }
+
+    private OrderEvent deliveredOrder(Long... productIds) {
+        List<OrderEventItem> items = List.of(productIds).stream().map(id -> new OrderEventItem(id, 1)).toList();
+        return new OrderEvent("event-1", "OrderDelivered", Instant.now(), 7L, "customer-1",
+                new BigDecimal("100.0000"), "INR", items, null, null, null);
+    }
+}

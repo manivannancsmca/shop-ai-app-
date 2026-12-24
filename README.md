@@ -4,7 +4,7 @@ We build this shop one application at a time. These applications are ready:
 
 | Phase | Application | Job | Port | Database |
 |---|---|---|---|---|
-| 1 | `product-command-service` | **Write**: admins create and change products | 8101 | MySQL |
+| 1, 13 | `product-command-service` | **Write**: admins create and change products. Also keeps the product reviews | 8101 | MySQL |
 | 1 | `product-query-service` | **Read**: customers search and view products | 8102 | Elasticsearch |
 | 2 | `inventory-service` | Counts the stock, and reserves it for orders | 8104 | MySQL |
 | 2 | `order-service` | Quotes, orders and the order status | 8105 | MySQL |
@@ -505,6 +505,34 @@ A quote is valid for 15 minutes and does not reserve the stock. The stock is res
 **Read the code in this order.** `BuyQuestion` and `OrderPreparer` in `ai-assistant-service`, `OrderTool.prepareOrder` in
 `commerce-mcp-server`, `QuoteService` and `SecurityConfig` in `order-service`, then `PreparedOrder.jsx` on the website.
 
+## Phase 13: product reviews
+
+Only a customer who received a product can review it. But `product-command-service` knows nothing about orders.
+It does not ask `order-service`. It listens, and remembers:
+
+```
+order-service               Kafka                     product-command-service
+
+order: DELIVERED   ---- OrderDelivered ---->   save customer + product in verified_purchases
+                                                           |
+customer sends a review  ------ HTTP ------>   is there a row for this customer and product?
+                                                  yes: save the review      no: 409 NOT_RECEIVED
+```
+
+So customers can write reviews even when `order-service` is not running.
+
+- **The customer id comes from the token**, never from the browser. Nobody can write a review for another person.
+- **One review for each customer and product.** Sending again changes the old one. The database has a `UNIQUE` rule for it.
+- **Everybody can read the reviews**, but they do not show who wrote them.
+- **An admin can hide a review**, but cannot change its text or its stars. A hidden review does not count in the average.
+  If the customer changes it, it stays hidden until an admin shows it again.
+- **The reviews are extra.** If they cannot be loaded, the customer can still see and buy the product.
+
+A review is text from a stranger. React shows it as plain text, so HTML or a script in it does nothing.
+
+**Read the code in this order.** `OrderEventListener`, `ReviewService`, `Review`, `ReviewController`, then on the website
+`Reviews.jsx` and `ReviewForm.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -512,7 +540,7 @@ A quote is valid for 15 minutes and does not reserve the stock. The stock is res
 | **CQRS** (separate write and read) | MySQL is good at safe changes. Elasticsearch is good at search. We use each for what it does best. | The two services |
 | **Outbox** | If we save to MySQL and then send to Kafka, a crash in between loses the event. So we save both in MySQL together. | `ProductEventService` |
 | **CDC** (change data capture) | Something must move the outbox rows to Kafka. Debezium does it, so we write no code for it. | `infra/connect/product-outbox.json` |
-| **Idempotent consumer** | Kafka can deliver an event twice. Products: we skip a version that is not newer. Orders and stock: we remember the event id in the `processed_event` table. | `ProductIndexService`, `ReservationService` |
+| **Idempotent consumer** | Kafka can deliver an event twice. Products: we skip a version that is not newer. Orders and stock: we remember the event id in the `processed_event` table. Reviews: we look if the row is already there. | `ProductIndexService`, `ReservationService`, `ReviewService` |
 | **Saga (choreography)** | An order changes two databases. Each service does its part, and an event undoes it if a later step fails. | `OrderSagaService`, `ReservationService` |
 | **Idempotency key** | The customer clicks "Place order" twice. The browser sends the same key, so there is only one order. | `OrderService.placeOrder` |
 | **Port and adapter** | A real payment company will replace the pretend one. Only the class behind the interface changes. | `PaymentProvider`, `HttpPaymentProvider` |
@@ -520,7 +548,7 @@ A quote is valid for 15 minutes and does not reserve the stock. The stock is res
 | **Signed token (JWT)** | Every service can check who is calling, without asking another service. | `TokenService`, `SecurityConfig` |
 | **Refresh token rotation** | A stolen token must not work for a long time. | `AuthService.refresh` |
 | **Rate limit** | Nobody can try thousands of passwords or overload the shop. | `RateLimitConfig` |
-| **Local copy from events** | The cart needs names and prices. It keeps its own copy, so it does not have to call another service. | `ProductCopyService` in `cart-service` |
+| **Local copy from events** | The cart needs names and prices, and the reviews need to know who bought what. Each service keeps its own copy, so it does not have to call another service. | `ProductCopyService` in `cart-service`, `ReviewService` |
 | **Automatic expiry** | Old carts must not stay forever. Redis deletes them, so we need no cleanup job. | `CartRepository.setQuantity` |
 | **Save first, send later** | The mail server can be down. The email waits in the database, and a job tries again. | `EmailJob` |
 | **Background work** | The answer must not wait for the email, and must not show if the account exists. | `@Async` in `PasswordResetService` |
@@ -586,6 +614,12 @@ Products:
 - The price must be above zero, and the SKU must be unique.
 - A retired product cannot be changed, and it disappears from search.
 - Every change must send the `version` the admin last saw.
+
+Reviews:
+
+- Only a customer who received the product can review it, with 1 to 5 stars and a text of at most 2000 characters.
+- One review for each customer and product. The customer can change it.
+- Only an admin can hide a review or show it again. A hidden review does not count in the average.
 
 Orders and stock:
 
@@ -750,6 +784,20 @@ You need a published product with stock, see above.
 5. Send the order in the admin area. The order page of the customer shows the tracking number after a reload.
 6. Look at your emails at http://localhost:18025.
 
+## Try it: reviews
+
+You need a customer with a paid order, see "Try it: the website".
+
+1. Open the product page as this customer. You cannot write a review yet.
+2. In the admin area, send the order, and then mark it as delivered.
+3. Open the order as the customer, and click **Review ...** below the progress. Choose the stars, write a text and send it.
+4. Open the same product in a private window, without login. Everybody can read the review.
+5. In the admin area, open **Reviews** and click **Hide**. Load the product page again: the review is gone.
+   The customer who wrote it sees a note.
+6. Change the review as the customer. It stays hidden, until the admin clicks **Show**.
+
+To see the plain JSON: http://localhost:8088/api/reviews?productId=1. In Swagger, the reviews are in `products-admin`.
+
 ## Test the APIs in the browser (Swagger)
 
 Open **http://localhost:8088/swagger-ui.html**. This page of the gateway shows all services.
@@ -878,6 +926,7 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | "Ask Kadai" is very slow, or says that it is busy | The model needs the whole processor. Close other programs, and ask one question at a time |
 | A document stays at "Ask Kadai gets the change in a few seconds" | Is Ollama running? Run `scripts\start-ai.cmd`. The window of `rag-service` shows the problem |
 | Ask Kadai does not know a rule | Is the document published? Open the search address from "Try it: help documents and RAG" with your question |
+| A customer received a product, but cannot review it | Load the page again after a few seconds. Is `order-outbox` running? Kafka keeps order events for 30 days, so older orders do not count |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
@@ -903,5 +952,8 @@ are only in the log, not in a database.
 Help documents are only text: no PDF files and no pictures. Nobody checks them for secret or personal data, so read them
 before you publish. The search works for English. The search in a knowledge graph is not built yet.
 
-Returns, reviews and product photos come in later phases. The document about returns is only a text: there is no button for it yet. The pictures on the website are simple
+Reviews show the text "Verified buyer" and no name. They have no photos, a customer cannot delete a review, and Ask Kadai does not read
+them yet. The search results do not show the stars.
+
+Returns and product photos come in later phases. The document about returns is only a text: there is no button for it yet. The pictures on the website are simple
 drawings, one for each category.

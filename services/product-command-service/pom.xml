@@ -14,7 +14,7 @@
     <groupId>com.shop</groupId>
     <artifactId>product-command-service</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <description>Write side: creates and changes products</description>
+    <description>Write side: products and reviews</description>
 
     <properties>
         <java.version>25</java.version>
@@ -74,6 +74,11 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Receives the events of order-service -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-kafka</artifactId>
+        </dependency>
         <!-- Avro events and Schema Registry -->
         <dependency>
             <groupId>io.confluent</groupId>
@@ -91,7 +96,7 @@
     <build>
         <finalName>${project.artifactId}</finalName>
         <plugins>
-            <!-- Creates the ProductEvent Java class from src/main/avro/ProductEvent.avsc -->
+            <!-- Creates the event Java classes from the files in src/main/avro -->
             <plugin>
                 <groupId>org.apache.avro</groupId>
                 <artifactId>avro-maven-plugin</artifactId>

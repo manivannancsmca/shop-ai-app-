@@ -40,11 +40,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.CONFLICT, exception.getCode(), exception.getMessage());
     }
 
-    /** Two admins saved at the same moment. The database accepted only the first one. */
+    /** Two people saved at the same moment. The database accepted only the first one. */
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ProblemDetail handleSameTimeChange(OptimisticLockingFailureException exception) {
         return problem(HttpStatus.CONFLICT, "STALE_VERSION",
-                "Someone else changed this product. Load it again and retry.");
+                "Someone else changed this at the same moment. Load it again and retry.");
     }
 
     /** For example, two requests created the same SKU at the same moment. */

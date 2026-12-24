@@ -2,6 +2,7 @@ package com.shop.productcommand.infrastructure;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -23,6 +24,8 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health/**", "/error").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/reviews/mine").hasRole("CUSTOMER")
+                .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()
                 .requestMatchers("/internal/**").hasRole("SERVICE") // only our own services
                 .anyRequest().denyAll());
         http.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()));

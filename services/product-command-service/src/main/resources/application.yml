@@ -22,6 +22,16 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+  kafka:   # we receive order events, to know who received which product
+    bootstrap-servers: localhost:19092
+    consumer:
+      group-id: product-command-service
+      # The first time, read also the old events, so customers can review what they already bought
+      auto-offset-reset: earliest
+      # Avro is binary, so messages are bytes. AvroEventReader turns them into objects.
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    producer:   # only used to send broken messages to the dead-letter topic
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
 
 # Where the Avro schemas are stored
 schema-registry:

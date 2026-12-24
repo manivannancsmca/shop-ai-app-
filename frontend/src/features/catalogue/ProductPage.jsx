@@ -5,6 +5,7 @@ import { formatPrice } from "../../shared/formatters.js";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
 import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
 import { useCart, useSetQuantity } from "../cart/cartHooks.js";
+import { Reviews } from "../reviews/Reviews.jsx";
 import { useProduct, useStock } from "./catalogueHooks.js";
 import { StockText } from "./StockText.jsx";
 
@@ -49,6 +50,7 @@ export function ProductPage() {
           ))}
         </dl>
       </section>
+      <Reviews key={product.id} productId={product.id} />
     </>
   );
 }

@@ -28,6 +28,7 @@ public class SecurityConfig {
                 // Open for everybody
                 .pathMatchers("/api/auth/**").permitAll()
                 .pathMatchers(HttpMethod.GET, "/api/products/**", "/api/search/**", "/api/stock", "/api/knowledge/**").permitAll()
+                .pathMatchers(HttpMethod.GET, "/api/reviews").permitAll() // but "/api/reviews/mine" needs a login
                 .pathMatchers("/api/cart/**").permitAll() // guests have a cart too
                 .pathMatchers("/api/payments/webhooks/**").permitAll() // payment-service checks the signature
                 .pathMatchers("/actuator/health/**").permitAll()

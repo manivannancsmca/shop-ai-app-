@@ -60,6 +60,12 @@ spring:
                 - Path=/api/admin/products/**,/api/admin/categories
               filters:
                 - *normal-limit
+            - id: reviews
+              uri: http://localhost:8101
+              predicates:
+                - Path=/api/reviews/**,/api/admin/reviews/**
+              filters:
+                - *normal-limit
             - id: products
               uri: http://localhost:8102
               predicates:

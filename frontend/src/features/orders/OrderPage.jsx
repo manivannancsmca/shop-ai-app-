@@ -33,12 +33,28 @@ export function OrderPage() {
           <PayButton order={order} />
           <h2>Progress</h2>
           <Progress order={order} />
+          {order.status === "DELIVERED" && <ReviewLinks order={order} />}
         </section>
         <aside>
           <OrderItems order={order} />
           {canBeCancelled(order.status) && <CancelButton order={order} />}
         </aside>
       </div>
+    </>
+  );
+}
+
+function ReviewLinks({ order }) {
+  return (
+    <>
+      <h2>Do you like it?</h2>
+      <ul>
+        {order.items.map((item) => (
+          <li key={item.productId}>
+            <Link to={`/products/${item.productId}#reviews`}>Review {item.name}</Link>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

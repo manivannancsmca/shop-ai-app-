@@ -1,0 +1,48 @@
+import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { Field } from "../../shared/Field.jsx";
+import { useOwnReview, useSaveReview } from "./reviewHooks.js";
+
+/** Writes a review, or changes the old one. Only for a customer who received the product. */
+export function ReviewForm({ productId }) {
+  const { data: ownReview } = useOwnReview(productId);
+  const saveReview = useSaveReview(productId);
+
+  if (!ownReview) {
+    return null; // still loading, or the reviews do not work now
+  }
+  if (!ownReview.canReview) {
+    return <p className="quiet">You can write a review after you bought and received this product.</p>;
+  }
+
+  function save(event) {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    saveReview.mutate({ rating: Number(form.get("rating")), text: form.get("text") });
+  }
+
+  const fieldErrors = saveReview.error?.fieldErrors ?? {};
+  return (
+    <form className="review-form" onSubmit={save}>
+      <h3>{ownReview.rating ? "Your review" : "Write a review"}</h3>
+      {ownReview.status === "HIDDEN" && (
+        <p className="notice">The shop has hidden your review. Other customers cannot see it.</p>
+      )}
+      <Field as="select" label="Stars" name="rating" defaultValue={ownReview.rating ?? ""} error={fieldErrors.rating}>
+        <option value="">Please choose</option>
+        <option value="5">5: very good</option>
+        <option value="4">4: good</option>
+        <option value="3">3: okay</option>
+        <option value="2">2: not good</option>
+        <option value="1">1: bad</option>
+      </Field>
+      <Field as="textarea" label="What do you think about it?" name="text" rows={4} maxLength={2000}
+        defaultValue={ownReview.text ?? ""} error={fieldErrors.text} />
+      <p className="quiet">Everybody can read it. We do not show your name, so please write no personal data.</p>
+      <ErrorMessage error={saveReview.error} />
+      <button className="button" disabled={saveReview.isPending}>
+        {ownReview.rating ? "Save changes" : "Send review"}
+      </button>
+      <p role="status">{saveReview.isSuccess && "Thank you. Your review is saved."}</p>
+    </form>
+  );
+}
