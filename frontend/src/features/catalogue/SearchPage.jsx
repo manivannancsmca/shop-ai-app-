@@ -12,7 +12,7 @@ import { ProductGrid } from "./ProductGrid.jsx";
 const PAGE_SIZE = 12;
 
 /**
- * All filters are in the address, for example /search?q=laptop&brand=Marlin.
+ * All filters are in the address, for example /search?q=milk&brand=Green%20Valley.
  * So the back button works, and a customer can send the link to a friend.
  */
 export function SearchPage() {
@@ -74,7 +74,7 @@ export function SearchPage() {
   );
 }
 
-const HIGHEST_PRICE = 150000; // at the end of the slider there is no price limit
+const HIGHEST_PRICE = 1000; // at the end of the slider there is no price limit
 
 function Filters({ q, category, params, setFilter }) {
   const brands = useBrands(q, category);
@@ -101,7 +101,7 @@ function Filters({ q, category, params, setFilter }) {
       <div id={bodyId} className={isOpen ? "filters-body open" : "filters-body"}>
         <label>
           Highest price: {price < HIGHEST_PRICE ? formatPrice(price) : "any"}
-          <input type="range" min="1000" max={HIGHEST_PRICE} step="1000" value={price}
+          <input type="range" min="50" max={HIGHEST_PRICE} step="50" value={price}
             onChange={(event) => setPrice(Number(event.target.value))} onPointerUp={savePrice} onKeyUp={savePrice} />
         </label>
         {brands.length > 0 && (

@@ -23,7 +23,8 @@ public class ProductTools {
     private static final Logger log = LoggerFactory.getLogger(ProductTools.class);
 
     private static final List<String> CATEGORIES =
-            List.of("Laptops", "Phones", "Audio", "Monitors", "Keyboards and mice", "Chargers and hubs");
+            List.of("Fruits & Vegetables", "Dairy & Eggs", "Bakery", "Meat & Seafood", "Pantry & Staples",
+                    "Snacks & Chocolates", "Beverages", "Household Essentials");
 
     private final CommerceClient commerceClient;
     private final String customerToken;
@@ -48,10 +49,11 @@ public class ProductTools {
             Use it for every question about products, also to compare products or to check a price.""")
     public List<ProductForModel> findProducts(
             @ToolParam(required = false, description = """
-                    One to three search words: a product name, a brand or a feature, for example "light".
+                    One to three search words: a product name, a brand or a feature, for example "whole wheat".
                     Leave it empty to see all products of a category.""") String searchWords,
             @ToolParam(required = false, description = """
-                    Exactly one of: Laptops, Phones, Audio, Monitors, Keyboards and mice, Chargers and hubs.
+                    Exactly one of: Fruits & Vegetables, Dairy & Eggs, Bakery, Meat & Seafood, Pantry & Staples,
+                    Snacks & Chocolates, Beverages, Household Essentials.
                     Leave it empty if you are not sure.""") String category) {
 
         log.info("The model searches: words={}, category={}. Price limit: {}", searchWords, category, priceLimit);

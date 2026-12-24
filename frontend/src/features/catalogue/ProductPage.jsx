@@ -31,11 +31,11 @@ export function ProductPage() {
       <Breadcrumb links={[{ to: "/", text: "Home" }, { to: categoryLink(product.category), text: product.category }]}
         current={product.name} />
       <div className="product-layout">
-        <ProductPicture category={product.category} id={product.id} photoId={product.photoId} />
+        <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
         <div>
           <h1>{product.name}</h1>
           <p className="quiet">
-            {product.description} Model {product.sku}.
+            {product.description} Item number {product.sku}.
           </p>
           <p>
             <span className="big-price">{formatPrice(product.price, product.currency)}</span> Tax included
@@ -45,7 +45,7 @@ export function ProductPage() {
         </div>
       </div>
       <section className="card">
-        <SectionTitle title="Specifications" />
+        <SectionTitle title="Details" />
         <dl className="specifications">
           {Object.entries(product.attributes).map(([name, value]) => (
             <div key={name}>

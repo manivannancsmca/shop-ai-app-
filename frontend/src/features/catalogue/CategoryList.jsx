@@ -6,10 +6,10 @@ import { CATEGORIES, categoryLink } from "./categories.js";
 export function CategoryList() {
   return (
     <ul className="category-list">
-      {CATEGORIES.map((category, index) => (
+      {CATEGORIES.map((category) => (
         <li key={category}>
           <Link to={categoryLink(category)}>
-            <ProductPicture category={category} id={index} />
+            <ProductPicture category={category} />
             {category}
           </Link>
         </li>

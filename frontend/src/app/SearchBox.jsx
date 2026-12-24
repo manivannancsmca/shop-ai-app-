@@ -22,7 +22,7 @@ export function SearchBox() {
   return (
     <form className="search-box" role="search" onSubmit={search}>
       <input key={text} name="q" type="search" defaultValue={text} aria-label="Search products"
-        placeholder="Say what you need, or a model number" maxLength={100} autoComplete="off" list={listId}
+        placeholder="Search for fruits, milk, snacks..." maxLength={100} autoComplete="off" list={listId}
         onChange={(event) => setTyped(event.target.value)} />
       <datalist id={listId}>
         {suggestions.map((name) => (

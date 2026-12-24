@@ -1,13 +1,13 @@
-A warranty means that we repair or replace a product that breaks without your fault.
+We want every product to arrive fresh and in good condition. This page explains our promise, and what to do when something is wrong.
 
-## How long the warranty is
-Laptops, phones and monitors have a warranty of 24 months. Headphones, keyboards, mice, chargers and hubs have a warranty of 12 months. The time starts on the day of the delivery.
+## Fresh food
+Fruits, vegetables, milk, bread, meat and fish must be fresh when they arrive. If they are damaged or spoiled, tell us within 1 day after the delivery. You get your money back.
 
-## What is included
-The warranty covers faults of the material and of the production, for example a screen that stays black or a key that does not work. A battery is covered for 12 months.
+## Packed food and household products
+Every pack has a date. You get no product after this date. If a pack is open, broken or too old when it arrives, you can return it within 10 days after the delivery.
 
 ## What is not included
-The warranty does not cover damage by water, a fall, a wrong charger or a repair by somebody else. Scratches from normal use are not covered.
+We do not pay if food goes bad because it was not kept cold at home, or if it was used after the date on the pack.
 
-## How to use the warranty
-Write to our support team with your order number and a photo of the problem. A repair takes up to 14 working days. If we cannot repair the product, you get a new one or your money back.
+## How to tell us about a problem
+Click "Return a product" on the page of your order and write what is wrong. We check it and send you an email.

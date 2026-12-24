@@ -20,7 +20,7 @@ export function Footer() {
       <div className="bar footer-columns">
         <div className="footer-about">
           <Logo />
-          <p>Laptops, phones, audio and more. We show live prices and stock.</p>
+          <p>Fresh groceries for your home. We show live prices and stock.</p>
         </div>
         <FooterLinks title="Shop" links={SHOP_LINKS} />
         <FooterLinks title="Your account" links={ACCOUNT_LINKS} />

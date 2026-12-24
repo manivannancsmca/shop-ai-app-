@@ -1,0 +1,47 @@
+[
+  { "sku": "GRO-1001", "name": "Fresh Bananas", "category": "Fruits & Vegetables", "brand": "Green Valley", "price": 120, "stock": 50,
+    "description": "Sweet, ripe bananas. A quick snack, good for breakfast and smoothies.", "attributes": { "Pack": "1 kg" } },
+  { "sku": "GRO-1002", "name": "Fresh Tomatoes", "category": "Fruits & Vegetables", "brand": "Green Valley", "price": 90, "stock": 50,
+    "description": "Red, juicy tomatoes for salads, curries and sauces.", "attributes": { "Pack": "1 kg" } },
+  { "sku": "GRO-1003", "name": "Red Apples", "category": "Fruits & Vegetables", "brand": "Green Valley", "price": 250, "stock": 40,
+    "description": "Crisp and sweet red apples. Good for the lunch box.", "attributes": { "Pack": "1 kg" } },
+
+  { "sku": "GRO-2001", "name": "Fresh Milk", "category": "Dairy & Eggs", "brand": "Morning Farm", "price": 190, "stock": 40,
+    "description": "Full cream cow milk for tea, coffee and cereals.", "attributes": { "Pack": "1 L", "Storage": "Keep cold" } },
+  { "sku": "GRO-2002", "name": "Farm Fresh Eggs", "category": "Dairy & Eggs", "brand": "Morning Farm", "price": 180, "stock": 40,
+    "description": "Brown eggs for breakfast and baking.", "attributes": { "Pack": "12 pieces" } },
+  { "sku": "GRO-2003", "name": "Yogurt Cup", "category": "Dairy & Eggs", "brand": "Morning Farm", "price": 120, "stock": 30,
+    "description": "Thick and creamy plain yogurt.", "attributes": { "Pack": "400 g", "Storage": "Keep cold" } },
+
+  { "sku": "GRO-3001", "name": "Whole Wheat Bread", "category": "Bakery", "brand": "Daily Oven", "price": 150, "stock": 30,
+    "description": "Soft sliced bread made from whole wheat flour. Good for toast and sandwiches.", "attributes": { "Pack": "400 g" } },
+  { "sku": "GRO-3002", "name": "Butter Bread Rolls", "category": "Bakery", "brand": "Daily Oven", "price": 80, "stock": 30,
+    "description": "Soft rolls with butter, for breakfast or with soup.", "attributes": { "Pack": "6 pieces" } },
+
+  { "sku": "GRO-4001", "name": "Chicken Breast", "category": "Meat & Seafood", "brand": "Fresh Catch", "price": 560, "stock": 20,
+    "description": "Chicken breast without bones and skin. Good for grilling and curries.", "attributes": { "Pack": "1 kg", "Storage": "Keep cold" } },
+  { "sku": "GRO-4002", "name": "Whole Sea Fish", "category": "Meat & Seafood", "brand": "Fresh Catch", "price": 480, "stock": 15,
+    "description": "Cleaned whole sea fish for frying and fish curry.", "attributes": { "Pack": "1 kg", "Storage": "Keep cold" } },
+
+  { "sku": "GRO-5001", "name": "Basmati Rice", "category": "Pantry & Staples", "brand": "Golden Field", "price": 320, "stock": 60,
+    "description": "Long grain basmati rice with a fine smell, for biryani and pulao.", "attributes": { "Pack": "1 kg" } },
+  { "sku": "GRO-5002", "name": "Olive Oil", "category": "Pantry & Staples", "brand": "Golden Field", "price": 950, "stock": 25,
+    "description": "Olive oil for salads and cooking.", "attributes": { "Pack": "500 ml" } },
+
+  { "sku": "GRO-6001", "name": "Mixed Nuts", "category": "Snacks & Chocolates", "brand": "Happy Bites", "price": 420, "stock": 30,
+    "description": "Almonds, cashews and walnuts, roasted without salt.", "attributes": { "Pack": "200 g", "Contains": "Nuts" } },
+  { "sku": "GRO-6002", "name": "Potato Chips", "category": "Snacks & Chocolates", "brand": "Happy Bites", "price": 50, "stock": 60,
+    "description": "Thin and crunchy potato chips with salt.", "attributes": { "Pack": "90 g" } },
+  { "sku": "GRO-6003", "name": "Dark Chocolate", "category": "Snacks & Chocolates", "brand": "Happy Bites", "price": 160, "stock": 40,
+    "description": "Dark chocolate bar, not too sweet.", "attributes": { "Pack": "100 g" } },
+
+  { "sku": "GRO-7001", "name": "Orange Juice", "category": "Beverages", "brand": "Sunny Glass", "price": 280, "stock": 35,
+    "description": "Orange juice without added sugar.", "attributes": { "Pack": "1 L", "Storage": "Keep cold" } },
+  { "sku": "GRO-7002", "name": "Classic Cola", "category": "Beverages", "brand": "Sunny Glass", "price": 60, "stock": 60,
+    "description": "Sweet cola with bubbles. Best served cold.", "attributes": { "Pack": "750 ml" } },
+
+  { "sku": "GRO-8001", "name": "Hand Soap", "category": "Household Essentials", "brand": "Clean Home", "price": 110, "stock": 40,
+    "description": "Liquid hand soap, soft for the skin.", "attributes": { "Pack": "250 ml" } },
+  { "sku": "GRO-8002", "name": "Laundry Liquid", "category": "Household Essentials", "brand": "Clean Home", "price": 390, "stock": 25,
+    "description": "Liquid detergent for the washing machine and for washing by hand.", "attributes": { "Pack": "1 L" } }
+]

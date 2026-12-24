@@ -35,9 +35,9 @@ public record BuyQuestion(String question, boolean meansLastProduct) {
     private static final Pattern LAST_PRODUCT = Pattern.compile(
             "\\b(it|this|these|them|that)\\b", Pattern.CASE_INSENSITIVE);
 
-    /** The number after the verb ("buy 2"), before "of these", or in "2 pieces". "65 W" is not a quantity. */
+    /** The number after the verb ("buy 2"), before "of these", or in "2 pieces". "500 g" is not a quantity. */
     private static final Pattern QUANTITY = Pattern.compile(
-            "\\b(?:buy|order|take|want|need) (" + NUMBER + ")\\b(?! ?(?:w|gb|tb|inch|kg)\\b)"
+            "\\b(?:buy|order|take|want|need) (" + NUMBER + ")\\b(?! ?(?:kg|g|grams?|ml|l|lit(?:re|er)s?)\\b)"
                     + "|\\b(" + NUMBER + ") (?:of (?:it|this|these|them|that)|pieces?|units?)\\b",
             Pattern.CASE_INSENSITIVE);
 

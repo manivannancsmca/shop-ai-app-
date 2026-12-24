@@ -44,7 +44,7 @@ public class ModelService {
     private final Duration maxTime;
 
     public ModelService(ChatModel chatModel, ToolCallingManager toolCallingManager,
-                        @Value("classpath:prompts/products-v3.txt") Resource productsPrompt,
+                        @Value("classpath:prompts/products-v4.txt") Resource productsPrompt,
                         @Value("classpath:prompts/rules-v1.txt") Resource rulesPrompt,
                         @Value("classpath:prompts/orders-v1.txt") Resource ordersPrompt,
                         @Value("classpath:prompts/reviews-v1.txt") Resource reviewsPrompt,
@@ -154,7 +154,7 @@ public class ModelService {
         }
     }
 
-    /** "products-v3.txt" -> "products-v3" */
+    /** "products-v4.txt" -> "products-v4" */
     private String getVersion(Resource systemPrompt) {
         return systemPrompt.getFilename().replace(".txt", "");
     }

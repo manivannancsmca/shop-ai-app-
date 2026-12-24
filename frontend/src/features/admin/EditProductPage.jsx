@@ -110,7 +110,7 @@ function PhotoBox({ product }) {
   return (
     <div className="summary">
       <h2>Photo</h2>
-      <ProductPicture category={product.category} id={product.id} photoId={product.photoId} />
+      <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
       {!product.photoId && <p className="quiet">There is no photo yet, so customers see this drawing.</p>}
       <Field label={product.photoId ? "Choose another photo" : "Choose a photo"} type="file"
         accept="image/jpeg,image/png,image/webp" required={false} disabled={isBusy} onChange={upload} />

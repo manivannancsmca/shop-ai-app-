@@ -839,6 +839,26 @@ addresses of the calls, and the words that a customer searched for are in them. 
 `V5__add_trace_to_outbox.sql`, the last lines of `order-outbox.json`, then `monitoring` in `docker-compose.yml`.
 You do not need to read `kadai-dashboard.json`. It is easier to change the page in Grafana and export it.
 
+## The grocery shop
+
+In the first phases Kadai sold laptops and phones, so you still see them in some examples above. Now it sells groceries.
+
+| What | Where |
+|---|---|
+| The names of the categories in the database | `V5__change_to_grocery_categories.sql` in `product-command-service` |
+| The same names on the website | `categories.js` |
+| The same names for "Ask Kadai" | `ProductTools` and `products-v4.txt` in `ai-assistant-service`, `ProductTool` in `commerce-mcp-server` |
+| The start page | `HomePage.jsx`: the banner, the categories, two rows of products, and banners between them |
+| The drawings | `productDrawings.jsx` |
+| The sample products | `scripts\groceries\products.json` |
+
+- **How does a product get its picture?** If an admin uploaded a photo, we show it. If not, `findDrawing` looks for a word from the
+  name: "Fresh Bananas" gets the banana. If we do not know a word, we take the drawing of the category.
+- **A new product:** add it on the admin page, or write it in `products.json` and run `scripts\add-groceries.cmd` again.
+- **A new category:** add it at all the places in the first three lines of the table. Write a new `V6__...sql`, because Flyway does
+  not allow changes in a file that already ran.
+- **The old gadgets** are "retired" and not deleted, because old orders still need them.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -1050,6 +1070,10 @@ Use the Windows Command Prompt, in this folder.
 
        scripts\start-monitoring.cmd
 
+8. Fill the shop with 19 sample groceries, so it is not empty. The shop must be running:
+
+       scripts\add-groceries.cmd
+
 Next time you need only steps 2 and 3, and step 6 for "Ask Kadai". To stop, press Ctrl+C in each application window,
 then run `scripts\stop-infra.cmd`. Your data is kept.
 
@@ -1098,9 +1122,9 @@ With Swagger: choose `products-admin` and call `PUT /api/admin/products/{id}/pho
 2. Write the title `Returns`, and choose the file `services\rag-service\sample-documents\returns.md`. Save it.
 3. Click **Publish version 1**, and wait for "Ask Kadai is up to date." Do the same with the other three files.
 4. In a private window, open http://localhost:5173/help. Everybody can read the documents, without login.
-5. See what the search finds: http://localhost:8088/api/knowledge/search?q=Can%20I%20give%20back%20an%20opened%20phone
+5. See what the search finds: http://localhost:8088/api/knowledge/search?q=Can%20I%20give%20back%20opened%20food
    The document never says "give back". The search by meaning found it.
-6. Sign in as a customer and ask Kadai: `Can I return a laptop if I opened the box?`, then `Who pays for it?`
+6. Sign in as a customer and ask Kadai: `Can I return milk because I changed my mind?`, then `Who pays for it?`
 7. Change "10 days" to "14 days" in **Returns**, and save. Ask in a new chat: it is still 10. Publish, and ask again.
 8. Click **Hide from customers** and ask again. Kadai does not invent a rule.
 
@@ -1108,10 +1132,10 @@ The sample documents are only examples. Write your own rules before you open a r
 
 ## Try it: Ask Kadai
 
-You need a published product with stock, and step 6 above.
+You need some products (`scripts\add-groceries.cmd`), and step 6 of "Run it the first time".
 
 1. Open http://localhost:5173, sign in as a customer and click **Ask Kadai**.
-2. Ask `Light laptop for college under 60,000`. The first answer takes longest, because the model must be loaded.
+2. Ask `Show me a snack under 100`. The first answer takes longest, because the model must be loaded.
    Later answers take about 5 to 20 seconds.
 3. Ask about a product by its name: `How much is the ...?` Compare the answer with the product page.
 4. Change the price in the admin area, wait for "The search is up to date", and ask again in a **New chat**.
@@ -1174,10 +1198,10 @@ You need Ollama (`scripts\start-ai.cmd`) and some published products with good d
 publish a product, it has its vector.
 
 1. Open http://localhost:5173 and type the first letters of a product in the search box. Choose a name with the arrow keys.
-2. Search for something that is not in the text of your product. For the laptop: `notebook for a student`.
-3. Search for one other word, for example `powerbank` if you have only a charger. You see the note about similar products.
-4. The plain JSON: http://localhost:8088/api/search/products?q=notebook%20for%20a%20student and
-   http://localhost:8088/api/search/suggestions?q=mar
+2. Search for something that is not in the text of your product. For example: `something for my breakfast`.
+3. Search for one other word, for example `lemonade`. You may see the note about similar products.
+4. The plain JSON: http://localhost:8088/api/search/products?q=something%20for%20my%20breakfast and
+   http://localhost:8088/api/search/suggestions?q=fre
 5. Stop Ollama: `docker compose --project-directory infra --profile ai stop ollama`. Search again: only the words count now.
    Start it again with `docker compose --project-directory infra --profile ai start ollama`.
 6. How many products have a vector? http://localhost:9200/products/_count?q=_exists_:embedding
@@ -1253,25 +1277,25 @@ the first table.
 ## Try it: products
 
 1. Log in as **admin**. Choose `products-admin` and call `POST /api/admin/products` with this body.
-   Category 1 is Laptops.
+   For the ids of the categories, call `GET /api/admin/categories`. Here we use the id of "Fruits & Vegetables".
 
    ```json
    {
-     "sku": "LAP-1042",
-     "name": "Arulon Book 14",
-     "description": "A quiet 14-inch laptop that weighs 1.3 kg.",
-     "brand": "Arulon",
-     "categoryId": 1,
-     "price": 57990,
-     "attributes": { "Screen": "14 inch, 1920 x 1200", "Weight": "1.3 kg" }
+     "sku": "GRO-1004",
+     "name": "Fresh Carrots",
+     "description": "Crunchy orange carrots for salads and curries.",
+     "brand": "Green Valley",
+     "categoryId": 7,
+     "price": 70,
+     "attributes": { "Pack": "1 kg" }
    }
    ```
 
-2. Open http://localhost:8088/api/search/products?q=laptop. Everybody can search, without login.
+2. Open http://localhost:8088/api/search/products?q=carrots. Everybody can search, without login.
    The list is empty, because it is a draft.
 3. Call `POST /api/admin/products/{id}/publish` with the `id` you received and `{ "version": 0 }`.
-4. Search again. After a few seconds the laptop is there.
-5. Call `PUT /api/admin/products/{id}/price` with `{ "version": 1, "price": 56990 }`, and search again.
+4. Search again. After a few seconds the carrots are there.
+5. Call `PUT /api/admin/products/{id}/price` with `{ "version": 1, "price": 65 }`, and search again.
 6. Send the same request again. You get `409 STALE_VERSION`, because the version is now 2.
 
 ## Try it: returns
@@ -1292,7 +1316,7 @@ In Swagger, the returns are in `orders`. To test "too late", write `return-perio
 
 ## Try it: orders
 
-You need the published laptop from above. We use product id 1 here.
+You need the published carrots from above. We use product id 1 here. Take your own id.
 
 1. As **admin**, choose `stock` and add stock with `POST /api/admin/stock/1/adjustments`:
    `{ "change": 5, "reason": "NEW_DELIVERY" }`
@@ -1418,7 +1442,7 @@ cannot sort by stars. Ask Kadai reads only the 10 newest reviews of a product, a
 
 Returns have no label to print and no tracking number. A customer cannot cancel a return. All returned pieces go back into
 the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot
-be returned, for example opened earphones: the admin decides. Ask Kadai knows the rules, but not the status of a return.
+be returned, for example fresh food: the admin decides. Ask Kadai knows the rules, but not the status of a return.
 It can be wrong if a question is not clear: "Who pays for the parcel?" got "You pay". With "return parcel" it was right.
 
 The search by meaning works for English, and it needs good descriptions. It always has some wrong products at the end of the

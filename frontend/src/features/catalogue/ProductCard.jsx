@@ -11,10 +11,10 @@ export function ProductCard({ product, stock, rating }) {
   return (
     <article className="product-card">
       <Link to={`/products/${product.id}`}>
-        <ProductPicture category={product.category} id={product.id} photoId={product.photoId} />
+        <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
         <div className="product-card-text">
           <h3>{product.name}</h3>
-          <p className="quiet">{Object.values(product.attributes).slice(0, 3).join(", ")}</p>
+          <p className="quiet">{getPackSize(product)}</p>
           <p className="price">{formatPrice(product.price, product.currency)}</p>
           <RatingText rating={rating} />
           <StockText stock={stock} productId={product.id} />
@@ -23,6 +23,11 @@ export function ProductCard({ product, stock, rating }) {
       <AddButton product={product} stock={stock} />
     </article>
   );
+}
+
+/** For example "1 kg". A product without a "Pack" shows its first details instead. */
+function getPackSize({ attributes }) {
+  return attributes.Pack ?? Object.values(attributes).slice(0, 3).join(", ");
 }
 
 /** Nothing if there are no reviews, or if the ratings cannot be loaded. */

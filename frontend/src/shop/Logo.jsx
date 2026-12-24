@@ -10,7 +10,7 @@ export function Logo() {
       </svg>
       <span>
         Kadai
-        <small>Good gadgets. Happy you.</small>
+        <small>Good food. Happier you.</small>
       </span>
     </Link>
   );

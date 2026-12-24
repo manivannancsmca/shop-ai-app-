@@ -30,7 +30,8 @@ public class ProductTool {
     public ProductList findProducts(
             @McpToolParam(required = false, description = "Search words: a name, a brand or a feature") String text,
             @McpToolParam(required = false, description = """
-                    One of: Laptops, Phones, Audio, Monitors, Keyboards and mice, Chargers and hubs""") String category,
+                    One of: Fruits & Vegetables, Dairy & Eggs, Bakery, Meat & Seafood, Pantry & Staples,
+                    Snacks & Chocolates, Beverages, Household Essentials""") String category,
             @McpToolParam(required = false, description = "The highest price in rupees") BigDecimal maxPrice) {
         return new ProductList(productClient.findProducts(text, category, maxPrice));
     }

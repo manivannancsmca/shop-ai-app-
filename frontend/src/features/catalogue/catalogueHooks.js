@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { request } from "../../shared/httpClient.js";
 
 /**
- * @param {URLSearchParams} params for example q=laptop&sort=PRICE_LOW_TO_HIGH
+ * @param {URLSearchParams} params for example q=milk&sort=PRICE_LOW_TO_HIGH
  */
 export function useProductSearch(params) {
   const text = params.toString();

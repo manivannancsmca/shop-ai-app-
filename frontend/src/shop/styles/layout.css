@@ -34,12 +34,12 @@
   & .cart-count { position: absolute; top: 0; left: 0.95rem; min-width: 1.2rem; padding: 0 0.3rem; border-radius: var(--radius-round); background: var(--error); color: var(--text-on-dark); font-size: 0.7rem; line-height: 1.2rem; text-align: center; }
 
   & .category-bar { background: var(--surface-soft); border-top: 1px solid var(--border-light); }
-  & .category-bar .bar { gap: var(--space-5); overflow-x: auto; scrollbar-width: none; }
+  & .category-bar .bar { gap: var(--space-4); overflow-x: auto; scrollbar-width: none; }
   & .category-bar a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; border-block: 3px solid transparent; color: var(--text); font-size: var(--text-sm); font-weight: var(--weight-medium); text-decoration: none; white-space: nowrap; }
   & .category-bar a:focus-visible { outline-offset: -3px; }
   & .category-bar a:hover { color: var(--primary); }
   & .category-bar a[aria-current] { border-bottom-color: var(--primary); color: var(--primary); }
-  & .category-bar .ask-link { margin-left: auto; color: var(--accent-dark); font-weight: var(--weight-bold); }
+  & .category-bar .ask-link { position: sticky; right: 0; margin-left: auto; background: var(--surface-soft); box-shadow: var(--space-5) 0 0 var(--surface-soft); color: var(--accent-dark); font-weight: var(--weight-bold); }
 
   & .footer { padding: 0; border: 0; background: var(--secondary); color: var(--text-on-dark-secondary); text-align: left; font-size: var(--text-sm); }
   & .footer-columns { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; align-items: start; gap: var(--space-6); padding-block: var(--space-6); }
