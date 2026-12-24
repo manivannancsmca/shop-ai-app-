@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { EmptyState } from "../../shop/EmptyState.jsx";
+import { Icon } from "../../shop/Icon.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { request } from "../../shared/httpClient.js";
 
 export function HelpPage() {
@@ -14,11 +17,14 @@ export function HelpPage() {
       <title>Help | Kadai</title>
       <h1>Help</h1>
       <ErrorMessage error={error} />
-      {documents?.length === 0 && <p>There are no help pages yet.</p>}
+      {!documents && !error && <Loading />}
+      {documents?.length === 0 && <EmptyState icon="document" text="There are no help pages yet." />}
       <ul className="help-list">
         {documents?.map((document) => (
           <li key={document.id}>
-            <Link to={`/help/${document.id}`}>{document.title}</Link>
+            <Link className="card" to={`/help/${document.id}`}>
+              <Icon name="document" /> <span>{document.title}</span> <Icon name="arrow" />
+            </Link>
           </li>
         ))}
       </ul>

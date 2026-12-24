@@ -3,6 +3,8 @@ import { Link, useNavigate } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { request } from "../../shared/httpClient.js";
+import { Button } from "../../shop/Button.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { OrderItems } from "./OrderParts.jsx";
 
 /**
@@ -37,7 +39,7 @@ export function PreparedOrder({ quoteId }) {
     return <ErrorMessage error={error} />;
   }
   if (!quote) {
-    return <p>Loading...</p>;
+    return <Loading />;
   }
   return (
     <section className="prepared-order" aria-label="Prepared order">
@@ -53,9 +55,9 @@ export function PreparedOrder({ quoteId }) {
             <Link to={`/products/${quote.items[0].productId}`}>product page</Link> and the cart.
           </p>
           <ErrorMessage error={placeOrder.error} />
-          <button className="button" disabled={placeOrder.isPending} onClick={() => placeOrder.mutate()}>
+          <Button disabled={placeOrder.isPending} onClick={() => placeOrder.mutate()}>
             Place order
-          </button>
+          </Button>
         </>
       )}
     </section>

@@ -5,6 +5,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { request } from "../../shared/httpClient.js";
+import { Button } from "../../shop/Button.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { CouponBox } from "./CouponBox.jsx";
 import { useCoupon } from "./orderHooks.js";
@@ -76,7 +77,7 @@ export function CheckoutForm({ cart, children }) {
       <div>
         {children}
         {isSignedIn && (
-          <section>
+          <section className="card">
             <h2>Delivery address</h2>
             <div className="address-fields">
               <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} error={fieldError("fullName")} />
@@ -105,13 +106,11 @@ export function CheckoutForm({ cart, children }) {
         </p>
         <ErrorMessage error={placeOrder.error} />
         {isSignedIn ? (
-          <button className="button" disabled={!canOrder || placeOrder.isPending}>
-            Place order
-          </button>
+          <Button disabled={!canOrder || placeOrder.isPending}>Place order</Button>
         ) : (
-          <Link className="button" to="/sign-in" state={{ from: "/cart", message: "Sign in to place your order." }}>
+          <Button as={Link} to="/sign-in" state={{ from: "/cart", message: "Sign in to place your order." }}>
             Sign in to order
-          </Link>
+          </Button>
         )}
         <p className="quiet">We check price and stock again when you place the order. Then you have 15 minutes to pay.</p>
       </aside>

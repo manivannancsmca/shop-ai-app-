@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { request } from "../../shared/httpClient.js";
 
 export function HelpDocumentPage() {
@@ -11,21 +13,21 @@ export function HelpDocumentPage() {
   });
 
   if (!document) {
-    return error ? <ErrorMessage error={error} /> : <p>Loading...</p>;
+    return error ? <ErrorMessage error={error} /> : <Loading />;
   }
   return (
     <>
       <title>{`${document.title} | Kadai`}</title>
-      <p>
-        <Link to="/help">Help</Link> / {document.title}
-      </p>
+      <Breadcrumb links={[{ to: "/", text: "Home" }, { to: "/help", text: "Help" }]} current={document.title} />
       <h1>{document.title}</h1>
-      {document.sections.map((section, index) => (
-        <section key={index}>
-          {section.title && <h2>{section.title}</h2>}
-          <p className="help-text">{section.text}</p>
-        </section>
-      ))}
+      <div className="card help-document">
+        {document.sections.map((section, index) => (
+          <section key={index}>
+            {section.title && <h2>{section.title}</h2>}
+            <p className="help-text">{section.text}</p>
+          </section>
+        ))}
+      </div>
     </>
   );
 }

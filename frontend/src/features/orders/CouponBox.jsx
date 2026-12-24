@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatPrice } from "../../shared/formatters.js";
+import { Button } from "../../shop/Button.jsx";
 
 /**
  * The field for a coupon code. This is not a <form>, because it is inside the form of the checkout.
@@ -46,9 +47,9 @@ export function CouponBox({ coupon, onChange }) {
       <div className="coupon-field">
         <Field label="Coupon code" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={handleKey}
           maxLength={20} autoComplete="off" required={false} />
-        <button type="button" className="button button-white" disabled={coupon.isFetching} onClick={apply}>
+        <Button type="button" variant="white" disabled={coupon.isFetching} onClick={apply}>
           Apply
-        </button>
+        </Button>
       </div>
       <ErrorMessage error={coupon.error} />
     </>

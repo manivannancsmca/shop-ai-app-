@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { formatDate } from "../../shared/formatters.js";
+import { Pagination } from "../../shop/Pagination.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { ReviewForm } from "./ReviewForm.jsx";
 import { useReviews } from "./reviewHooks.js";
@@ -23,7 +24,7 @@ export function Reviews({ productId }) {
   }, [hash, isLoaded]);
 
   return (
-    <section id="reviews" ref={section}>
+    <section id="reviews" className="card" ref={section}>
       <h2>Reviews</h2>
       {error && !data && <p>We cannot show the reviews now. Please try again later.</p>}
       {data?.total === 0 && <p>There are no reviews yet.</p>}
@@ -42,30 +43,11 @@ export function Reviews({ productId }) {
               </li>
             ))}
           </ul>
-          <ReviewPages list={data} onChange={setPage} />
+          <Pagination label="Pages of reviews" page={data.page} size={data.size} total={data.total} onChange={setPage}
+            previousText="Newer" nextText="Older" />
         </>
       )}
       {isSignedIn && <ReviewForm productId={productId} />}
     </section>
-  );
-}
-
-function ReviewPages({ list, onChange }) {
-  const pages = Math.ceil(list.total / list.size);
-  if (pages <= 1) {
-    return null;
-  }
-  return (
-    <nav className="pages" aria-label="Pages of reviews">
-      <button className="button button-white" disabled={list.page === 0} onClick={() => onChange(list.page - 1)}>
-        Newer
-      </button>
-      <span>
-        Page {list.page + 1} of {pages}
-      </span>
-      <button className="button button-white" disabled={list.page + 1 >= pages} onClick={() => onChange(list.page + 1)}>
-        Older
-      </button>
-    </nav>
   );
 }

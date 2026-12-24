@@ -2,6 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, Navigate, useLocation } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
+import { Button } from "../../shop/Button.jsx";
+import { AuthForm } from "./AuthForm.jsx";
 import { useAuth } from "./AuthProvider.jsx";
 import { PasswordField } from "./PasswordField.jsx";
 
@@ -20,22 +22,20 @@ export function SignInPage() {
   }
 
   return (
-    <form className="small-form" onSubmit={submit}>
+    <AuthForm onSubmit={submit}>
       <title>Sign in | Kadai</title>
       <h1>Sign in</h1>
       <p>{location.state?.message ?? "Welcome back."}</p>
       <Field label="Email" name="email" type="email" autoComplete="email" />
       <PasswordField name="password" autoComplete="current-password" />
       <ErrorMessage error={login.error} />
-      <button className="button" disabled={login.isPending}>
-        Sign in
-      </button>
+      <Button disabled={login.isPending}>Sign in</Button>
       <div className="form-links">
         <Link to="/register" state={location.state}>
           Create an account
         </Link>
         <Link to="/forgot-password">Forgot password?</Link>
       </div>
-    </form>
+    </AuthForm>
   );
 }

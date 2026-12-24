@@ -1,5 +1,7 @@
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { Button } from "../../shop/Button.jsx";
+import { Icon } from "../../shop/Icon.jsx";
 import { ProductGrid } from "../catalogue/ProductGrid.jsx";
 import { OrderList } from "../orders/OrderParts.jsx";
 import { PreparedOrder } from "../orders/PreparedOrder.jsx";
@@ -70,9 +72,9 @@ function QuestionForm({ onSubmit, isPending }) {
       <label htmlFor="question">Your message</label>
       <div className="search-box">
         <input id="question" name="text" maxLength={500} required autoComplete="off" readOnly={isPending} />
-        <button className="button" disabled={isPending}>
-          Send
-        </button>
+        <Button disabled={isPending}>
+          Send <Icon name="arrow" />
+        </Button>
       </div>
     </form>
   );

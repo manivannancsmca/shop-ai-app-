@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { formatDate, formatDateTime, formatPrice } from "../../shared/formatters.js";
+import { StatusBadge } from "./StatusBadge.jsx";
 import { nextSteps, STATUS_TITLES } from "./statusTexts.js";
 
 /** One line for each order, with a link to its page. */
@@ -14,7 +15,7 @@ export function OrderList({ orders }) {
               {formatDate(order.placedAt)}: {order.items.map((item) => item.name).join(", ")}
             </p>
           </div>
-          <span>{STATUS_TITLES[order.status]}</span>
+          <StatusBadge status={order.status} />
           <strong>{formatPrice(order.total, order.currency)}</strong>
         </li>
       ))}

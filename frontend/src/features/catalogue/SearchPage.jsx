@@ -1,7 +1,11 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
+import { Button } from "../../shop/Button.jsx";
+import { EmptyState } from "../../shop/EmptyState.jsx";
+import { Loading } from "../../shop/Loading.jsx";
+import { Pagination } from "../../shop/Pagination.jsx";
 import { useProductSearch, useStock } from "./catalogueHooks.js";
 import { ProductGrid } from "./ProductGrid.jsx";
 
@@ -60,22 +64,10 @@ export function SearchPage() {
           </label>
         </div>
         <ErrorMessage error={error} />
-        {data?.total === 0 && <p>We found nothing. Try other words or fewer filters.</p>}
+        {!data && !error && <Loading />}
+        {data?.total === 0 && <EmptyState icon="search" text="We found nothing. Try other words or fewer filters." />}
         <ProductGrid products={data?.products ?? []} stock={stock} />
-        {data && data.total > PAGE_SIZE && (
-          <nav className="pages" aria-label="Pages">
-            <button className="button button-white" disabled={page === 0} onClick={() => goToPage(page - 1)}>
-              Previous
-            </button>
-            <span>
-              Page {page + 1} of {Math.ceil(data.total / PAGE_SIZE)}
-            </span>
-            <button className="button button-white" disabled={(page + 1) * PAGE_SIZE >= data.total}
-              onClick={() => goToPage(page + 1)}>
-              Next
-            </button>
-          </nav>
-        )}
+        {data && <Pagination page={page} size={PAGE_SIZE} total={data.total} onChange={goToPage} />}
       </section>
     </div>
   );
@@ -87,6 +79,8 @@ function Filters({ q, category, params, setFilter }) {
   const brands = useBrands(q, category);
   const chosenBrands = params.getAll("brand");
   const [price, setPrice] = useState(Number(params.get("maxPrice") ?? HIGHEST_PRICE));
+  const [isOpen, setIsOpen] = useState(false); // only for phones. A big screen always shows the filters
+  const bodyId = useId();
 
   function toggleBrand(brand) {
     const next = chosenBrands.includes(brand) ? chosenBrands.filter((b) => b !== brand) : [...chosenBrands, brand];
@@ -99,23 +93,28 @@ function Filters({ q, category, params, setFilter }) {
   }
 
   return (
-    <aside className="filters" aria-label="Filters">
-      <label>
-        Highest price: {price < HIGHEST_PRICE ? formatPrice(price) : "any"}
-        <input type="range" min="1000" max={HIGHEST_PRICE} step="1000" value={price}
-          onChange={(event) => setPrice(Number(event.target.value))} onPointerUp={savePrice} onKeyUp={savePrice} />
-      </label>
-      {brands.length > 0 && (
-        <fieldset>
-          <legend>Brand</legend>
-          {brands.map((brand) => (
-            <label key={brand} className="checkbox">
-              <input type="checkbox" checked={chosenBrands.includes(brand)} onChange={() => toggleBrand(brand)} />
-              {brand}
-            </label>
-          ))}
-        </fieldset>
-      )}
+    <aside className="filters card" aria-label="Filters">
+      <Button variant="white" icon="filter" aria-expanded={isOpen} aria-controls={bodyId} onClick={() => setIsOpen(!isOpen)}>
+        Filters
+      </Button>
+      <div id={bodyId} className={isOpen ? "filters-body open" : "filters-body"}>
+        <label>
+          Highest price: {price < HIGHEST_PRICE ? formatPrice(price) : "any"}
+          <input type="range" min="1000" max={HIGHEST_PRICE} step="1000" value={price}
+            onChange={(event) => setPrice(Number(event.target.value))} onPointerUp={savePrice} onKeyUp={savePrice} />
+        </label>
+        {brands.length > 0 && (
+          <fieldset>
+            <legend>Brand</legend>
+            {brands.map((brand) => (
+              <label key={brand} className="checkbox">
+                <input type="checkbox" checked={chosenBrands.includes(brand)} onChange={() => toggleBrand(brand)} />
+                {brand}
+              </label>
+            ))}
+          </fieldset>
+        )}
+      </div>
     </aside>
   );
 }

@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
+import { EmptyState } from "../../shop/EmptyState.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { useStock } from "../catalogue/catalogueHooks.js";
 import { StockText } from "../catalogue/StockText.jsx";
 import { CheckoutForm } from "../orders/CheckoutForm.jsx";
@@ -14,16 +16,14 @@ export function CartPage() {
     return <ErrorMessage error={error} />;
   }
   if (!cart) {
-    return <p>Loading...</p>;
+    return <Loading />;
   }
   return (
     <>
       <title>Cart | Kadai</title>
       <h1>Cart and checkout</h1>
       {cart.items.length === 0 ? (
-        <p>
-          Your cart is empty. <Link to="/search">See all products</Link>
-        </p>
+        <EmptyState icon="cart" text="Your cart is empty." to="/search" linkText="See all products" />
       ) : (
         <CheckoutForm cart={cart}>
           <CartItems items={cart.items} />

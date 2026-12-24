@@ -1,8 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { request } from "../../shared/httpClient.js";
+import { Button } from "../../shop/Button.jsx";
+import { Icon } from "../../shop/Icon.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
+
+const LINKS = [
+  { to: "/orders", icon: "box", text: "Orders" },
+  { to: "/wishlist", icon: "heart", text: "Wishlist" },
+  { to: "/help", icon: "document", text: "Help" },
+];
 
 /** The messages from notification-service, and the sign-out button. */
 export function AccountPage() {
@@ -23,11 +32,20 @@ export function AccountPage() {
       <title>Account | Kadai</title>
       <div className="section-title">
         <h1>Account</h1>
-        <button className="button button-white" onClick={() => logout.mutate()} disabled={logout.isPending}>
+        <Button variant="white" onClick={() => logout.mutate()} disabled={logout.isPending}>
           Sign out
-        </button>
+        </Button>
       </div>
       <ErrorMessage error={error ?? logout.error ?? markRead.error} />
+      <ul className="account-links">
+        {LINKS.map(({ to, icon, text }) => (
+          <li key={to}>
+            <Link className="card" to={to}>
+              <Icon name={icon} /> {text}
+            </Link>
+          </li>
+        ))}
+      </ul>
       <h2>Messages {data && `(${data.unread} new)`}</h2>
       {data?.total === 0 && <p>You have no messages yet.</p>}
       <ul className="message-list">

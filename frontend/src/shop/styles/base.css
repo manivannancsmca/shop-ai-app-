@@ -1,0 +1,93 @@
+/* Text, buttons, inputs and the components of src/shop. Pages do not repeat these rules. */
+.shop {
+  color: var(--text);
+  background: var(--background);
+  font-family: var(--font);
+  font-size: var(--text-md);
+
+  & h1, & h2, & h3 { font-family: var(--font); font-weight: var(--weight-heavy); line-height: 1.2; letter-spacing: -0.01em; }
+  & h1 { font-size: var(--text-2xl); }
+  & h2 { font-size: var(--text-xl); }
+  & h3 { font-size: var(--text-md); font-weight: var(--weight-bold); letter-spacing: 0; }
+  & section { margin-bottom: var(--space-6); }
+  & .icon { flex: none; width: 1.35em; height: 1.35em; }
+  & .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  & .skip-link:focus { z-index: 10; }
+
+  /* Button */
+  & .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius-sm);
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  & .button-white { border-color: var(--primary); color: var(--primary); }
+  & .button-white:hover:not(:disabled) { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+  & .button-red:hover:not(:disabled) { background: var(--error-light); }
+  & .button-small { min-height: 2.5rem; padding: var(--space-1) var(--space-3); font-size: var(--text-sm); }
+  & .link-button { min-height: 1.75rem; }
+
+  /* Input */
+  & .field input, & .field textarea, & select {
+    min-height: 2.9rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--surface);
+  }
+  & .field input:hover, & .field textarea:hover, & select:hover { border-color: var(--primary); }
+  & .error-message { padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--error-light); overflow-wrap: anywhere; }
+  & progress { accent-color: var(--primary); vertical-align: middle; }
+
+  /* The label, the input and the error are lines of one grid. So the button is always on the input,
+     also when a long label needs two lines */
+  & .password-field { display: grid; margin-bottom: var(--space-4); }
+  & .password-field .field { display: contents; }
+  & .password-field input, & .password-field .show-button { grid-area: 2 / 1; }
+  & .password-field .show-button { position: static; justify-self: end; height: auto; margin: 1px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; color: var(--primary-dark); font-weight: var(--weight-medium); }
+
+  /* Card: a white box */
+  & .card { padding: var(--space-5); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+  & .summary { border-radius: var(--radius-lg); }
+  & .notice { border: 1px solid var(--highlight); border-radius: var(--radius-md); }
+
+  /* SectionTitle and PageTitle */
+  & .section-title { align-items: center; margin-bottom: var(--space-4); }
+  & .more-link { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-weight: var(--weight-bold); text-decoration: none; }
+  & .more-link:hover { text-decoration: underline; }
+
+  /* Breadcrumb */
+  & .breadcrumb { margin-bottom: var(--space-4); font-size: var(--text-sm); }
+  & .breadcrumb ol { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+  & .breadcrumb li + li::before { content: "/"; margin-right: var(--space-2); color: var(--text-secondary); }
+  & .breadcrumb a { text-decoration: none; }
+  & .breadcrumb a:hover { text-decoration: underline; }
+
+  /* EmptyState and Loading */
+  & .empty-state { display: grid; justify-items: center; gap: var(--space-2); padding: var(--space-7) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-mint); text-align: center; }
+  & .empty-state > .icon { width: 3rem; height: 3rem; margin-bottom: var(--space-2); color: var(--primary); }
+  & .empty-state p { margin: 0; }
+  & .empty-state .button { margin-top: var(--space-3); }
+  & .loading { display: flex; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-6) 0; color: var(--text-secondary); }
+  & .loading::before { content: ""; width: 1.4rem; height: 1.4rem; border: 3px solid var(--primary-light); border-top-color: var(--primary); border-radius: 50%; animation: shop-turn 0.8s linear infinite; }
+
+  /* Badge */
+  & .badge { display: inline-block; width: fit-content; padding: var(--space-1) var(--space-3); border-radius: var(--radius-round); font-size: var(--text-xs); font-weight: var(--weight-bold); background: var(--surface-mint); color: var(--text); }
+  & .badge-success { background: var(--success-light); color: var(--primary-dark); }
+  & .badge-warning { background: var(--warning-light); color: var(--warning); }
+  & .badge-error { background: var(--error-light); color: var(--error); }
+
+  & .pages { flex-wrap: wrap; }
+}
+
+@keyframes shop-turn { to { transform: rotate(1turn); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .shop *, .shop *::before { animation-duration: 3s !important; transition: none !important; }
+}
+
+/* Without the Layout around it, this page needs its own space */
+.shop.not-found { width: 100%; max-width: var(--page-width); min-height: 0; margin: 0 auto; }
+body > #root > .shop.not-found { padding: var(--space-6) var(--space-5); }

@@ -2,6 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { request } from "../../shared/httpClient.js";
+import { Button } from "../../shop/Button.jsx";
+import { AuthForm } from "./AuthForm.jsx";
 
 export function ForgotPasswordPage() {
   const sendLink = useMutation({ mutationFn: (email) => request("POST", "/api/auth/forgot-password", { email }) });
@@ -12,7 +14,7 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <form className="small-form" onSubmit={submit}>
+    <AuthForm onSubmit={submit}>
       <title>Forgot password | Kadai</title>
       <h1>Forgot password?</h1>
       {sendLink.isSuccess ? (
@@ -23,11 +25,9 @@ export function ForgotPasswordPage() {
           <p>We send you a link to choose a new password.</p>
           <Field label="Email" name="email" type="email" autoComplete="email" />
           <ErrorMessage error={sendLink.error} />
-          <button className="button" disabled={sendLink.isPending}>
-            Send link
-          </button>
+          <Button disabled={sendLink.isPending}>Send link</Button>
         </>
       )}
-    </form>
+    </AuthForm>
   );
 }

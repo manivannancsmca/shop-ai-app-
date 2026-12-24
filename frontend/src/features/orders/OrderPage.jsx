@@ -1,6 +1,9 @@
 import { Link, useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDate, formatPrice } from "../../shared/formatters.js";
+import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
+import { Button } from "../../shop/Button.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { useCancelOrder, useOrder, useStartPayment } from "./orderHooks.js";
 import { OrderItems, Progress } from "./OrderParts.jsx";
 import { Returns } from "./Returns.jsx";
@@ -14,23 +17,24 @@ export function OrderPage() {
     return <ErrorMessage error={error} />;
   }
   if (!order) {
-    return <p>Loading...</p>;
+    return <Loading />;
   }
   return (
     <>
       <title>{`Order ${order.orderNumber} | Kadai`}</title>
-      <p>
+      <Breadcrumb links={[{ to: "/", text: "Home" }, { to: "/orders", text: "Orders" }]} current={order.orderNumber} />
+      <div className="order-title">
+        {/* role="status": a screen reader says it when the status changes */}
+        <div role="status">
+          <h1>{STATUS_TITLES[order.status]}</h1>
+        </div>
         <Link to="/search">Continue shopping</Link>
-      </p>
-      {/* role="status": a screen reader says it when the status changes */}
-      <div role="status">
-        <h1>{STATUS_TITLES[order.status]}</h1>
       </div>
       <p className="quiet">
         Order {order.orderNumber}, placed {formatDate(order.placedAt)}. We email you at each step.
       </p>
       <div className="checkout-layout">
-        <section>
+        <section className="card">
           <PayButton order={order} />
           <h2>Progress</h2>
           <Progress order={order} />
@@ -74,9 +78,9 @@ function PayButton({ order }) {
     <div className="notice">
       <p>Please pay within 15 minutes after you placed the order. After that, we cancel it.</p>
       <ErrorMessage error={startPayment.error} />
-      <button className="button" onClick={() => startPayment.mutate()} disabled={startPayment.isPending}>
+      <Button icon="card" onClick={() => startPayment.mutate()} disabled={startPayment.isPending}>
         Pay {formatPrice(order.total, order.currency)}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -93,9 +97,9 @@ function CancelButton({ order }) {
   return (
     <>
       <ErrorMessage error={cancelOrder.error} />
-      <button className="button button-red" onClick={cancel} disabled={cancelOrder.isPending}>
+      <Button variant="red" onClick={cancel} disabled={cancelOrder.isPending}>
         Cancel order
-      </button>
+      </Button>
       <p className="quiet">You can cancel until the order ships. We refund the full amount.</p>
     </>
   );

@@ -7,6 +7,7 @@ import { RouterProvider } from "react-router/dom";
 import { router } from "./app/router.jsx";
 import { AuthProvider } from "./features/auth/AuthProvider.jsx";
 import "./styles.css";
+import "./shop/styles/index.css";
 
 // TanStack Query loads data from the server, remembers it, and loads it again when needed
 const queryClient = new QueryClient({

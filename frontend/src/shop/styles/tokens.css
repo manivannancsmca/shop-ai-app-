@@ -1,0 +1,87 @@
+/*
+ * The design system of the customer website. All colours, sizes and shadows are here, and only here.
+ * They count only inside <div class="shop">, so the admin area keeps its own look from styles.css.
+ */
+.shop {
+  /* Brand */
+  --primary: #1e7c2e;
+  --primary-dark: #14602a;
+  --primary-bright: #4ea63f;   /* only for drawings */
+  --primary-light: #e4f3d2;
+  --secondary: #053420;       /* footer, very dark green */
+  --accent: #ea5e11;          /* only for big things: white small text on it is hard to read */
+  --accent-dark: #b84308;     /* orange text, and orange behind white text */
+  --accent-light: #fed2b5;
+  --highlight: #f4bc1f;
+
+  /* Background and surface */
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-soft: #f7f8f9;
+  --surface-mint: #ecf5f2;
+
+  /* Text and lines */
+  --text: #0d1f17;
+  --text-secondary: #55635c;
+  --text-on-dark: #ffffff;
+  --text-on-dark-secondary: #c9dbd2;
+  --border-light: #e3e9e6;
+  --border-input: #7c8d85;
+
+  /* Messages */
+  --success: #1e7c2e;
+  --success-light: #e4f3d2;
+  --warning: #855200;
+  --warning-light: #fff3d1;
+  --error: #b3261e;
+  --error-light: #fdecea;
+
+  /* Text sizes */
+  --font: "Hanken Grotesk Variable", sans-serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.4rem;
+  --text-2xl: clamp(1.6rem, 3vw, 2rem);
+  --text-3xl: clamp(2rem, 5vw, 3.25rem);
+  --weight-medium: 600;
+  --weight-bold: 700;
+  --weight-heavy: 800;
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Shape */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-round: 999px;
+  --shadow-sm: 0 1px 3px rgb(5 52 32 / 0.08);
+  --shadow-md: 0 8px 24px rgb(5 52 32 / 0.12);
+  --page-width: 78rem;
+
+  /* Banners */
+  --gradient-hero: linear-gradient(100deg, #f3f9e8 0%, #e4f3d2 55%, #c5e3a3 100%);
+  --gradient-green: linear-gradient(100deg, #14602a, #2b8a3a);
+  --gradient-orange: linear-gradient(100deg, #b84308, #d4540d);
+  --gradient-peach: linear-gradient(100deg, #ffe6d5, #fed2b5);
+
+  /* styles.css uses these names. With new values here, its shared classes get the new colours too */
+  --green: var(--primary);
+  --green-dark: var(--primary-dark);
+  --amber: var(--highlight);
+  --amber-light: var(--warning-light);
+  --ink: var(--text);
+  --quiet: var(--text-secondary);
+  --panel: var(--surface-mint);
+  --line: var(--border-light);
+  --border: var(--border-input);
+  --red: var(--error);
+}

@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { request } from "../../shared/httpClient.js";
+import { Button } from "../../shop/Button.jsx";
+import { AuthForm } from "./AuthForm.jsx";
 import { useAuth } from "./AuthProvider.jsx";
 import { PasswordField } from "./PasswordField.jsx";
 
@@ -28,7 +30,7 @@ export function RegisterPage() {
 
   const fieldErrors = register.error?.fieldErrors ?? {};
   return (
-    <form className="small-form" onSubmit={submit}>
+    <AuthForm onSubmit={submit}>
       <title>Create an account | Kadai</title>
       <h1>Create an account</h1>
       <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} error={fieldErrors.fullName} />
@@ -36,12 +38,10 @@ export function RegisterPage() {
       <PasswordField label="Password (10 characters or more)" name="password" autoComplete="new-password"
         minLength={10} maxLength={72} error={fieldErrors.password} />
       <ErrorMessage error={register.error} />
-      <button className="button" disabled={register.isPending}>
-        Create account
-      </button>
+      <Button disabled={register.isPending}>Create account</Button>
       <Link to="/sign-in" state={location.state}>
         I already have an account
       </Link>
-    </form>
+    </AuthForm>
   );
 }

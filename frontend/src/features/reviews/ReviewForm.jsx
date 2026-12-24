@@ -1,5 +1,6 @@
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
+import { Button } from "../../shop/Button.jsx";
 import { useOwnReview, useSaveReview } from "./reviewHooks.js";
 
 /** Writes a review, or changes the old one. Only for a customer who received the product. */
@@ -39,9 +40,7 @@ export function ReviewForm({ productId }) {
         defaultValue={ownReview.text ?? ""} error={fieldErrors.text} />
       <p className="quiet">Everybody can read it. We do not show your name, so please write no personal data.</p>
       <ErrorMessage error={saveReview.error} />
-      <button className="button" disabled={saveReview.isPending}>
-        {ownReview.rating ? "Save changes" : "Send review"}
-      </button>
+      <Button disabled={saveReview.isPending}>{ownReview.rating ? "Save changes" : "Send review"}</Button>
       <p role="status">{saveReview.isSuccess && "Thank you. Your review is saved."}</p>
     </form>
   );

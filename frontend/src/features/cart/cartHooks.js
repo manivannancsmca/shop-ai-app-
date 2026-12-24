@@ -16,6 +16,26 @@ export function useSetQuantity() {
   });
 }
 
+/** For the "Add to cart" buttons. A customer can buy at most 10 of each product. */
+export function useAddToCart(productId) {
+  const { data: cart } = useCart();
+  const saveQuantity = useSetQuantity();
+  const inCart = cart?.items.find((item) => item.productId === productId)?.quantity ?? 0;
+
+  function add(quantity) {
+    // The API sets the new quantity, so we add the number that is already in the cart
+    saveQuantity.mutate({ productId, quantity: Math.min(inCart + quantity, 10) });
+  }
+
+  return {
+    add,
+    inCart,
+    isFull: inCart >= 10,
+    canAdd: Boolean(cart) && inCart < 10 && !saveQuantity.isPending,
+    error: saveQuantity.error,
+  };
+}
+
 export function useRemoveItem() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -1,6 +1,9 @@
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
+import { Button } from "../../shop/Button.jsx";
+import { EmptyState } from "../../shop/EmptyState.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { useCart, useSetQuantity } from "../cart/cartHooks.js";
 import { useStock } from "../catalogue/catalogueHooks.js";
 import { StockText } from "../catalogue/StockText.jsx";
@@ -14,10 +17,9 @@ export function WishlistPage() {
       <title>Wishlist | Kadai</title>
       <h1>Wishlist</h1>
       <ErrorMessage error={error} />
+      {!wishlist && !error && <Loading />}
       {wishlist?.items.length === 0 && (
-        <p>
-          Your wishlist is empty. <Link to="/search">See all products</Link>
-        </p>
+        <EmptyState icon="heart" text="Your wishlist is empty." to="/search" linkText="See all products" />
       )}
       {wishlist?.items.length > 0 && <WishlistItems items={wishlist.items} />}
     </>
@@ -60,11 +62,11 @@ function WishlistItems({ items }) {
                 Remove
               </button>
             </div>
-            <button className="button button-white" aria-label={`Move ${item.name} to cart`}
+            <Button variant="white" size="small" icon="cart" aria-label={`Move to cart: ${item.name}`}
               disabled={isBusy || !item.canBeBought || (stock && !stock.get(item.productId))}
               onClick={() => moveToCart(item.productId)}>
               Move to cart
-            </button>
+            </Button>
             <strong>{formatPrice(item.price)}</strong>
           </li>
         ))}

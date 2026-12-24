@@ -2,6 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { request } from "../../shared/httpClient.js";
+import { Button } from "../../shop/Button.jsx";
+import { AuthForm } from "./AuthForm.jsx";
 import { PasswordField } from "./PasswordField.jsx";
 
 /** The link in the "forgot password" email opens this page. */
@@ -21,16 +23,14 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <form className="small-form" onSubmit={submit}>
+    <AuthForm onSubmit={submit}>
       <title>New password | Kadai</title>
       <h1>Choose a new password</h1>
       <PasswordField label="New password (10 characters or more)" name="password" autoComplete="new-password"
         minLength={10} maxLength={72} />
       <ErrorMessage error={reset.error} />
-      <button className="button" disabled={reset.isPending}>
-        Save password
-      </button>
+      <Button disabled={reset.isPending}>Save password</Button>
       <Link to="/forgot-password">Ask for a new link</Link>
-    </form>
+    </AuthForm>
   );
 }

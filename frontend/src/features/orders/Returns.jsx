@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDate, formatPrice } from "../../shared/formatters.js";
+import { Button } from "../../shop/Button.jsx";
 import { useRequestReturn, useReturns } from "./orderHooks.js";
 import { RETURN_TITLES } from "./statusTexts.js";
 
@@ -29,9 +30,9 @@ export function Returns({ order }) {
       {isInTime && items.length > 0 && !isFormOpen && (
         <>
           <p className="quiet">You can return a product until {formatDate(data.returnUntil)}.</p>
-          <button className="button button-white" onClick={() => setIsFormOpen(true)}>
+          <Button variant="white" icon="return" onClick={() => setIsFormOpen(true)}>
             Return a product
-          </button>
+          </Button>
         </>
       )}
       {isInTime && items.length > 0 && isFormOpen && (
@@ -94,9 +95,7 @@ function ReturnForm({ order, items, onClose }) {
         min={1} max={chosen.quantity} defaultValue={1} error={fieldErrors.quantity} />
       <Field as="textarea" label="Why do you send it back?" name="reason" rows={3} maxLength={500} error={fieldErrors.reason} />
       <ErrorMessage error={requestReturn.error} />
-      <button className="button" disabled={requestReturn.isPending}>
-        Send request
-      </button>{" "}
+      <Button disabled={requestReturn.isPending}>Send request</Button>{" "}
       <button type="button" className="link-button" onClick={onClose}>
         Close
       </button>

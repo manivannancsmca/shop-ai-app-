@@ -4,10 +4,15 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
 import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
-import { useCart, useSetQuantity } from "../cart/cartHooks.js";
+import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
+import { Button } from "../../shop/Button.jsx";
+import { Loading } from "../../shop/Loading.jsx";
+import { SectionTitle } from "../../shop/SectionTitle.jsx";
+import { useAddToCart } from "../cart/cartHooks.js";
 import { Reviews } from "../reviews/Reviews.jsx";
 import { WishlistButton } from "../wishlist/WishlistButton.jsx";
 import { useProduct, useStock } from "./catalogueHooks.js";
+import { categoryLink } from "./categories.js";
 import { StockText } from "./StockText.jsx";
 
 export function ProductPage() {
@@ -18,15 +23,13 @@ export function ProductPage() {
     return <ErrorMessage error={error} />;
   }
   if (!product) {
-    return <p>Loading...</p>;
+    return <Loading />;
   }
   return (
     <>
       <title>{`${product.name} | Kadai`}</title>
-      <nav className="breadcrumb" aria-label="Where am I?">
-        <Link to="/">Home</Link> /{" "}
-        <Link to={`/search?category=${encodeURIComponent(product.category)}`}>{product.category}</Link> / {product.name}
-      </nav>
+      <Breadcrumb links={[{ to: "/", text: "Home" }, { to: categoryLink(product.category), text: product.category }]}
+        current={product.name} />
       <div className="product-layout">
         <ProductPicture category={product.category} id={product.id} photoId={product.photoId} />
         <div>
@@ -41,8 +44,8 @@ export function ProductPage() {
           <WishlistButton key={`wishlist-${product.id}`} productId={product.id} />
         </div>
       </div>
-      <section>
-        <h2>Specifications</h2>
+      <section className="card">
+        <SectionTitle title="Specifications" />
         <dl className="specifications">
           {Object.entries(product.attributes).map(([name, value]) => (
             <div key={name}>
@@ -60,31 +63,23 @@ export function ProductPage() {
 function AddToCart({ product }) {
   const [quantity, setQuantity] = useState(1);
   const stock = useStock([product.id]);
-  const { data: cart } = useCart();
-  const saveQuantity = useSetQuantity();
-
+  const { add, canAdd, inCart, isFull, error } = useAddToCart(product.id);
   const isOutOfStock = stock && !stock.get(product.id);
-  const inCart = cart?.items.find((item) => item.productId === product.id)?.quantity ?? 0;
-
-  function addToCart() {
-    // The API sets the new quantity, so we add the number that is already in the cart
-    saveQuantity.mutate({ productId: product.id, quantity: Math.min(inCart + quantity, 10) });
-  }
 
   return (
     <>
       <StockText stock={stock} productId={product.id} />
       <div className="add-to-cart">
         <QuantityPicker name={product.name} quantity={quantity} onChange={setQuantity} />
-        <button className="button" onClick={addToCart} disabled={!cart || isOutOfStock || inCart >= 10 || saveQuantity.isPending}>
+        <Button icon="cart" onClick={() => add(quantity)} disabled={!canAdd || isOutOfStock}>
           Add to cart
-        </button>
+        </Button>
       </div>
-      <ErrorMessage error={saveQuantity.error} />
+      <ErrorMessage error={error} />
       <p role="status">
         {inCart > 0 && (
           <>
-            {inCart} in your cart{inCart >= 10 && " (this is the maximum)"}. <Link to="/cart">Go to cart</Link>
+            {inCart} in your cart{isFull && " (this is the maximum)"}. <Link to="/cart">Go to cart</Link>
           </>
         )}
       </p>
