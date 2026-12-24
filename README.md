@@ -15,6 +15,7 @@ We build this shop one application at a time. These applications are ready:
 | 6 | `notification-service` | Emails and messages for customers | 8107 | MySQL |
 | 7, 8 | `frontend` | The website for customers and the admin area, made with React | 5173 | none |
 | 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products with an AI model | 8201 | Redis |
+| 10 | `rag-service` | Help documents, and the search in them for "Ask Kadai" | 8203 | MySQL and Elasticsearch |
 
 ## Phase 1: how the two product applications work together
 
@@ -291,7 +292,7 @@ Four words you need:
 - **Model**: a program that reads text and writes text. Ours is `llama3.2:3b`. It runs on this computer inside
   **Ollama**, so there is no API key and no cost.
 - **Token**: a small piece of a word. Models count text in tokens.
-- **System prompt**: our instructions for the model. They are in `prompts/system-v1.txt`.
+- **System prompt**: our instructions for the model. They are in the folder `prompts`.
 - **Tool**: a Java method that the model may ask for. We have one: `findProducts` in `ProductTools`.
 
 The model does not know our products. It must ask for them:
@@ -344,6 +345,71 @@ but it did not use the tool, and needed up to 71 seconds. To use a paid model in
 **Read the code in this order.** `AssistantController`, `AssistantService`, `ModelService`, `ProductTools`,
 `AnswerChecker`, then `ChatRepository`. On the website: `AssistantPage.jsx`.
 
+## Phase 10: answers from our documents (RAG)
+
+A customer asks "Can I return a laptop if I opened the box?". The model does not know our rules, and it would
+invent one. **RAG** means *Retrieval Augmented Generation*: first we **find** the right text, then we **add** it to
+the question, and then the model **writes** the answer.
+
+New words:
+
+- **Chunk**: a small part of a document, about one heading with its text.
+- **Embedding**: a list of numbers for the meaning of a text. "Give back" and "return" have similar numbers.
+  A second, small model makes them: `nomic-embed-text`.
+
+**When an admin publishes a document:**
+
+```
+admin -- publish --> rag-service --> MySQL: "customers read version 2"
+                                        |
+              IndexJob, every 5 seconds: is the search older than MySQL?
+                                        |
+        TextSplitter: cut into chunks --> Ollama: numbers for each chunk --> Elasticsearch
+```
+
+If Ollama is not running, the help page already works, and `IndexJob` tries again until the search is up to date too.
+
+**When a customer asks:**
+
+```
+question --> rag-service: search by words  +  search by meaning --> RankFusion --> the best 4 chunks
+                |
+                |-- nothing is similar enough --> it is a question about products, see phase 9
+                v
+         ai-assistant-service --> model: "answer only with these rules" --> check the numbers
+                                                                               |
+                                        answer + the original text from the help page
+```
+
+**Our code decides which way a question goes, not the model.** We tried it the other way first: one prompt for
+everything, and the model chose. It mixed up returns and warranty, and needed up to 58 seconds. With two short prompts,
+an answer about our rules takes 2 to 5 seconds.
+
+**Never trust the model with a rule.** These things are in Java:
+
+| What can go wrong | What our code does |
+|---|---|
+| Our documents say nothing about the question | `SearchService` returns nothing if the similarity is below `min-similarity` |
+| The model writes "14 days", but the rule says 10 | `AnswerChecker` compares every number with the documents |
+| The model finds no rule and invents one | An answer without documents must not talk about returns, delivery or warranty |
+| The model misunderstands a rule | The website always shows the original text below the answer |
+| The model invents a source | We do not ask it. `KnowledgeService.findSources` compares the words of the answer with the chunks |
+
+Prices and stock never come from documents, because they change all the time.
+
+**Versions.** Every save makes a new version, and old versions are never changed. Customers read the published
+version, while the admin writes the next one.
+
+**How good is the search?** We measured it with 41 questions about the sample documents, and 20 other questions like
+"tell me a joke". For 38 of 41, the right part was in the best 4. For all 20 others, it found nothing. Measure again when
+you change the documents, the model or `min-similarity`.
+
+**Write clear documents.** One topic below each heading, and full sentences. With "The return is free for you" the model
+answered that the customer pays. With "You do not pay for the return parcel" it was right.
+
+**Read the code in this order.** Publish: `DocumentService`, `IndexJob`, `TextSplitter`, `TextEmbedder`.
+Search: `SearchService`, `RankFusion`. Answer, in `ai-assistant-service`: `KnowledgeService`, `AssistantService`, `ModelService`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -370,6 +436,10 @@ but it did not use the tool, and needed up to 71 seconds. To use a paid model in
 | **Check the output** | A model can invent a price. We check the answer before the customer sees it. | `AnswerChecker` |
 | **Bulkhead** | Many slow questions must not use the whole computer. Only 2 run together, the others get `429`. | `Semaphore` in `AssistantService` |
 | **Daily allowance** | One customer must not use all the AI time. | `AllowanceService` |
+| **RAG** | The model does not know our rules. We find the right text and send it with the question. | `SearchService`, `ModelService.askAboutRules` |
+| **Hybrid search** | Words find "UPI". Meaning finds "give back". Together they find more. | `SearchService`, `RankFusion` |
+| **Router** | A small model gets confused by many instructions. Our code chooses the kind of question first. | `AssistantService.ask` |
+| **Desired state** | Ollama can be down when an admin publishes. A job compares what should be with what is, until both are equal. | `IndexJob` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
@@ -449,14 +519,14 @@ Maven is not needed, because each service has `mvnw.cmd`. Docker runs everything
 
 | Tool | Why we need it | Address from Windows |
 |---|---|---|
-| MySQL | Write database | `localhost:3317` |
+| MySQL | Write database, and the help documents | `localhost:3317` |
 | Kafka | Carries the events | `localhost:19092` |
 | Schema Registry | Stores the Avro schemas | `localhost:18081` |
 | Debezium | Moves outbox rows to Kafka | `localhost:18083` |
-| Elasticsearch | Read database | `localhost:9200` |
+| Elasticsearch | Read database, and the search in the help documents | `localhost:9200` |
 | Redis | Carts, chats, and counting calls for the rate limit | `localhost:16379` |
 | Mailpit | Pretend mailbox | http://localhost:18025 |
-| Ollama | Runs the AI model. Only for "Ask Kadai" | `localhost:11434` |
+| Ollama | Runs the two AI models. Only for "Ask Kadai" | `localhost:11434` |
 
 Some ports are different from the requirements document (3307, 9092, 8081, 8083, and 8080 for the gateway), so this project
 can run next to another project that already uses those ports.
@@ -474,7 +544,7 @@ Use the Windows Command Prompt, in this folder.
 
        scripts\start-infra.cmd
 
-3. Start all applications. Ten windows open. In nine of them, wait for the line with `Started`.
+3. Start all applications. Eleven windows open. In ten of them, wait for the line with `Started`.
    The last one is the website. The first time, it downloads its libraries.
 
        scripts\start-apps.cmd
@@ -491,8 +561,8 @@ Use the Windows Command Prompt, in this folder.
 
 5. Open the website: **http://localhost:5173**, and the admin area: **http://localhost:5173/admin**
 
-6. Only if you want "Ask Kadai": start the AI. The first time, this downloads Ollama and the model (2 GB).
-   The model needs about 3 GB of free memory. One more window opens. Wait for the line with `Started`:
+6. Only if you want "Ask Kadai": start the AI. The first time, this downloads Ollama and two models (2.3 GB).
+   They need about 4 GB of free memory. One more window opens. Wait for the line with `Started`:
 
        scripts\start-ai.cmd
 
@@ -506,6 +576,7 @@ create the new ones yourself before step 3. These commands are safe to run again
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/03-create-payment-database.sh
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/04-create-identity-database.sh
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/05-create-notification-database.sh
+    docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/06-create-knowledge-database.sh
 
 Also copy the lines that are missing in your `infra\.env` from `infra\.env.example`: `PAYMENT_WEBHOOK_SECRET`,
 `ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more
@@ -524,6 +595,20 @@ A browser can have only one login at a time. Use a private window for the custom
 6. When a customer has paid, open the order from **Overview**, **Orders to pack**. Write a courier and
    a tracking number, and click **Mark as shipped**.
 7. Open another paid order and click **Cancel and refund**. A few seconds later it is "Refunded".
+
+## Try it: help documents and RAG
+
+1. Open http://localhost:5173/admin/documents and click **Add document**.
+2. Write the title `Returns`, and choose the file `services\rag-service\sample-documents\returns.md`. Save it.
+3. Click **Publish version 1**, and wait for "Ask Kadai is up to date." Do the same with the other three files.
+4. In a private window, open http://localhost:5173/help. Everybody can read the documents, without login.
+5. See what the search finds: http://localhost:8088/api/knowledge/search?q=Can%20I%20give%20back%20an%20opened%20phone
+   The document never says "give back". The search by meaning found it.
+6. Sign in as a customer and ask Kadai: `Can I return a laptop if I opened the box?`, then `Who pays for it?`
+7. Change "10 days" to "14 days" in **Returns**, and save. Ask in a new chat: it is still 10. Publish, and ask again.
+8. Click **Hide from customers** and ask again. Kadai does not invent a rule.
+
+The sample documents are only examples. Write your own rules before you open a real shop.
 
 ## Try it: Ask Kadai
 
@@ -676,6 +761,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | The website does not start and says `Port 5173 is already in use` | It is already running in another window |
 | "Ask Kadai is not available now" | Did you run `scripts\start-ai.cmd`? Is the window of `ai-assistant-service` open? |
 | "Ask Kadai" is very slow, or says that it is busy | The model needs the whole processor. Close other programs, and ask one question at a time |
+| A document stays at "Ask Kadai gets the change in a few seconds" | Is Ollama running? Run `scripts\start-ai.cmd`. The window of `rag-service` shows the problem |
+| Ask Kadai does not know a rule | Is the document published? Open the search address from "Try it: help documents and RAG" with your question |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
@@ -691,9 +778,11 @@ browser history. A real provider needs a return address.
 The admin area has no pages yet for payments, customers, settings and the AI assistant. There is only one kind of
 admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 
-"Ask Kadai" knows only products. It cannot answer questions about delivery or returns, or about your orders. The model is
-small: it can choose a bad word, or praise a product without a reason. `AnswerChecker` checks only the prices, not
-every word. The answer comes in one piece, not word by word, because we check it first.
+"Ask Kadai" cannot answer questions about your orders. The model is small: it can misunderstand a rule, choose a bad
+word, or praise a product without a reason. `AnswerChecker` checks only numbers, not every word. The answer comes in one piece, not word by word, because we check it first.
 
-Returns, reviews and product photos come in later phases. The pictures on the website are simple
+Help documents are only text: no PDF files and no pictures. Nobody checks them for secret or personal data, so read them
+before you publish. The search works for English. The search in a knowledge graph is not built yet.
+
+Returns, reviews and product photos come in later phases. The document about returns is only a text: there is no button for it yet. The pictures on the website are simple
 drawings, one for each category.

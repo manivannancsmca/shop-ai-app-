@@ -1,0 +1,53 @@
+server:
+  port: 8203
+  address: 127.0.0.1   # only this computer can call it. Browsers use the gateway.
+
+spring:
+  application:
+    name: rag-service
+  security:
+    oauth2:
+      resourceserver:
+        jwt:   # accept only tokens from our identity-service
+          issuer-uri: http://localhost:9000
+          jwk-set-uri: http://localhost:9000/.well-known/jwks.json
+          audiences: shop
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
+  datasource:
+    url: jdbc:mysql://localhost:3317/knowledge?allowPublicKeyRetrieval=true
+    username: knowledge
+    password: ${SERVICE_DB_PASSWORD}   # comes from infra\.env
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+  elasticsearch:
+    uris: http://localhost:9200
+  http:
+    clients:   # for Ollama
+      connect-timeout: 1s
+      read-timeout: 30s
+  ai:
+    model:
+      chat: none   # this service only makes vectors. It does not write answers
+    ollama:
+      base-url: http://localhost:11434
+      embedding:
+        model: nomic-embed-text   # the same name is in scripts\start-ai.cmd
+    retry:
+      max-attempts: 1   # IndexJob tries again later
+
+knowledge:
+  # How similar the best part must be to the question: 1 = same meaning, 0 = nothing in common.
+  # We measured it with 61 questions. For another model you must measure it again.
+  min-similarity: 0.57
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db,elasticsearch

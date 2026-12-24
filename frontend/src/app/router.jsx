@@ -9,6 +9,8 @@ import { CartPage } from "../features/cart/CartPage.jsx";
 import { HomePage } from "../features/catalogue/HomePage.jsx";
 import { ProductPage } from "../features/catalogue/ProductPage.jsx";
 import { SearchPage } from "../features/catalogue/SearchPage.jsx";
+import { HelpDocumentPage } from "../features/help/HelpDocumentPage.jsx";
+import { HelpPage } from "../features/help/HelpPage.jsx";
 import { OrderPage } from "../features/orders/OrderPage.jsx";
 import { OrdersPage } from "../features/orders/OrdersPage.jsx";
 import { ErrorPage } from "./ErrorPage.jsx";
@@ -39,6 +41,8 @@ export const router = createBrowserRouter([
       { path: "/search", element: <SearchPage /> },
       { path: "/products/:id", element: <ProductPage /> },
       { path: "/cart", element: <CartPage /> },
+      { path: "/help", element: <HelpPage /> },
+      { path: "/help/:id", element: <HelpDocumentPage /> },
       {
         // These pages need a login
         element: <RequireLogin />,
@@ -69,6 +73,9 @@ export const router = createBrowserRouter([
       { path: "products/new", lazy: adminPage("NewProductPage") },
       { path: "products/:id", lazy: adminPage("EditProductPage") },
       { path: "stock", lazy: adminPage("AdminStockPage") },
+      { path: "documents", lazy: adminPage("AdminDocumentsPage") },
+      { path: "documents/new", lazy: adminPage("NewDocumentPage") },
+      { path: "documents/:id", lazy: adminPage("EditDocumentPage") },
     ],
   },
 ]);

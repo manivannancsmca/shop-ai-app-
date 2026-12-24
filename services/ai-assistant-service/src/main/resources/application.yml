@@ -31,7 +31,6 @@ spring:
         temperature: 0       # always choose the most likely word. Good for facts, bad for poems
         num-predict: 400     # the longest answer, in tokens
         num-ctx: 8192        # how many tokens the model can read at once
-        keep-alive: 30m      # keep the model in memory. Loading it again takes long
     retry:
       max-attempts: 1        # the customer is waiting. They can ask again
 
@@ -47,6 +46,8 @@ services:
     url: http://localhost:8102
   inventory:
     url: http://localhost:8104
+  rag:
+    url: http://localhost:8203
 
 management:
   endpoint:

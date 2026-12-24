@@ -1,6 +1,7 @@
 package com.shop.assistant.application;
 
 import com.shop.assistant.domain.ChatMessage;
+import com.shop.assistant.domain.Evidence;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -23,9 +24,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Talks to the AI model. One question can need several rounds:
- * the model asks for a tool, we run it and send the result back, and the model answers or asks for a tool again.
- * We write this loop ourselves, so our code decides when it ends, and not the model.
+ * Talks to the AI model. There are two kinds of questions, and each has its own system prompt.
+ * A small model makes fewer mistakes when it gets only what it needs for one kind.
  */
 @Service
 public class ModelService {
@@ -34,33 +34,57 @@ public class ModelService {
 
     private final ChatModel chatModel;
     private final ToolCallingManager toolCallingManager;
-    private final Resource systemPrompt;
+    private final Resource productsPrompt;
+    private final Resource rulesPrompt;
     private final int maxRounds;
     private final Duration maxTime;
 
     public ModelService(ChatModel chatModel, ToolCallingManager toolCallingManager,
-                        @Value("classpath:prompts/system-v1.txt") Resource systemPrompt,
+                        @Value("classpath:prompts/products-v2.txt") Resource productsPrompt,
+                        @Value("classpath:prompts/rules-v1.txt") Resource rulesPrompt,
                         @Value("${assistant.max-rounds}") int maxRounds,
                         @Value("${assistant.max-time}") Duration maxTime) {
         this.chatModel = chatModel;
         this.toolCallingManager = toolCallingManager;
-        this.systemPrompt = systemPrompt;
+        this.productsPrompt = productsPrompt;
+        this.rulesPrompt = rulesPrompt;
         this.maxRounds = maxRounds;
         this.maxTime = maxTime;
     }
 
-    public ModelResult ask(List<ChatMessage> oldMessages, String question, ProductTools tools) {
+    /** One call: we send the parts of our documents together with the question. The model has no tools here. */
+    public ModelResult askAboutRules(FoundRules rules) {
+        StringBuilder text = new StringBuilder("RULES:\n");
+        for (Evidence part : rules.evidence()) {
+            text.append(part.title()).append(", ").append(part.section()).append(": ")
+                    .append(part.text()).append("\n");
+        }
+        if (!rules.earlierQuestions().isEmpty()) {
+            text.append("\nEARLIER QUESTIONS, already answered: ").append(rules.earlierQuestions()).append("\n");
+        }
+        text.append("\nQUESTION: ").append(rules.question());
+
+        ChatResponse response = call(new Prompt(createMessages(rulesPrompt, List.of(), text.toString())));
+        return new ModelResult(response.getResult().getOutput().getText(), getTokens(response));
+    }
+
+    /**
+     * One question can need several rounds: the model asks for a tool, we run it and send the result back,
+     * and the model answers or asks for a tool again.
+     * We write this loop ourselves, so our code decides when it ends, and not the model.
+     */
+    public ModelResult askAboutProducts(List<ChatMessage> oldMessages, String question, ProductTools tools) {
         // The settings from application.yml, and our tools
         ToolCallingChatOptions settings = (ToolCallingChatOptions) chatModel.getOptions();
         ToolCallingChatOptions options = settings.mutate().toolCallbacks(ToolCallbacks.from(tools)).build();
 
-        Prompt prompt = new Prompt(createMessages(oldMessages, question), options);
+        Prompt prompt = new Prompt(createMessages(productsPrompt, oldMessages, question), options);
         Instant endTime = Instant.now().plus(maxTime);
         long usedTokens = 0;
 
         for (int round = 1; round <= maxRounds && Instant.now().isBefore(endTime); round++) {
             ChatResponse response = call(prompt);
-            usedTokens += response.getMetadata().getUsage().getTotalTokens();
+            usedTokens += getTokens(response);
             if (!response.hasToolCalls()) {
                 return new ModelResult(response.getResult().getOutput().getText(), usedTokens);
             }
@@ -72,7 +96,7 @@ public class ModelService {
         return new ModelResult(null, usedTokens);
     }
 
-    private List<Message> createMessages(List<ChatMessage> oldMessages, String question) {
+    private List<Message> createMessages(Resource systemPrompt, List<ChatMessage> oldMessages, String question) {
         List<Message> messages = new ArrayList<>();
         messages.add(new SystemMessage(systemPrompt));
         for (ChatMessage message : oldMessages) {
@@ -92,5 +116,9 @@ public class ModelService {
             throw new ServiceUnavailableException(
                     "Ask Kadai is not available now. You can still use the search.", exception);
         }
+    }
+
+    private long getTokens(ChatResponse response) {
+        return response.getMetadata().getUsage().getTotalTokens();
     }
 }

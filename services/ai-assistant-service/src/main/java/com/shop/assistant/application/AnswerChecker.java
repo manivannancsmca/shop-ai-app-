@@ -9,8 +9,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A model can write a wrong price and sound very sure. So we do not trust it: every amount in the answer
- * must be a real price from our services, or an amount the customer wrote.
+ * A model can write a wrong number and sound very sure. So we do not trust it.
+ * A price must be a real price from our services, and a number in a rule must be in our documents.
  */
 @Component
 public class AnswerChecker {
@@ -22,8 +22,11 @@ public class AnswerChecker {
                     + "|\\b(\\d+(?:\\.\\d+)?)\\s*(?:rupees|INR)\\b",
             Pattern.CASE_INSENSITIVE);
 
-    /** Numbers of the customer, also without a currency: "under 60000". */
+    /** Numbers without a currency: "under 60000", "10 days". */
     private static final Pattern NUMBER = Pattern.compile("\\d[\\d,]*(?:\\.\\d+)?");
+
+    private static final Pattern RULE_WORDS = Pattern.compile(
+            "\\b(return|refund|warrant|guarantee|deliver|ship)", Pattern.CASE_INSENSITIVE);
 
     public boolean hasOnlyRealPrices(String answer, List<Product> products, String question) {
         Matcher amounts = AMOUNT.matcher(answer);
@@ -37,15 +40,28 @@ public class AnswerChecker {
             }
             BigDecimal amount = toNumber(text);
             boolean isPrice = products.stream().anyMatch(product -> product.price().compareTo(amount) == 0);
-            if (!isPrice && !isInQuestion(amount, question)) {
+            if (!isPrice && !isIn(amount, question)) {
                 return false;
             }
         }
         return true;
     }
 
-    private boolean isInQuestion(BigDecimal amount, String question) {
-        return NUMBER.matcher(question).results()
+    /** For answers about our rules: "14 days" is wrong if our documents say "10 days". */
+    public boolean hasOnlyKnownNumbers(String answer, FoundRules rules) {
+        StringBuilder known = new StringBuilder(rules.question() + " " + rules.earlierQuestions());
+        rules.evidence().forEach(part -> known.append("\n").append(part.section()).append("\n").append(part.text()));
+        return NUMBER.matcher(answer).results()
+                .allMatch(number -> isIn(toNumber(number.group()), known.toString()));
+    }
+
+    /** An answer that did not come from our documents must not talk about our rules. It would be invented. */
+    public boolean talksAboutRules(String answer) {
+        return RULE_WORDS.matcher(answer).find();
+    }
+
+    private boolean isIn(BigDecimal amount, String text) {
+        return NUMBER.matcher(text).results()
                 .anyMatch(number -> toNumber(number.group()).compareTo(amount) == 0);
     }
 

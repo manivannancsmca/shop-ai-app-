@@ -94,3 +94,36 @@ async function readSearchVersion(id) {
     throw error;
   }
 }
+
+const documentKey = (id) => ["admin", "document", String(id)];
+
+/** The document for the edit page: { document, text }. Loaded only once, for the same reason as the product. */
+export function useAdminDocument(id) {
+  return useQuery({
+    queryKey: documentKey(id),
+    queryFn: () => request("GET", `/api/admin/knowledge/documents/${encodeURIComponent(id)}`),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+}
+
+export function useDocumentChange(method, document, action = "") {
+  const queryClient = useQueryClient();
+  return useAdminChange(method, `/api/admin/knowledge/documents/${document.id}${action}`, (changed) =>
+    // The text stays in the form, so we need only the new version numbers
+    queryClient.setQueryData(documentKey(document.id), (old) => ({ ...old, document: changed })),
+  );
+}
+
+/** After "publish", the server needs some seconds to bring the document to the search. */
+export function useIsDocumentInSearch(document) {
+  const { data } = useQuery({
+    queryKey: ["admin", "document-in-search", document.id, document.publishedVersion],
+    queryFn: async () => (await request("GET", `/api/admin/knowledge/documents/${document.id}`)).document.inSearch,
+    initialData: document.inSearch,
+    staleTime: Infinity,
+    gcTime: 0, // hide and publish again: do not remember the old answer
+    refetchInterval: (query) => (query.state.data ? false : 2000),
+  });
+  return data;
+}

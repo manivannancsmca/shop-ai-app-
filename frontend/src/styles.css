@@ -158,6 +158,9 @@ select { width: auto; }
 .chat { margin: 1.5rem 0; }
 .chat-question { width: fit-content; max-width: 85%; margin: 1.5rem 0 1rem auto; padding: 0.75rem 1.25rem; border-radius: 12px 12px 0 12px; background: var(--green); color: white; overflow-wrap: anywhere; }
 .chat-answer { max-width: 42rem; white-space: pre-line; overflow-wrap: anywhere; }
+.sources { max-width: 42rem; margin: 1rem 0; }
+.sources blockquote { margin: 0.5rem 0; padding: 0.75rem 1rem; border-left: 4px solid var(--green); background: var(--panel); white-space: pre-line; }
+.sources blockquote p { margin: 0 0 0.5rem; }
 .chat-form { margin: 2rem 0 1rem; }
 .chat-form label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
 
@@ -201,3 +204,7 @@ td p { margin: 0; }
   .admin-content { padding: 1.25rem; }
   h1 { font-size: 1.8rem; }
 }
+
+/* Help pages */
+.help-list { line-height: 2.2; }
+.help-text { max-width: 42rem; white-space: pre-line; }

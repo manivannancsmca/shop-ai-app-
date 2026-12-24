@@ -29,8 +29,8 @@ function Chat({ chat }) {
         </button>
       </div>
       <p className="quiet">
-        Ask about our products in your own words, for example: light laptop for college under 60,000. Kadai is an AI and
-        can make mistakes. The prices on the product cards are always right.
+        Ask about our products, delivery, returns, warranty or payment in your own words. Kadai is an AI and can make
+        mistakes. The product cards and the texts from our help pages are always right.
       </p>
       {/* role="log": a screen reader reads new messages */}
       <div role="log" className="chat">
@@ -40,7 +40,7 @@ function Chat({ chat }) {
         {ask.isPending && (
           <>
             <p className="chat-question">{ask.variables}</p>
-            <p className="quiet">Looking at our products. This can take up to a minute...</p>
+            <p className="quiet">Looking at our products and help pages. This can take up to a minute...</p>
           </>
         )}
       </div>
@@ -67,7 +67,23 @@ function Message({ question, answer }) {
       <p className="chat-question">{question}</p>
       <p className="chat-answer">{answer.text}</p>
       {answer.products.length > 0 && <ProductGrid products={answer.products} stock={stock} />}
+      {answer.sources.length > 0 && <Sources sources={answer.sources} />}
     </>
+  );
+}
+
+/** The original text from our help pages. The words of the AI can be wrong, but this is what applies. */
+function Sources({ sources }) {
+  return (
+    <div className="sources">
+      <p className="quiet">From our help pages:</p>
+      {sources.map(({ documentId, title, section, text }) => (
+        <blockquote key={text}>
+          <p>{text}</p>
+          <Link to={`/help/${documentId}`}>{section ? `${title}: ${section}` : title}</Link>
+        </blockquote>
+      ))}
+    </div>
   );
 }
 

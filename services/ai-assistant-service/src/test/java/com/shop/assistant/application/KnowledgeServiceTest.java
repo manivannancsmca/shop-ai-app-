@@ -1,0 +1,48 @@
+package com.shop.assistant.application;
+
+import com.shop.assistant.domain.ChatMessage;
+import com.shop.assistant.domain.Evidence;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+
+class KnowledgeServiceTest {
+
+    private static final Evidence COST = new Evidence(1L, 1, "Delivery", "Cost",
+            "Delivery is free for every order in India.");
+    private static final Evidence TIME = new Evidence(1L, 1, "Delivery", "Delivery time",
+            "Big cities get the parcel in 2 to 4 working days.");
+
+    private final KnowledgeClient client = mock(KnowledgeClient.class);
+    private final KnowledgeService service = new KnowledgeService(client);
+
+    @Test
+    void theSourcesArePartsWithTheWordsOfTheAnswer() {
+        assertEquals(List.of(COST), service.findSources("Delivery is free in India.", List.of(TIME, COST)));
+        assertEquals(List.of(TIME), service.findSources("It takes 2 to 4 working days.", List.of(COST, TIME)));
+    }
+
+    @Test
+    void aFollowUpIsSearchedTogetherWithTheLastQuestions() {
+        service.findRules("And how long do I have?", List.of(new ChatMessage(true, "Can I return a laptop?")));
+
+        verify(client).search("Can I return a laptop? And how long do I have?");
+    }
+
+    @Test
+    void aNewTopicOrAStockQuestionIsSearchedAlone() {
+        List<ChatMessage> old = List.of(new ChatMessage(true, "Can I return a laptop?"));
+
+        service.findRules("I need headphones", old);
+        service.findRules("Is it in stock?", old);
+
+        verify(client).search("I need headphones");
+        verify(client).search("Is it in stock?");
+        verifyNoMoreInteractions(client);
+    }
+}

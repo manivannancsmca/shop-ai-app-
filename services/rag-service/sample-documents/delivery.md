@@ -1,0 +1,19 @@
+Delivery is made by our courier partners. This page explains the cost, the time and how to follow a parcel.
+
+## Cost
+Delivery is free for every order in India. There is no minimum order value.
+
+## Delivery time
+We pack an order within 1 working day after the payment. Big cities get the parcel in 2 to 4 working days. All other places get it in 4 to 7 working days. We do not deliver on Sundays and public holidays.
+
+## Follow your parcel
+When the parcel leaves our warehouse, you get an email with the name of the courier and the tracking number. You also find both on the page of your order.
+
+## Nobody at home
+The courier tries to deliver 3 times. After that the parcel comes back to us, and we refund the full amount.
+
+## Change the address
+You cannot change the address after you placed the order. Cancel the order before it is shipped, and order again with the right address.
+
+## Other countries
+We deliver only inside India.

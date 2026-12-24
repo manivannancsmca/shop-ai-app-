@@ -1,0 +1,80 @@
+package com.shop.assistant.application;
+
+import com.shop.assistant.domain.ChatMessage;
+import com.shop.assistant.domain.Evidence;
+import org.springframework.stereotype.Service;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/** Finds the parts of our help documents for a question, and later the parts that the answer came from. */
+@Service
+public class KnowledgeService {
+
+    /** "And how long do I have?" or "Is it covered?" make no sense without the questions before. */
+    private static final Pattern NEEDS_LAST_QUESTIONS =
+            Pattern.compile("^and\\b|\\b(it|that|this|them)\\b", Pattern.CASE_INSENSITIVE);
+
+    /** Prices and stock change all the time. They never come from documents. */
+    private static final Pattern PRICE_OR_STOCK =
+            Pattern.compile("\\b(price|much|cheaper|stock|available)\\b", Pattern.CASE_INSENSITIVE);
+
+    private static final int SHORT_QUESTION = 8; // words
+
+    private final KnowledgeClient knowledgeClient;
+
+    public KnowledgeService(KnowledgeClient knowledgeClient) {
+        this.knowledgeClient = knowledgeClient;
+    }
+
+    /** The evidence is empty if our documents say nothing about it. Then it is a question about products. */
+    public FoundRules findRules(String question, List<ChatMessage> oldMessages) {
+        if (!oldMessages.isEmpty() && isFollowUp(question)) {
+            String earlierQuestions = getLastQuestions(oldMessages);
+            List<Evidence> evidence = knowledgeClient.search(earlierQuestions + " " + question);
+            if (!evidence.isEmpty()) {
+                return new FoundRules(question, earlierQuestions, evidence);
+            }
+        }
+        return new FoundRules(question, "", knowledgeClient.search(question));
+    }
+
+    private boolean isFollowUp(String question) {
+        return question.split("\\s+").length <= SHORT_QUESTION
+                && NEEDS_LAST_QUESTIONS.matcher(question).find()
+                && !PRICE_OR_STOCK.matcher(question).find();
+    }
+
+    /** Two questions, because the last one can be a short one too. */
+    private String getLastQuestions(List<ChatMessage> oldMessages) {
+        List<String> questions = oldMessages.stream().filter(ChatMessage::fromCustomer).map(ChatMessage::text).toList();
+        return String.join(" ", questions.subList(Math.max(0, questions.size() - 2), questions.size()));
+    }
+
+    /**
+     * We gave the model several parts, but it used only one or two: the parts that have the most words
+     * in common with the answer. We do not ask the model for its sources, because it can invent them.
+     */
+    public List<Evidence> findSources(String answer, List<Evidence> evidence) {
+        long best = evidence.stream().mapToLong(part -> countSameWords(answer, part)).max().orElse(0);
+        return evidence.stream()
+                .filter(part -> countSameWords(answer, part) > best * 0.7)
+                .limit(2)
+                .toList();
+    }
+
+    private long countSameWords(String answer, Evidence part) {
+        Set<String> answerWords = getWords(answer);
+        return getWords(part.section() + " " + part.text()).stream().filter(answerWords::contains).count();
+    }
+
+    /** Short words like "the" and "is" are everywhere, so we skip them. Numbers are important. */
+    private Set<String> getWords(String text) {
+        return Arrays.stream(text.toLowerCase().split("[^a-z0-9]+"))
+                .filter(word -> word.length() > 3 || word.matches("\\d+"))
+                .collect(Collectors.toSet());
+    }
+}

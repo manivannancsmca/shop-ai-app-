@@ -1,0 +1,16 @@
+This page explains how you pay, and how you get your money back when you cancel.
+
+## Time to pay
+Please pay within 15 minutes after you placed the order. We keep the products for you during this time. After that the order is cancelled automatically.
+
+## Ways to pay
+You can pay with a debit card, a credit card, UPI or net banking. We do not offer cash on delivery and we do not offer monthly payments.
+
+## Cancel an order
+You can cancel an order on its page until we ship it. After it was shipped you cannot cancel it, but you can return the product.
+
+## Refund after a cancellation
+If you already paid, the refund starts automatically when you cancel. The bank needs 5 to 7 working days.
+
+## Invoice
+You get the invoice by email after the payment. Taxes are included in all prices.

@@ -1,7 +1,10 @@
 package com.shop.assistant.application;
 
 import com.shop.assistant.domain.Answer;
+import com.shop.assistant.domain.ChatMessage;
+import com.shop.assistant.domain.Evidence;
 import com.shop.assistant.domain.Product;
+import com.shop.assistant.domain.Source;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,12 +31,16 @@ class AssistantServiceTest {
     private static final Product OTHER = new Product(2L, "Tessera Slim 15", "A big laptop.",
             "Tessera", "Laptops", new BigDecimal("54490"), "INR", Map.of(), 10);
 
+    private static final Evidence RULE = new Evidence(3L, 1, "Returns", "Time to return",
+            "You can return a product within 10 days.");
+
     private final ModelService model = mock(ModelService.class);
     private final ProductClient products = mock(ProductClient.class);
+    private final KnowledgeClient documents = mock(KnowledgeClient.class);
     private final ChatRepository chats = mock(ChatRepository.class);
     private final AllowanceService allowance = mock(AllowanceService.class);
     private final AssistantService service =
-            new AssistantService(model, products, chats, allowance, new AnswerChecker());
+            new AssistantService(model, products, new KnowledgeService(documents), chats, allowance, new AnswerChecker());
 
     @BeforeEach
     void twoLaptops() {
@@ -63,12 +70,65 @@ class AssistantServiceTest {
     }
 
     @Test
+    void anAnswerAboutOurRulesShowsItsSource() {
+        when(documents.search("Can I return it?")).thenReturn(List.of(RULE));
+        modelAnswersFromRules("Yes, within 10 days.");
+
+        Answer answer = ask("Can I return it?");
+
+        assertEquals("Yes, within 10 days.", answer.text());
+        assertEquals(List.of(Source.from(RULE)), answer.sources());
+    }
+
+    @Test
+    void aWrongNumberOfDaysIsNotShown() {
+        when(documents.search("Can I return it?")).thenReturn(List.of(RULE));
+        modelAnswersFromRules("Yes, within 30 days.");
+
+        Answer answer = ask("Can I return it?");
+
+        assertFalse(answer.text().contains("30"));
+        assertEquals(1, answer.sources().size()); // the customer can read the real rule
+    }
+
+    @Test
+    void aShortQuestionIsSearchedTogetherWithTheOneBefore() {
+        when(chats.find("customer-1", "chat-1")).thenReturn(List.of(
+                new ChatMessage(true, "Can I return a laptop?"), new ChatMessage(false, "Yes.")));
+        when(documents.search("Can I return a laptop? And if I opened it?")).thenReturn(List.of(RULE));
+        modelAnswersFromRules("Yes, within 10 days.");
+
+        assertEquals(1, ask("And if I opened it?").sources().size());
+    }
+
+    @Test
+    void ifTheDocumentsDoNotHelpWeLookAtTheProducts() {
+        when(documents.search("Can I return it?")).thenReturn(List.of(RULE));
+        modelAnswersFromRules("I do not know that.");
+        modelAnswers("The Arulon Book 14 fits best.");
+
+        Answer answer = ask("Can I return it?");
+
+        assertEquals("The Arulon Book 14 fits best.", answer.text());
+        assertEquals(List.of(), answer.sources());
+    }
+
+    @Test
+    void anInventedRuleIsNotShown() {
+        modelAnswers("The customer pays for the return.");
+
+        Answer answer = ask("Who pays for it?");
+
+        assertEquals("I am not sure about this. Please read our rules on the page Help.", answer.text());
+    }
+
+    @Test
     void theModelNeverSeesPersonalData() {
         modelAnswers("Sorry, I help only with products.");
 
         ask("Write to asha@example.com");
 
-        verify(model).ask(any(), eq("Write to [email]"), any());
+        verify(model).askAboutProducts(any(), eq("Write to [email]"), any());
     }
 
     @Test
@@ -85,9 +145,13 @@ class AssistantServiceTest {
 
     /** The model calls the tool first, and then answers with this text. */
     private void modelAnswers(String text) {
-        when(model.ask(any(), any(), any())).thenAnswer(call -> {
+        when(model.askAboutProducts(any(), any(), any())).thenAnswer(call -> {
             call.getArgument(2, ProductTools.class).findProducts("laptop", null);
             return new ModelResult(text, 500);
         });
+    }
+
+    private void modelAnswersFromRules(String text) {
+        when(model.askAboutRules(any())).thenReturn(new ModelResult(text, 300));
     }
 }

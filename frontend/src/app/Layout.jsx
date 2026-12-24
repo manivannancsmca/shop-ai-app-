@@ -22,7 +22,10 @@ export function Layout() {
       <main id="content" className="page" tabIndex={-1}>
         <Outlet />
       </main>
-      <footer className="footer">Kadai is a sample brand. Replace it with yours.</footer>
+      <footer className="footer">
+        <Link to="/help">Help: delivery, returns, warranty and payment</Link>
+        <p>Kadai is a sample brand. Replace it with yours.</p>
+      </footer>
       <ScrollRestoration />
     </>
   );

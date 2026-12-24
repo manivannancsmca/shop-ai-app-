@@ -116,6 +116,23 @@ spring:
               filters:
                 - *normal-limit
 
+            - id: knowledge-search
+              uri: http://localhost:8203
+              predicates:
+                - Path=/api/knowledge/search
+              filters:
+                - name: RequestRateLimiter
+                  args:   # 30 per minute, because each search needs the AI model
+                    redis-rate-limiter.requestedTokens: 2
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.replenishRate: 1
+            - id: knowledge
+              uri: http://localhost:8203
+              predicates:
+                - Path=/api/knowledge/**,/api/admin/knowledge/**
+              filters:
+                - *normal-limit
+
             # The API descriptions for the Swagger page
             - id: docs-identity
               uri: http://localhost:9000
@@ -171,6 +188,12 @@ spring:
                 - Path=/docs/assistant
               filters:
                 - SetPath=/v3/api-docs
+            - id: docs-knowledge
+              uri: http://localhost:8203
+              predicates:
+                - Path=/docs/knowledge
+              filters:
+                - SetPath=/v3/api-docs
 
 # The list at the top right of the Swagger page
 springdoc:
@@ -195,6 +218,8 @@ springdoc:
         url: /docs/notifications
       - name: assistant
         url: /docs/assistant
+      - name: knowledge
+        url: /docs/knowledge
 
 # Websites that may call the gateway from a browser. 5173 is our React application.
 cors:
