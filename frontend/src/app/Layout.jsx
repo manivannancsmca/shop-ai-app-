@@ -41,6 +41,9 @@ function Header() {
         </Link>
         <SearchBox />
         <nav className="header-links" aria-label="Your shop">
+          <NavLink className="ask-link" to="/assistant">
+            Ask Kadai
+          </NavLink>
           <NavLink to="/orders">Orders</NavLink>
           {isSignedIn ? <NavLink to="/account">Account</NavLink> : <NavLink to="/sign-in">Sign in</NavLink>}
           <NavLink to="/cart">Cart ({count})</NavLink>

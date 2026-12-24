@@ -1,0 +1,103 @@
+import { Link } from "react-router";
+import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { ProductGrid } from "../catalogue/ProductGrid.jsx";
+import { useAsk, useChat, useNewChat, useUsage } from "./assistantHooks.js";
+
+export function AssistantPage() {
+  const { data: chat } = useChat();
+  return chat ? <Chat key={chat.id} chat={chat} /> : null;
+}
+
+function Chat({ chat }) {
+  const ask = useAsk(chat.id);
+  const newChat = useNewChat(chat.id);
+
+  function send(event) {
+    event.preventDefault();
+    const form = event.target;
+    // After an error the text stays there, so the customer can send it again
+    ask.mutate(new FormData(form).get("text"), { onSuccess: () => form.reset() });
+  }
+
+  return (
+    <>
+      <title>Ask Kadai | Kadai</title>
+      <div className="section-title">
+        <h1>Ask Kadai</h1>
+        <button className="link-button" disabled={ask.isPending || newChat.isPending} onClick={() => newChat.mutate()}>
+          New chat
+        </button>
+      </div>
+      <p className="quiet">
+        Ask about our products in your own words, for example: light laptop for college under 60,000. Kadai is an AI and
+        can make mistakes. The prices on the product cards are always right.
+      </p>
+      {/* role="log": a screen reader reads new messages */}
+      <div role="log" className="chat">
+        {chat.messages.map(({ question, answer }, index) => (
+          <Message key={index} question={question} answer={answer} />
+        ))}
+        {ask.isPending && (
+          <>
+            <p className="chat-question">{ask.variables}</p>
+            <p className="quiet">Looking at our products. This can take up to a minute...</p>
+          </>
+        )}
+      </div>
+      <AssistantError error={ask.error ?? newChat.error} />
+      <form className="chat-form" onSubmit={send}>
+        <label htmlFor="question">Your message</label>
+        <div className="search-box">
+          <input id="question" name="text" maxLength={500} required autoComplete="off" readOnly={ask.isPending} />
+          <button className="button" disabled={ask.isPending}>
+            Send
+          </button>
+        </div>
+      </form>
+      <Usage />
+    </>
+  );
+}
+
+/** React shows the text of the model as plain text, so HTML or links inside it can do nothing. */
+function Message({ question, answer }) {
+  const stock = new Map(answer.products.map((product) => [product.id, product.available]));
+  return (
+    <>
+      <p className="chat-question">{question}</p>
+      <p className="chat-answer">{answer.text}</p>
+      {answer.products.length > 0 && <ProductGrid products={answer.products} stock={stock} />}
+    </>
+  );
+}
+
+function AssistantError({ error }) {
+  if (!error) {
+    return null;
+  }
+  // The service is not running, so only the gateway answered. The shop itself works
+  const isDown = error.status >= 500 && !error.code;
+  return (
+    <>
+      <ErrorMessage error={isDown ? { message: "Ask Kadai is not available now." } : error} />
+      <p>
+        <Link to="/search">Search the products</Link>
+      </p>
+    </>
+  );
+}
+
+function Usage() {
+  const { data } = useUsage();
+  if (!data) {
+    return null;
+  }
+  return (
+    <p className="quiet">
+      <label>
+        Used today: {data.usedPercent}% <progress max="100" value={data.usedPercent} />
+      </label>{" "}
+      Search and checkout always work.
+    </p>
+  );
+}

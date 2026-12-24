@@ -14,6 +14,7 @@ We build this shop one application at a time. These applications are ready:
 | 5 | `cart-service` | The carts of customers and guests | 8103 | Redis |
 | 6 | `notification-service` | Emails and messages for customers | 8107 | MySQL |
 | 7, 8 | `frontend` | The website for customers and the admin area, made with React | 5173 | none |
+| 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products with an AI model | 8201 | Redis |
 
 ## Phase 1: how the two product applications work together
 
@@ -280,6 +281,69 @@ see *eventual consistency* on the screen.
 **Read the code in this order.** `app/router.jsx`, `AdminLayout.jsx`, `adminHooks.js`, `AdminOrdersPage.jsx`,
 `AdminOrderPage.jsx`, then `EditProductPage.jsx`. On the server: `ShippingService` and `AdminOrderController`.
 
+## Phase 9: the AI assistant "Ask Kadai"
+
+A customer writes "light laptop for college under 60,000". The assistant finds real products and answers in
+normal words, with live prices and stock.
+
+Four words you need:
+
+- **Model**: a program that reads text and writes text. Ours is `llama3.2:3b`. It runs on this computer inside
+  **Ollama**, so there is no API key and no cost.
+- **Token**: a small piece of a word. Models count text in tokens.
+- **System prompt**: our instructions for the model. They are in `prompts/system-v1.txt`.
+- **Tool**: a Java method that the model may ask for. We have one: `findProducts` in `ProductTools`.
+
+The model does not know our products. It must ask for them:
+
+```
+customer: "light laptop under 60,000"
+   |
+   v
+ai-assistant-service -- question + list of tools -->  model
+   |                 <-- "call findProducts(laptop)" --  (the model only asks, it cannot call anything)
+   |
+   |-- ProductTools --> product-query-service (names, prices) and inventory-service (stock)
+   |
+   |                 -- the products it found      -->  model
+   |                 <-- the answer in words      --
+   v
+AnswerChecker: are the prices real?  -- yes -->  answer + product cards
+                                     -- no  -->  a safe text + product cards
+```
+
+`ModelService` runs this loop, at most 4 rounds.
+
+**The model suggests, our code decides.** A model can be wrong and still sound sure. So these things are in Java:
+
+| What can go wrong | What our code does |
+|---|---|
+| The model invents a price | `AnswerChecker` compares every amount with the real prices. If one is wrong, the customer does not see the text |
+| It ignores "under 60,000" | `PriceLimit` reads the limit from the question, and `ProductTools` removes products that cost more |
+| It searches for the wrong thing | If the question contains the full name of a product, `ProductTools` returns exactly that product, whatever the model searched for |
+| It writes a wrong link or HTML | The website shows the answer as plain text. The cards come from our own data |
+| A customer types a phone number or email | `PersonalData` hides it before the model sees it |
+
+The assistant can only read. It cannot change a cart, an order or a price.
+
+**The model has no memory.** For every question we send the last 6 messages again. They are in Redis, and Redis
+deletes them one day after the last message. The key contains the customer id, so nobody can open the chat of
+somebody else.
+
+**Limits.** A question needs a lot of computer power. So there are three limits: 10 questions in a minute
+(gateway), 2 questions at the same moment (`Semaphore` in `AssistantService`), and 100,000 tokens a day for each
+customer (`AllowanceService`).
+
+**If the AI is down**, only the page "Ask Kadai" shows an error. Search, cart and checkout do not use it.
+
+**To use another model**, change the name in `application.yml` and in `scripts\start-ai.cmd`. We tried `qwen3:4b` too,
+but it did not use the tool, and needed up to 71 seconds. To use a paid model in the cloud, replace
+`spring-ai-starter-model-ollama` in `pom.xml` with the starter of that company, and change `spring.ai` in
+`application.yml`. The Java code uses only the interfaces of Spring AI. Test the answers again after every change.
+
+**Read the code in this order.** `AssistantController`, `AssistantService`, `ModelService`, `ProductTools`,
+`AnswerChecker`, then `ChatRepository`. On the website: `AssistantPage.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -302,6 +366,10 @@ see *eventual consistency* on the screen.
 | **Proxy** | The website and the services have different ports. The browser sees only one address. | `vite.config.js` |
 | **Shared refresh** | Many calls get `401` together, but a refresh token works only once. | `httpClient.js` |
 | **Lazy loading** | Customers should not wait for code that only admins need. | `adminPage` in `router.jsx` |
+| **Tool calling** | The model does not know our products. It asks for a Java method, and our code runs it. | `ModelService`, `ProductTools` |
+| **Check the output** | A model can invent a price. We check the answer before the customer sees it. | `AnswerChecker` |
+| **Bulkhead** | Many slow questions must not use the whole computer. Only 2 run together, the others get `429`. | `Semaphore` in `AssistantService` |
+| **Daily allowance** | One customer must not use all the AI time. | `AllowanceService` |
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. | `StockItemRepository.findAndLock` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
@@ -386,8 +454,9 @@ Maven is not needed, because each service has `mvnw.cmd`. Docker runs everything
 | Schema Registry | Stores the Avro schemas | `localhost:18081` |
 | Debezium | Moves outbox rows to Kafka | `localhost:18083` |
 | Elasticsearch | Read database | `localhost:9200` |
-| Redis | Carts, and counting calls for the rate limit | `localhost:16379` |
+| Redis | Carts, chats, and counting calls for the rate limit | `localhost:16379` |
 | Mailpit | Pretend mailbox | http://localhost:18025 |
+| Ollama | Runs the AI model. Only for "Ask Kadai" | `localhost:11434` |
 
 Some ports are different from the requirements document (3307, 9092, 8081, 8083, and 8080 for the gateway), so this project
 can run next to another project that already uses those ports.
@@ -422,7 +491,12 @@ Use the Windows Command Prompt, in this folder.
 
 5. Open the website: **http://localhost:5173**, and the admin area: **http://localhost:5173/admin**
 
-Next time you need only steps 2 and 3. To stop, press Ctrl+C in each application window,
+6. Only if you want "Ask Kadai": start the AI. The first time, this downloads Ollama and the model (2 GB).
+   The model needs about 3 GB of free memory. One more window opens. Wait for the line with `Started`:
+
+       scripts\start-ai.cmd
+
+Next time you need only steps 2 and 3, and step 6 for "Ask Kadai". To stop, press Ctrl+C in each application window,
 then run `scripts\stop-infra.cmd`. Your data is kept.
 
 **If you already have data from an earlier phase:** MySQL creates databases only the first time, so
@@ -450,6 +524,20 @@ A browser can have only one login at a time. Use a private window for the custom
 6. When a customer has paid, open the order from **Overview**, **Orders to pack**. Write a courier and
    a tracking number, and click **Mark as shipped**.
 7. Open another paid order and click **Cancel and refund**. A few seconds later it is "Refunded".
+
+## Try it: Ask Kadai
+
+You need a published product with stock, and step 6 above.
+
+1. Open http://localhost:5173, sign in as a customer and click **Ask Kadai**.
+2. Ask `Light laptop for college under 60,000`. The first answer takes longest, because the model must be loaded.
+   Later answers take about 5 to 20 seconds.
+3. Ask about a product by its name: `How much is the ...?` Compare the answer with the product page.
+4. Change the price in the admin area, wait for "The search is up to date", and ask again in a **New chat**.
+5. Ask for something you do not sell, for example a washing machine.
+6. Close the window of `ai-assistant-service` and ask again. You see an error, but the search still works.
+
+To see the plain JSON, open http://localhost:8088/swagger-ui.html, choose `assistant` and use a customer token.
 
 ## Try it: the website
 
@@ -586,6 +674,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | You changed `ADMIN_PASSWORD`, but the old one still works | The admin is created only once, at the first start |
 | The website says that the shop does not answer | Is `api-gateway` running on port 8088? |
 | The website does not start and says `Port 5173 is already in use` | It is already running in another window |
+| "Ask Kadai is not available now" | Did you run `scripts\start-ai.cmd`? Is the window of `ai-assistant-service` open? |
+| "Ask Kadai" is very slow, or says that it is busy | The model needs the whole processor. Close other programs, and ask one question at a time |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
@@ -601,5 +691,9 @@ browser history. A real provider needs a return address.
 The admin area has no pages yet for payments, customers, settings and the AI assistant. There is only one kind of
 admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 
-Returns, reviews, product photos and the AI assistant come in later phases. The pictures on the website are simple
+"Ask Kadai" knows only products. It cannot answer questions about delivery or returns, or about your orders. The model is
+small: it can choose a bad word, or praise a product without a reason. `AnswerChecker` checks only the prices, not
+every word. The answer comes in one piece, not word by word, because we check it first.
+
+Returns, reviews and product photos come in later phases. The pictures on the website are simple
 drawings, one for each category.

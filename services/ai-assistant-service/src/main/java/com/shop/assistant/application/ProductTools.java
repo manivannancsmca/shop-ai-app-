@@ -1,0 +1,107 @@
+package com.shop.assistant.application;
+
+import com.shop.assistant.domain.Product;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.ai.tool.annotation.ToolParam;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The tools of the model. The model cannot call anything itself: it only answers "please call findProducts
+ * with these values". Our code makes the call. There are only tools that read, so the model can break nothing.
+ *
+ * We create a new object for every question. It remembers what was found, for the checks and the product cards.
+ */
+public class ProductTools {
+
+    private static final Logger log = LoggerFactory.getLogger(ProductTools.class);
+
+    private static final List<String> CATEGORIES =
+            List.of("Laptops", "Phones", "Audio", "Monitors", "Keyboards and mice", "Chargers and hubs");
+
+    private final ProductClient productClient;
+    private final String question;
+    private final BigDecimal priceLimit;
+    private final List<Product> found = new ArrayList<>();
+
+    public ProductTools(ProductClient productClient, String question) {
+        this.productClient = productClient;
+        this.question = question;
+        this.priceLimit = PriceLimit.find(question);
+    }
+
+    // The model reads these descriptions to decide if and how it uses the tool
+    @Tool(name = "findProducts", description = """
+            Finds products of our shop with their price in rupees, features and stock.
+            Use it for every question about products, also to compare products or to check a price.""")
+    public List<ProductForModel> findProducts(
+            @ToolParam(required = false, description = """
+                    One to three search words: a product name, a brand or a feature, for example "light".
+                    Leave it empty to see all products of a category.""") String searchWords,
+            @ToolParam(required = false, description = """
+                    Exactly one of: Laptops, Phones, Audio, Monitors, Keyboards and mice, Chargers and hubs.
+                    Leave it empty if you are not sure.""") String category) {
+
+        log.info("The model searches: words={}, category={}. Price limit: {}", searchWords, category, priceLimit);
+
+        List<Product> products = findNamedProducts();
+        if (products.isEmpty()) {
+            products = search(searchWords, category);
+        }
+        for (Product product : products) {
+            if (!found.contains(product)) {
+                found.add(product);
+            }
+        }
+        return products.stream().map(ProductForModel::from).toList();
+    }
+
+    /** If the customer wrote the full name of a product, we do not need the search words of the model. */
+    private List<Product> findNamedProducts() {
+        return productClient.findProducts(question, null, null).stream()
+                .filter(product -> question.toLowerCase().contains(product.name().toLowerCase()))
+                .toList();
+    }
+
+    /** Models make mistakes, so we check the values like the input of a user. */
+    private List<Product> search(String searchWords, String category) {
+        boolean hasWords = searchWords != null && !searchWords.isBlank();
+        String ourCategory = CATEGORIES.stream().filter(name -> name.equalsIgnoreCase(category)).findFirst().orElse(null);
+
+        if (ourCategory == null) {
+            // No words and no category: this would find everything, and the model would think that it fits
+            return hasWords ? productClient.findProducts(searchWords, null, priceLimit) : List.of();
+        }
+        List<Product> products = productClient.findProducts(hasWords ? searchWords : question, ourCategory, priceLimit);
+        if (products.isEmpty()) {
+            // No product has these words. Show what the category has
+            products = productClient.findProducts(null, ourCategory, priceLimit);
+        }
+        return products;
+    }
+
+    public List<Product> getFound() {
+        return found;
+    }
+
+    /** Only the fields the model needs. Fewer fields mean fewer tokens. */
+    public record ProductForModel(String name, String description, String brand, String priceInRupees,
+                                  Map<String, String> features, String stock) {
+
+        static ProductForModel from(Product product) {
+            String stock = "in stock";
+            if (product.available() == 0) {
+                stock = "out of stock";
+            } else if (product.available() < 5) {
+                stock = "only " + product.available() + " left";
+            }
+            return new ProductForModel(product.name(), product.description(), product.brand(),
+                    product.price().stripTrailingZeros().toPlainString(), product.attributes(), stock);
+        }
+    }
+}

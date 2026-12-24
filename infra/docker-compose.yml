@@ -143,8 +143,26 @@ services:
       interval: 10s
       retries: 30
 
+  # Runs the AI model on this computer. It needs much memory, so it starts only with the
+  # profile "ai", see scripts\start-ai.cmd. The shop works without it.
+  ollama:
+    image: ollama/ollama:0.40.25
+    profiles: ["ai"]
+    ports:
+      - "127.0.0.1:11434:11434"
+    environment:
+      OLLAMA_CONTEXT_LENGTH: 8192   # how many tokens the model can read at once
+      OLLAMA_NUM_PARALLEL: 1        # one answer at a time, because we have no graphics card
+    volumes:
+      - ollama-data:/root/.ollama   # the downloaded models
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+
 volumes:
   mysql-data:
   kafka-data:
   elasticsearch-data:
   redis-data:
+  ollama-data:

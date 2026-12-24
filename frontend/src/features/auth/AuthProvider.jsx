@@ -69,6 +69,7 @@ export function AuthProvider({ children }) {
     queryClient.removeQueries({ queryKey: ["orders"] });
     queryClient.removeQueries({ queryKey: ["notifications"] });
     queryClient.removeQueries({ queryKey: ["admin"] });
+    queryClient.removeQueries({ queryKey: ["assistant"] });
     queryClient.resetQueries({ queryKey: ["cart"] }); // the header shows the cart, so load it again
   }
 

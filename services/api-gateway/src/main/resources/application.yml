@@ -97,6 +97,25 @@ spring:
               filters:
                 - *normal-limit
 
+            - id: assistant-questions
+              uri: http://localhost:8201
+              predicates:
+                - Path=/api/ai/chats/*/messages
+              metadata:
+                response-timeout: 120000   # milliseconds. The AI model needs much longer than our other services
+              filters:
+                - name: RequestRateLimiter
+                  args:   # 10 questions per minute
+                    redis-rate-limiter.requestedTokens: 6
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.replenishRate: 1
+            - id: assistant
+              uri: http://localhost:8201
+              predicates:
+                - Path=/api/ai/**
+              filters:
+                - *normal-limit
+
             # The API descriptions for the Swagger page
             - id: docs-identity
               uri: http://localhost:9000
@@ -146,6 +165,12 @@ spring:
                 - Path=/docs/notifications
               filters:
                 - SetPath=/v3/api-docs
+            - id: docs-assistant
+              uri: http://localhost:8201
+              predicates:
+                - Path=/docs/assistant
+              filters:
+                - SetPath=/v3/api-docs
 
 # The list at the top right of the Swagger page
 springdoc:
@@ -168,6 +193,8 @@ springdoc:
         url: /docs/payments
       - name: notifications
         url: /docs/notifications
+      - name: assistant
+        url: /docs/assistant
 
 # Websites that may call the gateway from a browser. 5173 is our React application.
 cors:

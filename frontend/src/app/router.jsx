@@ -23,6 +23,11 @@ function adminPage(name) {
   };
 }
 
+async function assistantPage() {
+  const { AssistantPage } = await import("../features/assistant/AssistantPage.jsx");
+  return { Component: AssistantPage };
+}
+
 /** Which address shows which page. */
 export const router = createBrowserRouter([
   {
@@ -41,6 +46,7 @@ export const router = createBrowserRouter([
           { path: "/orders", element: <OrdersPage /> },
           { path: "/orders/:id", element: <OrderPage /> },
           { path: "/account", element: <AccountPage /> },
+          { path: "/assistant", lazy: assistantPage },
         ],
       },
       { path: "/sign-in", element: <SignInPage /> },
