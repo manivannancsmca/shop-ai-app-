@@ -16,6 +16,7 @@ export { AdminReturnsPage } from "./AdminReturnsPage.jsx";
 export { AdminReviewsPage } from "./AdminReviewsPage.jsx";
 export { AdminSearchPage } from "./AdminSearchPage.jsx";
 export { AdminStockPage } from "./AdminStockPage.jsx";
+export { AdminSupportPage } from "./AdminSupportPage.jsx";
 export { EditDocumentPage } from "./EditDocumentPage.jsx";
 export { EditProductPage } from "./EditProductPage.jsx";
 export { NewDocumentPage } from "./NewDocumentPage.jsx";

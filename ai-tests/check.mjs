@@ -5,7 +5,7 @@ const AMOUNT = /(?:₹|\bRs\.?)\s*(\d[\d,]*(?:\.\d+)?)|\b(\d[\d,]*(?:\.\d+)?)\s*
 
 /**
  * @param {object} test one entry of questions.json. "has", "hasNot", "products", ... are all optional
- * @param {{text: string, products: object[], sources: object[], orders: object[]}} answer from the assistant
+ * @param {{text: string, products: object[], sources: object[], orders: object[], supportDraft: string | null}} answer from the assistant
  * @returns {string} what is wrong, or "" if the answer is right
  */
 export function findProblem(test, answer) {
@@ -27,6 +27,7 @@ export function findProblem(test, answer) {
   if (test.source && !titles.some((title) => contains(title, test.source))) {
     return `The source is not ${test.source}, but: ${titles.join(", ") || "nothing"}`;
   }
+  if (test.support && answer.supportDraft == null) return "It does not offer our team";
   if (test.noOrders && answer.orders.length > 0) return "It shows an order";
 
   return findWrongPrice(test, answer);

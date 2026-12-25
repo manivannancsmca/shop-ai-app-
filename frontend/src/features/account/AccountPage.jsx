@@ -11,6 +11,7 @@ const LINKS = [
   { to: "/orders", icon: "box", text: "Orders" },
   { to: "/wishlist", icon: "heart", text: "Wishlist" },
   { to: "/help", icon: "document", text: "Help" },
+  { to: "/support", icon: "chat", text: "Ask our team" },
 ];
 
 /** The messages from notification-service, and the sign-out button. */
@@ -52,7 +53,7 @@ export function AccountPage() {
         {data?.notifications.map((message) => (
           <li key={message.id} className={message.read ? "" : "unread"}>
             <h3>{message.title}</h3>
-            <p>{message.text}</p>
+            <p className="review-text">{message.text}</p>
             <p className="quiet">{formatDateTime(message.createdAt)}</p>
             {!message.read && (
               <button className="link-button" aria-label={`Mark as read: ${message.title}`} onClick={() => markRead.mutate(message.id)}>

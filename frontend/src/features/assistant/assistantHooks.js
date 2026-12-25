@@ -72,11 +72,11 @@ export function useRateAnswer(chatId, answerId) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (rating) => request("POST", `/api/ai/chats/${chatId}/answers/${answerId}/rating`, rating),
-    onSuccess: () =>
+    onSuccess: (_, { helpful }) =>
       queryClient.setQueryData(CHAT, (chat) => ({
         ...chat,
         messages: chat.messages.map((message) =>
-          message.answer?.answerId === answerId ? { ...message, answer: { ...message.answer, isRated: true } } : message,
+          message.answer?.answerId === answerId ? { ...message, answer: { ...message.answer, isRated: true, isHelpful: helpful } } : message,
         ),
       })),
   });

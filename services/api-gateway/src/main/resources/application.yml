@@ -141,7 +141,7 @@ spring:
             - id: notifications
               uri: http://localhost:8107
               predicates:
-                - Path=/api/notifications/**
+                - Path=/api/notifications/**,/api/support-requests/**,/api/admin/support-requests/**
               filters:
                 - *normal-limit
 

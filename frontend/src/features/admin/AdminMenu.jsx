@@ -24,6 +24,7 @@ const GROUPS = [
     title: "Customers",
     links: [
       { to: "/admin/customers", text: "Customers", icon: "people" },
+      { to: "/admin/support", text: "Questions", icon: "question" },
       { to: "/admin/reviews", text: "Reviews", icon: "star" },
       { to: "/admin/documents", text: "Help documents", icon: "document" },
       { to: "/admin/ai", text: "AI assistant", icon: "chat" },

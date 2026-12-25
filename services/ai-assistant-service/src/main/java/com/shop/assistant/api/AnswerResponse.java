@@ -10,10 +10,11 @@ import java.util.List;
 
 /** answerId is needed to rate the answer. */
 public record AnswerResponse(String answerId, String text, List<Product> products, List<Source> sources, List<Order> orders,
-                             List<Review> reviews, String quoteId, int usedPercent) {
+                             List<Review> reviews, String quoteId, String supportDraft,
+                             int usedPercent) {
 
     public static AnswerResponse from(String answerId, Answer answer, int usedPercent) {
         return new AnswerResponse(answerId, answer.text(), answer.products(), answer.sources(), answer.orders(),
-                answer.reviews(), answer.quoteId(), usedPercent);
+                answer.reviews(), answer.quoteId(), answer.supportDraft(), usedPercent);
     }
 }

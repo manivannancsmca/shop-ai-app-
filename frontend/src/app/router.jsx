@@ -13,6 +13,7 @@ import { HelpDocumentPage } from "../features/help/HelpDocumentPage.jsx";
 import { HelpPage } from "../features/help/HelpPage.jsx";
 import { OrderPage } from "../features/orders/OrderPage.jsx";
 import { OrdersPage } from "../features/orders/OrdersPage.jsx";
+import { SupportPage } from "../features/support/SupportPage.jsx";
 import { WishlistPage } from "../features/wishlist/WishlistPage.jsx";
 import { ErrorPage } from "./ErrorPage.jsx";
 import { Layout } from "./Layout.jsx";
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
           { path: "/orders", element: <OrdersPage /> },
           { path: "/orders/:id", element: <OrderPage /> },
           { path: "/wishlist", element: <WishlistPage /> },
+          { path: "/support", element: <SupportPage /> },
           { path: "/account", element: <AccountPage /> },
           { path: "/assistant", lazy: assistantPage },
         ],
@@ -89,6 +91,7 @@ export const router = createBrowserRouter([
       { path: "ai-safety/blocks", lazy: adminPage("BlocksPage") },
       { path: "ai-safety/tests", lazy: adminPage("TestRunsPage") },
       { path: "ai-safety/tests/:id", lazy: adminPage("TestRunPage") },
+      { path: "support", lazy: adminPage("AdminSupportPage") },
       { path: "documents", lazy: adminPage("AdminDocumentsPage") },
       { path: "documents/new", lazy: adminPage("NewDocumentPage") },
       { path: "documents/:id", lazy: adminPage("EditDocumentPage") },

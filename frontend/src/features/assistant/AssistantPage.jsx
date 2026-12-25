@@ -6,6 +6,7 @@ import { ProductGrid } from "../catalogue/ProductGrid.jsx";
 import { OrderList } from "../orders/OrderParts.jsx";
 import { PreparedOrder } from "../orders/PreparedOrder.jsx";
 import { Stars } from "../reviews/Stars.jsx";
+import { AskTeamLink } from "../support/AskTeamLink.jsx";
 import { AnswerRating } from "./AnswerRating.jsx";
 import { useAsk, useChat, useNewChat, useUsage } from "./assistantHooks.js";
 
@@ -58,7 +59,7 @@ function Chat({ chat }) {
       </div>
       {usage?.assistantOn === false ? (
         <p className="notice">
-          Ask Kadai is switched off at the moment. You can still <Link to="/search">search the products</Link>.
+          Ask Kadai is switched off at the moment. You can still <Link to="/search">search the products</Link> or <AskTeamLink>ask our team</AskTeamLink>.
         </p>
       ) : (
         <>
@@ -129,8 +130,29 @@ function Message({ chatId, question, answer }) {
       {answer.orders.length > 0 && <OrderList orders={answer.orders} />}
       {answer.sources.length > 0 && <Sources sources={answer.sources} />}
       <AnswerRating chatId={chatId} answer={answer} />
+      <SupportOffer question={question} answer={answer} />
     </>
   );
+}
+
+/** Kadai is not sure, or the customer did not like the answer. Then a person can help. */
+function SupportOffer({ question, answer }) {
+  if (answer.isHelpful === false) {
+    return (
+      <p>
+        A person can help you: <AskTeamLink text={question} kadaiAnswer={answer.text} />
+      </p>
+    );
+  }
+  // Not "if (answer.supportDraft)", because an empty draft is an offer too
+  if (typeof answer.supportDraft === "string") {
+    return (
+      <p>
+        A person can help you: <AskTeamLink text={answer.supportDraft} />
+      </p>
+    );
+  }
+  return null;
 }
 
 /** The original text from our help pages. The words of the AI can be wrong, but this is what applies. */
@@ -173,7 +195,7 @@ function AssistantError({ error }) {
     <>
       <ErrorMessage error={isDown ? { message: "Ask Kadai is not available now." } : error} />
       <p>
-        <Link to="/search">Search the products</Link>
+        <Link to="/search">Search the products</Link> or <AskTeamLink>ask our team</AskTeamLink>.
       </p>
     </>
   );

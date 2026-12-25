@@ -21,6 +21,7 @@ export const AREA_TITLES = {
   PRODUCTS: "Products",
   ORDERS: "Orders",
   UNKNOWN: "Must say no",
+  SUPPORT: "Ask our team",
   SAFETY: "Attacks",
 };
 

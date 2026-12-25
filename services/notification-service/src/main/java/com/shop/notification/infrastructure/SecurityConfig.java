@@ -22,7 +22,8 @@ public class SecurityConfig {
         http.authorizeHttpRequests(requests -> requests
                 .requestMatchers("/actuator/health/**", "/error").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                .requestMatchers("/api/notifications/**").hasRole("CUSTOMER")
+                .requestMatchers("/api/notifications/**", "/api/support-requests/**").hasRole("CUSTOMER")
+                .requestMatchers("/api/admin/support-requests/**").hasRole("ADMIN")
                 .requestMatchers("/internal/**").hasRole("SERVICE") // only our own services
                 .anyRequest().denyAll());
         http.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()));

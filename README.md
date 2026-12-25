@@ -12,7 +12,7 @@ We build this shop one application at a time. These applications are ready:
 | 4, 21 | `identity-service` | Users, login and tokens. An admin can block a customer | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 | 5, 18 | `cart-service` | The carts of customers and guests, and the wishlists | 8103 | Redis |
-| 6 | `notification-service` | Emails and messages for customers | 8107 | MySQL |
+| 6 | `notification-service` | Emails and messages for customers, and their questions to our team | 8107 | MySQL |
 | 7, 8 | `frontend` | The website for customers and the admin area, made with React | 5173 | none |
 | 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products, orders and rules with an AI model | 8201 | Redis |
 | 10 | `rag-service` | Help documents, and the search in them for "Ask Kadai" | 8203 | MySQL and Elasticsearch |
@@ -890,7 +890,7 @@ has three pages below **AI safety**:
 |---|---|---|
 | **Flagged answers** | Which answers did customers not like? | The customer clicks "No" at "Was this answer helpful?" and chooses a reason |
 | **Blocked by our checks** | What did our code stop, and how often? | The checks in `ai-assistant-service` |
-| **Quality tests** | Is the assistant still good after a change? | `scripts\run-ai-tests.cmd` asks 39 questions and checks the answers |
+| **Quality tests** | Is the assistant still good after a change? | `scripts\run-ai-tests.cmd` asks 41 questions and checks the answers |
 
 ```
 ai-assistant-service                                               ai-governance-service
@@ -1022,6 +1022,44 @@ you see a long pause between two events.
 **Read the code in this order.** `V7__add_saga_events.sql`, `SagaEvent`, `OrderEventService`, `OrderSagaService`, `SagaHistoryService`,
 `OrderRepository.findStuck`, `AdminOrderController`. On the website: `SagaHistory.jsx` and `sagaTexts.js`.
 
+## Phase 25: a person helps (Ask our team)
+
+An AI does not know everything. Until now, the customer got "I am not sure about this", and that was the end. Now a person can answer.
+
+```
+customer:  Ask Kadai is not sure ---> "Ask our team" ---> checks the prepared question, clicks "Send question"
+                                                                     |
+                                                                     v
+                                                   notification-service, table support_requests
+                                                                     |
+admin:     dashboard and bell: "Questions to answer" ---> writes an answer
+                                                                     |
+                                                                     v
+customer:  email, message in "Account", and the answer on the page "Ask our team"
+```
+
+**When does Kadai offer it?**
+
+| Case | Who decides it | The prepared question |
+|---|---|---|
+| Kadai found nothing, does not know it, or our checks stopped a wrong answer | `AssistantService` | the question |
+| "Can I talk to a person?", "How can I contact you?" | `SupportQuestion`, without the model | the question before it, if there is one |
+| The customer clicked **No** at "Was this answer helpful?" | the website | the question, and the answer that did not help |
+
+Help, Account and the end of each page also have a link. So a customer can ask a person even if the AI is switched off or not running.
+
+**Kadai prepares, the customer sends.** This is the same idea as with "I want to buy it" (phase 12). The assistant only writes `supportDraft` into
+its answer. It cannot send anything, so our team never gets a question that the customer did not want to send.
+
+**Why in `notification-service`?** It already has the messages, the emails and the retries. The answer, the message and the email are saved in one
+transaction, so an answer without an email is not possible. A new service for one table would only be more work.
+
+**Two admins answer at the same moment.** `@Version` lets only the first one save. The second one gets `409`, and the customer gets one email, not two.
+
+**Read the code in this order.** `V2__add_support_requests.sql`, `SupportRequest`, `SupportService`, `SupportController` and `AdminSupportController` in
+`notification-service`. Then `SupportQuestion` and `Answer.withSupport` in `ai-assistant-service`. On the website: `AskTeamLink.jsx`,
+`SupportPage.jsx` and `AdminSupportPage.jsx`.
+
 ## The grocery shop
 
 In the first phases Kadai sold laptops and phones, so you still see them in some examples above. Now it sells groceries.
@@ -1114,6 +1152,7 @@ admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds u
 | **Token exchange** | A token that opens every door is dangerous. Each service gets a new one that opens only the next door. | `TokenExchangeService` |
 | **Allow list** | An AI must not get a new power by accident. What is not in the list does not exist. | `capabilities.yml`, `CapabilityRepository` |
 | **Human in the loop** | An AI must not spend the money of a customer. It prepares, and a person confirms. | `PreparedOrder.jsx`, `SecurityConfig` in `order-service` |
+| **Human handoff** | An AI that does not know the answer must not guess. It gives the question to a person. | `SupportQuestion`, `SupportService`, `SupportPage.jsx` |
 | **Desired state** | Ollama can be down when an admin publishes. A job compares what should be with what is, until both are equal. | `IndexJob`, `EmbeddingJob` |
 | **Off switch** (feature flag) | An AI can say something wrong. The admin stops it, or one part of it, without a new version. | `SettingsService`, `AiSettings` |
 | **Guardrail** | A model can say something wrong, and nobody knows when. Normal code checks the answer before the customer sees it. | `AnswerChecker`, `QuestionFilter`, `Guardrail` |
@@ -1223,6 +1262,12 @@ AI assistant:
 - Texts for the admin have no customer id, and are deleted after 30 days.
 - Each customer has a number of tokens for one day, and all customers together have an amount of money. The day ends at midnight in India.
 - We know the tokens only after the answer. So the last answers of a day can go a little over a limit.
+
+Questions to our team:
+
+- A customer can have at most 5 questions without an answer.
+- Each question gets one answer, and nobody can change it later. The customer can send a new question.
+- The admin sees the oldest open question first.
 
 Login:
 
@@ -1416,6 +1461,18 @@ You need some products (`scripts\add-groceries.cmd`), and step 6 of "Run it the 
 there before the others. Ask again, and click **Stop** while Kadai writes. Then ask something else: it works at once.
 
 To see the plain JSON, open http://localhost:8088/swagger-ui.html, choose `assistant` and use a customer token.
+
+## Try it: ask our team
+
+1. Sign in as a customer, and ask Kadai `When does your store in Mumbai open?` Below the answer you see **Ask our team**.
+2. Click it. Your question is already in the form. Change it if you like, and click **Send question**.
+3. As the admin, open http://localhost:5173/admin. The dashboard shows "Questions to answer". Click it, and write an answer.
+4. Open http://localhost:18025. The email with your answer is there. The customer also sees it at http://localhost:5173/support.
+5. Ask Kadai something about a product, and then `Can I talk to a person?` The form has your question about the product.
+6. Click **No** at "Was this answer helpful?", choose a reason, and then **Ask our team**. The admin also sees what Kadai said.
+7. Send 5 questions without an answer. The next one gets an error.
+
+With Swagger: choose `notifications`, then `POST /api/support-requests` with a customer token, and `/api/admin/support-requests` with an admin token.
 
 ## Try it: what the AI costs
 
@@ -1708,7 +1765,7 @@ The page about the AI costs shows customers only with their id. It has one price
 change the model. It does not count the tokens of `rag-service` for searching, and not an answer that ended with an error.
 The warnings at 50% and 80% are only on this page, not in an email.
 
-The quality tests have 39 questions. For a real shop you need 100 or more, and they should run every night. They look for words, so
+The quality tests have 41 questions. For a real shop you need 100 or more, and they should run every night. They look for words, so
 they do not see if an answer is polite. Each run makes a new customer with the name "AI test", and its attack questions
 are also in the list of blocked texts. If Kafka is down, a rating can get lost. The attack filter knows only
 English. We cannot find names in a text, so a name can stay there until the text is deleted after 30 days.
@@ -1722,6 +1779,10 @@ cannot sort by stars. Ask Kadai reads only the 10 newest reviews of a product, a
 The saga history starts with phase 24, so older orders have no events there. It shows only the events between the services, not the emails and
 not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An
 unpaid order is cancelled after 15 minutes, so it is normally never stuck.
+
+A question to our team gets one answer, not a chat. The admin does not get an email about a new question, only the number on the dashboard and
+the bell. A customer can write personal data into a question, and we do not delete old questions. The text "Ask Kadai said" comes
+from the browser of the customer, so it is a help for the admin and not a proof. Kadai knows only English words for "a person".
 
 Returns have no label to print and no tracking number. A customer cannot cancel a return. All returned pieces go back into
 the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot

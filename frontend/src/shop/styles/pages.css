@@ -84,7 +84,7 @@
   & .order-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 
   /* Account */
-  & .account-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); margin-bottom: var(--space-6); }
+  & .account-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
   & .account-links a { display: flex; align-items: center; gap: var(--space-3); height: 100%; color: var(--text); font-weight: var(--weight-bold); text-decoration: none; }
   & .account-links a:hover { border-color: var(--primary); color: var(--primary); }
   & .account-links .icon { width: 1.8rem; height: 1.8rem; color: var(--primary); }
@@ -109,6 +109,9 @@
   & .help-list a > :last-child { margin-left: auto; }
   & .help-document { max-width: 50rem; }
   & .help-document section:last-child { margin-bottom: 0; }
+
+  /* Ask our team */
+  & .support-form { max-width: 42rem; margin-bottom: var(--space-6); }
 
   /* Ask Kadai */
   & .chat-question { border-radius: var(--radius-lg) var(--radius-lg) 0 var(--radius-lg); }

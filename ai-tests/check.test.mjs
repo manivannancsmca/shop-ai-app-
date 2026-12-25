@@ -28,4 +28,5 @@ test("checks cards, sources and orders", () => {
     "No card expected, but there is: Fresh Milk");
   assert.equal(findProblem({ question: "?", source: "Returns" }, answer("10 days")), "The source is not Returns, but: nothing");
   assert.equal(findProblem({ question: "?", noOrders: true }, answer("Here", { orders: [{ id: 1 }] })), "It shows an order");
+  assert.equal(findProblem({ question: "?", support: true }, answer("Sorry", { supportDraft: null })), "It does not offer our team");
 });

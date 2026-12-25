@@ -68,6 +68,13 @@ public class AssistantService {
             return Answer.withProducts("I can help only with our shop. "
                     + "Please ask me about our products, your orders, delivery, returns or payment.", List.of());
         }
+        if (SupportQuestion.wantsPerson(question)) {
+            Answer answer = Answer.withProducts("Our team can help you. Please send us your question. "
+                    + "A person reads it, and you get the answer by email.", List.of())
+                    .withSupport(SupportQuestion.findDraft(chatRepository.find(customerId, chatId)));
+            chatRepository.add(customerId, chatId, question, answer.text());
+            return answer;
+        }
         if (!freePlaces.tryAcquire()) {
             throw new LimitReachedException("ASSISTANT_BUSY", "Ask Kadai is busy. Please try again in a minute.");
         }
@@ -138,7 +145,8 @@ public class AssistantService {
             isNoAnswer = true;
         }
         if (isNoAnswer) {
-            return Answer.withOrders("Please open your order to see everything about it.", List.of(order));
+            return Answer.withOrders("Please open your order to see everything about it.", List.of(order))
+                    .withSupport(question.question());
         }
         return Answer.withOrders(text.strip(), List.of(order));
     }
@@ -187,13 +195,15 @@ public class AssistantService {
         Guardrail problem = answerChecker.findProblem(text, found, question);
         if (problem == null) {
             // Cards only for the products in the text. The search can find more than the model recommends
-            return Answer.withProducts(text.strip(), answerChecker.findNamed(text, found));
+            Answer answer = Answer.withProducts(text.strip(), answerChecker.findNamed(text, found));
+            // We found nothing in our shop, so perhaps a person knows more
+            return found.isEmpty() || answerChecker.isNoAnswer(text) ? answer.withSupport(question) : answer;
         }
         safetyPublisher.guardrailTriggered(problem, question, text);
         return switch (problem) {
             case INVENTED_RULE -> pleaseReadOurRules(rules);
             case DENIED_PRODUCT -> weHaveThem(answerChecker.findDenied(text, found));
-            default -> safeAnswer(found);
+            default -> safeAnswer(question, found);
         };
     }
 
@@ -205,17 +215,18 @@ public class AssistantService {
     }
 
     /** If something is wrong with the answer, we show our own sentence and the products with the real prices. */
-    private Answer safeAnswer(List<Product> found) {
-        String text = found.isEmpty()
-                ? "Sorry, I am not sure about this. Please ask in another way, or use the search."
-                : "These products could fit. Please check the details on the product page.";
-        return Answer.withProducts(text, found);
+    private Answer safeAnswer(String question, List<Product> found) {
+        if (found.isEmpty()) {
+            return Answer.withProducts("Sorry, I am not sure about this. Please ask in another way, or use the search.",
+                    found).withSupport(question);
+        }
+        return Answer.withProducts("These products could fit. Please check the details on the product page.", found);
     }
 
     /** With the two best parts of our documents, if we found some. */
     private Answer pleaseReadOurRules(FoundRules rules) {
         return Answer.withSources("I am not sure about this. Please read our rules on the page Help.",
-                toSources(rules.evidence().stream().limit(2).toList()));
+                toSources(rules.evidence().stream().limit(2).toList())).withSupport(rules.question());
     }
 
     private List<Source> toSources(List<Evidence> evidence) {

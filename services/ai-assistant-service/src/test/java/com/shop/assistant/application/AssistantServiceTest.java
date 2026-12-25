@@ -116,6 +116,32 @@ class AssistantServiceTest {
     }
 
     @Test
+    void theCustomerCanAskOurTeamIfWeFoundNothing() {
+        when(shop.findProducts(any(), any(), any(), any())).thenReturn(List.of());
+        modelAnswers("I do not know that.");
+
+        assertEquals("When does your store open?", ask("When does your store open?").supportDraft());
+    }
+
+    @Test
+    void aGoodAnswerOffersNoSupport() {
+        modelAnswers("The Arulon Book 14 fits best. It costs ₹57,990.");
+
+        assertNull(ask("quiet laptop").supportDraft());
+    }
+
+    @Test
+    void aCustomerWhoWantsAPersonNeedsNoModel() {
+        when(chats.find("customer-1", "chat-1")).thenReturn(List.of(
+                new ChatMessage(true, "Does the milk contain lactose?"), new ChatMessage(false, "I do not know.")));
+
+        Answer answer = ask("Can I talk to a person?");
+
+        assertEquals("Does the milk contain lactose?", answer.supportDraft());
+        verifyNoInteractions(model);
+    }
+
+    @Test
     void anAnswerAboutOurRulesShowsItsSource() {
         when(documents.search("Can I return it?")).thenReturn(List.of(RULE));
         modelAnswersFromRules("Yes, within 10 days.");

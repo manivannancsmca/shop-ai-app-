@@ -1,0 +1,16 @@
+package com.shop.notification.application;
+
+import com.shop.notification.domain.SupportRequest;
+import com.shop.notification.domain.SupportStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface SupportRequestRepository extends JpaRepository<SupportRequest, Long> {
+
+    Page<SupportRequest> findByCustomerId(String customerId, Pageable pageable);
+
+    Page<SupportRequest> findByStatus(SupportStatus status, Pageable pageable);
+
+    long countByCustomerIdAndStatus(String customerId, SupportStatus status);
+}

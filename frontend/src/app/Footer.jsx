@@ -12,6 +12,7 @@ const ACCOUNT_LINKS = [
 const HELP_LINKS = [
   { to: "/help", text: "Delivery, returns, warranty and payment" },
   { to: "/assistant", text: "Ask Kadai" },
+  { to: "/support", text: "Ask our team" },
 ];
 
 export function Footer() {

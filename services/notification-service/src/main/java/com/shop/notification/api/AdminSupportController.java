@@ -1,0 +1,38 @@
+package com.shop.notification.api;
+
+import com.shop.notification.application.SupportService;
+import com.shop.notification.domain.SupportStatus;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Our team reads and answers the questions of all customers. */
+@RestController
+@RequestMapping("/api/admin/support-requests")
+public class AdminSupportController {
+
+    private final SupportService supportService;
+
+    public AdminSupportController(SupportService supportService) {
+        this.supportService = supportService;
+    }
+
+    @GetMapping
+    public SupportRequestPageResponse list(@RequestParam(required = false) SupportStatus status,
+                                           @RequestParam(defaultValue = "0") @Min(0) int page,
+                                           @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return SupportRequestPageResponse.from(supportService.listAll(status, page, size));
+    }
+
+    @PostMapping("/{id}/answer")
+    public SupportRequestResponse answer(@PathVariable Long id, @Valid @RequestBody SupportAnswerRequest request) {
+        return SupportRequestResponse.from(supportService.answer(id, request.answer()));
+    }
+}

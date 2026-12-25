@@ -29,7 +29,7 @@ export function HelpPage() {
         ))}
       </ul>
       <p>
-        You can also <Link to="/assistant">ask Kadai</Link>.
+        You can also <Link to="/assistant">ask Kadai</Link> or <Link to="/support">ask our team</Link>.
       </p>
     </>
   );

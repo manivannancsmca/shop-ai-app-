@@ -1,8 +1,10 @@
 package com.shop.notification.api;
 
 import com.shop.notification.application.NotFoundException;
+import com.shop.notification.domain.BusinessRuleException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -30,6 +32,17 @@ import java.util.Map;
 public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    @ExceptionHandler(BusinessRuleException.class)
+    public ProblemDetail handleBusinessRule(BusinessRuleException exception) {
+        return problem(HttpStatus.CONFLICT, exception.getCode(), exception.getMessage());
+    }
+
+    /** Two admins answered at the same moment. The database accepted only the first one. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleSameTimeChange(OptimisticLockingFailureException exception) {
+        return problem(HttpStatus.CONFLICT, "ALREADY_ANSWERED", "This question already has an answer.");
+    }
 
     @ExceptionHandler(NotFoundException.class)
     public ProblemDetail handleNotFound(NotFoundException exception) {
