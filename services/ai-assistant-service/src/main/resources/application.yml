@@ -47,6 +47,7 @@ assistant:
   max-rounds: 4              # how often the model may use a tool for one question
   max-time: 45s              # after this time we do not start another round
   read-settings-every: 5s    # the switches and limits of the admin, from ai-governance-service
+  check-percent: 2           # so many of 100 answers go to the admin, who checks them
   chat-valid-for: 1d         # Redis deletes a chat that was not used for this time
 
 # Our other services

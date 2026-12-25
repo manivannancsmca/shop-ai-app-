@@ -23,12 +23,14 @@ public class ExpiredTextJob {
 
     private final GuardrailBlockRepository blockRepository;
     private final AnswerRatingRepository ratingRepository;
+    private final PickedAnswerRepository pickedAnswerRepository;
     private final ToolCallRepository toolCallRepository;
 
     public ExpiredTextJob(GuardrailBlockRepository blockRepository, AnswerRatingRepository ratingRepository,
-                          ToolCallRepository toolCallRepository) {
+                          PickedAnswerRepository pickedAnswerRepository, ToolCallRepository toolCallRepository) {
         this.blockRepository = blockRepository;
         this.ratingRepository = ratingRepository;
+        this.pickedAnswerRepository = pickedAnswerRepository;
         this.toolCallRepository = toolCallRepository;
     }
 
@@ -36,7 +38,8 @@ public class ExpiredTextJob {
     @Transactional
     public void deleteOldTexts() {
         Instant time = Instant.now().minus(KEEP_FOR);
-        int deleted = blockRepository.deleteOlderThan(time) + ratingRepository.deleteOlderThan(time);
+        int deleted = blockRepository.deleteOlderThan(time) + ratingRepository.deleteOlderThan(time)
+                + pickedAnswerRepository.deleteOlderThan(time);
         if (deleted > 0) {
             log.info("Deleted {} old texts", deleted);
         }

@@ -1369,6 +1369,36 @@ save the old products again. This needs no Kafka and no new vectors of the AI mo
 
 **Read the code in this order.** `ProductDocument`, `byWords` in `ProductSearchService`, and `NewFieldJob`.
 
+## Phase 33: a person checks some answers
+
+Until now, the admin saw only answers that a customer did not like. But most customers never click "not helpful". They just leave. And the quality tests ask
+only our own questions. So nobody knew how good the answers to **real** questions are.
+
+Now the assistant picks 2 of 100 answers by chance, and an admin says "Good answer" or "Bad answer":
+http://localhost:5173/admin/ai-safety/random
+
+```
+RatingService (2 of 100, by chance)  -->  Kafka: AnswerPickedEvent  -->  ai-governance-service, table "picked_answers"  -->  admin
+```
+
+| Three ways to find bad answers | What it finds |
+|---|---|
+| Quality tests | Old mistakes that come back. We know the right answer |
+| Flagged answers | Answers that made a customer angry |
+| Random check | Everything else. It is the only honest number: "48 of 50 answers were good" |
+
+**Why by chance?** If we choose the answers ourselves, we choose the interesting ones, and the number says nothing.
+
+**Private data.** We do not save who asked. Emails, phone numbers and order numbers are hidden before the event leaves the assistant, and the texts are
+deleted after 30 days. A name in a question can still be there, so only admins see this page.
+
+**Try it.** With 2%, you must ask about 50 questions. So write `check-percent: 100` in the `application.yml` of `ai-assistant-service`, start it again,
+and ask Kadai one question. Do not forget to change it back.
+
+A bad answer is a good test: copy the question to `ai-tests/more-questions.json`, so the same mistake cannot come back.
+
+**Read the code in this order.** `remember` in `RatingService`, `PickedAnswerService`, and `PickedAnswersPage.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |

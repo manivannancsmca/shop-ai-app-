@@ -11,5 +11,8 @@ public interface SafetyPublisher {
 
     void answerWasHelpful(String answerId);
 
+    /** Nobody complained about it. A person checks it, to see how good our answers really are. */
+    void answerWasPicked(String question, String answer);
+
     void answerWasNotHelpful(String answerId, RatingReason reason, String question, String answer);
 }

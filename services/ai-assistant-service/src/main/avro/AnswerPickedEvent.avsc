@@ -1,0 +1,13 @@
+{
+  "type": "record",
+  "name": "AnswerPickedEvent",
+  "namespace": "com.shop.events",
+  "doc": "The assistant picked this answer by chance, so that a person checks it. There is no customer id, because the event has text. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string", "doc": "AnswerPicked" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "question", "type": "string", "doc": "Without emails, long numbers and order numbers" },
+    { "name": "answer", "type": "string" }
+  ]
+}

@@ -8,7 +8,9 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -17,13 +19,24 @@ class RatingServiceTest {
 
     private final ChatRepository chats = mock(ChatRepository.class);
     private final SafetyPublisher safety = mock(SafetyPublisher.class);
-    private final RatingService service = new RatingService(chats, safety);
+    private final RatingService service = new RatingService(chats, safety, 0);
 
     @Test
     void remembersTheQuestionWithoutPersonalData() {
         String id = service.remember("anna", "chat-1", "Write to anna@mail.test", Answer.withProducts("No.", List.of()));
 
         verify(chats).saveAnswer("anna", "chat-1", id, new RatedAnswer("Write to [email]", "No."));
+    }
+
+    @Test
+    void someAnswersArePickedForACheck() {
+        Answer answer = Answer.withProducts("Yes.", List.of());
+
+        service.remember("anna", "chat-1", "Do you have rice?", answer); // 0 of 100
+        verify(safety, never()).answerWasPicked(any(), any());
+
+        new RatingService(chats, safety, 100).remember("anna", "chat-1", "Do you have rice?", answer);
+        verify(safety).answerWasPicked("Do you have rice?", "Yes.");
     }
 
     @Test
