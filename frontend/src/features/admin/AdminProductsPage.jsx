@@ -1,27 +1,23 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { Field } from "../../shared/Field.jsx";
 import { formatPrice } from "../../shared/formatters.js";
+import { ProductPicture } from "../../shared/ProductPicture.jsx";
 import { useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
-import { PageButtons } from "./PageButtons.jsx";
+import { useListAddress } from "./listHooks.js";
+import { ListSearch } from "./ListSearch.jsx";
+import { ListTabs } from "./ListTabs.jsx";
+import { PageNumbers } from "./PageNumbers.jsx";
 import { ProductStock } from "./ProductStock.jsx";
 import { PRODUCT_STATUS_TITLES, PRODUCT_STATUS_TONES } from "./productTexts.js";
 
-export function AdminProductsPage() {
-  const [params, setParams] = useSearchParams();
-  const { data, error } = useAdminList("/api/admin/products", params);
-  const text = params.get("q") ?? "";
-  const status = params.get("status") ?? "";
+const TABS = [["", "All"], ...Object.entries(PRODUCT_STATUS_TITLES)];
 
-  function search(event) {
-    event.preventDefault();
-    const form = new FormData(event.target);
-    const next = new URLSearchParams();
-    if (form.get("q")) next.set("q", form.get("q"));
-    if (form.get("status")) next.set("status", form.get("status"));
-    setParams(next);
-  }
+export function AdminProductsPage() {
+  const { params, text, status, page, size, change, clear } = useListAddress();
+  const filter = new URLSearchParams({ q: text, page, size });
+  if (status) filter.set("status", status);
+  const { data, error, isPlaceholderData } = useAdminList("/api/admin/products", filter);
 
   return (
     <>
@@ -32,29 +28,37 @@ export function AdminProductsPage() {
           Add product
         </Link>
       </div>
-      {/* "key" makes new inputs when the address changes, so they always show the current search */}
-      <form key={text + status} className="admin-filters" onSubmit={search}>
-        <Field label="Find a product" name="q" type="search" placeholder="Name or model number" defaultValue={text}
-          required={false} />
-        <Field as="select" label="Status" name="status" defaultValue={status} required={false}>
-          <option value="">All</option>
-          {Object.entries(PRODUCT_STATUS_TITLES).map(([value, title]) => (
-            <option key={value} value={value}>
-              {title}
-            </option>
-          ))}
-        </Field>
-        <button className="button">Find</button>
-      </form>
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <p>We found no products.</p>}
-      {data?.products.length > 0 && <ProductTable products={data.products} />}
-      {data && <PageButtons list={data} />}
+      <section className="card list-box">
+        <div className="list-tools">
+          <ListSearch name="Products" placeholder="Name, model number, brand or category" text={text}
+            onSearch={(q) => change({ q }, { replace: true })} />
+          <ListTabs tabs={TABS} chosen={status} onChoose={(tab) => change({ status: tab })} />
+        </div>
+        <ErrorMessage error={error} />
+        <p className="visually-hidden" role="status">
+          {data && !isPlaceholderData && `${data.total} products found`}
+        </p>
+        {data?.products.length > 0 && <ProductRows products={data.products} isOld={isPlaceholderData} />}
+        {data?.products.length === 0 && !isPlaceholderData && (
+          <div className="list-message">
+            <p>{text ? `We found no products for "${text}".` : "There are no products here."}</p>
+            {(text || status || params.has("page")) && (
+              <button className="button button-white" onClick={clear}>
+                Show all products
+              </button>
+            )}
+          </div>
+        )}
+        {data?.products.length > 0 && (
+          <PageNumbers list={data} onPage={(number) => change({ page: number })}
+            onSize={(rows) => change({ size: rows })} />
+        )}
+      </section>
     </>
   );
 }
 
-function ProductTable({ products }) {
+function ProductRows({ products, isOld }) {
   // Products and stock come from two services, so we put them together here
   const ids = products.map((product) => product.id).join(",");
   const { data: stock, error } = useAdminList("/api/admin/stock/products", `productIds=${ids}`);
@@ -62,11 +66,12 @@ function ProductTable({ products }) {
   return (
     <>
       <ErrorMessage error={error} />
-      <div className="table-box">
+      <div className="table-box row-list product-list" aria-busy={isOld}>
         <table>
           <thead>
             <tr>
               <th>Product</th>
+              <th>Category</th>
               <th className="number">Price</th>
               <th className="number">Available</th>
               <th className="number">Reserved</th>
@@ -77,8 +82,17 @@ function ProductTable({ products }) {
             {products.map((product) => (
               <tr key={product.id}>
                 <td>
-                  <Link to={`/admin/products/${product.id}`}>{product.name}</Link>
-                  <p className="quiet">{product.sku}</p>
+                  <div className="product-cell">
+                    <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
+                    <div>
+                      <Link to={`/admin/products/${product.id}`}>{product.name}</Link>
+                      <p className="quiet">{product.sku}</p>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  {product.category}
+                  <p className="quiet">{product.brand}</p>
                 </td>
                 <td className="number">{formatPrice(product.price, product.currency)}</td>
                 <ProductStock item={stock?.find((item) => item.productId === product.id)} />

@@ -74,11 +74,6 @@
   & section > .summary { margin-bottom: var(--space-5); }
   & .plain-list { padding-left: 1.2rem; list-style: disc; }
 
-  /* Filters above a table */
-  & .admin-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-4); margin: var(--space-4) 0; }
-  & .admin-filters form { display: flex; align-items: end; gap: var(--space-2); }
-  & .admin-filters .field { margin: 0; }
-
   /* The order list: search and tabs, the table, and the pages, in one box */
   & .list-box { padding: 0; overflow: hidden; }
   & .list-tools { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-5) 0; border-bottom: 1px solid var(--border-light); }
@@ -94,13 +89,30 @@
   & .list-tabs [aria-pressed="true"] { border-bottom-color: var(--primary); color: var(--primary-dark); }
   & .card.list-box > .table-box { margin: 0; border: 0; border-radius: 0; box-shadow: none; transition: opacity 0.15s; }
   & .card.list-box > .table-box[aria-busy="true"] { opacity: 0.55; }
-  & .order-list table { min-width: 52rem; }
-  & .order-list td { vertical-align: middle; }
-  & .order-list tbody tr { position: relative; }
-  & .order-list tbody tr:hover { background: var(--surface-mint); }
-  & .order-list td:first-child a { font-weight: var(--weight-bold); text-decoration: none; white-space: nowrap; }
-  & .order-list td:first-child a::after { content: ""; position: absolute; inset: 0; } /* a click anywhere in the row opens the order */
+  & .row-list table { min-width: 52rem; }
+  & .short-orders table { min-width: 34rem; }
+  & .row-list td { vertical-align: middle; }
+  & .row-list tbody tr { position: relative; }
+  & .row-list tbody tr:hover { background: var(--surface-mint); }
+  & .row-list td:first-child a { font-weight: var(--weight-bold); text-decoration: none; }
+  & .row-list td:first-child a::after { content: ""; position: absolute; inset: 0; } /* a click anywhere in the row opens it */
+  & .order-list td:first-child { white-space: nowrap; }
   & .order-list .products { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .stock-list .link-button::after { content: ""; position: absolute; inset: 0; } /* a click anywhere in the row */
+  & .return-list td:first-child { white-space: nowrap; }
+  & .return-list td:first-child a::after { content: none; } /* this row has buttons, so only the link opens the order */
+  & .dialog-buttons .button { width: auto; margin: 0; }
+  & .return-list .reason { max-width: 24rem; overflow-wrap: anywhere; white-space: pre-line; }
+  & .payment-list td:first-child a { white-space: nowrap; }
+  & .payment-list td:nth-child(2) a { position: relative; z-index: 1; } /* above the link of the row */
+  & .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+  & dialog { width: min(27rem, calc(100vw - 2rem)); padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--surface); color: var(--text); box-shadow: var(--shadow-md); }
+  & dialog::backdrop { background: rgb(5 52 32 / 0.4); }
+  & .dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-4); }
+  & .customer-cell { display: flex; align-items: center; gap: var(--space-3); }
+  & .customer-cell .avatar { flex: none; background: var(--primary-light); color: var(--primary-dark); }
+  & .customer-list .reason { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .product-list .picture { flex: none; width: 3.5rem; padding: var(--space-1); }
   & .list-message { padding: var(--space-7) var(--space-5); text-align: center; }
   & .list-message p { margin: 0 0 var(--space-3); }
   & .list-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border-light); font-size: var(--text-sm); }
@@ -116,6 +128,49 @@
   & .page-numbers .icon { display: block; margin: auto; }
   & .page-numbers .previous .icon { rotate: 90deg; }
   & .page-numbers .next .icon { rotate: -90deg; }
+
+  & .only-tabs { padding-top: var(--space-2); }
+  & .list-box > .error-message { margin: var(--space-4) var(--space-5); }
+  & .alert-list td:first-child { max-width: 34rem; }
+  & .coupon-list progress { display: block; width: 7rem; height: 0.4rem; margin-top: var(--space-1); }
+
+  /* A list with long texts, for example reviews and questions */
+  & .item-list { transition: opacity 0.15s; }
+  & .item-list[aria-busy="true"] { opacity: 0.55; }
+  & .item-list > li { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-light); }
+  & .item-list > li:last-child { border-bottom: 0; }
+  & .item-list p { max-width: 50rem; }
+  & .item-list form { max-width: 44rem; }
+  & .item-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); font-size: var(--text-sm); }
+  & .item-head > :first-child { font-size: var(--text-md); font-weight: var(--weight-bold); text-decoration: none; }
+  & .problem { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface-soft); color: var(--text-secondary); font-size: var(--text-sm); overflow-wrap: anywhere; white-space: pre-line; }
+  & .our-answer { max-width: 50rem; margin: 0; padding: var(--space-3) var(--space-4); border-left: 4px solid var(--primary); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--surface-mint); }
+  & .our-answer p { margin: 0; }
+
+  /* One order, one customer, one product */
+  & .checkout-layout { grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--space-5); margin-top: var(--space-4); }
+  & .checkout-layout .card { margin-bottom: var(--space-5); }
+  & .checkout-layout .card > .list-foot { margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5)); }
+  & .checkout-layout .card .table-box { margin-bottom: 0; box-shadow: none; }
+  & .order-title, & .person-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); }
+  & .order-title h1, & .person-title :is(h1, p) { margin: 0; }
+  & .person-title { flex-wrap: nowrap; }
+  & .person-title .avatar { flex: none; width: 3.5rem; height: 3.5rem; font-size: var(--text-xl); }
+
+  /* Boxes side by side, if there is space */
+  & .two-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); align-items: start; gap: var(--space-4); margin-top: var(--space-4); }
+  & .two-cards > * { margin: 0; }
+
+  /* AI assistant */
+  & .money-today strong { font-size: 1.75rem; }
+  & .money-today progress { width: 100%; height: 0.75rem; }
+  & .money-today > .notice, & .money-today > .error-message { margin: var(--space-4) 0 0; }
+  & .switches { margin-bottom: var(--space-5); }
+  & .switches label { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--border-light); font-weight: var(--weight-medium); cursor: pointer; }
+  & .switches input { flex: none; appearance: none; width: 2.75rem; height: 1.5rem; margin: 0; padding: 3px; border-radius: var(--radius-round); background: var(--border-input); cursor: pointer; transition: background-color 0.15s; }
+  & .switches input::before { content: ""; display: block; height: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--surface); transition: translate 0.15s; }
+  & .switches input:checked { background: var(--primary); }
+  & .switches input:checked::before { translate: 1.25rem 0; }
 
   /* Tables */
   & .table-box { margin-bottom: var(--space-5); overflow-x: auto; border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
@@ -138,14 +193,12 @@
   & .card > .table-box { margin-bottom: 0; margin-inline: calc(-1 * var(--space-5)); border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
 
   /* AI safety */
-  & .sub-menu { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-4) 0; border-bottom: 1px solid var(--border-light); }
-  & .sub-menu a { padding: var(--space-2) 0; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: var(--weight-medium); text-decoration: none; }
-  & .sub-menu a[aria-current] { border-color: var(--primary); color: var(--primary); }
-  & .safety-text { max-width: 50rem; margin-bottom: var(--space-4); }
-  & .safety-text h2 { margin: var(--space-3) 0 var(--space-1); }
-  & .safety-text, & .long-text { overflow-wrap: anywhere; white-space: pre-line; }
-  & .table-box:has(.long-text) table { min-width: 44rem; }
-  & .tiles + .table-box { margin-top: var(--space-5); }
+  & .sub-menu { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0; }
+  & .sub-menu a { flex: none; padding: var(--space-2) var(--space-4); border: 1px solid var(--border-light); border-radius: var(--radius-round); background: var(--surface); color: var(--text); font-size: var(--text-sm); font-weight: var(--weight-medium); text-decoration: none; }
+  & .sub-menu a:hover { border-color: var(--primary); }
+  & .sub-menu a[aria-current] { border-color: var(--primary); background: var(--primary); color: var(--text-on-dark); }
+  & .test-results { margin-top: var(--space-5); }
+  & .trace { max-width: 12rem; color: var(--text-secondary); font-size: var(--text-xs); overflow-wrap: anywhere; }
 
   /* The answer of the search */
   & .result-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--border-light); }
@@ -295,12 +348,14 @@
     & .list-box { padding: 0; }
     & .list-tools { padding: var(--space-3) var(--space-4) 0; }
     & .list-foot { justify-content: center; }
-    /* A phone shows each order as a small card: number and status, customer and total, products, date */
-    & .order-list :is(table, tbody) { display: block; min-width: 0; }
-    & .order-list thead { display: none; }
-    & .order-list tr { display: grid; grid-template: "order status" "customer total" "products products" "placed placed" / 1fr auto; gap: var(--space-2) var(--space-4); padding: var(--space-4); border-bottom: 1px solid var(--border-light); }
-    & .order-list tr:last-child { border-bottom: 0; }
-    & .order-list td { padding: 0; border: 0; min-width: 0; }
+    /* A phone shows each row as a small card */
+    & .row-list :is(table, tbody) { display: block; min-width: 0; }
+    & .row-list thead { display: none; }
+    & .row-list tr { display: grid; gap: var(--space-2) var(--space-4); padding: var(--space-4); border-bottom: 1px solid var(--border-light); }
+    & .row-list tr:last-child { border-bottom: 0; }
+    & .row-list td { padding: 0; border: 0; min-width: 0; }
+    /* Number and status, customer and total, products, date */
+    & .order-list tr { grid-template: "order status" "customer total" "products products" "placed placed" / 1fr auto; }
     & .order-list td:nth-child(1) { grid-area: order; }
     & .order-list td:nth-child(2) { grid-area: customer; }
     & .order-list td:nth-child(3) { grid-area: products; }
@@ -308,7 +363,106 @@
     & .order-list td:nth-child(5) { grid-area: total; font-weight: var(--weight-bold); }
     & .order-list td:nth-child(6) { grid-area: status; }
     & .order-list .products { max-width: none; }
+    /* Product and level, available, reserved and the button */
+    & .stock-list tr { grid-template: "product product level" "available reserved change" / auto auto 1fr; align-items: center; }
+    & .stock-list td { font-size: var(--text-sm); }
+    & .stock-list td:nth-child(1) { grid-area: product; font-size: var(--text-md); }
+    & .stock-list td:nth-child(2) { grid-area: available; }
+    & .stock-list td:nth-child(3) { grid-area: reserved; }
+    & .stock-list td:nth-child(4) { grid-area: level; justify-self: end; }
+    & .stock-list td:nth-child(5) { grid-area: change; justify-self: end; }
+    & .stock-list td:nth-child(2)::before { content: "Available "; }
+    & .stock-list td:nth-child(3)::before { content: "Reserved "; }
+    /* Return and status, product and refund, date, buttons */
+    & .return-list tr { grid-template: "return status" "product refund" "changed changed" "action action" / 1fr auto; }
+    & .return-list td:nth-child(1) { grid-area: return; }
+    & .return-list td:nth-child(2) { grid-area: product; }
+    & .return-list td:nth-child(3) { grid-area: changed; color: var(--text-secondary); font-size: var(--text-sm); }
+    & .return-list td:nth-child(4) { grid-area: refund; font-weight: var(--weight-bold); }
+    & .return-list td:nth-child(5) { grid-area: status; }
+    & .return-list td:nth-child(6) { grid-area: action; }
+    & .return-list td:empty { display: none; }
+    /* Order and status, customer and amount, date and refunded */
+    & .payment-list tr { grid-template: "order status" "customer amount" "opened refunded" / 1fr auto; align-items: center; }
+    & .payment-list td:nth-child(1) { grid-area: order; overflow-wrap: anywhere; }
+    & .payment-list td:nth-child(2) { grid-area: customer; }
+    & .payment-list td:nth-child(3) { grid-area: opened; color: var(--text-secondary); font-size: var(--text-sm); }
+    & .payment-list td:nth-child(4) { grid-area: amount; font-weight: var(--weight-bold); }
+    & .payment-list td:nth-child(5) { grid-area: refunded; font-size: var(--text-sm); }
+    & .payment-list td:nth-child(5):not(:empty)::before { content: "Refunded "; }
+    & .payment-list td:nth-child(6) { grid-area: status; justify-self: end; text-align: end; }
+    & .item-list > li { padding: var(--space-4); }
+    /* The orders of one customer: number and status, date and total */
+    & .short-orders tr { grid-template: "order status" "placed total" / 1fr auto; }
+    & .short-orders td:nth-child(1) { grid-area: order; }
+    & .short-orders td:nth-child(2) { grid-area: placed; font-size: var(--text-sm); }
+    & .short-orders td:nth-child(3) { grid-area: total; font-weight: var(--weight-bold); }
+    & .short-orders td:nth-child(4) { grid-area: status; }
+    & .checkout-layout { grid-template-columns: minmax(0, 1fr); }
+    /* Problem, start and status */
+    & .alert-list tr { grid-template: "problem problem" "started status" / 1fr auto; }
+    & .alert-list td:nth-child(1) { grid-area: problem; }
+    & .alert-list td:nth-child(2) { grid-area: started; color: var(--text-secondary); font-size: var(--text-sm); }
+    & .alert-list td:nth-child(3) { grid-area: status; text-align: end; }
+    /* Code and status, discount and minimum, used and last day, button */
+    & .coupon-list tr { grid-template: "code status" "discount minimum" "used day" "action action" / 1fr auto; }
+    & .coupon-list td { font-size: var(--text-sm); text-align: start; }
+    & .coupon-list td:nth-child(1) { grid-area: code; font-size: var(--text-md); }
+    & .coupon-list td:nth-child(2) { grid-area: discount; }
+    & .coupon-list td:nth-child(3) { grid-area: minimum; }
+    & .coupon-list td:nth-child(4) { grid-area: used; }
+    & .coupon-list td:nth-child(5) { grid-area: day; }
+    & .coupon-list td:nth-child(6) { grid-area: status; }
+    & .coupon-list td:nth-child(7) { grid-area: action; }
+    & .coupon-list td:nth-child(2)::before { content: "Discount "; }
+    & .coupon-list td:nth-child(3)::before { content: "From "; }
+    & .coupon-list td:nth-child(4)::before { content: "Used "; }
+    & .coupon-list td:nth-child(5)::before { content: "Until "; }
+    /* What and result, customer and time, trace ID */
+    & .tool-list tr { grid-template: "what result" "customer time" "trace trace" / 1fr auto; }
+    & .tool-list td { font-size: var(--text-sm); overflow-wrap: anywhere; }
+    & .tool-list td:nth-child(1) { grid-area: time; color: var(--text-secondary); }
+    & .tool-list td:nth-child(2) { grid-area: what; font-size: var(--text-md); }
+    & .tool-list td:nth-child(3) { grid-area: customer; }
+    & .tool-list td:nth-child(4) { grid-area: result; text-align: end; }
+    & .tool-list td:nth-child(5) { grid-area: trace; max-width: none; }
+    /* Start and result, code version, passed and failed */
+    & .run-list tr { grid-template: "started started started" "result result result" "code passed failed" / 1fr auto auto; }
+    & .run-list td { font-size: var(--text-sm); }
+    & .run-list td:nth-child(1) { grid-area: started; }
+    & .run-list td:nth-child(2) { grid-area: code; color: var(--text-secondary); overflow-wrap: anywhere; }
+    & .run-list td:nth-child(3) { grid-area: passed; }
+    & .run-list td:nth-child(4) { grid-area: failed; }
+    & .run-list td:nth-child(5) { grid-area: result; }
+    & .run-list td:nth-child(3)::before { content: "Passed "; }
+    & .run-list td:nth-child(4)::before { content: "Failed "; }
+    /* Document and status, version */
+    & .document-list tr { grid-template: "document document" "version status" / 1fr auto; align-items: center; }
+    & .document-list td:nth-child(1) { grid-area: document; }
+    & .document-list td:nth-child(2) { grid-area: version; text-align: start; font-size: var(--text-sm); }
+    & .document-list td:nth-child(2)::before { content: "Version "; }
+    & .document-list td:nth-child(3) { grid-area: status; }
+    /* Customer and account, email, date */
+    & .customer-list tr { grid-template: "customer account" "email email" "since since" / 1fr auto; align-items: center; }
+    & .customer-list td:nth-child(1) { grid-area: customer; }
+    & .customer-list td:nth-child(2) { grid-area: email; overflow-wrap: anywhere; }
+    & .customer-list td:nth-child(3) { grid-area: since; color: var(--text-secondary); font-size: var(--text-sm); }
+    & .customer-list td:nth-child(3)::before { content: "Since "; }
+    & .customer-list td:nth-child(4) { grid-area: account; }
+    & .customer-list .reason { max-width: 9rem; }
+    /* Product, category and price, stock and status. The titles of the columns are gone, so the numbers get a word */
+    & .product-list tr { grid-template: "product product product" "category category price" "available reserved status" / auto auto 1fr; align-items: center; }
+    & .product-list td:nth-child(1) { grid-area: product; }
+    & .product-list td:nth-child(2) { grid-area: category; color: var(--text-secondary); font-size: var(--text-sm); }
+    & .product-list td:nth-child(3) { grid-area: price; font-weight: var(--weight-bold); }
+    & .product-list td:nth-child(4) { grid-area: available; }
+    & .product-list td:nth-child(5) { grid-area: reserved; }
+    & .product-list td:nth-child(6) { grid-area: status; justify-self: end; }
+    & .product-list td:is(:nth-child(4), :nth-child(5)) { font-size: var(--text-sm); }
+    & .product-list td:nth-child(4)::before { content: "Available "; font-weight: 400; }
+    & .product-list td:nth-child(5)::before { content: "Reserved "; }
     & .card > .table-box { margin-inline: calc(-1 * var(--space-4)); }
+    & .checkout-layout .card > .list-foot { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); }
     & .card-tools { position: static; margin-bottom: var(--space-3); }
   }
 }

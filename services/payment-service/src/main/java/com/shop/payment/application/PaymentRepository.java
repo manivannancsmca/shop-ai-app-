@@ -22,14 +22,20 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByStatusInAndStartedAtBetween(List<PaymentStatus> statuses, Instant from, Instant to);
 
-    /** For admins. A filter that is null is not used. */
+    /**
+     * For admins. A filter that is null is not used.
+     * @param referenceStart the beginning of the reference and "%"
+     * @param number finds the order with this number too. Only used together with referenceStart, and can be null
+     */
     @Query("""
             select p from Payment p
             where (:status is null or p.status = :status)
               and (:customerId is null or p.customerId = :customerId)
               and (:orderId is null or p.orderId = :orderId)
+              and (:referenceStart is null or p.reference like :referenceStart escape '!' or p.orderId = :number)
             """)
-    Page<Payment> search(PaymentStatus status, String customerId, Long orderId, Pageable pageable);
+    Page<Payment> search(PaymentStatus status, String customerId, Long orderId,
+                         String referenceStart, Long number, Pageable pageable);
 
     // The two methods below lock the row, so two changes of one payment happen one after the other
 

@@ -28,11 +28,13 @@ public class StockAdminController {
         this.stockService = stockService;
     }
 
+    /** q = words from the name or SKU. A part of a word is enough. */
     @GetMapping
-    public StockPageResponse list(@RequestParam(defaultValue = "false") boolean low,
+    public StockPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                                  @RequestParam(defaultValue = "false") boolean low,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<StockItem> result = stockService.listStock(low, page, size);
+        Page<StockItem> result = stockService.listStock(q, low, page, size);
         List<StockResponse> stock = result.getContent().stream().map(StockResponse::from).toList();
         return new StockPageResponse(stock, page, size, result.getTotalElements());
     }

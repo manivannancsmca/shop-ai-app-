@@ -1,5 +1,6 @@
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { useAdminChange } from "./adminHooks.js";
 import { DocumentFields } from "./DocumentFields.jsx";
 
@@ -18,11 +19,9 @@ export function NewDocumentPage() {
   return (
     <>
       <title>Add document | Kadai admin</title>
-      <p>
-        <Link to="/admin/documents">Help documents</Link> / Add
-      </p>
+      <Breadcrumb links={[{ to: "/admin/documents", text: "Help documents" }]} current={"Add document"} />
       <h1>Add document</h1>
-      <form onSubmit={submit}>
+      <form className="admin-form" onSubmit={submit}>
         <DocumentFields errors={create.error?.fieldErrors} />
         <ErrorMessage error={create.error} />
         <button className="button" disabled={create.isPending}>

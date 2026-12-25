@@ -1,5 +1,6 @@
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { useCategories } from "./adminHooks.js";
 import { readSpecifications, writeSpecifications } from "./productTexts.js";
 
@@ -8,7 +9,7 @@ export function DetailsFields({ product, errors = {} }) {
   const { data: categories, error } = useCategories();
 
   if (!categories) {
-    return error ? <ErrorMessage error={error} /> : <p>Loading...</p>;
+    return error ? <ErrorMessage error={error} /> : <Loading />;
   }
   return (
     <>

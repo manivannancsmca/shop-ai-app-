@@ -4,7 +4,7 @@ import { StatusBadge } from "../orders/StatusBadge.jsx";
 
 export function OrderTable({ orders }) {
   return (
-    <div className="table-box">
+    <div className="table-box row-list short-orders">
       <table>
         <thead>
           <tr>

@@ -1,22 +1,21 @@
-import { useSearchParams } from "react-router";
-import { ErrorMessage } from "../../../shared/ErrorMessage.jsx";
-import { Field } from "../../../shared/Field.jsx";
 import { formatDateTime, formatNumber } from "../../../shared/formatters.js";
 import { useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
-import { PageButtons } from "../PageButtons.jsx";
+import { ListBox } from "../ListBox.jsx";
+import { useListAddress } from "../listHooks.js";
 import { SafetyMenu } from "./SafetyMenu.jsx";
 import { GUARDRAIL_TITLES } from "./safetyTexts.js";
 
+const TABS = [["", "All"], ...Object.entries(GUARDRAIL_TITLES)];
+
 /** What our checks stopped, before or after the AI model. The customer never saw these answers. */
 export function BlocksPage() {
-  const [params, setParams] = useSearchParams();
-  const { data, error } = useAdminList("/api/admin/ai/blocks", params);
+  const address = useListAddress();
+  const filter = new URLSearchParams({ page: address.page, size: address.size });
+  const guardrail = address.params.get("guardrail");
+  if (guardrail) filter.set("guardrail", guardrail);
+  const { data, error, isPlaceholderData } = useAdminList("/api/admin/ai/blocks", filter);
   const { data: report } = useAdminList("/api/admin/ai/safety", "days=30");
-
-  function chooseGuardrail(event) {
-    setParams(event.target.value ? { guardrail: event.target.value } : {});
-  }
 
   return (
     <>
@@ -26,47 +25,30 @@ export function BlocksPage() {
         The customer never saw these answers, and got a safe text instead. The quality tests are in this list too.
       </p>
       {report?.blocks.length > 0 && <Counts blocks={report.blocks} />}
-      <div className="admin-filters">
-        <Field as="select" label="Check" value={params.get("guardrail") ?? ""} onChange={chooseGuardrail} required={false}>
-          <option value="">All</option>
-          {Object.entries(GUARDRAIL_TITLES).map(([guardrail, title]) => (
-            <option key={guardrail} value={guardrail}>
-              {title}
-            </option>
+      <ListBox name="Answers" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
+        tabName="guardrail" list={data} emptyText="Nothing was blocked.">
+        <ul className="item-list" aria-busy={isPlaceholderData}>
+          {data?.blocks.map((block) => (
+            <Block key={block.id} block={block} />
           ))}
-        </Field>
-      </div>
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <p>Nothing was blocked.</p>}
-      {data?.blocks.length > 0 && (
-        <div className="table-box">
-          <table>
-            <thead>
-              <tr>
-                <th>Check</th>
-                <th>Question</th>
-                <th>What the AI wrote</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.blocks.map((block) => (
-                <tr key={block.id}>
-                  <td>
-                    <Badge tone={block.guardrail === "ATTACK" ? "error" : undefined}>
-                      {GUARDRAIL_TITLES[block.guardrail] ?? block.guardrail}
-                    </Badge>
-                    <p className="quiet">{formatDateTime(block.occurredAt)}</p>
-                  </td>
-                  <td className="long-text">{block.question || "-"}</td>
-                  <td className="long-text">{block.blockedAnswer || "-"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {data && <PageButtons list={data} />}
+        </ul>
+      </ListBox>
     </>
+  );
+}
+
+function Block({ block }) {
+  return (
+    <li>
+      <div className="item-head">
+        <strong className="review-text">{block.question || "No question"}</strong>
+        <Badge tone={block.guardrail === "ATTACK" ? "error" : undefined}>
+          {GUARDRAIL_TITLES[block.guardrail] ?? block.guardrail}
+        </Badge>
+        <span className="quiet">{formatDateTime(block.occurredAt)}</span>
+      </div>
+      {block.blockedAnswer && <p className="problem">The AI wrote: {block.blockedAnswer}</p>}
+    </li>
   );
 }
 

@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
+import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { useAdminProduct, useIsInSearch, useProductChange } from "./adminHooks.js";
 import { DetailsFields, readDetails } from "./DetailsFields.jsx";
 import { PRODUCT_STATUS_TITLES } from "./productTexts.js";
@@ -17,14 +19,12 @@ export function EditProductPage() {
   const { data: product, error } = useAdminProduct(id);
 
   if (!product) {
-    return error ? <ErrorMessage error={error} /> : <p>Loading...</p>;
+    return error ? <ErrorMessage error={error} /> : <Loading />;
   }
   return (
     <>
       <title>{`${product.name} | Kadai admin`}</title>
-      <p>
-        <Link to="/admin/products">Products</Link> / {product.sku}
-      </p>
+      <Breadcrumb links={[{ to: "/admin/products", text: "Products" }]} current={product.sku} />
       <h1>{product.name}</h1>
       {/* A retired product cannot be changed */}
       <fieldset className="checkout-layout" disabled={product.status === "RETIRED"}>
@@ -54,7 +54,7 @@ function DetailsForm({ product }) {
   }
 
   return (
-    <form onSubmit={submit}>
+    <form className="card" onSubmit={submit}>
       <h2>Details</h2>
       <DetailsFields product={product} errors={save.error?.fieldErrors} />
       <Result change={save} error={textError} />

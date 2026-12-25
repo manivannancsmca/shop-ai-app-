@@ -25,10 +25,10 @@ public class CustomerService {
         this.refreshTokenRepository = refreshTokenRepository;
     }
 
-    /** The newest account comes first. The text is a part of the name or the email. */
+    /** The newest account comes first. For the text, see CustomerFilter. */
     public Page<User> search(String text, boolean onlyBlocked, int page, int size) {
         Sort newestFirst = Sort.by("createdAt").descending().and(Sort.by("id"));
-        return userRepository.search(Role.CUSTOMER, text.trim(), onlyBlocked, PageRequest.of(page, size, newestFirst));
+        return userRepository.findAll(CustomerFilter.of(text, onlyBlocked), PageRequest.of(page, size, newestFirst));
     }
 
     public User getCustomer(String id) {

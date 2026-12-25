@@ -6,6 +6,7 @@ import com.shop.order.domain.ReturnStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,11 +29,13 @@ public class AdminReturnController {
         this.returnService = returnService;
     }
 
+    /** q = a return number, an order number, or words from the product name and the reason. */
     @GetMapping
-    public ReturnPageResponse list(@RequestParam(required = false) ReturnStatus status,
+    public ReturnPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                                   @RequestParam(required = false) ReturnStatus status,
                                    @RequestParam(defaultValue = "0") @Min(0) int page,
                                    @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<OrderReturn> result = returnService.listAllReturns(status, page, size);
+        Page<OrderReturn> result = returnService.listAllReturns(q, status, page, size);
         List<ReturnResponse> returns = result.getContent().stream().map(ReturnResponse::from).toList();
         return new ReturnPageResponse(returns, page, size, result.getTotalElements());
     }

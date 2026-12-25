@@ -1,36 +1,42 @@
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDate, formatDateTime } from "../../shared/formatters.js";
+import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
+import { Loading } from "../../shop/Loading.jsx";
+import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { useAdminChange, useAdminList, useCustomer } from "./adminHooks.js";
+import { useListAddress } from "./listHooks.js";
 import { OrderTable } from "./OrderTable.jsx";
-import { PageButtons } from "./PageButtons.jsx";
+import { PageNumbers } from "./PageNumbers.jsx";
 
 export function AdminCustomerPage() {
   const { id } = useParams();
   const { data: customer, error } = useCustomer(id);
 
   if (!customer) {
-    return error ? <ErrorMessage error={error} /> : <p>Loading...</p>;
+    return error ? <ErrorMessage error={error} /> : <Loading />;
   }
   return (
     <>
       <title>{`${customer.fullName} | Kadai admin`}</title>
-      <p>
-        <Link to="/admin/customers">Customers</Link> / {customer.fullName}
-      </p>
-      <h1>{customer.fullName}</h1>
-      <p className="quiet">
-        {customer.email}
-        {customer.createdAt && `, customer since ${formatDate(customer.createdAt)}`}
-      </p>
-      <div className="checkout-layout">
-        <section>
-          <h2>Orders</h2>
-          <CustomerOrders customerId={customer.id} />
-          <p>
-            <Link to={`/admin/payments?customerId=${customer.id}`}>Payments of this customer</Link>
+      <Breadcrumb links={[{ to: "/admin/customers", text: "Customers" }]} current={customer.fullName} />
+      <div className="person-title">
+        <span className="avatar" aria-hidden="true">
+          {customer.fullName.charAt(0).toUpperCase()}
+        </span>
+        <div>
+          <h1>{customer.fullName}</h1>
+          <p className="quiet">
+            {customer.email}
+            {customer.createdAt && `, customer since ${formatDate(customer.createdAt)}`}
           </p>
+        </div>
+      </div>
+      <div className="checkout-layout">
+        <section className="card">
+          <SectionTitle title="Orders" to={`/admin/payments?customerId=${customer.id}`} linkText="Payments of this customer" />
+          <CustomerOrders customerId={customer.id} />
         </section>
         <aside>
           {/* "key" makes a new form after each change, so an old reason or error is gone */}
@@ -47,14 +53,16 @@ export function AdminCustomerPage() {
 
 /** The orders come from another service than the customer. If it is down, the rest of the page still works. */
 function CustomerOrders({ customerId }) {
-  const [params] = useSearchParams();
-  const { data, error } = useAdminList("/api/admin/orders", `customerId=${customerId}&page=${params.get("page") ?? 0}`);
+  const { page, size, change } = useListAddress();
+  const { data, error } = useAdminList("/api/admin/orders", new URLSearchParams({ customerId, page, size }));
   return (
     <>
       <ErrorMessage error={error} />
       {data?.total === 0 && <p>This customer has no orders.</p>}
       {data?.orders.length > 0 && <OrderTable orders={data.orders} />}
-      {data && <PageButtons list={data} />}
+      {data?.orders.length > 0 && (
+        <PageNumbers list={data} onPage={(number) => change({ page: number })} onSize={(rows) => change({ size: rows })} />
+      )}
     </>
   );
 }

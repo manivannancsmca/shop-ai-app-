@@ -1,16 +1,18 @@
-import { Link, useSearchParams } from "react-router";
-import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { Field } from "../../shared/Field.jsx";
+import { Link } from "react-router";
 import { formatDateTime } from "../../shared/formatters.js";
 import { useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
-import { PageButtons } from "./PageButtons.jsx";
+import { ListBox } from "./ListBox.jsx";
+import { useListAddress } from "./listHooks.js";
+
+const TABS = [["", "All"], ["true", "Still there"]];
 
 /** Problems that the shop found by itself. Every admin also got an email about them. */
 export function AdminAlertsPage() {
-  const [params, setParams] = useSearchParams();
-  const onlyOpen = params.get("open") === "true";
-  const { data, error } = useAdminList("/api/admin/alerts", params);
+  const address = useListAddress();
+  const onlyOpen = address.params.get("open") === "true";
+  const { data, error, isPlaceholderData } = useAdminList("/api/admin/alerts",
+    new URLSearchParams({ open: onlyOpen, page: address.page, size: address.size }));
 
   return (
     <>
@@ -20,17 +22,9 @@ export function AdminAlertsPage() {
         The shop looks for problems every minute. You get an email when a problem starts, and one more each day until it is
         gone.
       </p>
-      <div className="admin-filters">
-        <Field as="select" label="Status" value={onlyOpen ? "true" : ""} required={false}
-          onChange={(event) => setParams(event.target.value ? { open: event.target.value } : {})}>
-          <option value="">All</option>
-          <option value="true">Still there</option>
-        </Field>
-      </div>
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <p>{onlyOpen ? "There is no problem now." : "There was no problem until now."}</p>}
-      {data?.alerts.length > 0 && (
-        <div className="table-box">
+      <ListBox name="Alerts" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
+        tabName="open" list={data} emptyText={onlyOpen ? "There is no problem now." : "There was no problem until now."}>
+        <div className="table-box row-list alert-list" aria-busy={isPlaceholderData}>
           <table>
             <thead>
               <tr>
@@ -40,7 +34,7 @@ export function AdminAlertsPage() {
               </tr>
             </thead>
             <tbody>
-              {data.alerts.map((alert) => (
+              {data?.alerts.map((alert) => (
                 <tr key={alert.id}>
                   <td>
                     <Link to={alert.page}>{alert.title}</Link>
@@ -56,8 +50,7 @@ export function AdminAlertsPage() {
             </tbody>
           </table>
         </div>
-      )}
-      {data && <PageButtons list={data} />}
+      </ListBox>
     </>
   );
 }

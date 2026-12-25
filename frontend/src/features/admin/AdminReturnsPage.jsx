@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
@@ -7,19 +7,24 @@ import { isRefundPending } from "../orders/orderHooks.js";
 import { RETURN_TITLES } from "../orders/statusTexts.js";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
-import { PageButtons } from "./PageButtons.jsx";
+import { useListAddress } from "./listHooks.js";
+import { ListSearch } from "./ListSearch.jsx";
+import { ListTabs } from "./ListTabs.jsx";
+import { PageNumbers } from "./PageNumbers.jsx";
 
 /** The colour of the badge. A status without a tone is grey. */
 const RETURN_TONES = { REQUESTED: "warning", ACCEPTED: "warning", REFUND_PENDING: "warning", REFUNDED: "success", REFUSED: "error" };
 
-export function AdminReturnsPage() {
-  const [params, setParams] = useSearchParams();
-  // The refund takes a few seconds, so we ask again until it is done
-  const { data, error } = useAdminList("/api/admin/returns", params, (list) => list.returns.some(isRefundPending));
+const TABS = [["", "All"], ...Object.entries(RETURN_TITLES)];
 
-  function chooseStatus(event) {
-    setParams(event.target.value ? { status: event.target.value } : {});
-  }
+export function AdminReturnsPage() {
+  const { params, text, status, page, size, change, clear } = useListAddress();
+  const filter = new URLSearchParams({ q: text, page, size });
+  if (status) filter.set("status", status);
+  // The refund takes a few seconds, so we ask again until it is done
+  const { data, error, isPlaceholderData } = useAdminList("/api/admin/returns", filter, (list) =>
+    list.returns.some(isRefundPending),
+  );
 
   return (
     <>
@@ -28,63 +33,77 @@ export function AdminReturnsPage() {
       <p className="quiet">
         Check the product when the parcel arrives. The refund starts at once, and the pieces can be sold again.
       </p>
-      <div className="admin-filters">
-        <Field as="select" label="Status" value={params.get("status") ?? ""} onChange={chooseStatus} required={false}>
-          <option value="">All</option>
-          {Object.entries(RETURN_TITLES).map(([status, title]) => (
-            <option key={status} value={status}>
-              {title}
-            </option>
-          ))}
-        </Field>
-      </div>
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <p>There are no returns here.</p>}
-      {data?.returns.length > 0 && (
-        <div className="table-box">
-          <table>
-            <thead>
-              <tr>
-                <th>Return</th>
-                <th>Changed</th>
-                <th className="number">Refund</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.returns.map((orderReturn) => (
-                <ReturnRow key={orderReturn.id} orderReturn={orderReturn} />
-              ))}
-            </tbody>
-          </table>
+      <section className="card list-box">
+        <div className="list-tools">
+          <ListSearch name="Returns" placeholder="Return number, order number, product or reason" text={text}
+            onSearch={(q) => change({ q }, { replace: true })} />
+          <ListTabs tabs={TABS} chosen={status} onChoose={(tab) => change({ status: tab })} />
         </div>
-      )}
-      {data && <PageButtons list={data} />}
+        <ErrorMessage error={error} />
+        <p className="visually-hidden" role="status">
+          {data && !isPlaceholderData && `${data.total} returns found`}
+        </p>
+        {data?.returns.length > 0 && <ReturnRows returns={data.returns} isOld={isPlaceholderData} />}
+        {data?.returns.length === 0 && !isPlaceholderData && (
+          <div className="list-message">
+            <p>{text ? `We found no returns for "${text}".` : "There are no returns here."}</p>
+            {(text || status || params.has("page")) && (
+              <button className="button button-white" onClick={clear}>
+                Show all returns
+              </button>
+            )}
+          </div>
+        )}
+        {data?.returns.length > 0 && (
+          <PageNumbers list={data} onPage={(number) => change({ page: number })}
+            onSize={(rows) => change({ size: rows })} />
+        )}
+      </section>
     </>
   );
 }
 
-function ReturnRow({ orderReturn }) {
+function ReturnRows({ returns, isOld }) {
   return (
-    <tr>
-      <td>
-        <strong>{orderReturn.returnNumber}</strong>: {orderReturn.productName}, {orderReturn.quantity}
-        <p>
-          <Link to={`/admin/orders/${orderReturn.orderId}`}>Order KD-{orderReturn.orderId}</Link>
-        </p>
-        <p className="review-text">{orderReturn.reason}</p>
-        {orderReturn.answer && <p className="review-text">Our answer: {orderReturn.answer}</p>}
-      </td>
-      <td>{formatDateTime(orderReturn.updatedAt)}</td>
-      <td className="number">{formatPrice(orderReturn.refundAmount, orderReturn.currency)}</td>
-      <td>
-        <Badge tone={RETURN_TONES[orderReturn.status]}>{RETURN_TITLES[orderReturn.status]}</Badge>
-      </td>
-      <td>
-        <ReturnActions orderReturn={orderReturn} />
-      </td>
-    </tr>
+    <div className="table-box row-list return-list" aria-busy={isOld}>
+      <table>
+        <thead>
+          <tr>
+            <th>Return</th>
+            <th>Product and reason</th>
+            <th>Changed</th>
+            <th className="number">Refund</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {returns.map((orderReturn) => (
+            <tr key={orderReturn.id}>
+              <td>
+                <strong>{orderReturn.returnNumber}</strong>
+                <p>
+                  <Link to={`/admin/orders/${orderReturn.orderId}`}>Order KD-{orderReturn.orderId}</Link>
+                </p>
+              </td>
+              <td>
+                {orderReturn.productName}, {orderReturn.quantity}
+                <p className="quiet reason">{orderReturn.reason}</p>
+                {orderReturn.answer && <p className="quiet reason">Our answer: {orderReturn.answer}</p>}
+              </td>
+              <td>{formatDateTime(orderReturn.updatedAt)}</td>
+              <td className="number">{formatPrice(orderReturn.refundAmount, orderReturn.currency)}</td>
+              <td>
+                <Badge tone={RETURN_TONES[orderReturn.status]}>{RETURN_TITLES[orderReturn.status]}</Badge>
+              </td>
+              <td>
+                <ReturnActions orderReturn={orderReturn} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -98,9 +117,6 @@ function ReturnActions({ orderReturn }) {
   if (status !== "REQUESTED" && status !== "ACCEPTED") {
     return null;
   }
-  if (isRefusing) {
-    return <RefuseForm orderReturn={orderReturn} onClose={() => setIsRefusing(false)} />;
-  }
 
   function askAndReceive() {
     const money = formatPrice(orderReturn.refundAmount, orderReturn.currency);
@@ -110,7 +126,7 @@ function ReturnActions({ orderReturn }) {
   }
 
   return (
-    <>
+    <div className="row-actions">
       <ErrorMessage error={accept.error ?? receive.error} />
       {status === "REQUESTED" && (
         <button className="button button-white" disabled={accept.isPending} onClick={() => accept.mutate({ version })}>
@@ -121,16 +137,23 @@ function ReturnActions({ orderReturn }) {
         <button className="button button-white" disabled={receive.isPending} onClick={askAndReceive}>
           Arrived, refund
         </button>
-      )}{" "}
-      <button className="link-button" onClick={() => setIsRefusing(true)}>
+      )}
+      <button className="link-button" aria-label={`Refuse ${returnNumber}`} onClick={() => setIsRefusing(true)}>
         Refuse
       </button>
-    </>
+      {isRefusing && <RefuseWindow orderReturn={orderReturn} onClose={() => setIsRefusing(false)} />}
+    </div>
   );
 }
 
-function RefuseForm({ orderReturn, onClose }) {
-  const refuse = useAdminChange("POST", `/api/admin/returns/${orderReturn.id}/refuse`);
+/** <dialog> is a part of HTML. The browser keeps the focus inside, and Escape closes it. */
+function RefuseWindow({ orderReturn, onClose }) {
+  const dialog = useRef(null);
+  const refuse = useAdminChange("POST", `/api/admin/returns/${orderReturn.id}/refuse`, () => dialog.current?.close());
+
+  useEffect(() => {
+    if (!dialog.current.open) dialog.current.showModal();
+  }, []);
 
   function submit(event) {
     event.preventDefault();
@@ -138,16 +161,24 @@ function RefuseForm({ orderReturn, onClose }) {
   }
 
   return (
-    <form onSubmit={submit}>
-      <Field as="textarea" label="Why? The customer reads this" name="answer" rows={3} maxLength={500}
-        error={refuse.error?.fieldErrors?.answer} autoFocus />
-      <ErrorMessage error={refuse.error} />
-      <button className="button button-red" disabled={refuse.isPending}>
-        Refuse return
-      </button>{" "}
-      <button type="button" className="link-button" onClick={onClose}>
-        Close
-      </button>
-    </form>
+    <dialog ref={dialog} aria-labelledby="refuse-title" onClose={onClose}>
+      <form onSubmit={submit}>
+        <h2 id="refuse-title">Refuse {orderReturn.returnNumber}</h2>
+        <p className="quiet">
+          {orderReturn.productName}, {orderReturn.quantity}
+        </p>
+        <Field as="textarea" label="Why? The customer reads this" name="answer" rows={3} maxLength={500}
+          error={refuse.error?.fieldErrors?.answer} autoFocus />
+        <ErrorMessage error={refuse.error} />
+        <div className="dialog-buttons">
+          <button type="button" className="button button-white" onClick={() => dialog.current.close()}>
+            Cancel
+          </button>
+          <button className="button button-red" disabled={refuse.isPending}>
+            Refuse return
+          </button>
+        </div>
+      </form>
+    </dialog>
   );
 }

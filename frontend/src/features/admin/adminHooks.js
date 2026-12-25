@@ -75,10 +75,10 @@ export function useAdminOrder(id) {
 }
 
 /** POST and not GET: the text can be an email, and it must not be in the address of a call. Addresses are in the logs. */
-export function useCustomers(text, onlyBlocked, page) {
+export function useCustomers(text, onlyBlocked, page, size = 20) {
   return useQuery({
-    queryKey: ["admin", "list", "customers", text, onlyBlocked, page],
-    queryFn: () => request("POST", "/api/admin/customers/search", { text, onlyBlocked, page, size: 20 }),
+    queryKey: ["admin", "list", "customers", text, onlyBlocked, page, size],
+    queryFn: () => request("POST", "/api/admin/customers/search", { text, onlyBlocked, page, size }),
     placeholderData: keepPreviousData,
   });
 }

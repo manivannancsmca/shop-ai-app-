@@ -25,6 +25,8 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+    properties:
+      hibernate.default_batch_fetch_size: 100   # loads the attributes of all products of a page together
   servlet:
     multipart:   # for the product photos
       max-file-size: 2MB

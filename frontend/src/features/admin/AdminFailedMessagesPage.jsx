@@ -1,20 +1,20 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { Field } from "../../shared/Field.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
 import { FAILED_TITLES, FAILED_TONES, findSubject } from "./failedTexts.js";
-import { PageButtons } from "./PageButtons.jsx";
+import { ListBox } from "./ListBox.jsx";
+import { useListAddress } from "./listHooks.js";
+
+const TABS = [["", "All"], ...Object.entries(FAILED_TITLES)];
 
 /** Messages between the services that one of them could not handle. */
 export function AdminFailedMessagesPage() {
-  const [params, setParams] = useSearchParams();
-  const { data, error } = useAdminList("/api/admin/failed-messages", params);
-
-  function chooseStatus(event) {
-    setParams(event.target.value ? { status: event.target.value } : {});
-  }
+  const address = useListAddress();
+  const filter = new URLSearchParams({ page: address.page, size: address.size });
+  if (address.status) filter.set("status", address.status);
+  const { data, error, isPlaceholderData } = useAdminList("/api/admin/failed-messages", filter);
 
   return (
     <>
@@ -24,22 +24,14 @@ export function AdminFailedMessagesPage() {
         A service tried each of these messages 5 times and then gave up. Find and repair the reason first, and then send the
         message again. If it fails again, it comes back to this list.
       </p>
-      <div className="admin-filters">
-        <Field as="select" label="Status" value={params.get("status") ?? ""} onChange={chooseStatus} required={false}>
-          <option value="">All</option>
-          {Object.entries(FAILED_TITLES).map(([status, title]) => (
-            <option key={status} value={status}>
-              {title}
-            </option>
+      <ListBox name="Failed messages" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
+        list={data} emptyText="There are no failed messages here.">
+        <ul className="item-list" aria-busy={isPlaceholderData}>
+          {data?.messages.map((message) => (
+            <FailedMessage key={message.id} message={message} />
           ))}
-        </Field>
-      </div>
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <p>There are no failed messages here.</p>}
-      {data?.messages.map((message) => (
-        <FailedMessage key={message.id} message={message} />
-      ))}
-      {data && <PageButtons list={data} />}
+        </ul>
+      </ListBox>
     </>
   );
 }
@@ -47,16 +39,18 @@ export function AdminFailedMessagesPage() {
 function FailedMessage({ message }) {
   const subject = findSubject(message);
   return (
-    <article className="card safety-text">
+    <li>
+      <div className="item-head">
+        <strong>{message.eventType}</strong>
+        <Badge tone={FAILED_TONES[message.status]}>{FAILED_TITLES[message.status]}</Badge>
+        <span className="quiet">{formatDateTime(message.failedAt)}</span>
+      </div>
       <p>
-        <strong>{message.eventType}</strong> <Badge tone={FAILED_TONES[message.status]}>{FAILED_TITLES[message.status]}</Badge>{" "}
-        <span className="quiet">{formatDateTime(message.failedAt)}</span>{" "}
-        {subject && <Link to={subject.page}>{subject.text}</Link>}
+        {message.service} could not handle it. {subject && <Link to={subject.page}>{subject.text}</Link>}
       </p>
-      <p>{message.service} could not handle it.</p>
-      <p className="quiet">{message.problem}</p>
+      <p className="problem">{message.problem}</p>
       {message.status === "OPEN" && <Buttons message={message} />}
-    </article>
+    </li>
   );
 }
 
@@ -75,14 +69,14 @@ function Buttons({ message }) {
   return (
     <>
       <ErrorMessage error={retry.error ?? ignore.error} />
-      <p>
-        <button className="button" disabled={isPending} onClick={() => retry.mutate()}>
+      <div className="row-actions">
+        <button className="button button-small" disabled={isPending} onClick={() => retry.mutate()}>
           Send again
-        </button>{" "}
-        <button className="button button-white" disabled={isPending} onClick={askAndIgnore}>
+        </button>
+        <button className="button button-white button-small" disabled={isPending} onClick={askAndIgnore}>
           Ignore
         </button>
-      </p>
+      </div>
     </>
   );
 }

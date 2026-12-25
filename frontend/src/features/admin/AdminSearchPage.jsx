@@ -17,32 +17,34 @@ export function AdminSearchPage() {
       <title>Search | Kadai admin</title>
       <h1>Search: {text}</h1>
       <p className="quiet">For an order, search for its number, for example KD-12.</p>
-      <section className="card">
-        <SectionTitle title="Products" to={`/admin/products?q=${search}`} linkText="All found products" />
-        <ErrorMessage error={products.error} />
-        {products.data?.total === 0 && <p>We found no products.</p>}
-        <ul className="result-list">
-          {products.data?.products.slice(0, 5).map((product) => (
-            <li key={product.id}>
-              <Link to={`/admin/products/${product.id}`}>{product.name}</Link>
-              <span>{formatPrice(product.price, product.currency)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="card">
-        <SectionTitle title="Customers" to={`/admin/customers?q=${search}`} linkText="All found customers" />
-        <ErrorMessage error={customers.error} />
-        {customers.data?.total === 0 && <p>We found no customers.</p>}
-        <ul className="result-list">
-          {customers.data?.customers.slice(0, 5).map((customer) => (
-            <li key={customer.id}>
-              <Link to={`/admin/customers/${customer.id}`}>{customer.fullName}</Link>
-              <span className="quiet">{customer.email}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="two-cards">
+        <section className="card">
+          <SectionTitle title="Products" to={`/admin/products?q=${search}`} linkText="All found products" />
+          <ErrorMessage error={products.error} />
+          {products.data?.total === 0 && <p>We found no products.</p>}
+          <ul className="result-list">
+            {products.data?.products.slice(0, 5).map((product) => (
+              <li key={product.id}>
+                <Link to={`/admin/products/${product.id}`}>{product.name}</Link>
+                <span>{formatPrice(product.price, product.currency)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="card">
+          <SectionTitle title="Customers" to={`/admin/customers?q=${search}`} linkText="All found customers" />
+          <ErrorMessage error={customers.error} />
+          {customers.data?.total === 0 && <p>We found no customers.</p>}
+          <ul className="result-list">
+            {customers.data?.customers.slice(0, 5).map((customer) => (
+              <li key={customer.id}>
+                <Link to={`/admin/customers/${customer.id}`}>{customer.fullName}</Link>
+                <span className="quiet">{customer.email}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
     </>
   );
 }

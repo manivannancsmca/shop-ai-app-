@@ -1,9 +1,9 @@
 import { useSearchParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { Field } from "../../shared/Field.jsx";
 import { formatNumber, formatPrice } from "../../shared/formatters.js";
 import { AiSettings } from "./AiSettings.jsx";
 import { useAdminList } from "./adminHooks.js";
+import { ListTabs } from "./ListTabs.jsx";
 
 const FEATURES = {
   PRODUCTS: "Questions about products",
@@ -11,6 +11,8 @@ const FEATURES = {
   ORDERS: "Questions about orders",
   REVIEWS: "Summaries of reviews",
 };
+
+const DAYS = [["1", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"]];
 
 /** What the assistant costs, and the switches to stop it. */
 export function AdminAiPage() {
@@ -29,21 +31,15 @@ export function AdminAiPage() {
         <p className="quiet">
           We count only answers that needed the AI model. We do not save the questions of the customers here.
         </p>
-        <div className="admin-filters">
-          <Field as="select" label="Show" value={params.get("days")} onChange={(event) => setParams({ days: event.target.value })}>
-            <option value="1">Today</option>
-            <option value="7">Last 7 days</option>
-            <option value="30">Last 30 days</option>
-          </Field>
-        </div>
+        <ListTabs tabs={DAYS} chosen={params.get("days")} onChoose={(days) => setParams({ days })} label="Time" />
         {data?.days.length === 0 && <p>Nobody used the assistant in this time.</p>}
         {data?.days.length > 0 && (
-          <>
+          <div className="two-cards">
             <UsageTable title="Day" sums={data.days} />
             <UsageTable title="Kind of question" sums={data.features} names={FEATURES} />
             <UsageTable title="Model" sums={data.models} />
             <UsageTable title="Customers who use the most" sums={data.customers} />
-          </>
+          </div>
         )}
       </section>
     </>
@@ -53,13 +49,12 @@ export function AdminAiPage() {
 function Today({ report }) {
   const { spentToday, moneyPerDay, usedPercent } = report;
   return (
-    <section>
+    <section className="card money-today">
+      <h2>Money used today</h2>
       <p>
-        <label>
-          Today: {formatPrice(spentToday)} of {formatPrice(moneyPerDay)} ({usedPercent}%){" "}
-          <progress max="100" value={usedPercent} />
-        </label>
+        <strong>{formatPrice(spentToday)}</strong> of {formatPrice(moneyPerDay)} ({usedPercent}%)
       </p>
+      <progress max="100" value={usedPercent} aria-label="Money used today" />
       {usedPercent >= 100 && (
         <p className="error-message" role="alert">
           The money for today is used, so the assistant is off until midnight. The shop still works.

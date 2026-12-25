@@ -49,13 +49,11 @@ public class StockService {
         return stockItem;
     }
 
-    /** low = only products that are almost or completely sold out. */
-    public Page<StockItem> listStock(boolean low, int page, int size) {
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by("name"));
-        if (low) {
-            return stockItemRepository.findByAvailableLessThan(LOW_STOCK, pageRequest);
-        }
-        return stockItemRepository.findAll(pageRequest);
+    /** For the text, see StockFilter. low = only products that are almost or completely sold out. */
+    public Page<StockItem> listStock(String text, boolean low, int page, int size) {
+        Sort byName = Sort.by("name", "productId"); // the id, so two equal names never change their places
+        return stockItemRepository.findAll(
+                StockFilter.of(text, low ? LOW_STOCK : null), PageRequest.of(page, size, byName));
     }
 
     public List<StockItem> getStock(List<Long> productIds) {

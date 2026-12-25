@@ -1,52 +1,56 @@
-import { useSearchParams } from "react-router";
+import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDate, formatNumber, formatPrice } from "../../shared/formatters.js";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
 import { today } from "./dashboard/period.js";
-import { PageButtons } from "./PageButtons.jsx";
+import { ListBox } from "./ListBox.jsx";
+import { useListAddress } from "./listHooks.js";
+import { Window } from "./Window.jsx";
 
 export function AdminCouponsPage() {
-  const [params] = useSearchParams();
-  const { data, error } = useAdminList("/api/admin/coupons", params);
+  const address = useListAddress();
+  const { data, error, isPlaceholderData } = useAdminList("/api/admin/coupons",
+    new URLSearchParams({ page: address.page, size: address.size }));
+  const [isCreating, setIsCreating] = useState(false);
+  const [created, setCreated] = useState("");
 
   return (
     <>
       <title>Coupons | Kadai admin</title>
-      <h1>Coupons</h1>
+      <div className="section-title">
+        <h1>Coupons</h1>
+        <button className="button" onClick={() => setIsCreating(true)}>
+          New coupon
+        </button>
+      </div>
       <p className="quiet">Each customer can use a coupon once. After a cancelled order it can be used again.</p>
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <p>There are no coupons yet.</p>}
-      {data?.coupons.length > 0 && (
-        <div className="table-box">
+      <p role="status">{created && `The coupon ${created} is ready.`}</p>
+      <ListBox name="Coupons" total={data?.total} isOld={isPlaceholderData} error={error} address={address} list={data}
+        emptyText="There are no coupons yet.">
+        <div className="table-box row-list coupon-list" aria-busy={isPlaceholderData}>
           <table>
             <thead>
               <tr>
                 <th>Code</th>
                 <th className="number">Discount</th>
                 <th className="number">Minimum order</th>
-                <th className="number">Used</th>
+                <th>Used</th>
                 <th>Last day</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody>
-              {data.coupons.map((coupon) => (
+              {data?.coupons.map((coupon) => (
                 <CouponRow key={coupon.id} coupon={coupon} />
               ))}
             </tbody>
           </table>
         </div>
-      )}
-      {/* The form waits for the list. Otherwise a list that is still loading could miss the new coupon. */}
-      {data && (
-        <>
-          <PageButtons list={data} />
-          <NewCoupon />
-        </>
-      )}
+      </ListBox>
+      {isCreating && <NewCoupon onClose={() => setIsCreating(false)} onCreated={setCreated} />}
     </>
   );
 }
@@ -61,8 +65,9 @@ function CouponRow({ coupon }) {
       </td>
       <td className="number">{coupon.percent}%</td>
       <td className="number">{formatPrice(coupon.minimumTotal)}</td>
-      <td className="number">
+      <td>
         {formatNumber(coupon.uses)} of {formatNumber(coupon.maxUses)}
+        <progress max={coupon.maxUses} value={coupon.uses} aria-label={`Used ${coupon.code}`} />
       </td>
       <td>{formatDate(coupon.lastDay)}</td>
       <td>
@@ -89,14 +94,13 @@ function statusText(coupon) {
   return coupon.uses >= coupon.maxUses ? "Used up" : "Active";
 }
 
-function NewCoupon() {
+function NewCoupon({ onClose, onCreated }) {
   const create = useAdminChange("POST", "/api/admin/coupons");
   const fieldErrors = create.error?.fieldErrors ?? {};
 
-  function submit(event) {
+  function submit(event, close) {
     event.preventDefault();
-    const formElement = event.target;
-    const form = new FormData(formElement);
+    const form = new FormData(event.target);
     create.mutate(
       {
         code: form.get("code"),
@@ -105,29 +109,39 @@ function NewCoupon() {
         maxUses: Number(form.get("maxUses")),
         lastDay: form.get("lastDay"),
       },
-      { onSuccess: () => formElement.reset() },
+      {
+        onSuccess: (coupon) => {
+          onCreated(coupon.code);
+          close();
+        },
+      },
     );
   }
 
   return (
-    <section>
-      <h2>New coupon</h2>
-      <form className="admin-form" onSubmit={submit}>
-        <Field label="Code, 4 to 20 letters and numbers" name="code" pattern="[A-Za-z0-9]{4,20}" maxLength={20}
-          autoComplete="off" error={fieldErrors.code} />
-        <Field label="Discount in percent" name="percent" type="number" min={1} max={90} error={fieldErrors.percent} />
-        <Field label="Minimum order in rupees" name="minimumTotal" type="number" min={0} max={10000000} step={0.01}
-          defaultValue={0} error={fieldErrors.minimumTotal} />
-        <Field label="How many orders can use it?" name="maxUses" type="number" min={1} max={1000000}
-          error={fieldErrors.maxUses} />
-        <Field label="Last day" name="lastDay" type="date" min={today()} error={fieldErrors.lastDay} />
-        <p className="quiet">You cannot change a coupon later. But you can stop it, and create a new one.</p>
-        <ErrorMessage error={create.error} />
-        {create.isSuccess && <p role="status">The coupon {create.data.code} is ready.</p>}
-        <button className="button" disabled={create.isPending}>
-          Create coupon
-        </button>
-      </form>
-    </section>
+    <Window title="New coupon" onClose={onClose}>
+      {(close) => (
+        <form onSubmit={(event) => submit(event, close)}>
+          <Field label="Code, 4 to 20 letters and numbers" name="code" pattern="[A-Za-z0-9]{4,20}" maxLength={20}
+            autoComplete="off" error={fieldErrors.code} autoFocus />
+          <Field label="Discount in percent" name="percent" type="number" min={1} max={90} error={fieldErrors.percent} />
+          <Field label="Minimum order in rupees" name="minimumTotal" type="number" min={0} max={10000000} step={0.01}
+            defaultValue={0} error={fieldErrors.minimumTotal} />
+          <Field label="How many orders can use it?" name="maxUses" type="number" min={1} max={1000000}
+            error={fieldErrors.maxUses} />
+          <Field label="Last day" name="lastDay" type="date" min={today()} error={fieldErrors.lastDay} />
+          <p className="quiet">You cannot change a coupon later. But you can stop it, and create a new one.</p>
+          <ErrorMessage error={create.error} />
+          <div className="dialog-buttons">
+            <button type="button" className="button button-white" onClick={close}>
+              Cancel
+            </button>
+            <button className="button" disabled={create.isPending}>
+              Create coupon
+            </button>
+          </div>
+        </form>
+      )}
+    </Window>
   );
 }

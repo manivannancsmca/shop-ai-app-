@@ -1,11 +1,20 @@
 import { Link } from "react-router";
-import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
 import { documentStatus } from "./documentTexts.js";
+import { ListBox } from "./ListBox.jsx";
+import { useListAddress } from "./listHooks.js";
+
+const TABS = [["", "All"], ["PUBLISHED", "Published"], ["CHANGED", "Changed"], ["HIDDEN", "Not published"]];
 
 export function AdminDocumentsPage() {
-  const { data: documents, error } = useAdminList("/api/admin/knowledge/documents");
+  const address = useListAddress();
+  const { data, error } = useAdminList("/api/admin/knowledge/documents");
+  // There are only a few documents and the server sends all of them, so we search here
+  const words = address.text.toLowerCase().split(/\s+/);
+  const documents = data?.filter((document) =>
+    words.every((word) => document.title.toLowerCase().includes(word)) &&
+    (!address.status || address.status === readTab(document)));
 
   return (
     <>
@@ -17,10 +26,9 @@ export function AdminDocumentsPage() {
         </Link>
       </div>
       <p className="quiet">Customers read them on the help pages. Ask Kadai uses them for its answers.</p>
-      <ErrorMessage error={error} />
-      {documents?.length === 0 && <p>There are no documents yet.</p>}
-      {documents?.length > 0 && (
-        <div className="table-box">
+      <ListBox name="Documents" total={documents?.length} error={error} address={address} tabs={TABS}
+        placeholder="Title of the document" emptyText="There are no documents here.">
+        <div className="table-box row-list document-list">
           <table>
             <thead>
               <tr>
@@ -30,7 +38,7 @@ export function AdminDocumentsPage() {
               </tr>
             </thead>
             <tbody>
-              {documents.map((document) => (
+              {documents?.map((document) => (
                 <tr key={document.id}>
                   <td>
                     <Link to={`/admin/documents/${document.id}`}>{document.title}</Link>
@@ -46,7 +54,12 @@ export function AdminDocumentsPage() {
             </tbody>
           </table>
         </div>
-      )}
+      </ListBox>
     </>
   );
+}
+
+function readTab({ version, publishedVersion }) {
+  if (publishedVersion === null) return "HIDDEN";
+  return publishedVersion === version ? "PUBLISHED" : "CHANGED";
 }

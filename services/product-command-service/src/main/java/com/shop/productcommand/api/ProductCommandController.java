@@ -6,6 +6,7 @@ import com.shop.productcommand.domain.ProductStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -86,9 +87,9 @@ public class ProductCommandController {
         return ProductResponse.from(productCommandService.getProduct(id));
     }
 
-    /** q = a part of the name or of the SKU. */
+    /** q = words from the name, SKU, brand or category. A part of a word is enough. */
     @GetMapping
-    public ProductPageResponse list(@RequestParam(defaultValue = "") String q,
+    public ProductPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                     @RequestParam(required = false) ProductStatus status,
                                     @RequestParam(defaultValue = "0") @Min(0) int page,
                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {

@@ -1,45 +1,51 @@
-import { useSearchParams } from "react-router";
 import { ErrorMessage } from "../../../shared/ErrorMessage.jsx";
-import { Field } from "../../../shared/Field.jsx";
 import { formatDateTime, formatNumber } from "../../../shared/formatters.js";
 import { useAdminChange, useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
-import { PageButtons } from "../PageButtons.jsx";
+import { ListBox } from "../ListBox.jsx";
+import { useListAddress } from "../listHooks.js";
 import { SafetyMenu } from "./SafetyMenu.jsx";
 import { REASON_TITLES } from "./safetyTexts.js";
 
+const TABS = [["false", "To check"], ["true", "Already checked"]];
+
 /** Answers of "Ask Kadai" that customers did not like. */
 export function FlaggedAnswersPage() {
-  const [params, setParams] = useSearchParams();
-  const { data, error } = useAdminList("/api/admin/ai/flagged-answers", params);
+  const address = useListAddress();
+  const filter = new URLSearchParams({ page: address.page, size: address.size });
+  const checked = address.params.get("checked");
+  if (checked) filter.set("checked", checked);
+  const { data, error, isPlaceholderData } = useAdminList("/api/admin/ai/flagged-answers", filter);
   const { data: report } = useAdminList("/api/admin/ai/safety", "days=30");
 
   return (
     <>
       <title>Flagged answers | Kadai admin</title>
       <SafetyMenu />
-      {report && (
-        <p>
-          In the last 30 days, customers found <strong>{formatNumber(report.helpful)}</strong> answers helpful and{" "}
-          <strong>{formatNumber(report.notHelpful)}</strong> not helpful.
-        </p>
-      )}
       <p className="quiet">
         We do not save who asked. We hide emails, phone numbers and order numbers, and delete the texts after 30 days.
       </p>
-      <div className="admin-filters">
-        <Field as="select" label="Show" value={params.get("checked") ?? "false"}
-          onChange={(event) => setParams({ checked: event.target.value })}>
-          <option value="false">To check</option>
-          <option value="true">Already checked</option>
-        </Field>
-      </div>
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <p>There are no answers here.</p>}
-      {data?.answers.map((answer) => (
-        <FlaggedAnswer key={answer.id} answer={answer} />
-      ))}
-      {data && <PageButtons list={data} />}
+      {report && (
+        <section>
+          <h2>Last 30 days</h2>
+          <ul className="tiles">
+            <li className="tile tile-open">
+              <strong>{formatNumber(report.helpful)}</strong> helpful answers
+            </li>
+            <li className="tile tile-open">
+              <strong>{formatNumber(report.notHelpful)}</strong> not helpful
+            </li>
+          </ul>
+        </section>
+      )}
+      <ListBox name="Answers" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
+        tabName="checked" list={data} emptyText="There are no answers here.">
+        <ul className="item-list" aria-busy={isPlaceholderData}>
+          {data?.answers.map((answer) => (
+            <FlaggedAnswer key={answer.id} answer={answer} />
+          ))}
+        </ul>
+      </ListBox>
     </>
   );
 }
@@ -47,19 +53,19 @@ export function FlaggedAnswersPage() {
 function FlaggedAnswer({ answer }) {
   const check = useAdminChange("POST", `/api/admin/ai/flagged-answers/${answer.id}/check`);
   return (
-    <article className="card safety-text">
-      <p>
-        <Badge tone={answer.reason === "UNSAFE" ? "error" : "warning"}>{REASON_TITLES[answer.reason]}</Badge>{" "}
+    <li>
+      <div className="item-head">
+        <strong className="review-text">{answer.question}</strong>
+        <Badge tone={answer.reason === "UNSAFE" ? "error" : "warning"}>{REASON_TITLES[answer.reason]}</Badge>
         <span className="quiet">{formatDateTime(answer.occurredAt)}</span>
-      </p>
-      <h2>{answer.question}</h2>
-      <p>{answer.answer}</p>
+      </div>
+      <p className="review-text">{answer.answer}</p>
       <ErrorMessage error={check.error} />
       {!answer.checked && (
-        <button className="button button-white" disabled={check.isPending} onClick={() => check.mutate()}>
+        <button className="button button-white button-small" disabled={check.isPending} onClick={() => check.mutate()}>
           Mark as checked
         </button>
       )}
-    </article>
+    </li>
   );
 }

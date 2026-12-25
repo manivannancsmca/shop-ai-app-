@@ -1,10 +1,14 @@
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
+import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
+import { Loading } from "../../shop/Loading.jsx";
+import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { OrderItems, Progress } from "../orders/OrderParts.jsx";
 import { WAITING } from "../orders/orderHooks.js";
-import { canBeCancelled, STATUS_TITLES } from "../orders/statusTexts.js";
+import { StatusBadge } from "../orders/StatusBadge.jsx";
+import { canBeCancelled } from "../orders/statusTexts.js";
 import { useAdminChange, useAdminList, useAdminOrder } from "./adminHooks.js";
 import { isRefundOpen, PAYMENT_TITLES } from "./paymentTexts.js";
 import { SagaHistory } from "./SagaHistory.jsx";
@@ -15,38 +19,41 @@ export function AdminOrderPage() {
   const { data: order, error } = useAdminOrder(id);
 
   if (!order) {
-    return error ? <ErrorMessage error={error} /> : <p>Loading...</p>;
+    return error ? <ErrorMessage error={error} /> : <Loading />;
   }
   const progressForAdmin = order.progress.map((step) => ({ ...step, note: noteForAdmin(step.note) }));
   return (
     <>
       <title>{`${order.orderNumber} | Kadai admin`}</title>
-      <p>
-        <Link to="/admin/orders">Orders</Link> / {order.orderNumber}
-      </p>
-      <div role="status">
-        <h1>{STATUS_TITLES[order.status]}</h1>
+      <Breadcrumb links={[{ to: "/admin/orders", text: "Orders" }]} current={order.orderNumber} />
+      <div className="order-title">
+        <h1>Order {order.orderNumber}</h1>
+        <div role="status">
+          <StatusBadge status={order.status} />
+        </div>
       </div>
-      <p className="quiet">
-        Order {order.orderNumber}, placed {formatDateTime(order.placedAt)}
-      </p>
+      <p className="quiet">Placed {formatDateTime(order.placedAt)}</p>
       <div className="checkout-layout">
         <section>
           {order.status === "CONFIRMED" && <ShipForm order={order} />}
           {order.status === "SHIPPED" && <DeliveredButton order={order} />}
-          <h2>History</h2>
-          <Progress order={{ ...order, progress: progressForAdmin }} />
-          {/* key: after each new status, load the events again */}
-          <SagaHistory key={order.status} orderId={order.id} />
+          <div className="card">
+            <h2>History</h2>
+            <Progress order={{ ...order, progress: progressForAdmin }} />
+          </div>
+          <div className="card">
+            {/* key: after each new status, load the events again */}
+            <SagaHistory key={order.status} orderId={order.id} />
+          </div>
         </section>
         <aside>
           <OrderItems order={order} />
-          <p>Mobile number: {order.address.mobile}</p>
-          <p>
-            <Link to={`/admin/customers/${order.customerId}`}>Open the customer</Link>
-          </p>
-          <PaymentText order={order} />
-          {canBeCancelled(order.status) && <CancelButton order={order} />}
+          <div className="card">
+            <SectionTitle title="Customer" to={`/admin/customers/${order.customerId}`} linkText="Open the customer" />
+            <p>Mobile number: {order.address.mobile}</p>
+            <PaymentText order={order} />
+            {canBeCancelled(order.status) && <CancelButton order={order} />}
+          </div>
         </aside>
       </div>
     </>

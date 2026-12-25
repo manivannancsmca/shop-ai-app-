@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
+import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { useAdminChange } from "./adminHooks.js";
 import { DetailsFields, readDetails } from "./DetailsFields.jsx";
 
@@ -27,9 +28,7 @@ export function NewProductPage() {
   return (
     <>
       <title>Add product | Kadai admin</title>
-      <p>
-        <Link to="/admin/products">Products</Link> / Add product
-      </p>
+      <Breadcrumb links={[{ to: "/admin/products", text: "Products" }]} current={"Add product"} />
       <h1>Add product</h1>
       <p>A new product is a draft. Customers see it after you publish it.</p>
       <form className="admin-form" onSubmit={submit}>

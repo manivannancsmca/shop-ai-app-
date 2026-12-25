@@ -1,24 +1,26 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { Field } from "../../shared/Field.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
 import { useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
-import { PageButtons } from "./PageButtons.jsx";
+import { useListAddress } from "./listHooks.js";
+import { ListSearch } from "./ListSearch.jsx";
+import { ListTabs } from "./ListTabs.jsx";
+import { PageNumbers } from "./PageNumbers.jsx";
 import { isRefundOpen, PAYMENT_TITLES, PAYMENT_TONES } from "./paymentTexts.js";
 
-export function AdminPaymentsPage() {
-  const [params, setParams] = useSearchParams();
-  // A refund takes a few seconds, so we ask again until it is done
-  const { data, error } = useAdminList("/api/admin/payments", params, (list) => list.payments.some(isRefundOpen));
-  const customerId = params.get("customerId");
+const TABS = [["", "All"], ...Object.entries(PAYMENT_TITLES)];
 
-  function chooseStatus(event) {
-    const next = new URLSearchParams();
-    if (customerId) next.set("customerId", customerId);
-    if (event.target.value) next.set("status", event.target.value);
-    setParams(next);
-  }
+export function AdminPaymentsPage() {
+  const { params, text, status, page, size, change, clear } = useListAddress();
+  const customerId = params.get("customerId");
+  const filter = new URLSearchParams({ q: text, page, size });
+  if (status) filter.set("status", status);
+  if (customerId) filter.set("customerId", customerId);
+  // A refund takes a few seconds, so we ask again until it is done
+  const { data, error, isPlaceholderData } = useAdminList("/api/admin/payments", filter, (list) =>
+    list.payments.some(isRefundOpen),
+  );
 
   return (
     <>
@@ -31,61 +33,75 @@ export function AdminPaymentsPage() {
           <Link to="/admin/payments">Show all</Link>
         </p>
       )}
-      <div className="admin-filters">
-        <Field as="select" label="Status" value={params.get("status") ?? ""} onChange={chooseStatus} required={false}>
-          <option value="">All</option>
-          {Object.entries(PAYMENT_TITLES).map(([status, title]) => (
-            <option key={status} value={status}>
-              {title}
-            </option>
-          ))}
-        </Field>
-      </div>
-      <ErrorMessage error={error} />
-      {data?.total === 0 && <p>There are no payments here.</p>}
-      {data?.payments.length > 0 && (
-        <div className="table-box">
-          <table>
-            <thead>
-              <tr>
-                <th>Order</th>
-                <th>Payment page opened</th>
-                <th className="number">Amount</th>
-                <th className="number">Refunded</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.payments.map((payment) => (
-                <PaymentRow key={payment.id} payment={payment} />
-              ))}
-            </tbody>
-          </table>
+      <section className="card list-box">
+        <div className="list-tools">
+          <ListSearch name="Payments" placeholder="Order number or payment reference" text={text}
+            onSearch={(q) => change({ q }, { replace: true })} />
+          <ListTabs tabs={TABS} chosen={status} onChoose={(tab) => change({ status: tab })} />
         </div>
-      )}
-      {data && <PageButtons list={data} />}
+        <ErrorMessage error={error} />
+        <p className="visually-hidden" role="status">
+          {data && !isPlaceholderData && `${data.total} payments found`}
+        </p>
+        {data?.payments.length > 0 && <PaymentRows payments={data.payments} isOld={isPlaceholderData} />}
+        {data?.payments.length === 0 && !isPlaceholderData && (
+          <div className="list-message">
+            <p>{text ? `We found no payments for "${text}".` : "There are no payments here."}</p>
+            {(text || status || customerId || params.has("page")) && (
+              <button className="button button-white" onClick={clear}>
+                Show all payments
+              </button>
+            )}
+          </div>
+        )}
+        {data?.payments.length > 0 && (
+          <PageNumbers list={data} onPage={(number) => change({ page: number })}
+            onSize={(rows) => change({ size: rows })} />
+        )}
+      </section>
     </>
   );
 }
 
-function PaymentRow({ payment }) {
-  const openRefunds = payment.refunds.filter((refund) => refund.status === "PENDING").length;
+function PaymentRows({ payments, isOld }) {
   return (
-    <tr>
-      <td>
-        <Link to={`/admin/orders/${payment.orderId}`}>KD-{payment.orderId}</Link>{" "}
-        <Link to={`/admin/customers/${payment.customerId}`} aria-label={`Customer of KD-${payment.orderId}`}>
-          Customer
-        </Link>
-        <p className="quiet">Reference {payment.reference}</p>
-      </td>
-      <td>{payment.startedAt ? formatDateTime(payment.startedAt) : "-"}</td>
-      <td className="number">{formatPrice(payment.amount, payment.currency)}</td>
-      <td className="number">{payment.refunded > 0 ? formatPrice(payment.refunded, payment.currency) : "-"}</td>
-      <td>
-        <Badge tone={PAYMENT_TONES[payment.status]}>{PAYMENT_TITLES[payment.status]}</Badge>
-        {openRefunds > 0 && <p className="quiet">Refund of a return started</p>}
-      </td>
-    </tr>
+    <div className="table-box row-list payment-list" aria-busy={isOld}>
+      <table>
+        <thead>
+          <tr>
+            <th>Order</th>
+            <th>Customer</th>
+            <th>Payment page opened</th>
+            <th className="number">Amount</th>
+            <th className="number">Refunded</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {payments.map((payment) => (
+            <tr key={payment.id}>
+              <td>
+                <Link to={`/admin/orders/${payment.orderId}`}>KD-{payment.orderId}</Link>
+                <p className="quiet">{payment.reference}</p>
+              </td>
+              <td>
+                <Link to={`/admin/customers/${payment.customerId}`} aria-label={`Customer of KD-${payment.orderId}`}>
+                  Customer
+                </Link>
+              </td>
+              <td>{payment.startedAt ? formatDateTime(payment.startedAt) : "Not opened"}</td>
+              <td className="number">{formatPrice(payment.amount, payment.currency)}</td>
+              <td className="number">{payment.refunded > 0 && formatPrice(payment.refunded, payment.currency)}</td>
+              <td>
+                <Badge tone={PAYMENT_TONES[payment.status]}>{PAYMENT_TITLES[payment.status]}</Badge>
+                {payment.refunds.some((refund) => refund.status === "PENDING") && (
+                  <p className="quiet">Refund of a return started</p>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

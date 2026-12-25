@@ -118,11 +118,11 @@ public class ProductCommandService {
         return product;
     }
 
-    /** For the admin product list. A null status means all products. */
+    /** For the admin product list, see ProductFilter. A null status means all products. */
     @Transactional(readOnly = true)
     public Page<Product> listProducts(String text, ProductStatus status, int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<Product> products = productRepository.search(text, status, pageRequest);
+        Page<Product> products = productRepository.findAll(ProductFilter.of(text, status), pageRequest);
         products.forEach(product -> product.getAttributes().size());
         return products;
     }

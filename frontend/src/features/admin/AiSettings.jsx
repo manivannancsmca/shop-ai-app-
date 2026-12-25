@@ -47,17 +47,20 @@ function SettingsForm({ settings }) {
   return (
     // After a new input, the text "Saved" is not true any more
     <form className="admin-form" onSubmit={submit} onChange={() => save.reset()}>
-      {Object.entries(SWITCHES).map(([name, title]) => (
-        <label key={name} className="checkbox">
-          <input type="checkbox" name={name} defaultChecked={settings[name]} />
-          {title}
-        </label>
-      ))}
-      <br />
-      {Object.entries(NUMBERS).map(([name, { label, ...limits }]) => (
-        <Field key={name} type="number" name={name} label={label} defaultValue={settings[name]} {...limits}
-          error={save.error?.fieldErrors?.[name]} />
-      ))}
+      <div className="switches">
+        {Object.entries(SWITCHES).map(([name, title]) => (
+          <label key={name}>
+            {title}
+            <input type="checkbox" role="switch" name={name} defaultChecked={settings[name]} />
+          </label>
+        ))}
+      </div>
+      <div className="address-fields">
+        {Object.entries(NUMBERS).map(([name, { label, ...limits }]) => (
+          <Field key={name} type="number" name={name} label={label} defaultValue={settings[name]} {...limits}
+            error={save.error?.fieldErrors?.[name]} />
+        ))}
+      </div>
       <p className="quiet">
         Our model runs on our own computer, so the prices are 0. With a paid model, copy the prices from its price list. A new
         price counts only for new answers.

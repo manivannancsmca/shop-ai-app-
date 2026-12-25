@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { useAdminDocument, useDocumentChange, useIsDocumentInSearch } from "./adminHooks.js";
 import { DocumentFields } from "./DocumentFields.jsx";
 import { documentStatus } from "./documentTexts.js";
@@ -11,14 +13,12 @@ export function EditDocumentPage() {
   const { data, error } = useAdminDocument(id);
 
   if (!data) {
-    return error ? <ErrorMessage error={error} /> : <p>Loading...</p>;
+    return error ? <ErrorMessage error={error} /> : <Loading />;
   }
   return (
     <>
       <title>{`${data.document.title} | Kadai admin`}</title>
-      <p>
-        <Link to="/admin/documents">Help documents</Link> / Version {data.document.version}
-      </p>
+      <Breadcrumb links={[{ to: "/admin/documents", text: "Help documents" }]} current={`Version ${data.document.version}`} />
       <h1>{data.document.title}</h1>
       <EditForm document={data.document} text={data.text} />
     </>
@@ -40,7 +40,7 @@ function EditForm({ document, text }) {
 
   return (
     <div className="checkout-layout">
-      <form onSubmit={submit} onChange={() => setIsChanged(true)}>
+      <form className="card" onSubmit={submit} onChange={() => setIsChanged(true)}>
         <DocumentFields title={document.title} text={text} errors={save.error?.fieldErrors} />
         <ErrorWithReload error={save.error} />
         {save.isSuccess && !isChanged && <p role="status">Saved.</p>}

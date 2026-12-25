@@ -1133,6 +1133,27 @@ website, 250 ms after the last letter -- POST /api/admin/orders/search --> order
 **Read the code in this order.** `V8__add_order_search.sql`, `OrderWords`, `OrderSearchService`, `MySqlOrderFinder`. On the website:
 `AdminOrdersPage.jsx`, `PageNumbers.jsx`.
 
+### The search in the other lists
+
+Products, customers, stock and returns work in the same way: all words must be there, and a part of a word is enough. Payments
+are found by order number, or by the beginning of the payment reference. These lists are smaller, so a normal `like` in MySQL is
+enough, without a full-text index.
+
+We measured each service alone, with 2 processor cores for MySQL:
+
+| List | Rows | p95 |
+|---|---|---|
+| Stock | 10,000 | 22 ms at 100 searches per second |
+| Returns | 10,000 | 53 ms at 100 per second |
+| Payments | 100,000 | 18 ms at 100 per second |
+| Products | 10,000 | 50 ms at 30 per second |
+| Customers | 100,000 | 178 ms at 10 per second, but 8.8 seconds at 30 per second |
+
+With many more customers or admins, the customer search needs a full-text index like the orders.
+
+**Read the code in this order.** `ProductFilter`, `CustomerFilter`, `StockFilter`, `ReturnFilter`, `AdminPaymentService`. On the
+website: `listHooks.js`, `ListSearch.jsx`, `ListBox.jsx`.
+
 ## Phase 26: alerts for the admin
 
 The dashboard shows problems, but only if somebody looks at it. Now the shop writes an email.

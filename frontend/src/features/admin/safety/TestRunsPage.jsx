@@ -1,13 +1,15 @@
 import { Link } from "react-router";
-import { ErrorMessage } from "../../../shared/ErrorMessage.jsx";
 import { formatDateTime } from "../../../shared/formatters.js";
 import { useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
+import { ListBox } from "../ListBox.jsx";
+import { useListAddress } from "../listHooks.js";
 import { SafetyMenu } from "./SafetyMenu.jsx";
 import { describeResult } from "./safetyTexts.js";
 
 /** The results of scripts\run-ai-tests.cmd, the newest first. */
 export function TestRunsPage() {
+  const address = useListAddress();
   const { data: runs, error } = useAdminList("/api/admin/ai/test-runs");
   return (
     <>
@@ -18,10 +20,8 @@ export function TestRunsPage() {
         every change of a prompt or of the model. With the word "all" behind it, it asks more questions. You get an email if
         an area does not reach its target.
       </p>
-      <ErrorMessage error={error} />
-      {runs?.length === 0 && <p>Nobody ran the tests yet.</p>}
-      {runs?.length > 0 && (
-        <div className="table-box">
+      <ListBox name="Test runs" total={runs?.length} error={error} address={address} emptyText="Nobody ran the tests yet.">
+        <div className="table-box row-list run-list">
           <table>
             <thead>
               <tr>
@@ -33,7 +33,7 @@ export function TestRunsPage() {
               </tr>
             </thead>
             <tbody>
-              {runs.map((run) => (
+              {runs?.map((run) => (
                 <tr key={run.id}>
                   <td>
                     <Link to={`/admin/ai-safety/tests/${run.id}`}>{formatDateTime(run.startedAt)}</Link>
@@ -49,7 +49,7 @@ export function TestRunsPage() {
             </tbody>
           </table>
         </div>
-      )}
+      </ListBox>
     </>
   );
 }
