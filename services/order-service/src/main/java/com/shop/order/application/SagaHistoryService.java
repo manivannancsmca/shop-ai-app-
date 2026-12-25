@@ -6,7 +6,6 @@ import com.shop.order.domain.WaitingFor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -46,11 +45,10 @@ public class SagaHistoryService {
         return new SagaState(waitingFor, since, since.isBefore(Instant.now().minus(stuckAfter)), events);
     }
 
-    /** The orders that wait too long. The longest one comes first. */
+    /** The orders that wait too long. The one that waits longest comes first. */
     @Transactional(readOnly = true)
     public Page<Order> listStuck(int page, int size) {
-        Page<Order> orders = orderRepository.findStuck(Instant.now().minus(stuckAfter),
-                PageRequest.of(page, size, Sort.by("id")));
+        Page<Order> orders = orderRepository.findStuck(Instant.now().minus(stuckAfter), PageRequest.of(page, size));
         for (Order order : orders) {
             // JPA loads lists only when we use them. Use them now, before the transaction ends
             order.getItems().size();

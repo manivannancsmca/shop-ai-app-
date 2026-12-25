@@ -39,6 +39,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     /**
      * Orders that wait for another service, and nothing changed since this time. The same rules as in
      * SagaHistoryService. A cancelled order is stuck if its items were reserved, but never came back.
+     * The order that waits longest comes first. If two wait equally long, the older order comes first.
      */
     @Query("""
             select o from Order o
@@ -49,6 +50,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
                                    where e.orderId = o.id and e.eventType = 'StockReserved')
                        and not exists (select 1 from SagaEvent e
                                        where e.orderId = o.id and e.eventType = 'StockReleased')))
+            order by (select max(step.changedAt) from o.history step), o.id
             """)
     Page<Order> findStuck(Instant time, Pageable pageable);
 
