@@ -2,11 +2,13 @@ package com.shop.notification.application;
 
 import com.shop.notification.domain.AlertKind;
 import com.shop.notification.domain.FailedMessageStatus;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Duration;
+import java.util.EnumSet;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -21,14 +23,26 @@ class AlertJobTest {
     private final SupportRequestRepository requests = mock(SupportRequestRepository.class);
     private final FailedMessageRepository failedMessages = mock(FailedMessageRepository.class);
     private final AlertService alerts = mock(AlertService.class);
-    private final AlertJob job = new AlertJob(status, requests, failedMessages, alerts, Duration.ofHours(4));
+    private final ApplicationCheck applicationCheck = mock(ApplicationCheck.class);
+    private final WaitingMessagesCheck waitingMessagesCheck = mock(WaitingMessagesCheck.class);
+    private final AlertJob job = new AlertJob(status, requests, failedMessages, alerts,
+            applicationCheck, waitingMessagesCheck, Duration.ofHours(4), 2);
+
+    @BeforeEach
+    void noCheckoutUntilNow() {
+        when(status.countCheckouts()).thenReturn(new Checkouts(0, 0));
+    }
 
     @Test
     void withoutProblemsNothingIsReported() {
         job.checkAll();
 
         verify(alerts, never()).report(any(), any());
-        for (AlertKind kind : AlertKind.values()) {
+        verify(applicationCheck).run();
+        verify(waitingMessagesCheck).run();
+        // These two classes end their alerts themselves
+        EnumSet<AlertKind> others = EnumSet.of(AlertKind.APPLICATION_DOWN, AlertKind.AI_APPLICATION_DOWN, AlertKind.WAITING_MESSAGES);
+        for (AlertKind kind : EnumSet.complementOf(others)) {
             verify(alerts).end(kind);
         }
     }
@@ -56,6 +70,20 @@ class AlertJobTest {
         job.checkAll();
 
         verify(alerts).report(eq(AlertKind.FAILED_MESSAGES), any());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"100, 2, false", "149, 3, true", "150, 3, false", "3, 3, true", "2, 2, false"})
+    void manyFailedCheckoutsAreReported(int total, int failed, boolean isProblem) {
+        when(status.countCheckouts()).thenReturn(new Checkouts(total, failed));
+
+        job.checkAll();
+
+        if (isProblem) {
+            verify(alerts).report(eq(AlertKind.CHECKOUT_ERRORS), any());
+        } else {
+            verify(alerts).end(AlertKind.CHECKOUT_ERRORS);
+        }
     }
 
     @Test

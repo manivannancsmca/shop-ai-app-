@@ -12,7 +12,7 @@ We build this shop one application at a time. These applications are ready:
 | 4, 21 | `identity-service` | Users, login and tokens. An admin can block a customer | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 | 5, 18 | `cart-service` | The carts of customers and guests, and the wishlists | 8103 | Redis |
-| 6, 25-27 | `notification-service` | Emails and messages for customers, their questions to our team, alerts for the admins, and failed messages | 8107 | MySQL |
+| 6, 25-28 | `notification-service` | Emails and messages for customers, their questions to our team, alerts for the admins, and failed messages | 8107 | MySQL |
 | 7, 8 | `frontend` | The website for customers and the admin area, made with React | 5173 | none |
 | 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products, orders and rules with an AI model | 8201 | Redis |
 | 10 | `rag-service` | Help documents, and the search in them for "Ask Kadai" | 8203 | MySQL and Elasticsearch |
@@ -1131,6 +1131,9 @@ AlertService: is this problem new?  -- yes --> table "alerts" and an email to ev
 | Orders are stuck | an order waits more than 20 minutes for another service (phase 24) | no order is stuck |
 | Customers wait for an answer | a question has no answer after 4 hours (`question-waits`) | all old questions have an answer |
 | Messages between the services failed | a message is in a dead-letter topic (phase 27) | every message is sent again or ignored |
+| An application of the shop is not running, or Ask Kadai is not running | an application does not answer for 3 minutes (phase 28) | all of them answer |
+| Customers cannot check out | more than 2% of the checkouts fail, and at least 3 (phase 28) | fewer fail in the last 15 minutes |
+| Messages between the services wait too long | a service does not handle a message for 10 minutes (phase 28) | no message waits |
 | Ask Kadai used 50%, 80% or 100% of its money | the cost of today reaches this part of the limit (phase 17) | the next level starts, or a new day starts |
 
 **Why a table?** Without it, a problem of one hour would send 60 emails. A row without `ended_at` means "this problem is there, and the admins know it".
@@ -1181,6 +1184,43 @@ transaction is rolled back, and the message stays in the list.
 
 **Read the code in this order.** `V4__add_failed_messages.sql`, `FailedMessage`, `FailedMessageListener`, `KafkaErrorConfig`, `FailedMessageService` in
 `notification-service`. Then `ReservationService` in `inventory-service`. On the website: `AdminFailedMessagesPage.jsx`.
+
+## Phase 28: alerts for the technology
+
+The alerts of phase 26 look at the work: orders, questions, money. The new ones look at the applications. So you know the reason before
+the customers write to you. `AlertJob` asks three more questions every minute:
+
+```
+notification-service, AlertJob
+   |
+   |-- ApplicationCheck -------> all other applications:  /actuator/health/readiness, are you running?
+   |-- checkCheckouts ---------> api-gateway:             how many of the last checkouts failed?
+   |-- WaitingMessagesCheck ---> Kafka:                   how far is each service with its messages?
+```
+
+**Why does the gateway count the checkouts?** If `order-service` does not run, it cannot count its own errors. The gateway sees every answer,
+and also that there is no answer. `CheckoutCounter` counts the three steps: price, order and payment. "Sold out" is a normal answer and no error.
+
+**Why at least 3 errors?** At night there are perhaps 5 checkouts. One error is 20% then, but it can be an accident.
+
+**Why 3 minutes?** You restart an application, and it needs 20 seconds. Nobody wants an email about that.
+
+**One more application stops.** Normally, an open alert changes only its text. But if `cart-service` is down since the morning and now
+`payment-service` stops too, you must know it. So `ApplicationCheck` closes the old alert and starts a new one, with a new email.
+
+**How do we know that a message waits too long?** Kafka gives every message a number. We do not count the waiting messages: 1000 are no problem
+if they are gone in a minute, and one can be a problem. So `WaitingMessagesCheck` writes down a goal:
+
+```
+10:00   cart-service handled all messages before number 5, the topic ends at 8   -->  goal: reach 8
+10:04   it handled all before 8, the topic ends at 11                            -->  goal reached, new goal: reach 11
+10:14   it is still at 9                                                         -->  10 minutes are over: alert
+```
+
+You do not use Ask Kadai? Then remove the lines below `ai:` in the `application.yml` of `notification-service`, and no email comes about it.
+
+**Read the code in this order.** `AlertJob`, `ApplicationCheck`, `WaitingMessagesCheck`, `KafkaWaitingMessagesClient` in `notification-service`.
+Then `CheckoutCounter` and `InternalCheckoutController` in `api-gateway`.
 
 ## The patterns, and the problem each one solves
 
@@ -1235,6 +1275,7 @@ transaction is rolled back, and the message stays in the list.
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. The last use of a coupon works in the same way. | `StockItemRepository.findAndLock`, `CouponRepository.findAndLock` |
 | **Count, do not store** | A saved number can become wrong, for example after a cancelled order. We count the orders each time. | `CouponService.countUses` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
+| **Health check** | An application stopped, and nobody sees it. Another one asks every minute: are you running? | `ApplicationCheck`, `/actuator/health/readiness` |
 | **Replay** | The reason is repaired, but the message is gone from the normal topic. An admin sends it again, and nobody handles it twice. | `FailedMessageService` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
 
@@ -1346,6 +1387,7 @@ Alerts:
 
 - Every admin gets one email when a problem starts, and one reminder each day until it is gone. There is no email when it is solved.
 - There is never more than one open alert of the same kind.
+- If one more application stops, there is a new alert and a new email.
 
 Failed messages:
 
@@ -1575,6 +1617,17 @@ You do not want to wait 4 hours. So change the `application.yml` of `notificatio
 6. Write `question-waits: 4h` again, and start the service again.
 
 For a stuck order, see "Try it: the saga history". With Swagger: choose `notifications`, then `GET /api/admin/alerts` with an admin token.
+
+## Try it: an application stops
+
+1. Close the window of `payment-service`. Wait 4 minutes.
+2. Open http://localhost:18025. The email "An application of the shop is not running" says which one.
+3. As a customer, place an order. The order works, but you cannot pay it.
+4. Close the window of `order-service` too. As the customer, put something into the cart and click **Place order** three times. You see an error.
+   After one minute, there is the email "Customers cannot check out". After 4 minutes, there is a second email about the applications, with both names.
+5. When 10 minutes are over, there is also "Messages between the services wait too long", because nobody handles the messages for `payment-service`.
+6. Start both again: `scripts\run-service.cmd order-service` and `scripts\run-service.cmd payment-service`. They handle the old messages.
+7. As the admin, open http://localhost:5173/admin/alerts. Soon all are "Solved". The checkout errors need 15 minutes, until they are old.
 
 ## Try it: failed messages
 
@@ -1901,9 +1954,10 @@ unpaid order is cancelled after 15 minutes, so it is normally never stuck.
 A question to our team gets one answer, not a chat. The admin gets no email about a new question, only if it waits too long. A customer can write personal data into a question, and we do not delete old questions. The text "Ask Kadai said" comes
 from the browser of the customer, so it is a help for the admin and not a proof. Kadai knows only English words for "a person".
 
-Alerts are emails only, no SMS. If `notification-service`, `identity-service` or the mail server is down, no alert comes. If a second order gets stuck
-while the first one still is, only the number in the alert changes. There is no alert yet for many errors at
-the checkout, or if a service is not running.
+Alerts are emails only, no SMS. If `notification-service`, `identity-service` (it knows who the
+admins are) or the mail server is down, no alert comes. If a second order gets stuck
+while the first one still is, only the number in the alert changes.
+The checkout numbers start at 0 after a restart of the gateway. If you rename a consumer group in Kafka, delete the old one: nobody reads its messages, so the alert never ends.
 
 "Failed messages" shows the reason in the words of Java, so you need a developer to understand some of them. You cannot change a message, and you
 cannot send many of them with one click. An email that comes from a late message can be out of date, for example "Please pay within 15 minutes".

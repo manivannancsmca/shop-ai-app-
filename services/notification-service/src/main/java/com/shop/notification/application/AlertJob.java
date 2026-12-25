@@ -18,20 +18,31 @@ public class AlertJob {
 
     private static final Logger log = LoggerFactory.getLogger(AlertJob.class);
 
+    // In a quiet hour, 1 error in 10 checkouts is already 10%. One error alone is not an alert
+    private static final int MIN_CHECKOUT_ERRORS = 3;
+
     private final StatusClient statusClient;
     private final SupportRequestRepository supportRequestRepository;
     private final FailedMessageRepository failedMessageRepository;
     private final AlertService alertService;
+    private final ApplicationCheck applicationCheck;
+    private final WaitingMessagesCheck waitingMessagesCheck;
     private final Duration questionWaits;
+    private final int checkoutErrorPercent;
 
     public AlertJob(StatusClient statusClient, SupportRequestRepository supportRequestRepository,
                     FailedMessageRepository failedMessageRepository, AlertService alertService,
-                    @Value("${alert.question-waits}") Duration questionWaits) {
+                    ApplicationCheck applicationCheck, WaitingMessagesCheck waitingMessagesCheck,
+                    @Value("${alert.question-waits}") Duration questionWaits,
+                    @Value("${alert.checkout-error-percent}") int checkoutErrorPercent) {
         this.statusClient = statusClient;
         this.supportRequestRepository = supportRequestRepository;
         this.failedMessageRepository = failedMessageRepository;
         this.alertService = alertService;
+        this.applicationCheck = applicationCheck;
+        this.waitingMessagesCheck = waitingMessagesCheck;
         this.questionWaits = questionWaits;
+        this.checkoutErrorPercent = checkoutErrorPercent;
     }
 
     // The first check is not at the start, because the other services perhaps start at the same time
@@ -40,6 +51,9 @@ public class AlertJob {
         check("stuck orders", this::checkStuckOrders);
         check("waiting questions", this::checkQuestions);
         check("failed messages", this::checkFailedMessages);
+        check("applications", applicationCheck::run);
+        check("checkout errors", this::checkCheckouts);
+        check("waiting messages", waitingMessagesCheck::run);
         check("AI money", this::checkAiMoney);
     }
 
@@ -80,6 +94,18 @@ public class AlertJob {
                     + ". Find the reason first, then send them again.");
         } else {
             alertService.end(AlertKind.FAILED_MESSAGES);
+        }
+    }
+
+    private void checkCheckouts() {
+        Checkouts checkouts = statusClient.countCheckouts();
+        boolean tooMany = checkouts.failed() * 100 > checkoutErrorPercent * checkouts.total();
+        if (tooMany && checkouts.failed() >= MIN_CHECKOUT_ERRORS) {
+            alertService.report(AlertKind.CHECKOUT_ERRORS, "Checkouts that failed in the last minutes: "
+                    + checkouts.failed() + " of " + checkouts.total()
+                    + ". Please look at the logs of order-service and payment-service.");
+        } else {
+            alertService.end(AlertKind.CHECKOUT_ERRORS);
         }
     }
 

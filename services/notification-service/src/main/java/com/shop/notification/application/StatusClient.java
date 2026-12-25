@@ -7,4 +7,8 @@ public interface StatusClient {
 
     /** 100 means that the AI money for today is used. */
     int getUsedAiPercent();
+
+    Checkouts countCheckouts();
+
+    boolean isRunning(String url);
 }

@@ -5,6 +5,10 @@ public enum AlertKind {
     STUCK_ORDERS("Orders are stuck", "/admin/orders?stuck=true"),
     WAITING_QUESTIONS("Customers wait for an answer", "/admin/support?status=OPEN"),
     FAILED_MESSAGES("Messages between the services failed", "/admin/failed-messages?status=OPEN"),
+    APPLICATION_DOWN("An application of the shop is not running", "/admin/alerts"),
+    AI_APPLICATION_DOWN("Ask Kadai is not running", "/admin/alerts"),
+    CHECKOUT_ERRORS("Customers cannot check out", "/admin/orders"),
+    WAITING_MESSAGES("Messages between the services wait too long", "/admin/alerts"),
     AI_MONEY_50("Ask Kadai used half of its money for today", "/admin/ai"),
     AI_MONEY_80("Ask Kadai used 80% of its money for today", "/admin/ai"),
     AI_MONEY_100("Ask Kadai stopped, its money for today is used", "/admin/ai");

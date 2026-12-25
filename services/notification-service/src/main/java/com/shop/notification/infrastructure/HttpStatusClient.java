@@ -1,11 +1,13 @@
 package com.shop.notification.infrastructure;
 
+import com.shop.notification.application.Checkouts;
 import com.shop.notification.application.StatusClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
-/** Calls order-service and ai-governance-service over HTTP. The timeouts are in application.yml. */
+/** Calls our other applications over HTTP. The timeouts are in application.yml. */
 @Component
 public class HttpStatusClient implements StatusClient {
 
@@ -19,14 +21,17 @@ public class HttpStatusClient implements StatusClient {
     private final ServiceTokenClient serviceTokenClient;
     private final String orderUrl;
     private final String governanceUrl;
+    private final String gatewayUrl;
 
     public HttpStatusClient(RestClient.Builder builder, ServiceTokenClient serviceTokenClient,
                             @Value("${services.order.url}") String orderUrl,
-                            @Value("${services.governance.url}") String governanceUrl) {
+                            @Value("${services.governance.url}") String governanceUrl,
+                            @Value("${services.gateway.url}") String gatewayUrl) {
         this.restClient = builder.build();
         this.serviceTokenClient = serviceTokenClient;
         this.orderUrl = orderUrl;
         this.governanceUrl = governanceUrl;
+        this.gatewayUrl = gatewayUrl;
     }
 
     @Override
@@ -37,6 +42,21 @@ public class HttpStatusClient implements StatusClient {
     @Override
     public int getUsedAiPercent() {
         return get(governanceUrl + "/internal/ai/money", AiMoney.class).usedPercent();
+    }
+
+    @Override
+    public Checkouts countCheckouts() {
+        return get(gatewayUrl + "/internal/checkouts", Checkouts.class);
+    }
+
+    @Override
+    public boolean isRunning(String url) {
+        try {
+            restClient.get().uri(url + "/actuator/health/readiness").retrieve().toBodilessEntity();
+            return true;
+        } catch (RestClientException exception) {
+            return false; // no answer, or it answers "not ready"
+        }
     }
 
     private <T> T get(String url, Class<T> answerType) {

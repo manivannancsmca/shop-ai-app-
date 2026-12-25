@@ -37,6 +37,7 @@ public class SecurityConfig {
                 .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**", "/docs/**").permitAll()
                 // Only for admins
                 .pathMatchers("/api/admin/**").hasRole("ADMIN")
+                .pathMatchers("/internal/**").hasRole("SERVICE") // only our own services
                 // Everything else needs a login
                 .anyExchange().authenticated());
         http.oauth2ResourceServer(server -> server.jwt(Customizer.withDefaults()));
