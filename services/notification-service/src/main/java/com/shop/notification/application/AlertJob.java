@@ -54,6 +54,7 @@ public class AlertJob {
         check("applications", applicationCheck::run);
         check("checkout errors", this::checkCheckouts);
         check("waiting messages", waitingMessagesCheck::run);
+        check("AI quality", this::checkAiQuality);
         check("AI money", this::checkAiMoney);
     }
 
@@ -106,6 +107,16 @@ public class AlertJob {
                     + ". Please look at the logs of order-service and payment-service.");
         } else {
             alertService.end(AlertKind.CHECKOUT_ERRORS);
+        }
+    }
+
+    private void checkAiQuality() {
+        String weakAreas = statusClient.getWeakAiAreas();
+        if (weakAreas.isEmpty()) {
+            alertService.end(AlertKind.AI_QUALITY);
+        } else {
+            alertService.report(AlertKind.AI_QUALITY, "The last quality test did not reach the target in: " + weakAreas
+                    + ". Please look at the failed questions.");
         }
     }
 

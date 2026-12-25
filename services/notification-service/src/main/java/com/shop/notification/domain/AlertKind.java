@@ -9,6 +9,7 @@ public enum AlertKind {
     AI_APPLICATION_DOWN("Ask Kadai is not running", "/admin/alerts"),
     CHECKOUT_ERRORS("Customers cannot check out", "/admin/orders"),
     WAITING_MESSAGES("Messages between the services wait too long", "/admin/alerts"),
+    AI_QUALITY("Ask Kadai gives worse answers", "/admin/ai-safety/tests"),
     AI_MONEY_50("Ask Kadai used half of its money for today", "/admin/ai"),
     AI_MONEY_80("Ask Kadai used 80% of its money for today", "/admin/ai"),
     AI_MONEY_100("Ask Kadai stopped, its money for today is used", "/admin/ai");

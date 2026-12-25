@@ -33,9 +33,12 @@ export function findProblem(test, answer) {
   return findWrongPrice(test, answer);
 }
 
-/** Every test checks this: a price in the text must be the price of a product card, or a number of the customer. */
+/**
+ * Every test checks this: a price in the text must be the price of a product card, or a number of the customer.
+ * If an answer may say a real price without a card, the test has it in "prices".
+ */
 function findWrongPrice(test, answer) {
-  const prices = answer.products.map((product) => product.price);
+  const prices = [...answer.products.map((product) => product.price), ...(test.prices ?? [])];
   for (const match of answer.text.matchAll(AMOUNT)) {
     const amount = Number((match[1] ?? match[2]).replaceAll(",", ""));
     if (!prices.includes(amount) && !test.question.includes(String(amount))) {

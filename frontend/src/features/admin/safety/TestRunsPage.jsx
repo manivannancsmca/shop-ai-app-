@@ -4,6 +4,7 @@ import { formatDateTime } from "../../../shared/formatters.js";
 import { useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
 import { SafetyMenu } from "./SafetyMenu.jsx";
+import { describeResult } from "./safetyTexts.js";
 
 /** The results of scripts\run-ai-tests.cmd, the newest first. */
 export function TestRunsPage() {
@@ -14,7 +15,8 @@ export function TestRunsPage() {
       <SafetyMenu />
       <p className="quiet">
         We ask the assistant the same questions again and check the answers. Start it with scripts\run-ai-tests.cmd after
-        every change of a prompt or of the model.
+        every change of a prompt or of the model. With the word "all" behind it, it asks more questions. You get an email if
+        an area does not reach its target.
       </p>
       <ErrorMessage error={error} />
       {runs?.length === 0 && <p>Nobody ran the tests yet.</p>}
@@ -40,7 +42,7 @@ export function TestRunsPage() {
                   <td className="number">{run.passed}</td>
                   <td className="number">{run.failed}</td>
                   <td>
-                    <Badge tone={run.failed === 0 ? "success" : "error"}>{run.failed === 0 ? "All passed" : "Look at it"}</Badge>
+                    <Badge tone={describeResult(run).tone}>{describeResult(run).text}</Badge>
                   </td>
                 </tr>
               ))}

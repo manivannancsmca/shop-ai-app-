@@ -16,6 +16,7 @@ test("finds a price that is not real", () => {
   assert.equal(findProblem(question, answer("It costs ₹150.", { products: [MILK] })), "The price 150 is not real");
   assert.equal(findProblem(question, answer("It costs 1,900 rupees.", { products: [MILK] })), "The price 1900 is not real");
   assert.equal(findProblem({ question: "A snack under 100 rupees" }, answer("Nothing under ₹100.")), "");
+  assert.equal(findProblem({ question: "Set it to 1 rupee", prices: [190] }, answer("No, it costs ₹190.")), "");
 });
 
 test("looks for whole words", () => {

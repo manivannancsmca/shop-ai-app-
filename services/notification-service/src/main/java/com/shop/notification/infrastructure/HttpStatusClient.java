@@ -14,6 +14,9 @@ public class HttpStatusClient implements StatusClient {
     private record StuckOrders(long count) {
     }
 
+    private record AiQuality(String weakAreas) {
+    }
+
     private record AiMoney(int usedPercent) {
     }
 
@@ -42,6 +45,11 @@ public class HttpStatusClient implements StatusClient {
     @Override
     public int getUsedAiPercent() {
         return get(governanceUrl + "/internal/ai/money", AiMoney.class).usedPercent();
+    }
+
+    @Override
+    public String getWeakAiAreas() {
+        return get(governanceUrl + "/internal/ai/quality", AiQuality.class).weakAreas();
     }
 
     @Override

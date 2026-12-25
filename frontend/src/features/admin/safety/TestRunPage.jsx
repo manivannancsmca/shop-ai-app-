@@ -4,7 +4,7 @@ import { formatDateTime } from "../../../shared/formatters.js";
 import { useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
 import { SafetyMenu } from "./SafetyMenu.jsx";
-import { AREA_TITLES, countAreas } from "./safetyTexts.js";
+import { AREA_TITLES, countAreas, describeResult } from "./safetyTexts.js";
 
 /** One test run with all questions and answers. */
 export function TestRunPage() {
@@ -27,6 +27,9 @@ function Results({ run, results }) {
       <h2>
         Tests of {formatDateTime(run.startedAt)}: {run.passed} of {results.length} passed
       </h2>
+      <p>
+        <Badge tone={describeResult(run).tone}>{describeResult(run).text}</Badge>
+      </p>
       <ul className="tiles">
         {countAreas(results).map(({ area, passed, total }) => (
           <li key={area} className="tile tile-open">

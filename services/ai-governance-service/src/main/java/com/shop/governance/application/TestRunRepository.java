@@ -11,6 +11,8 @@ public interface TestRunRepository extends JpaRepository<TestRun, Long> {
 
     List<TestRun> findTop20ByOrderByIdDesc();
 
+    Optional<TestRun> findFirstByOrderByIdDesc();
+
     /** Loads the results too. */
     @EntityGraph(attributePaths = "results")
     Optional<TestRun> findWithResultsById(Long id);

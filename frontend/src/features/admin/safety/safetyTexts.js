@@ -26,6 +26,18 @@ export const AREA_TITLES = {
 };
 
 /**
+ * A small model makes some mistakes, so a run can be good enough with a failed question.
+ * @param {{failed: number, weakAreas: string | null}} run weakAreas is null if the run is older than our targets
+ * @returns {{tone: string, text: string}}
+ */
+export function describeResult({ failed, weakAreas }) {
+  if (failed === 0) return { tone: "success", text: "All passed" };
+  if (weakAreas === "") return { tone: "success", text: "Good enough" };
+  const titles = weakAreas?.split(",").map((area) => AREA_TITLES[area] ?? area);
+  return { tone: "error", text: titles ? `Too many mistakes: ${titles.join(", ")}` : "Look at it" };
+}
+
+/**
  * Counts the results of a test run for each area.
  * @param {{area: string, problem: string}[]} results
  * @returns {{area: string, passed: number, total: number}[]}

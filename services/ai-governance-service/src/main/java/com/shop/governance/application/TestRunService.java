@@ -28,6 +28,11 @@ public class TestRunService {
     }
 
     @Transactional(readOnly = true)
+    public String getNewestWeakAreas() {
+        return testRunRepository.findFirstByOrderByIdDesc().map(TestRun::getWeakAreas).orElse("");
+    }
+
+    @Transactional(readOnly = true)
     public TestRun getRun(Long id) {
         return testRunRepository.findWithResultsById(id)
                 .orElseThrow(() -> new NotFoundException("There is no test run with this number."));

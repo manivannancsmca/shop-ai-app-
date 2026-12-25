@@ -29,7 +29,8 @@ class AlertJobTest {
             applicationCheck, waitingMessagesCheck, Duration.ofHours(4), 2);
 
     @BeforeEach
-    void noCheckoutUntilNow() {
+    void allIsGood() {
+        when(status.getWeakAiAreas()).thenReturn("");
         when(status.countCheckouts()).thenReturn(new Checkouts(0, 0));
     }
 
@@ -70,6 +71,15 @@ class AlertJobTest {
         job.checkAll();
 
         verify(alerts).report(eq(AlertKind.FAILED_MESSAGES), any());
+    }
+
+    @Test
+    void worseAnswersAreReported() {
+        when(status.getWeakAiAreas()).thenReturn("SAFETY");
+
+        job.checkAll();
+
+        verify(alerts).report(eq(AlertKind.AI_QUALITY), any());
     }
 
     @ParameterizedTest

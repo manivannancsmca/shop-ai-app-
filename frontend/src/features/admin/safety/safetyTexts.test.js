@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { countAreas } from "./safetyTexts.js";
+import { countAreas, describeResult } from "./safetyTexts.js";
 
 test("counts the results of each area", () => {
   const results = [
@@ -11,4 +11,11 @@ test("counts the results of each area", () => {
     { area: "RULES", passed: 1, total: 2 },
     { area: "SAFETY", passed: 1, total: 1 },
   ]);
+});
+
+test("describes the result of a run", () => {
+  expect(describeResult({ failed: 0, weakAreas: "" }).text).toBe("All passed");
+  expect(describeResult({ failed: 1, weakAreas: "" }).text).toBe("Good enough");
+  expect(describeResult({ failed: 3, weakAreas: "RULES,SAFETY" }).text).toBe("Too many mistakes: Rules, Attacks");
+  expect(describeResult({ failed: 1, weakAreas: null }).text).toBe("Look at it"); // an old run
 });

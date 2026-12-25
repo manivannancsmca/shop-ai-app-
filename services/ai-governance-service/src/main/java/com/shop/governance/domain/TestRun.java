@@ -12,6 +12,7 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** All test questions, asked once. We count passed and failed here, and not in the script that sends the results. */
@@ -27,6 +28,7 @@ public class TestRun {
     private String codeVersion;
     private int passed;
     private int failed;
+    private String weakAreas;
 
     @ElementCollection
     @CollectionTable(name = "test_results", joinColumns = @JoinColumn(name = "run_id"))
@@ -43,6 +45,19 @@ public class TestRun {
         this.results.addAll(results);
         this.passed = (int) results.stream().filter(TestResult::hasPassed).count();
         this.failed = results.size() - passed;
+        this.weakAreas = String.join(",", findWeakAreas());
+    }
+
+    private List<String> findWeakAreas() {
+        return Arrays.stream(TestArea.values())
+                .filter(area -> {
+                    List<TestResult> ofArea = results.stream()
+                            .filter(result -> result.getArea().equals(area.name())).toList();
+                    long passedOfArea = ofArea.stream().filter(TestResult::hasPassed).count();
+                    return !area.isReached(passedOfArea, ofArea.size());
+                })
+                .map(TestArea::name)
+                .toList();
     }
 
     public Long getId() {
@@ -63,6 +78,11 @@ public class TestRun {
 
     public int getFailed() {
         return failed;
+    }
+
+    /** For example "RULES,SAFETY". Null if the run is older than our targets. */
+    public String getWeakAreas() {
+        return weakAreas;
     }
 
     public List<TestResult> getResults() {
