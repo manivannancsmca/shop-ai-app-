@@ -1,6 +1,7 @@
 package com.shop.order.domain;
 
 import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -58,6 +59,10 @@ public class Order {
 
     private Instant placedAt;
 
+    /** The words for the search of the admin, see OrderWords. */
+    @Column(columnDefinition = "TEXT")
+    private String searchText;
+
     /** Who brings the parcel, and its number there. Empty until the order is shipped. */
     private String courier;
     private String trackingNumber;
@@ -82,6 +87,7 @@ public class Order {
         this.total = quote.getTotal();
         this.currency = quote.getCurrency();
         this.placedAt = Instant.now();
+        this.searchText = createSearchText();
         changeStatus(OrderStatus.PLACED, "We received your order.");
     }
 
@@ -162,6 +168,16 @@ public class Order {
         return null;
     }
 
+    private String createSearchText() {
+        List<String> texts = new ArrayList<>(
+                List.of(address.fullName(), address.mobile(), address.city(), address.pinCode()));
+        for (OrderItem item : items) {
+            texts.add(item.name());
+            texts.add(item.sku());
+        }
+        return OrderWords.toSearchText(texts);
+    }
+
     private void changeStatus(OrderStatus newStatus, String note) {
         this.status = newStatus;
         this.history.add(new StatusChange(newStatus, note, Instant.now()));
@@ -225,6 +241,10 @@ public class Order {
 
     public Instant getPlacedAt() {
         return placedAt;
+    }
+
+    public String getSearchText() {
+        return searchText;
     }
 
     public String getCourier() {

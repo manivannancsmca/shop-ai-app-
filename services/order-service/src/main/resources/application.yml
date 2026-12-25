@@ -23,6 +23,8 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # Flyway creates the tables, Hibernate only checks them
+    properties:
+      hibernate.default_batch_fetch_size: 100   # loads the items of all orders of a page together, not one by one
   http:
     clients:   # never wait forever for another service
       connect-timeout: 1s

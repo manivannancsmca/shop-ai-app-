@@ -1,5 +1,6 @@
 package com.shop.order.api;
 
+import com.shop.order.application.OrderSearchService;
 import com.shop.order.application.SagaHistoryService;
 import com.shop.order.application.ShippingService;
 import com.shop.order.domain.Order;
@@ -24,10 +25,13 @@ import java.util.List;
 public class AdminOrderController {
 
     private final ShippingService shippingService;
+    private final OrderSearchService orderSearchService;
     private final SagaHistoryService sagaHistoryService;
 
-    public AdminOrderController(ShippingService shippingService, SagaHistoryService sagaHistoryService) {
+    public AdminOrderController(ShippingService shippingService, OrderSearchService orderSearchService,
+                                SagaHistoryService sagaHistoryService) {
         this.shippingService = shippingService;
+        this.orderSearchService = orderSearchService;
         this.sagaHistoryService = sagaHistoryService;
     }
 
@@ -38,6 +42,18 @@ public class AdminOrderController {
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return toResponse(shippingService.listOrders(status, customerId, page, size), page, size);
+    }
+
+    /**
+     * POST and not GET, because the text can be a name or a mobile number. The address of a call is written
+     * into logs and traces, and personal data must not be there. The body is not written anywhere.
+     */
+    @PostMapping("/search")
+    public OrderSearchResponse search(@Valid @RequestBody SearchOrdersRequest request) {
+        OrderSearchService.Result result = orderSearchService.search(
+                request.text(), request.status(), request.page(), request.size());
+        List<OrderResponse> orders = result.orders().stream().map(OrderResponse::from).toList();
+        return new OrderSearchResponse(orders, request.page(), request.size(), result.total(), result.hasMore());
     }
 
     /** Orders that wait much too long for another service, for example because it is not running. */

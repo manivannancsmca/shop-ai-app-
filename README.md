@@ -1111,6 +1111,28 @@ admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds u
 **Read the code in this order.** `DashboardPage.jsx`, `period.js`, `reportMath.js`, `RevenueChart.jsx`. On the server:
 `AdminReportController`, `SalesReportService`, `SalesReport`.
 
+## The search in the order list
+
+http://localhost:5173/admin/orders finds an order while the admin types: by order number, name, mobile, city, PIN code, product or
+tracking number. All words must be there, and the beginning of a word is enough: `rav chen` finds Ravi in Chennai.
+
+```
+website, 250 ms after the last letter -- POST /api/admin/orders/search --> order-service
+    an order number or a tracking number?  --> exactly this order
+    a rare word                            --> full-text index of MySQL
+    more than 1000 orders have the word    --> read from the newest order back, until there are enough
+```
+
+- **Why two ways for words?** The full-text index is fast for a rare word. But for a city that is in half of all orders, sorting them
+  takes too long. Then reading from the newest order back is faster.
+- **Why "1,000+"?** Nobody reads more than 1000 results, and counting all of them takes time. The answer has `hasMore`.
+- **Why does every saved word start with `w_`?** MySQL leaves out short words like "Om" and common words like "will".
+- **How fast?** The requirements say: the 95th percentile (p95) of a search is under 500 ms. We measured `order-service` alone, with 200,000 orders and
+  2 processor cores for MySQL: 141 ms at 10 searches per second. At 30 per second it was 862 ms, so many more admins need a bigger database.
+
+**Read the code in this order.** `V8__add_order_search.sql`, `OrderWords`, `OrderSearchService`, `MySqlOrderFinder`. On the website:
+`AdminOrdersPage.jsx`, `PageNumbers.jsx`.
+
 ## Phase 26: alerts for the admin
 
 The dashboard shows problems, but only if somebody looks at it. Now the shop writes an email.

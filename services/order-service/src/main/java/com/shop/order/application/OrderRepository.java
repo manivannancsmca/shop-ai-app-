@@ -54,6 +54,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             """)
     Page<Order> findStuck(Instant time, Pageable pageable);
 
+    boolean existsByIdAndStatus(Long id, OrderStatus status);
+
+    List<Order> findByIdInOrderByIdDesc(List<Long> ids);
+
     Page<Order> findByCustomerId(String customerId, Pageable pageable);
 
     @Query("select o.id from Order o where o.status in :statuses and o.placedAt < :time order by o.id")

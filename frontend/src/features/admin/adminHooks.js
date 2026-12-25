@@ -46,6 +46,26 @@ export function useSalesReport({ from, to }) {
   return useAdminList("/api/admin/reports/sales", new URLSearchParams({ from, to }));
 }
 
+/**
+ * One page of the order list.
+ * With a text, it is a POST and not a GET, for the same reason as in useCustomers: the text can be a name.
+ * @param {{text: string, status: string, isStuck: boolean, page: number, size: number}} filter
+ */
+export function useOrders({ text, status, isStuck, page, size }) {
+  return useQuery({
+    queryKey: ["admin", "list", "orders", text, status, isStuck, page, size],
+    queryFn: () => {
+      if (text && !isStuck) {
+        return request("POST", "/api/admin/orders/search", { text, status: status || null, page, size });
+      }
+      const params = new URLSearchParams({ page, size });
+      if (status && !isStuck) params.set("status", status);
+      return request("GET", `/api/admin/orders${isStuck ? "/stuck" : ""}?${params}`);
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useAdminOrder(id) {
   return useQuery({
     queryKey: ["admin", "order", id],
