@@ -32,6 +32,9 @@ spring:
     producer:   # only used to send broken messages to the dead-letter topic
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
 
+governance:
+  delete-old-texts-every: 1h   # texts of customers that are older than 30 days
+
 # Where the Avro schemas are stored
 schema-registry:
   url: http://localhost:18081

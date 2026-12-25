@@ -2,6 +2,7 @@ package com.shop.assistant.api;
 
 import com.shop.assistant.application.AssistantOffException;
 import com.shop.assistant.application.LimitReachedException;
+import com.shop.assistant.application.NotFoundException;
 import com.shop.assistant.application.ServiceUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,6 +39,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AssistantOffException.class)
     public ProblemDetail handleOff(AssistantOffException exception) {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "ASSISTANT_OFF", exception.getMessage());
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ProblemDetail handleNotFound(NotFoundException exception) {
+        return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", exception.getMessage());
     }
 
     @ExceptionHandler(ServiceUnavailableException.class)

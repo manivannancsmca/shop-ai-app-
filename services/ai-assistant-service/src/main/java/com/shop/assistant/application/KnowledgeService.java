@@ -70,6 +70,10 @@ public class KnowledgeService {
      */
     public List<Evidence> findSources(String answer, List<Evidence> evidence) {
         long best = evidence.stream().mapToLong(part -> countSameWords(answer, part)).max().orElse(0);
+        if (best == 0) {
+            // The answer is only "No." Then we show the two best parts
+            return evidence.stream().limit(2).toList();
+        }
         return evidence.stream()
                 .filter(part -> countSameWords(answer, part) > best * 0.7)
                 .limit(2)

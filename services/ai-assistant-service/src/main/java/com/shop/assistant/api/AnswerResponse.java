@@ -8,11 +8,12 @@ import com.shop.assistant.domain.Source;
 
 import java.util.List;
 
-public record AnswerResponse(String text, List<Product> products, List<Source> sources, List<Order> orders,
+/** answerId is needed to rate the answer. */
+public record AnswerResponse(String answerId, String text, List<Product> products, List<Source> sources, List<Order> orders,
                              List<Review> reviews, String quoteId, int usedPercent) {
 
-    public static AnswerResponse from(Answer answer, int usedPercent) {
-        return new AnswerResponse(answer.text(), answer.products(), answer.sources(), answer.orders(),
+    public static AnswerResponse from(String answerId, Answer answer, int usedPercent) {
+        return new AnswerResponse(answerId, answer.text(), answer.products(), answer.sources(), answer.orders(),
                 answer.reviews(), answer.quoteId(), usedPercent);
     }
 }

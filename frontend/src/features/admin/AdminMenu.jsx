@@ -27,6 +27,7 @@ const GROUPS = [
       { to: "/admin/reviews", text: "Reviews", icon: "star" },
       { to: "/admin/documents", text: "Help documents", icon: "document" },
       { to: "/admin/ai", text: "AI assistant", icon: "chat" },
+      { to: "/admin/ai-safety", text: "AI safety", icon: "shield" },
     ],
   },
 ];

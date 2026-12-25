@@ -88,6 +88,16 @@
   & .scroll-table td:not(:first-child), & .days { white-space: nowrap; }
   & .card > .table-box { margin-bottom: 0; margin-inline: calc(-1 * var(--space-5)); border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
 
+  /* AI safety */
+  & .sub-menu { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-4) 0; border-bottom: 1px solid var(--border-light); }
+  & .sub-menu a { padding: var(--space-2) 0; border-bottom: 3px solid transparent; color: var(--text-secondary); font-weight: var(--weight-medium); text-decoration: none; }
+  & .sub-menu a[aria-current] { border-color: var(--primary); color: var(--primary); }
+  & .safety-text { max-width: 50rem; margin-bottom: var(--space-4); }
+  & .safety-text h2 { margin: var(--space-3) 0 var(--space-1); }
+  & .safety-text, & .long-text { overflow-wrap: anywhere; white-space: pre-line; }
+  & .table-box:has(.long-text) table { min-width: 44rem; }
+  & .tiles + .table-box { margin-top: var(--space-5); }
+
   /* The answer of the search */
   & .result-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--border-light); }
 

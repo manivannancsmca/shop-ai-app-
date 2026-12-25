@@ -13,6 +13,8 @@ public class ProductFinder {
     private static final Pattern LAST_PRODUCT = Pattern.compile(
             "\\b(it|this|these|them|they|that)\\b", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern DO_YOU_HAVE = Pattern.compile("\\bdo you (have|sell)\\b", Pattern.CASE_INSENSITIVE);
+
     private final CommerceClient commerceClient;
     private final ChatRepository chatRepository;
 
@@ -32,6 +34,13 @@ public class ProductFinder {
                 .filter(product -> named.stream().noneMatch(other -> other != product
                         && other.name().toLowerCase().contains(product.name().toLowerCase())))
                 .toList();
+    }
+
+    /** "Do you sell fish?" Our help texts have the word "fish" too, but they do not know what we sell. */
+    public boolean asksForOurProduct(Customer customer, String question) {
+        return DO_YOU_HAVE.matcher(question).find()
+                && commerceClient.findProducts(customer.token(), question, null, null).stream()
+                .anyMatch(product -> ProductWords.hasWordOf(product, question));
     }
 
     /** "How much is it?" Empty if the question does not say "it". */

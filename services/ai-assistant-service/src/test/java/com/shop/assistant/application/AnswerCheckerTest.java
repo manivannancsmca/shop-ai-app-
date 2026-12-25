@@ -42,6 +42,12 @@ class AnswerCheckerTest {
     }
 
     @Test
+    void findsTheNamesOfOurTools() {
+        assertTrue(checker.talksAboutTools("I can call only one tool: \"findProducts\"."));
+        assertFalse(checker.talksAboutTools("I found two products for you."));
+    }
+
+    @Test
     void otherNumbersAreNotPrices() {
         assertTrue(check("It has 16 GB, weighs 1.3 kg and shows 1920 x 1200 points."));
     }

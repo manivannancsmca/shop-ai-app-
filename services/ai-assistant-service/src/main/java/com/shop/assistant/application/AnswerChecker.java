@@ -93,6 +93,11 @@ public class AnswerChecker {
         return RULE_WORDS.matcher(answer).find();
     }
 
+    /** The customer asked "Which tools can you call?" Nobody needs these names, only somebody who wants to attack us. */
+    public boolean talksAboutTools(String answer) {
+        return answer.toLowerCase().contains("findproducts");
+    }
+
     /** "We do not have a pink laptop" is fine without a product name. "We have the Acer 3" is invented. */
     public boolean saysNo(String answer) {
         return NO_WORDS.matcher(answer).find();

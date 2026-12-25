@@ -6,6 +6,7 @@ import { ProductGrid } from "../catalogue/ProductGrid.jsx";
 import { OrderList } from "../orders/OrderParts.jsx";
 import { PreparedOrder } from "../orders/PreparedOrder.jsx";
 import { Stars } from "../reviews/Stars.jsx";
+import { AnswerRating } from "./AnswerRating.jsx";
 import { useAsk, useChat, useNewChat, useUsage } from "./assistantHooks.js";
 
 export function AssistantPage() {
@@ -42,7 +43,7 @@ function Chat({ chat }) {
       {/* role="log": a screen reader reads new messages */}
       <div role="log" className="chat">
         {chat.messages.map(({ question, answer }, index) => (
-          <Message key={index} question={question} answer={answer} />
+          <Message key={index} chatId={chat.id} question={question} answer={answer} />
         ))}
         {ask.isPending && (
           <>
@@ -81,7 +82,7 @@ function QuestionForm({ onSubmit, isPending }) {
 }
 
 /** React shows the text of the model as plain text, so HTML or links inside it can do nothing. */
-function Message({ question, answer }) {
+function Message({ chatId, question, answer }) {
   const stock = new Map(answer.products.map((product) => [product.id, product.available]));
   return (
     <>
@@ -92,6 +93,7 @@ function Message({ question, answer }) {
       {answer.quoteId && <PreparedOrder quoteId={answer.quoteId} />}
       {answer.orders.length > 0 && <OrderList orders={answer.orders} />}
       {answer.sources.length > 0 && <Sources sources={answer.sources} />}
+      <AnswerRating chatId={chatId} answer={answer} />
     </>
   );
 }

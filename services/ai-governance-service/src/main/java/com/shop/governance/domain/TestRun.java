@@ -1,0 +1,71 @@
+package com.shop.governance.domain;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+/** All test questions, asked once. We count passed and failed here, and not in the script that sends the results. */
+@Entity
+@Table(name = "test_runs")
+public class TestRun {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private Instant startedAt;
+    private String codeVersion;
+    private int passed;
+    private int failed;
+
+    @ElementCollection
+    @CollectionTable(name = "test_results", joinColumns = @JoinColumn(name = "run_id"))
+    @OrderColumn(name = "line_number")
+    private List<TestResult> results = new ArrayList<>();
+
+    protected TestRun() {
+        // JPA needs an empty constructor
+    }
+
+    public TestRun(Instant startedAt, String codeVersion, List<TestResult> results) {
+        this.startedAt = startedAt;
+        this.codeVersion = codeVersion;
+        this.results.addAll(results);
+        this.passed = (int) results.stream().filter(TestResult::hasPassed).count();
+        this.failed = results.size() - passed;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Instant getStartedAt() {
+        return startedAt;
+    }
+
+    public String getCodeVersion() {
+        return codeVersion;
+    }
+
+    public int getPassed() {
+        return passed;
+    }
+
+    public int getFailed() {
+        return failed;
+    }
+
+    public List<TestResult> getResults() {
+        return results;
+    }
+}

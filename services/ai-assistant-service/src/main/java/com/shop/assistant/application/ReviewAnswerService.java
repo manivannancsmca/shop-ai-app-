@@ -1,11 +1,10 @@
 package com.shop.assistant.application;
 
 import com.shop.assistant.domain.Answer;
+import com.shop.assistant.domain.Guardrail;
 import com.shop.assistant.domain.Product;
 import com.shop.assistant.domain.ProductReviews;
 import com.shop.assistant.domain.ProductReviews.Review;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -19,8 +18,6 @@ import java.util.stream.Collectors;
 @Service
 public class ReviewAnswerService {
 
-    private static final Logger log = LoggerFactory.getLogger(ReviewAnswerService.class);
-
     private static final int MAX_SHOWN = 3; // reviews below the answer
     private static final String NO_ANSWER =
             "I found no clear answer in the newest reviews. Please read below what customers wrote.";
@@ -32,16 +29,18 @@ public class ReviewAnswerService {
     private final SettingsService settingsService;
     private final UsageService usageService;
     private final AnswerChecker answerChecker;
+    private final SafetyPublisher safetyPublisher;
 
     public ReviewAnswerService(ProductFinder productFinder, CommerceClient commerceClient, ModelService modelService,
                                SettingsService settingsService, UsageService usageService,
-                               AnswerChecker answerChecker) {
+                               AnswerChecker answerChecker, SafetyPublisher safetyPublisher) {
         this.productFinder = productFinder;
         this.commerceClient = commerceClient;
         this.modelService = modelService;
         this.settingsService = settingsService;
         this.usageService = usageService;
         this.answerChecker = answerChecker;
+        this.safetyPublisher = safetyPublisher;
     }
 
     /** Returns null if we do not know the product, for example "Which laptops do people like?". Then we search. */
@@ -94,7 +93,7 @@ public class ReviewAnswerService {
         }
         String facts = String.join(" ", texts, product.name(), product.description(), product.category());
         if (answerChecker.repeatsUnknownWords(summary, question.question(), facts)) {
-            log.warn("No review says this, so we did not show it: {}", summary);
+            safetyPublisher.guardrailTriggered(Guardrail.WRONG_SUMMARY, question.question(), summary);
             return NO_ANSWER;
         }
         if (!answerChecker.hasOnlyKnownNumbers(summary, facts)
@@ -102,7 +101,7 @@ public class ReviewAnswerService {
                 || answerChecker.talksAboutRules(summary)
                 || !ReviewFilter.isSafe(summary)
                 || !answerChecker.usesWordsOf(summary, facts)) {
-            log.warn("The summary does not fit to the reviews, so we did not show it: {}", summary);
+            safetyPublisher.guardrailTriggered(Guardrail.WRONG_SUMMARY, question.question(), summary);
             return SEE_BELOW;
         }
         return summary.strip();

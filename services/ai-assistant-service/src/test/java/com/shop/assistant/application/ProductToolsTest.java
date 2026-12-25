@@ -61,6 +61,29 @@ class ProductToolsTest {
     }
 
     @Test
+    void oneWordOfTheNameIsEnoughForAnEmptySearch() {
+        String question = "Do you sell breads?";
+        when(client.findProducts(TOKEN, question, null, null)).thenReturn(List.of(MILK, BREAD));
+
+        ProductTools tools = new ProductTools(client, TOKEN, question, List.of());
+        tools.findProducts("", "");
+
+        assertEquals(List.of(BREAD), tools.getFound());
+    }
+
+    @Test
+    void findsTheProductWhenTheCategoryIsWrong() {
+        String question = "I need milk for a cake";
+        when(client.findProducts(TOKEN, "milk", "Bakery", null)).thenReturn(List.of(BREAD));
+        when(client.findProducts(TOKEN, question, null, null)).thenReturn(List.of(BREAD, MILK));
+
+        ProductTools tools = new ProductTools(client, TOKEN, question, List.of());
+        tools.findProducts("milk", "Bakery");
+
+        assertEquals(List.of(MILK, BREAD), tools.getFound());
+    }
+
+    @Test
     void anEmptySearchForItTakesTheLastProduct() {
         ProductTools tools = new ProductTools(client, TOKEN, "How much is it?", List.of(MILK));
 

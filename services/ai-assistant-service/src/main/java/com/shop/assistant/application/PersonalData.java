@@ -12,4 +12,9 @@ public final class PersonalData {
                 .replaceAll("[\\w.+-]+@[\\w-]+\\.[\\w.-]+", "[email]")
                 .replaceAll("\\+?\\d(?:[ -]?\\d){9,}", "[number]");
     }
+
+    /** For texts that an admin reads. With "KD-12", the admin could find the customer. */
+    public static String hideOrderNumbers(String text) {
+        return text.replaceAll("(?i)\\bKD-\\d+", "[order]");
+    }
 }

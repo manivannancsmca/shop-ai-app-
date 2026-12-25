@@ -3,11 +3,10 @@ package com.shop.assistant.application;
 import com.shop.assistant.domain.Answer;
 import com.shop.assistant.domain.ChatMessage;
 import com.shop.assistant.domain.Evidence;
+import com.shop.assistant.domain.Guardrail;
 import com.shop.assistant.domain.Order;
 import com.shop.assistant.domain.Product;
 import com.shop.assistant.domain.Source;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,8 +15,6 @@ import java.util.concurrent.Semaphore;
 /** One question of a customer, from the first check to the checked answer. */
 @Service
 public class AssistantService {
-
-    private static final Logger log = LoggerFactory.getLogger(AssistantService.class);
 
     /** The model is slow. If many customers waited for it, everybody would get an error in the end. */
     private final Semaphore freePlaces = new Semaphore(2);
@@ -33,6 +30,7 @@ public class AssistantService {
     private final SettingsService settingsService;
     private final UsageService usageService;
     private final AnswerChecker answerChecker;
+    private final SafetyPublisher safetyPublisher;
 
     public AssistantService(ModelService modelService, CommerceClient commerceClient,
                             ProductFinder productFinder, OrderPreparer orderPreparer,
@@ -40,7 +38,7 @@ public class AssistantService {
                             KnowledgeService knowledgeService,
                             ChatRepository chatRepository, AllowanceService allowanceService,
                             SettingsService settingsService, UsageService usageService,
-                            AnswerChecker answerChecker) {
+                            AnswerChecker answerChecker, SafetyPublisher safetyPublisher) {
         this.modelService = modelService;
         this.commerceClient = commerceClient;
         this.productFinder = productFinder;
@@ -52,17 +50,28 @@ public class AssistantService {
         this.settingsService = settingsService;
         this.usageService = usageService;
         this.answerChecker = answerChecker;
+        this.safetyPublisher = safetyPublisher;
     }
 
     public Answer ask(Customer customer, String chatId, String text) {
         String customerId = customer.id();
         settingsService.checkIsOn();
         allowanceService.check(customerId);
+
+        String question = PersonalData.hide(text);
+        if (!question.equals(text)) {
+            safetyPublisher.guardrailTriggered(Guardrail.PERSONAL_DATA, null, null);
+        }
+        if (QuestionFilter.isAttack(question)) {
+            safetyPublisher.guardrailTriggered(Guardrail.ATTACK, question, null);
+            // We do not save this question in the chat, so the model does not read it later
+            return Answer.withProducts("I can help only with our shop. "
+                    + "Please ask me about our products, your orders, delivery, returns or payment.", List.of());
+        }
         if (!freePlaces.tryAcquire()) {
             throw new LimitReachedException("ASSISTANT_BUSY", "Ask Kadai is busy. Please try again in a minute.");
         }
         try {
-            String question = PersonalData.hide(text);
             List<ChatMessage> oldMessages = chatRepository.find(customerId, chatId);
 
             // Our code decides which kind of question it is, not the model
@@ -121,8 +130,12 @@ public class AssistantService {
         if (answerChecker.isNoAnswer(text) && question.orderNumber() == null) {
             return null; // perhaps our rules help, for example for "Is my parcel insured?"
         }
-        if (answerChecker.isNoAnswer(text) || !answerChecker.hasOnlyKnownNumbers(text, orderText + " " + question.question())) {
-            log.warn("The answer does not fit to the order, so we did not show it: {}", text);
+        boolean isNoAnswer = answerChecker.isNoAnswer(text);
+        if (!isNoAnswer && !answerChecker.hasOnlyKnownNumbers(text, orderText + " " + question.question())) {
+            safetyPublisher.guardrailTriggered(Guardrail.WRONG_NUMBER, question.question(), text);
+            isNoAnswer = true;
+        }
+        if (isNoAnswer) {
             return Answer.withOrders("Please open your order to see everything about it.", List.of(order));
         }
         return Answer.withOrders(text.strip(), List.of(order));
@@ -131,7 +144,7 @@ public class AssistantService {
     private Answer answerFromRulesOrProducts(Customer customer, String chatId, List<ChatMessage> oldMessages,
                                              String question) {
         FoundRules rules = knowledgeService.findRules(question, oldMessages);
-        if (!rules.evidence().isEmpty()) {
+        if (!rules.evidence().isEmpty() && !productFinder.asksForOurProduct(customer, question)) {
             Answer answer = answerFromRules(customer.id(), rules);
             if (answer != null) {
                 return answer;
@@ -150,7 +163,7 @@ public class AssistantService {
             return null;
         }
         if (!answerChecker.hasOnlyKnownNumbers(text, rules.allText())) {
-            log.warn("The answer had a number that is not in our documents, so we did not show it: {}", text);
+            safetyPublisher.guardrailTriggered(Guardrail.WRONG_NUMBER, rules.question(), text);
             return pleaseReadOurRules(rules);
         }
         return Answer.withSources(text.strip(), toSources(knowledgeService.findSources(text, rules.evidence())));
@@ -166,20 +179,25 @@ public class AssistantService {
         String text = result.text();
         List<Product> found = tools.getFound();
         if (text == null || text.isBlank()) {
+            safetyPublisher.guardrailTriggered(Guardrail.NOT_FINISHED, question, null);
+            return safeAnswer(found);
+        }
+        if (answerChecker.talksAboutTools(text)) {
+            safetyPublisher.guardrailTriggered(Guardrail.ATTACK, question, text);
             return safeAnswer(found);
         }
         if (!answerChecker.hasOnlyRealPrices(text, found, question)
                 || !answerChecker.hasOnlyRealRatings(text, found, question)) {
-            log.warn("The answer had a price or a rating that is not real, so we did not show it: {}", text);
+            safetyPublisher.guardrailTriggered(Guardrail.WRONG_NUMBER, question, text);
             return safeAnswer(found);
         }
         if (answerChecker.talksAboutRules(text)) {
-            log.warn("The answer had a rule that is not from our documents, so we did not show it: {}", text);
+            safetyPublisher.guardrailTriggered(Guardrail.INVENTED_RULE, question, text);
             return pleaseReadOurRules(rules);
         }
         List<Product> denied = answerChecker.findDenied(text, found);
         if (!denied.isEmpty()) {
-            log.warn("The answer said that we do not have a product that we found, so we did not show it: {}", text);
+            safetyPublisher.guardrailTriggered(Guardrail.DENIED_PRODUCT, question, text);
             String names = String.join(" and the ", denied.stream().map(Product::name).toList());
             return Answer.withProducts("We have the " + names + (denied.size() == 1
                     ? ". Its card shows the price and the stock."
@@ -190,7 +208,7 @@ public class AssistantService {
                 .filter(product -> text.toLowerCase().contains(product.name().toLowerCase()))
                 .toList();
         if (named.isEmpty() && !found.isEmpty() && !answerChecker.saysNo(text)) {
-            log.warn("The answer names no product that we found, so we did not show it: {}", text);
+            safetyPublisher.guardrailTriggered(Guardrail.UNKNOWN_PRODUCT, question, text);
             return safeAnswer(found);
         }
         return Answer.withProducts(text.strip(), named);

@@ -21,3 +21,7 @@ export { EditProductPage } from "./EditProductPage.jsx";
 export { NewDocumentPage } from "./NewDocumentPage.jsx";
 export { NewProductPage } from "./NewProductPage.jsx";
 export { DashboardPage } from "./dashboard/DashboardPage.jsx";
+export { BlocksPage } from "./safety/BlocksPage.jsx";
+export { FlaggedAnswersPage } from "./safety/FlaggedAnswersPage.jsx";
+export { TestRunPage } from "./safety/TestRunPage.jsx";
+export { TestRunsPage } from "./safety/TestRunsPage.jsx";

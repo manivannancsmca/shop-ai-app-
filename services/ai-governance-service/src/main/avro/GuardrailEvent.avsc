@@ -1,0 +1,14 @@
+{
+  "type": "record",
+  "name": "GuardrailEvent",
+  "namespace": "com.shop.events",
+  "doc": "The assistant stopped a question or an answer. There is no customer id, because the event has text. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string", "doc": "GuardrailTriggered" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "guardrail", "type": "string", "doc": "Which check it was, for example WRONG_NUMBER" },
+    { "name": "question", "type": "string", "doc": "Without emails, long numbers and order numbers. Empty for PERSONAL_DATA" },
+    { "name": "blockedAnswer", "type": "string", "doc": "What the model wrote and nobody saw. Empty if we did not ask the model" }
+  ]
+}

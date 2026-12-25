@@ -1,6 +1,7 @@
 package com.shop.governance.api;
 
 import com.shop.governance.domain.BusinessRuleException;
+import com.shop.governance.domain.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -41,6 +42,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleSameTimeChange(OptimisticLockingFailureException exception) {
         return problem(HttpStatus.CONFLICT, "STALE_VERSION",
                 "Someone else changed the settings. Load them again and retry.");
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    public ProblemDetail handleNotFound(NotFoundException exception) {
+        return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", exception.getMessage());
     }
 
     /** Never show internal details to the caller. They go to the log only. */

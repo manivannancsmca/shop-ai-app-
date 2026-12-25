@@ -35,6 +35,21 @@ export function useAsk(chatId) {
   });
 }
 
+/** Tells us if an answer was helpful. The chat remembers it, so the question does not come again. */
+export function useRateAnswer(chatId, answerId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (rating) => request("POST", `/api/ai/chats/${chatId}/answers/${answerId}/rating`, rating),
+    onSuccess: () =>
+      queryClient.setQueryData(CHAT, (chat) => ({
+        ...chat,
+        messages: chat.messages.map((message) =>
+          message.answer.answerId === answerId ? { ...message, answer: { ...message.answer, isRated: true } } : message,
+        ),
+      })),
+  });
+}
+
 /** Deletes the chat on the server too, and starts with an empty one. */
 export function useNewChat(chatId) {
   const queryClient = useQueryClient();

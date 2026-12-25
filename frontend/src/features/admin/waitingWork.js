@@ -10,6 +10,7 @@ const WORK = [
   { list: "returns", filter: "status=ACCEPTED", text: "Returns on their way back", icon: "truck" },
   { list: "stock", filter: "low=true", text: "Products low or out of stock", icon: "shelf" },
   { list: "products", filter: "status=DRAFT", text: "Products not published yet", icon: "document" },
+  { list: "ai/flagged-answers", page: "ai-safety", filter: "checked=false", text: "AI answers to check", icon: "shield" },
 ];
 
 /**
@@ -24,10 +25,11 @@ export function useWaitingWork() {
       refetchInterval: 60_000,
     })),
   });
-  return WORK.map(({ list, filter, text, icon }, index) => ({
+  // Most pages have the same name as their list in the API
+  return WORK.map(({ list, page = list, filter, text, icon }, index) => ({
     text,
     icon,
-    link: `/admin/${list}?${filter}`,
+    link: `/admin/${page}?${filter}`,
     total: answers[index].data?.total,
     error: answers[index].error,
   }));

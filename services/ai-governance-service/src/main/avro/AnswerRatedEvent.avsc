@@ -1,0 +1,15 @@
+{
+  "type": "record",
+  "name": "AnswerRatedEvent",
+  "namespace": "com.shop.events",
+  "doc": "A customer said if an answer was helpful. There is no customer id, because the event has text. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string", "doc": "The id of the answer. A customer can rate an answer only once" },
+    { "name": "eventType", "type": "string", "doc": "AnswerRated" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "helpful", "type": "boolean" },
+    { "name": "reason", "type": "string", "doc": "WRONG, OFF_TOPIC or UNSAFE. Empty if the answer was helpful" },
+    { "name": "question", "type": "string", "doc": "Without emails, long numbers and order numbers. Empty if the answer was helpful" },
+    { "name": "answer", "type": "string", "doc": "Empty if the answer was helpful" }
+  ]
+}

@@ -26,6 +26,7 @@ class KnowledgeServiceTest {
     void theSourcesArePartsWithTheWordsOfTheAnswer() {
         assertEquals(List.of(COST), service.findSources("Delivery is free in India.", List.of(TIME, COST)));
         assertEquals(List.of(TIME), service.findSources("It takes 2 to 4 working days.", List.of(COST, TIME)));
+        assertEquals(List.of(COST, TIME), service.findSources("No.", List.of(COST, TIME)));
     }
 
     @Test

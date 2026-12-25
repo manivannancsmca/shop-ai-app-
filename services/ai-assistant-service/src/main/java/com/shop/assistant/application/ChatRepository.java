@@ -1,6 +1,7 @@
 package com.shop.assistant.application;
 
 import com.shop.assistant.domain.ChatMessage;
+import com.shop.assistant.domain.RatedAnswer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
@@ -40,7 +41,7 @@ public class ChatRepository {
     }
 
     public void delete(String customerId, String chatId) {
-        redis.delete(List.of(key(customerId, chatId), productsKey(customerId, chatId)));
+        redis.delete(List.of(key(customerId, chatId), productsKey(customerId, chatId), answersKey(customerId, chatId)));
     }
 
     /** The names on the product cards of the last answer. We need them for "I want to buy it". */
@@ -53,6 +54,30 @@ public class ChatRepository {
         redis.delete(key);
         redis.opsForList().rightPushAll(key, names);
         redis.expire(key, validFor);
+    }
+
+    /** Remembers an answer until the customer rates it. The question becomes one line, the answer comes after it. */
+    public void saveAnswer(String customerId, String chatId, String answerId, RatedAnswer answer) {
+        String key = answersKey(customerId, chatId);
+        String question = answer.question().replaceAll("\\s+", " ");
+        redis.opsForHash().put(key, answerId, question + "\n" + answer.answer());
+        redis.expire(key, validFor);
+    }
+
+    /** Reads the answer and deletes it, so it can be rated only once. Returns null if it is not there. */
+    public RatedAnswer takeAnswer(String customerId, String chatId, String answerId) {
+        String key = answersKey(customerId, chatId);
+        String text = (String) redis.opsForHash().get(key, answerId);
+        // Two clicks at the same moment: only one of them really deletes it
+        if (text == null || redis.opsForHash().delete(key, answerId) == 0) {
+            return null;
+        }
+        String[] parts = text.split("\n", 2);
+        return new RatedAnswer(parts[0], parts[1]);
+    }
+
+    private String answersKey(String customerId, String chatId) {
+        return "chat-answers:" + customerId + ":" + chatId;
     }
 
     private String productsKey(String customerId, String chatId) {

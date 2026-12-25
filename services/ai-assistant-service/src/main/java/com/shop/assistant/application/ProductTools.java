@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * The tools of the model. The model cannot call anything itself: it only answers "please call findProducts
@@ -66,6 +67,10 @@ public class ProductTools {
             // "How much is it?" In our tests the model often sent an empty search for this
             products = lastProducts;
         }
+        if (lastProducts.isEmpty() && products.stream().noneMatch(product -> ProductWords.hasWordOf(product, question))) {
+            // "I need eggs for a cake": in our tests the model looked in "Bakery", or it sent an empty search
+            products = Stream.concat(findByOneWord().stream(), products.stream()).toList();
+        }
         for (Product product : products) {
             if (!found.contains(product)) {
                 found.add(product);
@@ -78,6 +83,13 @@ public class ProductTools {
     private List<Product> findNamedProducts() {
         return find(question, null, null).stream()
                 .filter(product -> question.toLowerCase().contains(product.name().toLowerCase()))
+                .toList();
+    }
+
+    /** The search by meaning always finds something, so one word of the name must be in the question. */
+    private List<Product> findByOneWord() {
+        return find(question, null, priceLimit).stream()
+                .filter(product -> ProductWords.hasWordOf(product, question))
                 .toList();
     }
 

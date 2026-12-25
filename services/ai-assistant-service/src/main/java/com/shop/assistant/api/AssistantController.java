@@ -3,6 +3,7 @@ package com.shop.assistant.api;
 import com.shop.assistant.application.AllowanceService;
 import com.shop.assistant.application.AssistantService;
 import com.shop.assistant.application.Customer;
+import com.shop.assistant.application.RatingService;
 import com.shop.assistant.application.SettingsService;
 import com.shop.assistant.domain.Answer;
 import jakarta.validation.Valid;
@@ -28,12 +29,14 @@ public class AssistantController {
     private final AssistantService assistantService;
     private final AllowanceService allowanceService;
     private final SettingsService settingsService;
+    private final RatingService ratingService;
 
     public AssistantController(AssistantService assistantService, AllowanceService allowanceService,
-                               SettingsService settingsService) {
+                               SettingsService settingsService, RatingService ratingService) {
         this.assistantService = assistantService;
         this.allowanceService = allowanceService;
         this.settingsService = settingsService;
+        this.ratingService = ratingService;
     }
 
     @PostMapping("/chats/{chatId}/messages")
@@ -41,7 +44,16 @@ public class AssistantController {
                               @Valid @RequestBody AskRequest request) {
         Customer customer = new Customer(login.getSubject(), login.getTokenValue());
         Answer answer = assistantService.ask(customer, chatId.toString(), request.text());
-        return AnswerResponse.from(answer, allowanceService.getUsedPercent(login.getSubject()));
+        String answerId = ratingService.remember(login.getSubject(), chatId.toString(), request.text(), answer);
+        return AnswerResponse.from(answerId, answer, allowanceService.getUsedPercent(login.getSubject()));
+    }
+
+    @PostMapping("/chats/{chatId}/answers/{answerId}/rating")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void rate(@AuthenticationPrincipal Jwt login, @PathVariable UUID chatId, @PathVariable UUID answerId,
+                     @Valid @RequestBody RatingRequest request) {
+        ratingService.rate(login.getSubject(), chatId.toString(), answerId.toString(), request.helpful(),
+                request.reason());
     }
 
     @DeleteMapping("/chats/{chatId}")

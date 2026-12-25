@@ -31,7 +31,7 @@ class ReviewAnswerServiceTest {
     private final ReviewAnswerService service = new ReviewAnswerService(
             new ProductFinder(shop, mock(ChatRepository.class)), shop, model, settings,
             mock(UsageService.class),
-            new AnswerChecker());
+            new AnswerChecker(), mock(SafetyPublisher.class));
 
     @BeforeEach
     void oneMouse() {
