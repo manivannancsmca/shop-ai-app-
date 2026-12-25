@@ -17,7 +17,7 @@ export function AdminLayout() {
     return <NotFoundPage />; // a customer
   }
   if (!isAdmin) {
-    return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/sign-in" replace state={{ from: location.pathname + location.search }} />;
   }
   return <AdminArea />;
 }

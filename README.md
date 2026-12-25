@@ -12,7 +12,7 @@ We build this shop one application at a time. These applications are ready:
 | 4, 21 | `identity-service` | Users, login and tokens. An admin can block a customer | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 | 5, 18 | `cart-service` | The carts of customers and guests, and the wishlists | 8103 | Redis |
-| 6, 25, 26 | `notification-service` | Emails and messages for customers, their questions to our team, and alerts for the admins | 8107 | MySQL |
+| 6, 25-27 | `notification-service` | Emails and messages for customers, their questions to our team, alerts for the admins, and failed messages | 8107 | MySQL |
 | 7, 8 | `frontend` | The website for customers and the admin area, made with React | 5173 | none |
 | 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products, orders and rules with an AI model | 8201 | Redis |
 | 10 | `rag-service` | Help documents, and the search in them for "Ask Kadai" | 8203 | MySQL and Elasticsearch |
@@ -1130,6 +1130,7 @@ AlertService: is this problem new?  -- yes --> table "alerts" and an email to ev
 |---|---|---|
 | Orders are stuck | an order waits more than 20 minutes for another service (phase 24) | no order is stuck |
 | Customers wait for an answer | a question has no answer after 4 hours (`question-waits`) | all old questions have an answer |
+| Messages between the services failed | a message is in a dead-letter topic (phase 27) | every message is sent again or ignored |
 | Ask Kadai used 50%, 80% or 100% of its money | the cost of today reaches this part of the limit (phase 17) | the next level starts, or a new day starts |
 
 **Why a table?** Without it, a problem of one hour would send 60 emails. A row without `ended_at` means "this problem is there, and the admins know it".
@@ -1143,6 +1144,43 @@ And `AnswerChecker` stops sentences of the AI model like "the tool result is emp
 
 **Read the code in this order.** `V3__add_alerts.sql`, `AlertKind`, `Alert`, `AlertJob`, `AlertService`, `HttpStatusClient`. Then the three small addresses that
 it calls: `InternalOrderController`, `InternalMoneyController`, and `/internal/admins` in `InternalUserController`. On the website: `AdminAlertsPage.jsx`.
+
+## Phase 27: failed messages
+
+A service tries a Kafka message 5 times. If it still fails, the message goes to a dead-letter topic, and the service continues with the next one
+(`KafkaErrorConfig`). Until now, nobody saw these messages. A customer could wait for a refund that never came.
+
+```
+inventory-service cannot handle OrderPlaced (5 tries)
+        |
+        v
+Kafka topic order.events.v1-dlt ---> notification-service, FailedMessageListener ---> table "failed_messages"
+                                                                                              |
+                                                               alert email, dashboard and bell: "Messages that failed"
+                                                                                              |
+admin repairs the reason, and clicks "Send again"                                             v
+        +---> Kafka topic order.events.v1 ---> inventory-service handles it now
+```
+
+**Every service of the topic gets the message again,** also those that already handled it. This is safe, because all our listeners are **idempotent**:
+they remember the event id, or they skip an old version. We built this in phase 2 for "Kafka can deliver an event twice", and now it helps a second time.
+
+**A message that comes late.** "Send again" can happen hours later, when the world has changed. So `inventory-service` got three new rules:
+
+| Late message | Without the rule | Now |
+|---|---|---|
+| `OrderPlaced`, but the order is already cancelled | the items stay reserved forever | it remembers the cancelled order, and reserves nothing |
+| `OrderConfirmed`, but the parcel is already sent | the items stay reserved forever | shipping also takes items that are not marked as paid |
+| an old product event | the stock list shows the old name again | it compares the version of the product |
+
+**Why does `FailedMessageListener` never give up?** There is no topic after the dead-letter topic. If MySQL is down, it tries again every 10 seconds.
+Otherwise we would lose exactly the messages that say what went wrong.
+
+**Two admins click "Send again" together.** `@Version` stops the second one before anything is sent. If Kafka does not take the message, the
+transaction is rolled back, and the message stays in the list.
+
+**Read the code in this order.** `V4__add_failed_messages.sql`, `FailedMessage`, `FailedMessageListener`, `KafkaErrorConfig`, `FailedMessageService` in
+`notification-service`. Then `ReservationService` in `inventory-service`. On the website: `AdminFailedMessagesPage.jsx`.
 
 ## The patterns, and the problem each one solves
 
@@ -1197,6 +1235,7 @@ it calls: `InternalOrderController`, `InternalMoneyController`, and `/internal/a
 | **Row lock** | Two customers buy the last item at the same moment. The second one waits, and then sees that it is gone. The last use of a coupon works in the same way. | `StockItemRepository.findAndLock`, `CouponRepository.findAndLock` |
 | **Count, do not store** | A saved number can become wrong, for example after a cancelled order. We count the orders each time. | `CouponService.countUses` |
 | **Retry and dead-letter topic** | One bad message must not block the others. After 5 tries it moves to a topic whose name ends with `-dlt`. | `KafkaErrorConfig` |
+| **Replay** | The reason is repaired, but the message is gone from the normal topic. An admin sends it again, and nobody handles it twice. | `FailedMessageService` |
 | **Optimistic locking** | Two admins edit the same product. The second one gets an error instead of overwriting the first. | `@Version` in `Product` |
 
 ## The event format: Avro
@@ -1307,6 +1346,11 @@ Alerts:
 
 - Every admin gets one email when a problem starts, and one reminder each day until it is gone. There is no email when it is solved.
 - There is never more than one open alert of the same kind.
+
+Failed messages:
+
+- An admin can send a failed message again, or ignore it. Both work only once, and "ignore" cannot be undone.
+- If it fails again, it is a new failed message. All of them are deleted after 30 days.
 
 Login:
 
@@ -1531,6 +1575,23 @@ You do not want to wait 4 hours. So change the `application.yml` of `notificatio
 6. Write `question-waits: 4h` again, and start the service again.
 
 For a stuck order, see "Try it: the saga history". With Swagger: choose `notifications`, then `GET /api/admin/alerts` with an admin token.
+
+## Try it: failed messages
+
+We send a message that is not a real event. No service can read it.
+
+1. Write a wrong message into the topic of the orders:
+
+   ```
+   echo hello| docker compose --project-directory infra exec -T kafka kafka-console-producer --bootstrap-server kafka:29092 --topic order.events.v1
+   ```
+
+2. As the admin, open http://localhost:5173/admin/failed-messages. Five services read this topic, so there are five new messages.
+3. Open http://localhost:18025. After one minute, the email "Messages between the services failed" is there.
+4. Click **Send again** at one of them. It fails again in all five services, so five new messages come.
+5. This message can never work. So click **Ignore** at all of them. After one minute, the alert at http://localhost:5173/admin/alerts is "Solved".
+
+With Swagger: choose `notifications`, then `/api/admin/failed-messages` with an admin token.
 
 ## Try it: what the AI costs
 
@@ -1841,8 +1902,11 @@ A question to our team gets one answer, not a chat. The admin gets no email abou
 from the browser of the customer, so it is a help for the admin and not a proof. Kadai knows only English words for "a person".
 
 Alerts are emails only, no SMS. If `notification-service`, `identity-service` or the mail server is down, no alert comes. If a second order gets stuck
-while the first one still is, only the number in the alert changes. There is no alert yet for a message in a dead-letter topic, for many errors at
+while the first one still is, only the number in the alert changes. There is no alert yet for many errors at
 the checkout, or if a service is not running.
+
+"Failed messages" shows the reason in the words of Java, so you need a developer to understand some of them. You cannot change a message, and you
+cannot send many of them with one click. An email that comes from a late message can be out of date, for example "Please pay within 15 minutes".
 
 Returns have no label to print and no tracking number. A customer cannot cancel a return. All returned pieces go back into
 the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot

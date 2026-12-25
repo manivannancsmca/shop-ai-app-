@@ -28,12 +28,12 @@ public class StockService {
 
     /** A product was published or changed. Create its stock row, or update the name. */
     @Transactional
-    public void saveProduct(Long productId, String sku, String name) {
+    public void saveProduct(Long productId, String sku, String name, long productVersion) {
         List<StockItem> found = stockItemRepository.findAndLock(List.of(productId));
         if (found.isEmpty()) {
-            stockItemRepository.save(new StockItem(productId, sku, name));
+            stockItemRepository.save(new StockItem(productId, sku, name, productVersion));
         } else {
-            found.get(0).rename(name);
+            found.get(0).rename(name, productVersion);
         }
     }
 

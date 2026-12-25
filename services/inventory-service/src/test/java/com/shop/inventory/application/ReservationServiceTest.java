@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,8 +30,8 @@ class ReservationServiceTest {
     private final ReservationService service =
             new ReservationService(stock, reservations, processedEvents, events, movements);
 
-    private final StockItem laptop = new StockItem(1L, "LAP-1042", "Arulon Book 14");
-    private final StockItem charger = new StockItem(2L, "CHG-2001", "Pebble 65 W charger");
+    private final StockItem laptop = new StockItem(1L, "LAP-1042", "Arulon Book 14", 1);
+    private final StockItem charger = new StockItem(2L, "CHG-2001", "Pebble 65 W charger", 1);
 
     @BeforeEach
     void setUp() {
@@ -64,6 +65,19 @@ class ReservationServiceTest {
     void skipsAnEventThatWasAlreadyHandled() {
         charger.adjust(5);
         when(processedEvents.existsById("event-1")).thenReturn(true);
+
+        service.reserveStock(orderPlaced());
+
+        assertEquals(5, laptop.getAvailable());
+        verify(events, never()).saveEvent(any(), any(), any());
+    }
+
+    @Test
+    void anOrderThatWasCancelledBeforeReservesNothing() {
+        charger.adjust(5);
+        service.releaseStock(orderPlaced()); // OrderCancelled comes first, because OrderPlaced failed
+        verify(processedEvents, times(2)).save(any()); // the event, and the mark for the order
+        when(processedEvents.existsById("cancelled-10001")).thenReturn(true);
 
         service.reserveStock(orderPlaced());
 

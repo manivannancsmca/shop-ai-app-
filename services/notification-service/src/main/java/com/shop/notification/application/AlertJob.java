@@ -1,6 +1,7 @@
 package com.shop.notification.application;
 
 import com.shop.notification.domain.AlertKind;
+import com.shop.notification.domain.FailedMessageStatus;
 import com.shop.notification.domain.SupportStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,13 +20,16 @@ public class AlertJob {
 
     private final StatusClient statusClient;
     private final SupportRequestRepository supportRequestRepository;
+    private final FailedMessageRepository failedMessageRepository;
     private final AlertService alertService;
     private final Duration questionWaits;
 
     public AlertJob(StatusClient statusClient, SupportRequestRepository supportRequestRepository,
-                    AlertService alertService, @Value("${alert.question-waits}") Duration questionWaits) {
+                    FailedMessageRepository failedMessageRepository, AlertService alertService,
+                    @Value("${alert.question-waits}") Duration questionWaits) {
         this.statusClient = statusClient;
         this.supportRequestRepository = supportRequestRepository;
+        this.failedMessageRepository = failedMessageRepository;
         this.alertService = alertService;
         this.questionWaits = questionWaits;
     }
@@ -35,6 +39,7 @@ public class AlertJob {
     public void checkAll() {
         check("stuck orders", this::checkStuckOrders);
         check("waiting questions", this::checkQuestions);
+        check("failed messages", this::checkFailedMessages);
         check("AI money", this::checkAiMoney);
     }
 
@@ -65,6 +70,16 @@ public class AlertJob {
                     "Questions of customers that wait too long for an answer: " + questions + ".");
         } else {
             alertService.end(AlertKind.WAITING_QUESTIONS);
+        }
+    }
+
+    private void checkFailedMessages() {
+        long messages = failedMessageRepository.countByStatus(FailedMessageStatus.OPEN);
+        if (messages > 0) {
+            alertService.report(AlertKind.FAILED_MESSAGES, "Messages that a service could not handle: " + messages
+                    + ". Find the reason first, then send them again.");
+        } else {
+            alertService.end(AlertKind.FAILED_MESSAGES);
         }
     }
 

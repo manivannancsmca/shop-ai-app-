@@ -10,6 +10,7 @@ const WORK = [
   { list: "returns", filter: "status=REQUESTED", text: "Returns to decide", icon: "return" },
   { list: "returns", filter: "status=ACCEPTED", text: "Returns on their way back", icon: "truck" },
   { list: "support-requests", page: "support", filter: "status=OPEN", text: "Questions to answer", icon: "question" },
+  { list: "failed-messages", filter: "status=OPEN", text: "Messages that failed", icon: "repeat" },
   { list: "stock", filter: "low=true", text: "Products low or out of stock", icon: "shelf" },
   { list: "products", filter: "status=DRAFT", text: "Products not published yet", icon: "document" },
   { list: "ai/flagged-answers", page: "ai-safety", filter: "checked=false", text: "AI answers to check", icon: "shield" },

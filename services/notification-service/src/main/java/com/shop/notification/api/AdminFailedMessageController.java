@@ -1,0 +1,43 @@
+package com.shop.notification.api;
+
+import com.shop.notification.application.FailedMessageService;
+import com.shop.notification.domain.FailedMessageStatus;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** For the admin page "Failed messages". SecurityConfig checks the role. */
+@RestController
+@RequestMapping("/api/admin/failed-messages")
+public class AdminFailedMessageController {
+
+    private final FailedMessageService failedMessageService;
+
+    public AdminFailedMessageController(FailedMessageService failedMessageService) {
+        this.failedMessageService = failedMessageService;
+    }
+
+    @GetMapping
+    public FailedMessagePageResponse list(@RequestParam(required = false) FailedMessageStatus status,
+                                          @RequestParam(defaultValue = "0") @Min(0) int page,
+                                          @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return FailedMessagePageResponse.from(failedMessageService.list(status, page, size));
+    }
+
+    @PostMapping("/{id}/retry")
+    public FailedMessageResponse retry(@AuthenticationPrincipal Jwt login, @PathVariable Long id) {
+        return FailedMessageResponse.from(failedMessageService.retry(id, login.getSubject()));
+    }
+
+    @PostMapping("/{id}/ignore")
+    public FailedMessageResponse ignore(@AuthenticationPrincipal Jwt login, @PathVariable Long id) {
+        return FailedMessageResponse.from(failedMessageService.ignore(id, login.getSubject()));
+    }
+}

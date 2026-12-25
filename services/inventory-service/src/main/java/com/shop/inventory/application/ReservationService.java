@@ -51,6 +51,10 @@ public class ReservationService {
         if (alreadyHandled(order)) {
             return;
         }
+        if (processedEventRepository.existsById(cancelledMark(order))) {
+            log.info("Order {}: already cancelled, so we reserve nothing", order.getOrderId());
+            return;
+        }
 
         List<Long> productIds = order.getItems().stream().map(OrderEventItem::getProductId).toList();
         Map<Long, StockItem> stock = findAndLock(productIds);
@@ -86,7 +90,10 @@ public class ReservationService {
         log.info("Order {}: stock committed", order.getOrderId());
     }
 
-    /** OrderShipped: the items are gone, so they are no longer reserved. */
+    /**
+     * OrderShipped: the items are gone, so they are no longer reserved. Normally they are COMMITTED. They are still
+     * RESERVED if OrderConfirmed failed and comes later. Only a paid order can be shipped, so this is safe.
+     */
     @Transactional
     public void shipStock(OrderEvent order) {
         if (alreadyHandled(order)) {
@@ -94,7 +101,7 @@ public class ReservationService {
         }
 
         List<Reservation> reservations = reservationRepository.findByOrderIdAndStatusIn(
-                order.getOrderId(), List.of(ReservationStatus.COMMITTED));
+                order.getOrderId(), List.of(ReservationStatus.RESERVED, ReservationStatus.COMMITTED));
         Map<Long, StockItem> stock = findAndLock(reservations.stream().map(Reservation::getProductId).toList());
         for (Reservation reservation : reservations) {
             stock.get(reservation.getProductId()).ship(reservation.getQuantity());
@@ -113,7 +120,10 @@ public class ReservationService {
         List<Reservation> reservations = reservationRepository.findByOrderIdAndStatusIn(
                 order.getOrderId(), List.of(ReservationStatus.RESERVED, ReservationStatus.COMMITTED));
         if (reservations.isEmpty()) {
-            return; // nothing was reserved, for example because the stock was rejected
+            // Nothing was reserved, for example because the stock was rejected. Or OrderPlaced failed, and an
+            // admin sends it again later. Then we must know that nobody needs the items any more.
+            processedEventRepository.save(new ProcessedEvent(cancelledMark(order)));
+            return;
         }
 
         Map<Long, StockItem> stock = findAndLock(reservations.stream().map(Reservation::getProductId).toList());
@@ -140,6 +150,11 @@ public class ReservationService {
                     new StockMovement(stockItem, item.getQuantity(), AdjustmentReason.CUSTOMER_RETURN));
         }
         log.info("Order {}: returned items are back in stock", event.getOrderId());
+    }
+
+    /** A row in processed_event that says: this order was cancelled before we reserved anything. */
+    private String cancelledMark(OrderEvent event) {
+        return "cancelled-" + event.getOrderId();
     }
 
     private boolean alreadyHandled(OrderEvent event) {

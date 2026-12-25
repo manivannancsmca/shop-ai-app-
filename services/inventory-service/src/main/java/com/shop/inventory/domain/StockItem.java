@@ -14,6 +14,7 @@ public class StockItem {
 
     private String sku;
     private String name;
+    private long productVersion;
     private int available;
     private int reserved;
 
@@ -22,16 +23,21 @@ public class StockItem {
     }
 
     /** A new product starts with no stock. An admin adds it later. */
-    public StockItem(Long productId, String sku, String name) {
+    public StockItem(Long productId, String sku, String name, long productVersion) {
         this.productId = productId;
         this.sku = sku;
         this.name = name;
+        this.productVersion = productVersion;
         this.available = 0;
         this.reserved = 0;
     }
 
-    public void rename(String name) {
-        this.name = name;
+    /** An older event can arrive late. It must not bring the old name back. */
+    public void rename(String name, long productVersion) {
+        if (productVersion > this.productVersion) {
+            this.name = name;
+            this.productVersion = productVersion;
+        }
     }
 
     public boolean hasEnough(int quantity) {

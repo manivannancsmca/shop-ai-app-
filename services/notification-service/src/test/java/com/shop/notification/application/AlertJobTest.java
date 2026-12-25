@@ -1,6 +1,7 @@
 package com.shop.notification.application;
 
 import com.shop.notification.domain.AlertKind;
+import com.shop.notification.domain.FailedMessageStatus;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -18,8 +19,9 @@ class AlertJobTest {
 
     private final StatusClient status = mock(StatusClient.class);
     private final SupportRequestRepository requests = mock(SupportRequestRepository.class);
+    private final FailedMessageRepository failedMessages = mock(FailedMessageRepository.class);
     private final AlertService alerts = mock(AlertService.class);
-    private final AlertJob job = new AlertJob(status, requests, alerts, Duration.ofHours(4));
+    private final AlertJob job = new AlertJob(status, requests, failedMessages, alerts, Duration.ofHours(4));
 
     @Test
     void withoutProblemsNothingIsReported() {
@@ -45,6 +47,15 @@ class AlertJobTest {
                 verify(alerts).end(kind);
             }
         }
+    }
+
+    @Test
+    void failedMessagesAreReported() {
+        when(failedMessages.countByStatus(FailedMessageStatus.OPEN)).thenReturn(1L);
+
+        job.checkAll();
+
+        verify(alerts).report(eq(AlertKind.FAILED_MESSAGES), any());
     }
 
     @Test

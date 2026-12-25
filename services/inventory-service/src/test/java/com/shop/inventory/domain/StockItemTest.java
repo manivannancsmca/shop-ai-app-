@@ -42,7 +42,7 @@ class StockItemTest {
     }
 
     private StockItem itemWithStock(int quantity) {
-        StockItem item = new StockItem(1L, "LAP-1042", "Arulon Book 14");
+        StockItem item = new StockItem(1L, "LAP-1042", "Arulon Book 14", 1);
         item.adjust(quantity);
         return item;
     }

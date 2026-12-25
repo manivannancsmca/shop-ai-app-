@@ -41,7 +41,7 @@ spring:
       auto-offset-reset: latest
       # Avro is binary, so messages are bytes. AvroEventReader turns them into objects.
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
-    producer:   # only used to send broken messages to the dead-letter topic
+    producer:   # sends broken messages to the dead-letter topic, and failed messages back to their topic
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
 
 notification:

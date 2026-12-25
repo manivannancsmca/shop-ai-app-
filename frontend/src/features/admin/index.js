@@ -7,6 +7,7 @@ export { AdminCouponsPage } from "./AdminCouponsPage.jsx";
 export { AdminCustomerPage } from "./AdminCustomerPage.jsx";
 export { AdminCustomersPage } from "./AdminCustomersPage.jsx";
 export { AdminDocumentsPage } from "./AdminDocumentsPage.jsx";
+export { AdminFailedMessagesPage } from "./AdminFailedMessagesPage.jsx";
 export { AdminLayout } from "./AdminLayout.jsx";
 export { AdminOrderPage } from "./AdminOrderPage.jsx";
 export { AdminOrdersPage } from "./AdminOrdersPage.jsx";
