@@ -137,7 +137,9 @@ public key from http://localhost:9000/.well-known/jwks.json. So they do not need
 **The refresh token.** The access token works for only 15 minutes, so a stolen one is soon useless.
 The refresh token is in a cookie that JavaScript cannot read, and it gets the next access token.
 Each refresh token works once. If somebody uses an old one again, it was probably stolen, so the
-login ends and the user must log in again.
+login ends and the user must log in again. There is one exception: for 10 seconds the old one still works
+(`refresh-token-grace-time`). A customer who reloads the page twice stops the first refresh, so the browser never gets
+the new token and sends the old one again. The price: in these seconds, a stolen token works too, and we do not notice it.
 
 **Services have a login too.** `order-service` asks for prices at `/internal/products`. It shows a token
 with the role `SERVICE`, which it gets with its own secret (`ServiceTokenClient`). Customers and admins

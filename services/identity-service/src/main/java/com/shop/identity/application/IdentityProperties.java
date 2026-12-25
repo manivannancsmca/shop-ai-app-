@@ -12,6 +12,7 @@ public record IdentityProperties(
         Duration accessTokenValidFor,
         Duration exchangedTokenValidFor,
         Duration refreshTokenValidFor,
+        Duration refreshTokenGraceTime,
         Duration passwordResetValidFor,
         String passwordResetPage,
         String keyFile,

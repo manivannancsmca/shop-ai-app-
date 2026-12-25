@@ -6,6 +6,7 @@ import com.shop.identity.domain.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -19,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,7 +31,7 @@ class AuthServiceTest {
     private final TokenService tokenService = mock(TokenService.class);
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4); // 4 = fast, only for tests
     private final AuthService service = new AuthService(users, refreshTokens, encoder, tokenService,
-            new IdentityProperties("issuer", Duration.ofMinutes(15), Duration.ofMinutes(2), Duration.ofDays(7),
+            new IdentityProperties("issuer", Duration.ofMinutes(15), Duration.ofMinutes(2), Duration.ofDays(7), Duration.ofSeconds(10),
                     Duration.ofMinutes(30), "", "", "", "", Map.of(), Map.of()));
 
     private final User user =
@@ -93,12 +95,60 @@ class AuthServiceTest {
     }
 
     @Test
-    void usingATokenTwiceEndsTheSession() {
+    void reloadingThePageTwiceKeepsTheLogin() {
+        storedToken();
+        LoginResult first = service.refresh("old-token");
+
+        LoginResult second = service.refresh("old-token");
+
+        assertNotEquals(first.refreshToken(), second.refreshToken());
+        verify(refreshTokens, never()).deleteSession(any());
+    }
+
+    @Test
+    void usingATokenAgainDoesNotMakeTheGraceTimeLonger() {
+        RefreshToken stored = storedToken();
+        service.refresh("old-token");
+        setUsedAt(stored, Instant.now().minusSeconds(8));
+        service.refresh("old-token");
+
+        assertTrue(stored.wasUsedWithin(Duration.ofSeconds(10)));
+        assertFalse(stored.wasUsedWithin(Duration.ofSeconds(5)));
+    }
+
+    @Test
+    void blockedCustomerGetsNoNewTokenInTheGraceTime() {
         storedToken();
         service.refresh("old-token");
+        user.block("Many unpaid orders");
 
         assertThrows(LoginFailedException.class, () -> service.refresh("old-token"));
         verify(refreshTokens).deleteSession("session-1");
+    }
+
+    /** Tokens that were used before we saved the time. */
+    @Test
+    void usedTokenWithoutATimeEndsTheSession() {
+        RefreshToken stored = storedToken();
+        service.refresh("old-token");
+        setUsedAt(stored, null);
+
+        assertThrows(LoginFailedException.class, () -> service.refresh("old-token"));
+        verify(refreshTokens).deleteSession("session-1");
+    }
+
+    @Test
+    void usingATokenAgainLaterEndsTheSession() {
+        RefreshToken stored = storedToken();
+        service.refresh("old-token");
+        setUsedAt(stored, Instant.now().minusSeconds(11));
+
+        assertThrows(LoginFailedException.class, () -> service.refresh("old-token"));
+        verify(refreshTokens).deleteSession("session-1");
+    }
+
+    private static void setUsedAt(RefreshToken token, Instant time) {
+        ReflectionTestUtils.setField(token, "usedAt", time);
     }
 
     private RefreshToken storedToken() {

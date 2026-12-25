@@ -32,6 +32,7 @@ identity:
   access-token-valid-for: 15m
   exchanged-token-valid-for: 2m
   refresh-token-valid-for: 7d
+  refresh-token-grace-time: 10s        # a used token still works this long, for a customer who reloads twice
   password-reset-valid-for: 30m
   password-reset-page: http://localhost:5173/reset-password   # our React application
   key-file: ../../infra/keys/jwt-key.json   # created at the first start. Never put it in Git

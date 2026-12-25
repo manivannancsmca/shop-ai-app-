@@ -76,7 +76,9 @@ public class AuthService {
     public LoginResult refresh(String refreshToken) {
         RefreshToken stored = refreshTokenRepository.findAndLock(SecretToken.hash(refreshToken))
                 .orElseThrow(() -> new LoginFailedException("Please log in again."));
-        if (stored.isUsed()) {
+        // A customer who reloads the page twice stops the first refresh, and the browser never gets the new token.
+        // So it sends the old one again. For a few seconds this is fine, later it was probably stolen.
+        if (stored.isUsed() && !stored.wasUsedWithin(properties.refreshTokenGraceTime())) {
             log.warn("ALERT: a used refresh token came back for user {}. Session ended", stored.getUser().getId());
             refreshTokenRepository.deleteSession(stored.getSessionId());
             throw new LoginFailedException("Please log in again.");

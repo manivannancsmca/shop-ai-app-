@@ -95,7 +95,7 @@ class TokenExchangeServiceTest {
     }
 
     private IdentityProperties properties(Duration accessTokenValidFor) {
-        return new IdentityProperties("http://issuer", accessTokenValidFor, Duration.ofMinutes(2), Duration.ofDays(7),
+        return new IdentityProperties("http://issuer", accessTokenValidFor, Duration.ofMinutes(2), Duration.ofDays(7), Duration.ofSeconds(10),
                 Duration.ofMinutes(30), "", "", "", "", Map.of(), Map.of(
                 "ai-assistant-service", new ExchangeRule("shop", "commerce-mcp"),
                 "commerce-mcp-server", new ExchangeRule("commerce-mcp", "order-service")));

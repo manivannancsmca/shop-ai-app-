@@ -8,6 +8,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import java.time.Duration;
 import java.time.Instant;
 
 /** Can be used only once, to get a new access token and a new refresh token. */
@@ -28,6 +29,7 @@ public class RefreshToken {
 
     private String tokenHash;
     private boolean used;
+    private Instant usedAt;
     private Instant expiresAt;
 
     protected RefreshToken() {
@@ -42,8 +44,17 @@ public class RefreshToken {
         this.expiresAt = expiresAt;
     }
 
+    /** Keeps the time of the first use. So using the token again does not make the grace time longer. */
     public void markUsed() {
-        this.used = true;
+        if (!used) {
+            this.used = true;
+            this.usedAt = Instant.now();
+        }
+    }
+
+    /** True if the first use was less than this time ago. */
+    public boolean wasUsedWithin(Duration time) {
+        return usedAt != null && Instant.now().isBefore(usedAt.plus(time));
     }
 
     public boolean isExpired() {
