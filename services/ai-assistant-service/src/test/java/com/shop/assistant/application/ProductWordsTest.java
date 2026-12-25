@@ -1,0 +1,41 @@
+package com.shop.assistant.application;
+
+import com.shop.assistant.domain.Product;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import java.math.BigDecimal;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class ProductWordsTest {
+
+    @ParameterizedTest
+    @CsvSource({
+            "Dark Chocolate, do you have choclate?, true",  // one letter is missing
+            "Dark Chocolate, do you have chocolade?, true", // one letter is wrong
+            "Dark Chocolate, do you have chocolates?, true",
+            "Dark Chocolate, do you have choclade?, false", // two mistakes
+            "Butter, which one is better?, false",          // short words must be the same
+            "Whole Sea Fish, do you sell fish?, true"})
+    void findsAWordOfTheName(String name, String question, boolean expected) {
+        assertEquals(expected, ProductWords.hasWordOf(product(name, ""), question));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "I need something to wash my clothes, true",
+            "I need something good, false",
+            "I need a new phone, false"})
+    void findsAWordOfTheDescription(String question, boolean expected) {
+        Product liquid = product("Laundry Liquid", "Good liquid for the washing machine.");
+
+        assertEquals(expected, ProductWords.isDescribedBy(liquid, question));
+    }
+
+    private static Product product(String name, String description) {
+        return new Product(1L, name, description, "Brand", "Pantry & Staples", new BigDecimal("100"), "INR",
+                Map.of(), 10, 4.3, 12);
+    }
+}

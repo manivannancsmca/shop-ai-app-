@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -109,10 +110,52 @@ class AssistantServiceTest {
     void theModelCannotSayThatWeDoNotHaveAProductThatWeFound() {
         modelAnswers("We do not have the Arulon Book 14 in our shop. It is not available for purchase.");
 
-        Answer answer = ask("How much is the Arulon Book 14?");
+        Answer answer = ask("Do you have the Arulon Book 14?");
 
         assertEquals("We have the Arulon Book 14. Its card shows the price and the stock.", answer.text());
         assertEquals(List.of(LAPTOP), answer.products());
+    }
+
+    @Test
+    void aPriceQuestionNeedsNoModel() {
+        Answer answer = ask("How much is the Arulon Book 14?");
+
+        assertEquals("The Arulon Book 14 costs ₹57990.", answer.text());
+        assertEquals(List.of(LAPTOP), answer.products());
+        verifyNoInteractions(model);
+    }
+
+    @Test
+    void forCanIQuestionsTheCustomerGetsTheFullRule() {
+        Evidence opened = new Evidence(3L, 1, "Returns", "Opened products",
+                "We take it back only if the pack is closed. If it is damaged, you can return it even if you opened it.");
+        when(documents.search("I opened the soap. Can I return it?")).thenReturn(List.of(RULE, opened));
+        modelAnswersFromRules("You can return it even if you opened it.");
+
+        Answer answer = ask("I opened the soap. Can I return it?");
+
+        assertEquals(opened.text(), answer.text());
+        assertEquals("Opened products", answer.sources().getFirst().section());
+        assertEquals(Set.of(), shown.stream().filter(text -> !text.isEmpty()).collect(Collectors.toSet()));
+    }
+
+    @Test
+    void onlyYesIsNoAnswerToACanIQuestion() {
+        when(documents.search("Can I return a laptop?")).thenReturn(List.of(RULE));
+        modelAnswersFromRules("Yes.");
+
+        assertTrue(ask("Can I return a laptop?").text().contains("I am not sure"));
+    }
+
+    @Test
+    void anAnswerWithoutWordsIsNotShown() {
+        when(documents.search("What is the time to return?")).thenReturn(List.of(RULE));
+        modelAnswersFromRules("10");
+
+        Answer answer = ask("What is the time to return?");
+
+        assertFalse(answer.text().equals("10"));
+        assertEquals(1, answer.sources().size());
     }
 
     @Test
@@ -148,7 +191,7 @@ class AssistantServiceTest {
 
         Answer answer = ask("Can I return it?");
 
-        assertEquals("Yes, within 10 days.", answer.text());
+        assertEquals("You can return a product within 10 days.", answer.text());
         assertEquals(List.of(Source.from(RULE)), answer.sources());
     }
 

@@ -91,4 +91,26 @@ class ProductToolsTest {
 
         assertEquals(List.of(MILK), tools.getFound());
     }
+
+    @Test
+    void onePackMeansTheLastProduct() {
+        String question = "How many pieces are in one pack?";
+        when(client.findProducts(TOKEN, "pack", null, null)).thenReturn(List.of(BREAD));
+
+        ProductTools tools = new ProductTools(client, TOKEN, question, List.of(MILK));
+        tools.findProducts("pack", null);
+
+        assertEquals(List.of(MILK, BREAD), tools.getFound());
+    }
+
+    @Test
+    void theDescriptionHelpsIfNothingElseFits() {
+        String need = "I need something soft";
+        String toys = "Do you sell soft toys?";
+        when(client.findProducts(TOKEN, need, null, null)).thenReturn(List.of(MILK, BREAD));
+        when(client.findProducts(TOKEN, toys, null, null)).thenReturn(List.of(MILK, BREAD));
+
+        assertEquals(1, new ProductTools(client, TOKEN, need, List.of()).findProducts("", "").size());
+        assertEquals(0, new ProductTools(client, TOKEN, toys, List.of()).findProducts("", "").size());
+    }
 }

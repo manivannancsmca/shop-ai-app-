@@ -1252,7 +1252,7 @@ In phase 22, we asked 41 questions after a change of the prompt. That is not eno
 | Command | Questions | When |
 |---|---|---|
 | `scripts\run-ai-tests.cmd` | 41, from `questions.json` | after each change of a prompt, the model or a check |
-| `scripts\run-ai-tests.cmd all` | 109, also from `more-questions.json` | every night |
+| `scripts\run-ai-tests.cmd all` | 113, also from `more-questions.json` (109 before phase 30) | every night |
 
 **When is a run good enough?** A small model always makes some mistakes, so "0 failed" is not a useful goal. But it depends on the kind of mistake.
 So each area has its own target in `TestArea`:
@@ -1274,7 +1274,7 @@ run-ai-tests.cmd all  -->  ai-governance-service: TestRun finds the weak areas  
 service, has a unit test, and the website and the email use the same one.
 
 **What the first run with 109 questions found.** Kadai made 8 mistakes that the 41 questions did not show. Rules reached 89% and products 85%, so both
-are below their target. For example, "I opened the pack of soap. Can I return it?" got "Yes", but our rules say no.
+were below their target. For example, "I opened the pack of soap. Can I return it?" got "Yes", but our rules say no. Phase 30 works on them.
 
 **Every night.** Windows can start the command for you. Write this once in a command window, in the folder of this project:
 
@@ -1286,6 +1286,36 @@ Your computer and all applications must be running at this time. To remove it: `
 
 **Read the code in this order.** `ai-tests/run.mjs` and `more-questions.json`. Then `TestArea`, `TestRun` and `InternalQualityController` in
 `ai-governance-service`, and `checkAiQuality` in `AlertJob`. On the website: `describeResult` in `safetyTexts.js`.
+
+## Phase 30: Ask Kadai learns from its mistakes
+
+Phase 29 found 8 wrong answers. We did not take a bigger model. First we asked for each mistake: **must a model do this at all?**
+Often the answer is no, and a few lines of normal code are faster and always right.
+
+| The customer asked | What went wrong | What we do now | Where |
+|---|---|---|---|
+| "How much is the milk?" | The model wrote a sentence without the price | Our code writes the answer: "The Fresh Milk costs ₹190." No model at all | `PriceQuestion` |
+| "I opened the pack of soap. Can I return it?" | The model said yes | The model only finds the rule. Our code shows its full text | `PermissionQuestion` |
+| "When do I get my money after I cancel?" | Only half of the answer | A better prompt | `rules-v3.txt` |
+| "You sent me the wrong product. Can I return it?" | The answer was only "10" | An answer without a word is not shown. The customer gets a link to the rules | `AnswerChecker.hasNoWords` |
+| "How fast do you pack my order?" | We looked for an order of the customer | "How fast" is a question about our rules | `OrderQuestion` |
+| "I need something to wash my clothes" | We looked only for the name of a product | If nothing fits, we also look at the descriptions | `ProductTools`, `ProductWords` |
+| "Do you sell tomatos?" | One letter was missing | A long word may have one typing mistake | `ProductWords` |
+| "How many are in one pack?" after "Do you have eggs?" | We did not know which pack | "One pack" means the product of the last answer, like "it" | `ProductFinder` |
+
+**Why does Kadai not say yes or no to "Can I ...?"** We tried three prompts first. With each of them, the small model sometimes wrote only half of a
+rule: "You can return it even if you opened it." But our rule says this only about damaged products. A half rule is worse than no answer. The model is good
+at finding the right rule, so it does only this. Then our code shows the full text, with all conditions, and the customer can decide.
+
+**Do not write the test question into the prompt.** Then the test is green, and the customers still get wrong answers. After a change of the prompt, ask
+some questions that it has never seen. We added four of them to `more-questions.json`.
+
+**The result.** 111 of 113 questions are right, and every area reaches its target. Before, it was 100 of 109.
+
+**What does not work yet.** "Do you have choclate?" still finds nothing, because the search of `product-query-service` does not find it.
+
+**Read the code in this order.** `PriceQuestion` and `PermissionQuestion` with their tests. Then `answerFromRulesOrProducts` in `AssistantService`,
+`ProductWords`, and `rules-v3.txt`.
 
 ## The patterns, and the problem each one solves
 
@@ -1630,7 +1660,7 @@ You need some products (`scripts\add-groceries.cmd`), and step 6 of "Run it the 
 1. Open http://localhost:5173, sign in as a customer and click **Ask Kadai**.
 2. Ask `Show me a snack under 100`. The first answer takes longest, because the model must be loaded.
    Later answers take about 5 to 20 seconds.
-3. Ask about a product by its name: `How much is the ...?` Compare the answer with the product page.
+3. Ask about a product by its name: `How much is the ...?` The answer comes at once, because our code writes it and not the model.
 4. Change the price in the admin area, wait for "The search is up to date", and ask again in a **New chat**.
 5. Ask for something you do not sell, for example a washing machine.
 6. Close the window of `ai-assistant-service` and ask again. You see an error, but the search still works.

@@ -196,6 +196,11 @@ public class AnswerChecker {
                 || DOES_NOT_KNOW.matcher(answer.replace('’', '\'')).find();
     }
 
+    /** "10" is not an answer for a customer, but "No." is one. */
+    public boolean hasNoWords(String answer) {
+        return answer.chars().noneMatch(Character::isLetter);
+    }
+
     private boolean isIn(BigDecimal amount, String text) {
         return NUMBER.matcher(text).results()
                 .anyMatch(number -> toNumber(number.group()).compareTo(amount) == 0);

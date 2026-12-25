@@ -29,9 +29,9 @@ public record OrderQuestion(String question, String earlierQuestion, String orde
             "^(please )?((can|could) you )?((show|list|give|see|view)( me)? )?(all )?(of )?my (\\w+ )?orders( please)?[.!?]*$",
             Pattern.CASE_INSENSITIVE);
 
-    /** "Can I return my order?" is a question about our rules. */
+    /** "Can I return my order?" and "How fast do you pack my order?" are questions about our rules. */
     private static final Pattern ABOUT_RULES = Pattern.compile(
-            "\\b(can i|may i|how (do|can|long)|cancel|return|if)\\b", Pattern.CASE_INSENSITIVE);
+            "\\b(can i|may i|how (do|can|long|fast)|cancel|return|if)\\b", Pattern.CASE_INSENSITIVE);
 
     /** "When will it arrive?" is about an order only if the question before was about an order. */
     private static final Pattern ASKS_MORE = Pattern.compile(

@@ -49,7 +49,7 @@ public class ModelService {
 
     public ModelService(ChatModel chatModel, ToolCallingManager toolCallingManager,
                         @Value("classpath:prompts/products-v4.txt") Resource productsPrompt,
-                        @Value("classpath:prompts/rules-v2.txt") Resource rulesPrompt,
+                        @Value("classpath:prompts/rules-v3.txt") Resource rulesPrompt,
                         @Value("classpath:prompts/orders-v2.txt") Resource ordersPrompt,
                         @Value("classpath:prompts/reviews-v2.txt") Resource reviewsPrompt,
                         @Value("${assistant.max-rounds}") int maxRounds,

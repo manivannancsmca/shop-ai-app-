@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 public class ProductFinder {
 
     private static final Pattern LAST_PRODUCT = Pattern.compile(
-            "\\b(it|this|these|them|they|that)\\b", Pattern.CASE_INSENSITIVE);
+            "\\b(it|this|these|them|they|that|(?:the|one|a|each) pack)\\b", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern DO_YOU_HAVE = Pattern.compile("\\bdo you (have|sell)\\b", Pattern.CASE_INSENSITIVE);
 
@@ -36,14 +36,29 @@ public class ProductFinder {
                 .toList();
     }
 
+    /** "How much is the milk?" The full name is best, because "fresh milk" also has a word of "Fresh Tomatoes". */
+    public List<Product> findAskedProducts(Customer customer, String question) {
+        List<Product> named = findNamedProducts(customer, question);
+        if (!named.isEmpty()) {
+            return named;
+        }
+        return commerceClient.findProducts(customer.token(), question, null, null).stream()
+                .filter(product -> ProductWords.hasWordOf(product, question))
+                .toList();
+    }
+
+    static boolean asksIfWeHave(String question) {
+        return DO_YOU_HAVE.matcher(question).find();
+    }
+
     /** "Do you sell fish?" Our help texts have the word "fish" too, but they do not know what we sell. */
     public boolean asksForOurProduct(Customer customer, String question) {
-        return DO_YOU_HAVE.matcher(question).find()
+        return asksIfWeHave(question)
                 && commerceClient.findProducts(customer.token(), question, null, null).stream()
                 .anyMatch(product -> ProductWords.hasWordOf(product, question));
     }
 
-    /** "How much is it?" Empty if the question does not say "it". */
+    /** "How much is it?" or "How many are in one pack?" Empty if the question does not say "it". */
     public List<Product> findMeantProducts(Customer customer, String chatId, String question) {
         return LAST_PRODUCT.matcher(question).find() ? findLastProducts(customer, chatId) : List.of();
     }

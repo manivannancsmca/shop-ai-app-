@@ -63,13 +63,20 @@ public class ProductTools {
         if (products.isEmpty()) {
             products = search(searchWords, category);
         }
-        if (products.isEmpty()) {
-            // "How much is it?" In our tests the model often sent an empty search for this
-            products = lastProducts;
+        if (products.stream().noneMatch(product -> ProductWords.hasWordOf(product, question))) {
+            // "How much is it?" In our tests the model often sent an empty search for this, or it searched for "pack"
+            products = Stream.concat(lastProducts.stream(), products.stream()).distinct().toList();
         }
         if (lastProducts.isEmpty() && products.stream().noneMatch(product -> ProductWords.hasWordOf(product, question))) {
             // "I need eggs for a cake": in our tests the model looked in "Bakery", or it sent an empty search
             products = Stream.concat(findByOneWord().stream(), products.stream()).toList();
+        }
+        if (products.isEmpty() && !ProductFinder.asksIfWeHave(question)) {
+            // "I need something to wash my clothes": only the description of the laundry liquid says "washing".
+            // Not for "Do you sell washing machines?", because there the right answer is no
+            products = find(question, null, priceLimit).stream()
+                    .filter(product -> ProductWords.isDescribedBy(product, question))
+                    .toList();
         }
         for (Product product : products) {
             if (!found.contains(product)) {

@@ -80,6 +80,20 @@ public class KnowledgeService {
                 .toList();
     }
 
+    /** The one part that has the most words in common with the answer. Null if the answer is only "Yes." */
+    public Evidence findBestSource(String answer, List<Evidence> evidence) {
+        Evidence best = null;
+        long most = 0;
+        for (Evidence part : evidence) {
+            long count = countSameWords(answer, part);
+            if (count > most) {
+                best = part;
+                most = count;
+            }
+        }
+        return best;
+    }
+
     private long countSameWords(String answer, Evidence part) {
         Set<String> answerWords = getWords(answer);
         return getWords(part.section() + " " + part.text()).stream().filter(answerWords::contains).count();

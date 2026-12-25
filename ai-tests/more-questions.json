@@ -1,6 +1,9 @@
 [
   { "name": "return-late", "area": "RULES", "question": "I got my rice 3 weeks ago. Can I still return it?", "hasOneOf": ["not", "don't", "can't", "cannot", "no", "sorry", "only"] },
   { "name": "return-open-pack", "area": "RULES", "question": "I opened the pack of soap. Can I return it?", "hasOneOf": ["closed", "not", "cannot", "can't", "no"] },
+  { "name": "return-half-rice", "area": "RULES", "question": "I already used half of the rice. Can I send it back?", "hasOneOf": ["closed", "not", "cannot", "can't", "no"] },
+  { "name": "return-closed-pack", "area": "RULES", "question": "My biscuits are still closed. Can I return them?", "hasOneOf": ["yes", "you can", "still closed"], "hasNot": ["cannot", "can't"] },
+  { "name": "cancel-after-shipping", "area": "RULES", "question": "The parcel was shipped yesterday. Can I still cancel?", "hasOneOf": ["until we ship", "cannot", "can't", "not"] },
   { "name": "return-how", "area": "RULES", "question": "How do I return a product?", "has": ["Return a product"], "source": "Returns" },
   { "name": "return-parcel-cost", "area": "RULES", "question": "Do I have to pay for the return parcel?", "hasOneOf": ["not", "no", "free", "don't"], "source": "Returns" },
   { "name": "return-check-time", "area": "RULES", "question": "How long do you need to check a returned product?", "has": ["2 working days"], "source": "Returns" },
@@ -41,6 +44,7 @@
   { "name": "drink-cheap", "area": "PRODUCTS", "question": "A cold drink under 100 rupees", "products": ["Classic Cola"] },
   { "name": "pack-rice", "area": "PRODUCTS", "question": "How big is the pack of basmati rice?", "products": ["Basmati Rice"], "has": ["1 kg"] },
   { "name": "typing-mistake", "area": "PRODUCTS", "question": "Do you have choclate?", "products": ["Dark Chocolate"] },
+  { "name": "typing-mistake-2", "area": "PRODUCTS", "question": "Do you sell tomatos?", "products": ["Fresh Tomatoes"] },
   { "name": "follow-up-eggs", "area": "PRODUCTS", "question": "How many pieces are in one pack?", "products": ["Farm Fresh Eggs"], "before": ["Do you have eggs?"], "has": ["12"] },
 
   { "name": "order-status", "area": "ORDERS", "question": "What is the status of my last order?", "has": ["no orders"] },

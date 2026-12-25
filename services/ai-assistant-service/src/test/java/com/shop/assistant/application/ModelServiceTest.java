@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
 class ModelServiceTest {
 
     private static final FoundRules QUESTION = new FoundRules("Can I return it?", "", List.of());
-    private static final Resource PROMPT = new ClassPathResource("prompts/rules-v2.txt");
+    private static final Resource PROMPT = new ClassPathResource("prompts/rules-v3.txt");
 
     private final ChatModel chatModel = mock(ChatModel.class);
     private final ModelService service = new ModelService(chatModel, mock(ToolCallingManager.class),

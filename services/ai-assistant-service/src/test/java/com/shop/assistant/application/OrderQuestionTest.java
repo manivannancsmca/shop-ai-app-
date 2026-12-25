@@ -24,7 +24,7 @@ class OrderQuestionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Can I return my order?", "How do I cancel my order?", "What does delivery cost?",
+    @ValueSource(strings = {"Can I return my order?", "How do I cancel my order?", "How fast do you pack my order after the payment?", "What does delivery cost?",
             "What happens if my parcel is damaged?", "I want to order a laptop", "When will it arrive?"})
     void isNotAboutOrders(String question) {
         assertNull(OrderQuestion.find(question, List.of()));

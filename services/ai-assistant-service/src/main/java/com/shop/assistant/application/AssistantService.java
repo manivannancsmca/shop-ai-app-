@@ -153,6 +153,14 @@ public class AssistantService {
 
     private Answer answerFromRulesOrProducts(Customer customer, String chatId, List<ChatMessage> oldMessages,
                                              String question, AnswerListener listener) {
+        if (PriceQuestion.matches(question)) {
+            // "How much is the milk?" We know this without the help texts and without the model
+            List<Product> asked = productFinder.findAskedProducts(customer, question);
+            String prices = PriceQuestion.answer(asked);
+            if (prices != null) {
+                return Answer.withProducts(prices, asked);
+            }
+        }
         FoundRules rules = knowledgeService.findRules(question, oldMessages);
         if (!rules.evidence().isEmpty() && !productFinder.asksForOurProduct(customer, question)) {
             Answer answer = answerFromRules(customer.id(), rules, listener);
@@ -165,8 +173,9 @@ public class AssistantService {
 
     /** Delivery, returns, warranty, payment. Returns null if our documents do not answer the question. */
     private Answer answerFromRules(String customerId, FoundRules rules, AnswerListener listener) {
-        AnswerPreview preview = new AnswerPreview(listener, text -> !answerChecker.isNoAnswer(text)
-                && answerChecker.hasOnlyKnownNumbers(text, rules.allText()));
+        boolean asksIfAllowed = PermissionQuestion.matches(rules.question());
+        AnswerPreview preview = new AnswerPreview(listener, text -> !asksIfAllowed && !answerChecker.isNoAnswer(text)
+                && !answerChecker.hasNoWords(text) && answerChecker.hasOnlyKnownNumbers(text, rules.allText()));
         ModelResult result = modelService.askAboutRules(rules, preview::modelWrote);
         usageService.record(customerId, "RULES", result);
 
@@ -174,16 +183,34 @@ public class AssistantService {
         if (answerChecker.isNoAnswer(text)) {
             return null;
         }
+        if (answerChecker.hasNoWords(text)) {
+            return pleaseReadOurRules(rules); // only "10": nobody understands this answer
+        }
         if (!answerChecker.hasOnlyKnownNumbers(text, rules.allText())) {
             safetyPublisher.guardrailTriggered(Guardrail.WRONG_NUMBER, rules.question(), text);
             return pleaseReadOurRules(rules);
         }
+        if (asksIfAllowed) {
+            return answerWithFullRule(text, rules);
+        }
         return Answer.withSources(text.strip(), toSources(knowledgeService.findSources(text, rules.evidence())));
+    }
+
+    /** "Can I return it?" The model found the rule. The customer gets its full text, with all conditions. */
+    private Answer answerWithFullRule(String answerOfModel, FoundRules rules) {
+        Evidence rule = knowledgeService.findBestSource(answerOfModel, rules.evidence());
+        if (rule == null) {
+            return pleaseReadOurRules(rules); // only "Yes." A customer must not trust this
+        }
+        return Answer.withSources(PermissionQuestion.answer(answerOfModel.strip(), rule), toSources(List.of(rule)));
     }
 
     private Answer answerFromProducts(Customer customer, String chatId, List<ChatMessage> oldMessages, String question,
                                       FoundRules rules, AnswerListener listener) {
         List<Product> meant = productFinder.findMeantProducts(customer, chatId, question);
+        if (PriceQuestion.matches(question) && PriceQuestion.answer(meant) != null) {
+            return Answer.withProducts(PriceQuestion.answer(meant), meant); // "How much is it?"
+        }
         ProductTools tools = new ProductTools(commerceClient, customer.token(), question, meant);
         AnswerPreview preview = new AnswerPreview(listener,
                 text -> answerChecker.findProblem(text, tools.getFound(), question) == null);
