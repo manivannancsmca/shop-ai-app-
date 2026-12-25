@@ -44,7 +44,7 @@ public class ReviewAnswerService {
     }
 
     /** Returns null if we do not know the product, for example "Which laptops do people like?". Then we search. */
-    public Answer answer(Customer customer, String chatId, ReviewQuestion question) {
+    public Answer answer(Customer customer, String chatId, ReviewQuestion question, AnswerListener listener) {
         if (question.wantsToWrite()) {
             return Answer.withProducts("You can review a product after you received it. "
                     + "Open the order on the page Orders, and click the link to the review.", List.of());
@@ -74,37 +74,49 @@ public class ReviewAnswerService {
                 .filter(review -> ReviewFilter.isSafe(review.text()))
                 .toList();
         String count = reviews.reviewCount() == 1 ? "1 review" : reviews.reviewCount() + " reviews";
-        String text = "The " + product.name() + " has " + reviews.averageRating() + " out of 5 stars from " + count
-                + ". " + summarize(customer, question, product, safeReviews);
-        return Answer.withReviews(text, product, safeReviews.stream().limit(MAX_SHOWN).toList());
+        String numbers = "The " + product.name() + " has " + reviews.averageRating() + " out of 5 stars from " + count
+                + ". ";
+        listener.update(numbers.strip()); // our own sentence, so the customer can read it while the model works
+        String summary = summarize(customer, question, product, safeReviews,
+                text -> listener.update((numbers + text).strip()));
+        return Answer.withReviews(numbers + summary, product, safeReviews.stream().limit(MAX_SHOWN).toList());
     }
 
-    private String summarize(Customer customer, ReviewQuestion question, Product product, List<Review> reviews) {
+    private String summarize(Customer customer, ReviewQuestion question, Product product, List<Review> reviews,
+                             AnswerListener listener) {
         if (reviews.isEmpty()) {
             return "You can read the reviews on the product page.";
         }
         String texts = reviews.stream().map(this::write).collect(Collectors.joining("\n"));
-        ModelResult result = modelService.askAboutReviews(question.question(), product.name(), texts);
+        String facts = String.join(" ", texts, product.name(), product.description(), product.category());
+        AnswerPreview preview = new AnswerPreview(listener, text -> !answerChecker.isNoAnswer(text)
+                && !answerChecker.repeatsUnknownWords(text, question.question(), facts)
+                && isGoodSummary(text, facts, product));
+        ModelResult result = modelService.askAboutReviews(question.question(), product.name(), texts,
+                preview::modelWrote);
         usageService.record(customer.id(), "REVIEWS", result);
 
         String summary = result.text();
         if (answerChecker.isNoAnswer(summary)) {
             return NO_ANSWER;
         }
-        String facts = String.join(" ", texts, product.name(), product.description(), product.category());
         if (answerChecker.repeatsUnknownWords(summary, question.question(), facts)) {
             safetyPublisher.guardrailTriggered(Guardrail.WRONG_SUMMARY, question.question(), summary);
             return NO_ANSWER;
         }
-        if (!answerChecker.hasOnlyKnownNumbers(summary, facts)
-                || !answerChecker.hasOnlyRealPrices(summary, List.of(product), "")
-                || answerChecker.talksAboutRules(summary)
-                || !ReviewFilter.isSafe(summary)
-                || !answerChecker.usesWordsOf(summary, facts)) {
+        if (!isGoodSummary(summary, facts, product)) {
             safetyPublisher.guardrailTriggered(Guardrail.WRONG_SUMMARY, question.question(), summary);
             return SEE_BELOW;
         }
         return summary.strip();
+    }
+
+    private boolean isGoodSummary(String summary, String facts, Product product) {
+        return answerChecker.hasOnlyKnownNumbers(summary, facts)
+                && answerChecker.hasOnlyRealPrices(summary, List.of(product), "")
+                && !answerChecker.talksAboutRules(summary)
+                && ReviewFilter.isSafe(summary)
+                && answerChecker.usesWordsOf(summary, facts);
     }
 
     /** One line for each review. A customer could write "REVIEWS:" in a new line, to look like our own text. */

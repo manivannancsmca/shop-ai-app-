@@ -17,8 +17,12 @@ public class UsageService {
         this.usagePublisher = usagePublisher;
     }
 
+    /** If the customer stopped the answer, we still count the tokens, because the model worked. Then we end. */
     public void record(String customerId, String feature, ModelResult result) {
         allowanceService.addUsedTokens(customerId, result.usedTokens());
         usagePublisher.publish(customerId, feature, result);
+        if (result.stopped()) {
+            throw new AnswerStoppedException();
+        }
     }
 }

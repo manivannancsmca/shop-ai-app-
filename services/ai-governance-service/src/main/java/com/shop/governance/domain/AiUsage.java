@@ -28,6 +28,7 @@ public class AiUsage {
     private int rounds;
     private long durationMs;
     private boolean finished;
+    private boolean estimated;
     private BigDecimal cost;
 
     protected AiUsage() {
@@ -47,6 +48,7 @@ public class AiUsage {
         this.rounds = event.getRounds();
         this.durationMs = event.getDurationMs();
         this.finished = event.getFinished();
+        this.estimated = event.getEstimated();
         this.cost = cost;
     }
 

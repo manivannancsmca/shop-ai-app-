@@ -1,3 +1,5 @@
+import { readEvents } from "./eventStream.js";
+
 /** An error answer from the server. "code" is for our code, "message" is for people. */
 export class ApiError extends Error {
   constructor(status, code, message, fieldErrors = {}) {
@@ -41,17 +43,36 @@ export function setOnSessionEnd(listener) {
  * @param {object} [headers] extra headers
  */
 export async function request(method, path, body, headers = {}) {
+  return readAnswer(await sendWithLogin(method, path, body, headers));
+}
+
+/**
+ * Like request("POST", ...), but the server sends its answer in several parts (Server-Sent Events).
+ * @param {(name: string, data: object) => void} onEvent is called for each part
+ * @param {AbortSignal} signal closes the connection. Then this function throws an error
+ */
+export async function requestEvents(path, body, onEvent, signal) {
+  const response = await sendWithLogin("POST", path, body, { Accept: "text/event-stream, application/json" }, signal);
+  if (response.ok && response.headers.get("Content-Type")?.startsWith("text/event-stream")) {
+    await readEvents(response, onEvent);
+  } else {
+    // An error before the first part is a normal JSON answer
+    onEvent("answer", await readAnswer(response));
+  }
+}
+
+async function sendWithLogin(method, path, body, headers, signal) {
   const tokenWeUsed = accessToken;
-  let response = await send(method, path, body, headers);
+  let response = await send(method, path, body, headers, true, signal);
 
   if (response.status === 401 && tokenWeUsed) {
     // Maybe another call already got a new token while we were waiting
     const hasNewToken = accessToken !== tokenWeUsed || (await refreshAccessToken());
     if (hasNewToken) {
-      response = await send(method, path, body, headers);
+      response = await send(method, path, body, headers, true, signal);
     }
   }
-  return readAnswer(response);
+  return response;
 }
 
 /**
@@ -81,7 +102,7 @@ async function callRefresh() {
   return false;
 }
 
-async function send(method, path, body, headers, withToken = true) {
+async function send(method, path, body, headers, withToken = true, signal) {
   const allHeaders = { ...headers };
   const isFile = body instanceof FormData; // the browser sets the content type for it
   if (body !== undefined && !isFile) {
@@ -91,7 +112,7 @@ async function send(method, path, body, headers, withToken = true) {
     allHeaders.Authorization = `Bearer ${accessToken}`;
   }
   try {
-    return await fetch(path, { method, headers: allHeaders, body: isFile ? body : body && JSON.stringify(body) });
+    return await fetch(path, { method, headers: allHeaders, body: isFile ? body : body && JSON.stringify(body), signal });
   } catch {
     throw new ApiError(0, "NO_CONNECTION", "We cannot reach the shop. Please check your connection.");
   }

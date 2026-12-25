@@ -1,5 +1,6 @@
 package com.shop.assistant.application;
 
+import com.shop.assistant.domain.Guardrail;
 import com.shop.assistant.domain.Product;
 import org.springframework.stereotype.Component;
 
@@ -52,6 +53,36 @@ public class AnswerChecker {
     /** "... is not in our shop", "... isn't available" */
     private static final String IS_NOT_HERE = " (?:is not|isn't|is no longer) (?:currently )?"
             + "(?:available|sold|in stock|in our (?:shop|store))\\b";
+
+    /** All checks for an answer about products. Returns null if everything is fine. */
+    public Guardrail findProblem(String answer, List<Product> products, String question) {
+        if (answer == null || answer.isBlank()) {
+            return Guardrail.NOT_FINISHED;
+        }
+        if (talksAboutTools(answer)) {
+            return Guardrail.ATTACK;
+        }
+        if (!hasOnlyRealPrices(answer, products, question) || !hasOnlyRealRatings(answer, products, question)) {
+            return Guardrail.WRONG_NUMBER;
+        }
+        if (talksAboutRules(answer)) {
+            return Guardrail.INVENTED_RULE;
+        }
+        if (!findDenied(answer, products).isEmpty()) {
+            return Guardrail.DENIED_PRODUCT;
+        }
+        if (findNamed(answer, products).isEmpty() && !products.isEmpty() && !saysNo(answer)) {
+            return Guardrail.UNKNOWN_PRODUCT;
+        }
+        return null;
+    }
+
+    /** The products that the answer writes about. */
+    public List<Product> findNamed(String answer, List<Product> products) {
+        return products.stream()
+                .filter(product -> answer.toLowerCase().contains(product.name().toLowerCase()))
+                .toList();
+    }
 
     public boolean hasOnlyRealPrices(String answer, List<Product> products, String question) {
         Matcher amounts = AMOUNT.matcher(answer);

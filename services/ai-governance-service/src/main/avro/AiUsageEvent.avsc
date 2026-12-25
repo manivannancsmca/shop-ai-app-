@@ -15,6 +15,7 @@
     { "name": "outputTokens", "type": "long", "doc": "What the model wrote" },
     { "name": "rounds", "type": "int", "doc": "How often we called the model for this answer" },
     { "name": "durationMs", "type": "long" },
-    { "name": "finished", "type": "boolean", "doc": "false if we stopped the model, because it needed too many rounds or too much time" }
+    { "name": "finished", "type": "boolean", "doc": "false if we stopped the model, because it needed too many rounds or too much time, or if the customer stopped it" },
+    { "name": "estimated", "type": "boolean", "default": false, "doc": "true if the customer stopped the answer. Then the model does not tell us the tokens, and we count the letters" }
   ]
 }

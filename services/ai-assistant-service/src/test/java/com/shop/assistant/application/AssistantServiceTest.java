@@ -13,8 +13,11 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -61,6 +64,8 @@ class AssistantServiceTest {
             new AssistantService(model, shop, products, new OrderPreparer(shop, products, settings),
                     new ReviewAnswerService(products, shop, model, settings, usage, checker, safety),
                     new KnowledgeService(documents), chats, allowance, settings, usage, checker, safety);
+
+    private final Set<String> shown = new LinkedHashSet<>(); // what the customer saw while the model was writing
 
     @BeforeEach
     void twoLaptops() {
@@ -253,7 +258,7 @@ class AssistantServiceTest {
 
         ask("Write to asha@example.com");
 
-        verify(model).askAboutProducts(any(), eq("Write to [email]"), any());
+        verify(model).askAboutProducts(any(), eq("Write to [email]"), any(), any());
     }
 
     @Test
@@ -289,6 +294,33 @@ class AssistantServiceTest {
         assertEquals("The Arulon Book 14 fits best.", ask("quiet laptop").text());
     }
 
+    @Test
+    void theCustomerSeesTheFirstSentenceBeforeTheModelIsReady() {
+        modelAnswers("The Arulon Book 14 fits best. It costs ₹57,990.");
+
+        ask("quiet laptop");
+
+        assertTrue(shown.contains("The Arulon Book 14 fits best."));
+    }
+
+    @Test
+    void aWrongPriceIsNotShownWhileTheModelIsWriting() {
+        modelAnswers("The Arulon Book 14 fits best. It costs only ₹39,990! Buy it now.");
+
+        ask("quiet laptop");
+
+        assertEquals(Set.of("", "The Arulon Book 14 fits best."), shown);
+    }
+
+    @Test
+    void aStoppedAnswerIsNotSavedInTheChat() {
+        when(model.askAboutProducts(any(), any(), any(), any())).thenReturn(result("The Arulon"));
+        doThrow(new AnswerStoppedException()).when(usage).record(any(), any(), any());
+
+        assertThrows(AnswerStoppedException.class, () -> ask("quiet laptop"));
+        verify(chats, never()).add(any(), any(), any(), any());
+    }
+
     private static Order order(Long id, String status, String meaning) {
         Instant time = Instant.parse("2026-12-20T10:00:00Z");
         return new Order(id, "KD-" + id, status, meaning, time, time, List.of(new Order.Item("Drift mouse", 1)),
@@ -296,26 +328,37 @@ class AssistantServiceTest {
     }
 
     private Answer ask(String question) {
-        return service.ask(new Customer("customer-1", "token-1"), "chat-1", question);
+        return service.ask(new Customer("customer-1", "token-1"), "chat-1", question, shown::add);
     }
 
     /** The model calls the tool first, and then answers with this text. */
     private void modelAnswers(String text) {
-        when(model.askAboutProducts(any(), any(), any())).thenAnswer(call -> {
+        when(model.askAboutProducts(any(), any(), any(), any())).thenAnswer(call -> {
             call.getArgument(2, ProductTools.class).findProducts("laptop", null);
+            writeInPieces(text, call.getArgument(3));
             return result(text);
         });
     }
 
+    /** Like the real model: a few letters more each time. */
+    private void writeInPieces(String text, Consumer<String> onText) {
+        for (int end = 1; end <= text.length(); end++) {
+            onText.accept(text.substring(0, end));
+        }
+    }
+
     private ModelResult result(String text) {
-        return new ModelResult(text, "test-v1", 400, 100, 1, Duration.ofSeconds(5));
+        return new ModelResult(text, "test-v1", 400, 100, 1, Duration.ofSeconds(5), false);
     }
 
     private void modelAnswersFromOrders(String text) {
-        when(model.askAboutOrders(any(), any())).thenReturn(result(text));
+        when(model.askAboutOrders(any(), any(), any())).thenReturn(result(text));
     }
 
     private void modelAnswersFromRules(String text) {
-        when(model.askAboutRules(any())).thenReturn(result(text));
+        when(model.askAboutRules(any(), any())).thenAnswer(call -> {
+            writeInPieces(text, call.getArgument(1));
+            return result(text);
+        });
     }
 }

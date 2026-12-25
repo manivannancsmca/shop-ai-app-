@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { request } from "../../shared/httpClient.js";
+import { ApiError, request, requestEvents } from "../../shared/httpClient.js";
 
 const CHAT = ["assistant", "chat"];
 const USAGE = ["assistant", "usage"];
 
 /**
- * The open chat: { id, messages }. It is only in the memory of the browser, but not inside the page.
- * So it is still there when the customer opens a product and comes back.
+ * The open chat: { id, messages, current }. "current" is the question that Kadai answers now:
+ * { question, text, stop }. It is undefined if there is none.
+ * The chat is only in the memory of the browser, but not inside the page. So it is still there when the customer opens a product and comes back.
  */
 export function useChat() {
   return useQuery({
@@ -17,20 +18,51 @@ export function useChat() {
   });
 }
 
-/** Sends a question. The question and the answer are added to the chat together. */
+/**
+ * Sends a question. While Kadai writes, chat.current.text grows sentence by sentence.
+ * The last event has the complete answer, and it replaces this text: it also has the product cards,
+ * and sometimes our checks did not like the end of the text.
+ */
 export function useAsk(chatId) {
   const queryClient = useQueryClient();
+
+  function changeChat(change) {
+    // The customer can sign out or start a new chat while we are waiting. Then we change nothing
+    queryClient.setQueryData(CHAT, (chat) => (chat?.id === chatId ? { ...chat, ...change(chat) } : chat));
+  }
+
   return useMutation({
-    mutationFn: (text) => request("POST", `/api/ai/chats/${chatId}/messages`, { text }),
-    // Maybe the admin switched the assistant off. Then the page must show it
-    onError: () => queryClient.invalidateQueries({ queryKey: USAGE }),
-    onSuccess: (answer, question) => {
-      queryClient.setQueryData(CHAT, (chat) => {
-        // The customer signed out or started a new chat while we were waiting
-        if (chat?.id !== chatId) return chat;
-        return { ...chat, messages: [...chat.messages, { question, answer }] };
-      });
-      queryClient.setQueryData(USAGE, (usage) => ({ ...usage, usedPercent: answer.usedPercent }));
+    mutationFn: async (question) => {
+      const controller = new AbortController();
+      let text = "";
+      let answer = null;
+
+      function onEvent(name, data) {
+        if (name === "error") throw new ApiError(503, data.code, data.detail);
+        if (name === "answer") answer = data;
+        if (name === "text") {
+          text = data.text;
+          changeChat((chat) => ({ current: { ...chat.current, text } }));
+        }
+      }
+
+      changeChat(() => ({ current: { question, text, stop: () => controller.abort() } }));
+      try {
+        await requestEvents(`/api/ai/chats/${chatId}/messages`, { text: question }, onEvent, controller.signal);
+      } catch (error) {
+        if (!controller.signal.aborted) throw error;
+        return { question, stoppedText: text };
+      }
+      if (!answer) {
+        throw new ApiError(503, "NO_ANSWER", "Kadai could not finish the answer. Please ask again.");
+      }
+      return { question, answer };
+    },
+    onSuccess: (message) => changeChat((chat) => ({ messages: [...chat.messages, message] })),
+    onSettled: () => {
+      changeChat(() => ({ current: undefined }));
+      // The used tokens. And maybe the admin switched the assistant off, then the page must show it
+      queryClient.invalidateQueries({ queryKey: USAGE });
     },
   });
 }
@@ -44,7 +76,7 @@ export function useRateAnswer(chatId, answerId) {
       queryClient.setQueryData(CHAT, (chat) => ({
         ...chat,
         messages: chat.messages.map((message) =>
-          message.answer.answerId === answerId ? { ...message, answer: { ...message.answer, isRated: true } } : message,
+          message.answer?.answerId === answerId ? { ...message, answer: { ...message.answer, isRated: true } } : message,
         ),
       })),
   });

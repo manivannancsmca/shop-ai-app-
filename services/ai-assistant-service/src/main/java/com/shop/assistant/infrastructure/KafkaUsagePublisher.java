@@ -35,7 +35,8 @@ public class KafkaUsagePublisher implements UsagePublisher {
                 .setOutputTokens(result.outputTokens())
                 .setRounds(result.rounds())
                 .setDurationMs(result.duration().toMillis())
-                .setFinished(result.text() != null)
+                .setFinished(result.text() != null && !result.stopped())
+                .setEstimated(result.stopped())
                 .build();
         eventSender.send(customerId, event);
     }

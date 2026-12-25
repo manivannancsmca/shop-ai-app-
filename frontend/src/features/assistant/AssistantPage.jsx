@@ -18,9 +18,12 @@ function Chat({ chat }) {
   const ask = useAsk(chat.id);
   const newChat = useNewChat(chat.id);
   const { data: usage } = useUsage();
+  // From the chat and not from "ask", so it is still true when the customer opens a product and comes back
+  const isWorking = chat.current !== undefined;
 
   function send(event) {
     event.preventDefault();
+    if (isWorking) return; // the Enter key works even if there is no Send button
     const form = event.target;
     // After an error the text stays there, so the customer can send it again
     ask.mutate(new FormData(form).get("text"), { onSuccess: () => form.reset() });
@@ -31,7 +34,7 @@ function Chat({ chat }) {
       <title>Ask Kadai | Kadai</title>
       <div className="section-title">
         <h1>Ask Kadai</h1>
-        <button className="link-button" disabled={ask.isPending || newChat.isPending} onClick={() => newChat.mutate()}>
+        <button className="link-button" disabled={isWorking || newChat.isPending} onClick={() => newChat.mutate()}>
           New chat
         </button>
       </div>
@@ -42,15 +45,14 @@ function Chat({ chat }) {
       </p>
       {/* role="log": a screen reader reads new messages */}
       <div role="log" className="chat">
-        {chat.messages.map(({ question, answer }, index) => (
-          <Message key={index} chatId={chat.id} question={question} answer={answer} />
-        ))}
-        {ask.isPending && (
-          <>
-            <p className="chat-question">{ask.variables}</p>
-            <p className="quiet">Looking at our shop and help pages. This can take up to a minute...</p>
-          </>
+        {chat.messages.map(({ question, answer, stoppedText }, index) =>
+          answer ? (
+            <Message key={index} chatId={chat.id} question={question} answer={answer} />
+          ) : (
+            <StoppedMessage key={index} question={question} text={stoppedText} />
+          ),
         )}
+        {isWorking && <CurrentMessage question={chat.current.question} text={chat.current.text} />}
       </div>
       {usage?.assistantOn === false ? (
         <p className="notice">
@@ -59,7 +61,7 @@ function Chat({ chat }) {
       ) : (
         <>
           <AssistantError error={ask.error ?? newChat.error} />
-          <QuestionForm onSubmit={send} isPending={ask.isPending} />
+          <QuestionForm onSubmit={send} onStop={chat.current?.stop} />
         </>
       )}
       {usage && <Usage usage={usage} />}
@@ -67,17 +69,47 @@ function Chat({ chat }) {
   );
 }
 
-function QuestionForm({ onSubmit, isPending }) {
+/** onStop is undefined if Kadai is not working. */
+function QuestionForm({ onSubmit, onStop }) {
   return (
     <form className="chat-form" onSubmit={onSubmit}>
       <label htmlFor="question">Your message</label>
       <div className="search-box">
-        <input id="question" name="text" maxLength={500} required autoComplete="off" readOnly={isPending} />
-        <Button disabled={isPending}>
-          Send <Icon name="arrow" />
-        </Button>
+        <input id="question" name="text" maxLength={500} required autoComplete="off" readOnly={Boolean(onStop)} />
+        {onStop ? (
+          <Button type="button" onClick={onStop}>
+            Stop
+          </Button>
+        ) : (
+          <Button>
+            Send <Icon name="arrow" />
+          </Button>
+        )}
       </div>
     </form>
+  );
+}
+
+/** aria-busy: a screen reader waits for the complete answer, and does not start again with each sentence. */
+function CurrentMessage({ question, text }) {
+  return (
+    <div aria-busy="true">
+      <p className="chat-question">{question}</p>
+      {text && <p className="chat-answer">{text}</p>}
+      <p className="quiet">
+        {text ? "Kadai is writing..." : "Looking at our shop and help pages. This can take up to a minute..."}
+      </p>
+    </div>
+  );
+}
+
+function StoppedMessage({ question, text }) {
+  return (
+    <>
+      <p className="chat-question">{question}</p>
+      {text && <p className="chat-answer">{text}</p>}
+      <p className="quiet">You stopped this answer.</p>
+    </>
   );
 }
 

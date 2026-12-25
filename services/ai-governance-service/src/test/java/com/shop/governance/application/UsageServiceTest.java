@@ -51,6 +51,6 @@ class UsageServiceTest {
 
     private AiUsageEvent event(String time) {
         return new AiUsageEvent("event-1", "AiUsageRecorded", Instant.parse(time), "customer-1", "PRODUCTS",
-                "llama3.2:3b", "products-v3", 2000L, 100L, 2, 8000L, true);
+                "llama3.2:3b", "products-v3", 2000L, 100L, 2, 8000L, true, false);
     }
 }

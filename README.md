@@ -938,6 +938,44 @@ that checks itself can make the same mistake twice.
 `ExpiredTextJob`, `AdminSafetyController`. Then `ai-tests/run.mjs`. On the website: `AnswerRating.jsx` and the folder
 `features/admin/safety`.
 
+## Phase 23: the answer comes sentence by sentence
+
+Before, a customer looked at an empty page until the whole answer was ready. Now the first sentence is there some seconds
+earlier, and there is a **Stop** button.
+
+```
+model:      "We have Salted Potato Chips. They cost only ₹9 today. They are ..."     (many small pieces)
+               |
+AnswerPreview: | waits for the end of a sentence, then uses the same checks as before
+               |
+               |-- "We have Salted Potato Chips."          fine  --> event "text"
+               |-- "... They cost only ₹9 today."  wrong price  --> not shown
+               v
+the model is ready: the complete answer is checked again       --> event "answer": our safe sentence, with the cards
+```
+
+**Why not word by word, like other AI chats?** The model could write "It costs only ₹9", and the customer reads it before our
+code can check it. A sentence is the smallest part that we can check. So a customer never sees the raw text of the model.
+
+**The last event always has the complete answer**, and the browser replaces the old text with it. This makes the code simple:
+if a later sentence is wrong, or if the rules did not help and we ask about products, nothing old stays on the page.
+
+**Server-Sent Events (SSE).** This is a normal HTTP answer that stays open, so it goes through our gateway without a change. There are
+three events: `text` (all checked sentences until now), `answer` (the same JSON as before) and `error`. The address is also the
+same. The header `Accept: text/event-stream` asks for the parts. Without it you get one JSON answer, for example in
+Swagger and in the quality tests. Both ways use the same Java code.
+
+**Errors.** Before the first part, an error has a normal status, for example `429`. After it, the status `200` is already sent, so we
+send the event `error`.
+
+**The Stop button** closes the connection. The server finds out when it writes the next part. That is why `AnswerStream` writes a short
+comment for every piece of the model, even if there is nothing new to show. Then we close the connection to Ollama too, and the model stops. The
+model tells us the number of tokens only at the end, so for a stopped answer we count the letters. These rows have
+`estimated = TRUE` in `ai_governance.ai_usage`.
+
+**Read the code in this order.** `AssistantController.askAndWatch`, `AnswerStream`, `AnswerPreview`, `ModelService.call`. On the
+website: `eventStream.js`, `requestEvents` in `httpClient.js`, `useAsk` in `assistantHooks.js`.
+
 ## The grocery shop
 
 In the first phases Kadai sold laptops and phones, so you still see them in some examples above. Now it sells groceries.
@@ -1032,6 +1070,7 @@ admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds u
 | **Desired state** | Ollama can be down when an admin publishes. A job compares what should be with what is, until both are equal. | `IndexJob`, `EmbeddingJob` |
 | **Off switch** (feature flag) | An AI can say something wrong. The admin stops it, or one part of it, without a new version. | `SettingsService`, `AiSettings` |
 | **Guardrail** | A model can say something wrong, and nobody knows when. Normal code checks the answer before the customer sees it. | `AnswerChecker`, `QuestionFilter`, `Guardrail` |
+| **Streaming** (Server-Sent Events) | A model needs many seconds for an answer. The customer can already read the first sentence. | `AnswerStream`, `eventStream.js` |
 | **Evaluation set** | A new prompt can make other answers worse. We ask the same questions after each change. | `ai-tests/questions.json`, `run.mjs` |
 | **Remembered settings** | Asking another service for every question is slow, and it can be down. We ask every 5 seconds and keep the last answer. | `SettingsService` in `ai-assistant-service` |
 | **Ledger** | The price changes, but the cost of yesterday must stay. Each row keeps its own cost, and no row is changed. | `AiUsage` |
@@ -1315,6 +1354,9 @@ You need some products (`scripts\add-groceries.cmd`), and step 6 of "Run it the 
 10. Look at the window of `commerce-mcp-server`. Every call has a line with `AUDIT`.
 11. Open http://localhost:8202/mcp in the browser. You get `401`: without the right token nobody can use the tools.
 
+**Sentence by sentence.** Ask `Do you have chips or chocolate? Tell me the prices and what is good about each.` The first sentence is
+there before the others. Ask again, and click **Stop** while Kadai writes. Then ask something else: it works at once.
+
 To see the plain JSON, open http://localhost:8088/swagger-ui.html, choose `assistant` and use a customer token.
 
 ## Try it: what the AI costs
@@ -1597,7 +1639,9 @@ file for the bookkeeping. There is only one kind of admin. The product list and 
 
 "Ask Kadai" can prepare an order for one product only, and only with the address of the last order. For the first order,
 for several products or for another address, use the cart. It cannot change or cancel an order. The model is small: it can misunderstand a rule, choose a bad
-word, or praise a product without a reason. `AnswerChecker` checks only numbers, not every word. The answer comes in one piece, not word by word, because we check it first.
+word, or praise a product without a reason. `AnswerChecker` checks only numbers, not every word. The answer comes sentence by sentence. A
+sentence can disappear again, if our checks do not like a later one. A very short answer still comes in one piece. If you click Stop while the
+model still reads the question, it needs some more seconds until it really stops. A stopped question is not in the memory of the chat.
 
 Only our own assistant can use `commerce-mcp-server`. Another AI application needs its own login first. The `AUDIT` lines
 are only in the log, not in a database.

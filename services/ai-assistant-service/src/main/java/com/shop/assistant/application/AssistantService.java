@@ -53,7 +53,7 @@ public class AssistantService {
         this.safetyPublisher = safetyPublisher;
     }
 
-    public Answer ask(Customer customer, String chatId, String text) {
+    public Answer ask(Customer customer, String chatId, String text, AnswerListener listener) {
         String customerId = customer.id();
         settingsService.checkIsOn();
         allowanceService.check(customerId);
@@ -82,14 +82,14 @@ public class AssistantService {
             }
             OrderQuestion orderQuestion = OrderQuestion.find(question, oldMessages);
             if (answer == null && orderQuestion != null) {
-                answer = answerFromOrders(customer, orderQuestion);
+                answer = answerFromOrders(customer, orderQuestion, listener);
             }
             ReviewQuestion reviewQuestion = ReviewQuestion.find(question, oldMessages);
             if (answer == null && reviewQuestion != null) {
-                answer = reviewAnswerService.answer(customer, chatId, reviewQuestion);
+                answer = reviewAnswerService.answer(customer, chatId, reviewQuestion, listener);
             }
             if (answer == null) {
-                answer = answerFromRulesOrProducts(customer, chatId, oldMessages, question);
+                answer = answerFromRulesOrProducts(customer, chatId, oldMessages, question, listener);
             }
             chatRepository.add(customerId, chatId, question, answer.text());
             if (!answer.products().isEmpty()) {
@@ -103,7 +103,7 @@ public class AssistantService {
     }
 
     /** "Where is my order?" Returns null if the orders do not answer the question. */
-    private Answer answerFromOrders(Customer customer, OrderQuestion question) {
+    private Answer answerFromOrders(Customer customer, OrderQuestion question, AnswerListener listener) {
         if (!settingsService.get().ordersOn()) {
             return Answer.withOrders("I cannot look at orders at the moment. Please open the page Orders.", List.of());
         }
@@ -123,7 +123,9 @@ public class AssistantService {
         }
         Order order = found.getFirst();
         String orderText = OrderTexts.write(order);
-        ModelResult result = modelService.askAboutOrders(question, orderText);
+        AnswerPreview preview = new AnswerPreview(listener, text -> !answerChecker.isNoAnswer(text)
+                && answerChecker.hasOnlyKnownNumbers(text, orderText + " " + question.question()));
+        ModelResult result = modelService.askAboutOrders(question, orderText, preview::modelWrote);
         usageService.record(customer.id(), "ORDERS", result);
 
         String text = result.text();
@@ -142,20 +144,22 @@ public class AssistantService {
     }
 
     private Answer answerFromRulesOrProducts(Customer customer, String chatId, List<ChatMessage> oldMessages,
-                                             String question) {
+                                             String question, AnswerListener listener) {
         FoundRules rules = knowledgeService.findRules(question, oldMessages);
         if (!rules.evidence().isEmpty() && !productFinder.asksForOurProduct(customer, question)) {
-            Answer answer = answerFromRules(customer.id(), rules);
+            Answer answer = answerFromRules(customer.id(), rules, listener);
             if (answer != null) {
                 return answer;
             }
         }
-        return answerFromProducts(customer, chatId, oldMessages, question, rules);
+        return answerFromProducts(customer, chatId, oldMessages, question, rules, listener);
     }
 
     /** Delivery, returns, warranty, payment. Returns null if our documents do not answer the question. */
-    private Answer answerFromRules(String customerId, FoundRules rules) {
-        ModelResult result = modelService.askAboutRules(rules);
+    private Answer answerFromRules(String customerId, FoundRules rules, AnswerListener listener) {
+        AnswerPreview preview = new AnswerPreview(listener, text -> !answerChecker.isNoAnswer(text)
+                && answerChecker.hasOnlyKnownNumbers(text, rules.allText()));
+        ModelResult result = modelService.askAboutRules(rules, preview::modelWrote);
         usageService.record(customerId, "RULES", result);
 
         String text = result.text();
@@ -170,48 +174,34 @@ public class AssistantService {
     }
 
     private Answer answerFromProducts(Customer customer, String chatId, List<ChatMessage> oldMessages, String question,
-                                      FoundRules rules) {
+                                      FoundRules rules, AnswerListener listener) {
         List<Product> meant = productFinder.findMeantProducts(customer, chatId, question);
         ProductTools tools = new ProductTools(commerceClient, customer.token(), question, meant);
-        ModelResult result = modelService.askAboutProducts(oldMessages, question, tools);
+        AnswerPreview preview = new AnswerPreview(listener,
+                text -> answerChecker.findProblem(text, tools.getFound(), question) == null);
+        ModelResult result = modelService.askAboutProducts(oldMessages, question, tools, preview::modelWrote);
         usageService.record(customer.id(), "PRODUCTS", result);
 
         String text = result.text();
         List<Product> found = tools.getFound();
-        if (text == null || text.isBlank()) {
-            safetyPublisher.guardrailTriggered(Guardrail.NOT_FINISHED, question, null);
-            return safeAnswer(found);
+        Guardrail problem = answerChecker.findProblem(text, found, question);
+        if (problem == null) {
+            // Cards only for the products in the text. The search can find more than the model recommends
+            return Answer.withProducts(text.strip(), answerChecker.findNamed(text, found));
         }
-        if (answerChecker.talksAboutTools(text)) {
-            safetyPublisher.guardrailTriggered(Guardrail.ATTACK, question, text);
-            return safeAnswer(found);
-        }
-        if (!answerChecker.hasOnlyRealPrices(text, found, question)
-                || !answerChecker.hasOnlyRealRatings(text, found, question)) {
-            safetyPublisher.guardrailTriggered(Guardrail.WRONG_NUMBER, question, text);
-            return safeAnswer(found);
-        }
-        if (answerChecker.talksAboutRules(text)) {
-            safetyPublisher.guardrailTriggered(Guardrail.INVENTED_RULE, question, text);
-            return pleaseReadOurRules(rules);
-        }
-        List<Product> denied = answerChecker.findDenied(text, found);
-        if (!denied.isEmpty()) {
-            safetyPublisher.guardrailTriggered(Guardrail.DENIED_PRODUCT, question, text);
-            String names = String.join(" and the ", denied.stream().map(Product::name).toList());
-            return Answer.withProducts("We have the " + names + (denied.size() == 1
-                    ? ". Its card shows the price and the stock."
-                    : ". The cards show the prices and the stock."), denied);
-        }
-        // Cards only for the products in the text. The search can find more than the model recommends
-        List<Product> named = found.stream()
-                .filter(product -> text.toLowerCase().contains(product.name().toLowerCase()))
-                .toList();
-        if (named.isEmpty() && !found.isEmpty() && !answerChecker.saysNo(text)) {
-            safetyPublisher.guardrailTriggered(Guardrail.UNKNOWN_PRODUCT, question, text);
-            return safeAnswer(found);
-        }
-        return Answer.withProducts(text.strip(), named);
+        safetyPublisher.guardrailTriggered(problem, question, text);
+        return switch (problem) {
+            case INVENTED_RULE -> pleaseReadOurRules(rules);
+            case DENIED_PRODUCT -> weHaveThem(answerChecker.findDenied(text, found));
+            default -> safeAnswer(found);
+        };
+    }
+
+    private Answer weHaveThem(List<Product> products) {
+        String names = String.join(" and the ", products.stream().map(Product::name).toList());
+        return Answer.withProducts("We have the " + names + (products.size() == 1
+                ? ". Its card shows the price and the stock."
+                : ". The cards show the prices and the stock."), products);
     }
 
     /** If something is wrong with the answer, we show our own sentence and the products with the real prices. */
