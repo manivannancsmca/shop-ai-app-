@@ -5,6 +5,7 @@ import { Field } from "../../shared/Field.jsx";
 import { Button } from "../../shop/Button.jsx";
 import { AuthForm } from "./AuthForm.jsx";
 import { useAuth } from "./AuthProvider.jsx";
+import { DevLogins } from "./DevLogins.jsx";
 import { PasswordField } from "./PasswordField.jsx";
 
 export function SignInPage() {
@@ -22,20 +23,23 @@ export function SignInPage() {
   }
 
   return (
-    <AuthForm onSubmit={submit}>
-      <title>Sign in | Kadai</title>
-      <h1>Sign in</h1>
-      <p>{location.state?.message ?? "Welcome back."}</p>
-      <Field label="Email" name="email" type="email" autoComplete="email" />
-      <PasswordField name="password" autoComplete="current-password" />
-      <ErrorMessage error={login.error} />
-      <Button disabled={login.isPending}>Sign in</Button>
-      <div className="form-links">
-        <Link to="/register" state={location.state}>
-          Create an account
-        </Link>
-        <Link to="/forgot-password">Forgot password?</Link>
-      </div>
-    </AuthForm>
+    <>
+      <AuthForm onSubmit={submit}>
+        <title>Sign in | Kadai</title>
+        <h1>Sign in</h1>
+        <p>{location.state?.message ?? "Welcome back."}</p>
+        <Field label="Email" name="email" type="email" autoComplete="email" />
+        <PasswordField name="password" autoComplete="current-password" />
+        <ErrorMessage error={login.error} />
+        <Button disabled={login.isPending}>Sign in</Button>
+        <div className="form-links">
+          <Link to="/register" state={location.state}>
+            Create an account
+          </Link>
+          <Link to="/forgot-password">Forgot password?</Link>
+        </div>
+      </AuthForm>
+      {__DEV_LOGINS__ && <DevLogins />}
+    </>
   );
 }

@@ -1395,6 +1395,11 @@ Also copy the lines that are missing in your `infra\.env` from `infra\.env.examp
 `ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `ASSISTANT_SERVICE_SECRET`, `COMMERCE_MCP_SECRET`,
 `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more after the applications have started.
 
+**Sign in with one click:** on your computer, the sign-in page has a box "Development logins" with one button for the
+customer and one for the admin. They come from `DEV_CUSTOMER_EMAIL`, `DEV_CUSTOMER_PASSWORD`, `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` in `infra\.env`. The first click creates the customer. After a change in `infra\.env`, start the website again.
+Only `npm run dev` shows the box. A demo or production website must use `npm run build`: it contains neither the box nor the passwords.
+
 ## Try it: the admin area
 
 A browser can have only one login at a time. Use a private window for the customer, then you can see both.
