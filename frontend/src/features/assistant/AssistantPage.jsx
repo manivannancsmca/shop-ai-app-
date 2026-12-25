@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Button } from "../../shop/Button.jsx";
@@ -9,6 +10,8 @@ import { Stars } from "../reviews/Stars.jsx";
 import { AskTeamLink } from "../support/AskTeamLink.jsx";
 import { AnswerRating } from "./AnswerRating.jsx";
 import { useAsk, useChat, useNewChat, useUsage } from "./assistantHooks.js";
+import { SpeechRecognition } from "./voice.js";
+import { VoiceButton } from "./VoiceButton.jsx";
 
 export function AssistantPage() {
   const { data: chat } = useChat();
@@ -74,11 +77,14 @@ function Chat({ chat }) {
 
 /** onStop is undefined if Kadai is not working. isLocked: the customer has to wait until the new chat is ready. */
 function QuestionForm({ onSubmit, onStop, isLocked }) {
+  const input = useRef(null);
+  const [voiceError, setVoiceError] = useState(null);
+
   return (
     <form className="chat-form" onSubmit={onSubmit}>
       <label htmlFor="question">Your message</label>
       <div className="search-box">
-        <input id="question" name="text" maxLength={500} required autoComplete="off"
+        <input ref={input} id="question" name="text" maxLength={500} required autoComplete="off"
           readOnly={Boolean(onStop) || isLocked} />
         {onStop ? (
           <Button type="button" onClick={onStop}>
@@ -90,6 +96,18 @@ function QuestionForm({ onSubmit, onStop, isLocked }) {
           </Button>
         )}
       </div>
+      {SpeechRecognition && !onStop && (
+        <>
+          <p>
+            <VoiceButton disabled={isLocked} onError={setVoiceError} onText={(text) => (input.current.value = text)} />
+          </p>
+          {voiceError && <p role="alert">{voiceError}</p>}
+          <p className="quiet">
+            If you click "Speak", your browser may send your voice to its maker (for example Google or Microsoft) to turn
+            it into text. We get only the text.
+          </p>
+        </>
+      )}
     </form>
   );
 }

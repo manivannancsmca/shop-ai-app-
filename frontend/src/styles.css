@@ -177,6 +177,7 @@ select { width: auto; }
 .prepared-order .summary { margin-bottom: 1rem; }
 .chat-form { margin: 2rem 0 1rem; }
 .chat-form label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+.chat-form .search-box { margin-bottom: 0.5rem; }
 
 /* Phones */
 @media (max-width: 48rem) {

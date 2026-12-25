@@ -1420,6 +1420,23 @@ A bad answer is a good test: copy the question to `ai-tests/more-questions.json`
 
 **Read the code in this order.** `remember` in `RatingService`, `PickedAnswerService`, and `PickedAnswersPage.jsx`.
 
+## Phase 34: speak to Kadai
+
+On a phone, speaking is easier than typing. In Chrome, Edge and Safari, "Ask Kadai" now has a button **Speak**:
+http://localhost:5173/assistant
+
+- The words appear in the text field while the customer is speaking. **We do not send them**: the customer reads them first, because the browser can hear a
+  wrong word.
+- We wrote no code to understand speech. The browser can already do it (`SpeechRecognition`), so Kadai gets a normal text, and all checks stay the same.
+- Firefox cannot do it. There, the button is not on the page, and writing works as before.
+
+**Privacy.** Most browsers send the voice to their maker (for example Google or Microsoft) to turn it into text. We cannot change this, so the page says it
+before the customer clicks. Our services never get the voice.
+
+**The microphone works only on `localhost` or with HTTPS.** This is a rule of the browsers. On a real server, you need HTTPS first.
+
+**Read the code in this order.** `voice.js` with its test, `VoiceButton.jsx`, and `QuestionForm` in `AssistantPage.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
