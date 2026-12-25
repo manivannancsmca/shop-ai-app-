@@ -28,3 +28,4 @@ export { BlocksPage } from "./safety/BlocksPage.jsx";
 export { FlaggedAnswersPage } from "./safety/FlaggedAnswersPage.jsx";
 export { TestRunPage } from "./safety/TestRunPage.jsx";
 export { TestRunsPage } from "./safety/TestRunsPage.jsx";
+export { ToolCallsPage } from "./safety/ToolCallsPage.jsx";

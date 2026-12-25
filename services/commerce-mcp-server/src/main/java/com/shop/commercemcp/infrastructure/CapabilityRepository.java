@@ -3,6 +3,9 @@ package com.shop.commercemcp.infrastructure;
 import com.shop.commercemcp.application.Capability;
 import com.shop.commercemcp.application.Capability.Risk;
 import com.shop.commercemcp.application.CapabilityProperties;
+import com.shop.commercemcp.application.ToolCall;
+import com.shop.commercemcp.application.ToolCall.Result;
+import com.shop.commercemcp.application.ToolCallPublisher;
 import io.modelcontextprotocol.modern.McpSchema.CallToolOutcome;
 import io.modelcontextprotocol.modern.McpSchema.CallToolRequest;
 import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
@@ -17,6 +20,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,7 +30,7 @@ import java.util.Set;
 
 /**
  * The MCP library asks this class for our tools, for the list and before every call.
- * So this is the one place where we connect the tools with capabilities.yml, check the role and write the log.
+ * So this is the one place where we connect the tools with capabilities.yml, check the role and write down who called what.
  */
 @Component
 public class CapabilityRepository implements McpSyncToolRepository {
@@ -34,11 +38,14 @@ public class CapabilityRepository implements McpSyncToolRepository {
     private static final Logger log = LoggerFactory.getLogger(CapabilityRepository.class);
 
     private final List<Capability> capabilities;
+    private final ToolCallPublisher toolCallPublisher;
     private final Map<String, McpSyncTool> tools = new HashMap<>();
 
     /** modernTools is the list that Spring AI makes from our methods with @McpTool. */
-    public CapabilityRepository(CapabilityProperties properties, @Qualifier("modernTools") List<McpSyncTool> tools) {
+    public CapabilityRepository(CapabilityProperties properties, @Qualifier("modernTools") List<McpSyncTool> tools,
+                                ToolCallPublisher toolCallPublisher) {
         this.capabilities = properties.capabilities();
+        this.toolCallPublisher = toolCallPublisher;
         tools.forEach(tool -> this.tools.put(tool.definition().name(), tool));
 
         Set<String> names = new HashSet<>();
@@ -78,7 +85,9 @@ public class CapabilityRepository implements McpSyncToolRepository {
                         (callContext, request) -> callAndLog(capability, tool, callContext, request));
             }
         }
-        log.warn("{} may not call the tool {}", McpConfig.getLogin(context).getSubject(), name);
+        String customerId = McpConfig.getLogin(context).getSubject();
+        log.warn("{} may not call the tool {}", customerId, name);
+        toolCallPublisher.publish(new ToolCall(customerId, name, Result.DENIED, Map.of(), Duration.ZERO));
         return null;
     }
 
@@ -88,23 +97,26 @@ public class CapabilityRepository implements McpSyncToolRepository {
         return capability.enabled() && roles != null && roles.stream().anyMatch(capability.roles()::contains);
     }
 
-    /** Who used which tool, and did it work? We do not log the inputs and results: they can be private. */
+    /** Who used which tool, and did it work? We do not write down the inputs and results: they can be private. */
     private McpSyncResponse<CallToolOutcome> callAndLog(Capability capability, McpSyncTool tool,
                                                         McpRequestContext context, CallToolRequest request) {
         long start = System.currentTimeMillis();
-        String result = "FAILED";
+        Result result = Result.FAILED;
         try {
             McpSyncResponse<CallToolOutcome> response = tool.handler().call(context, request);
             if (response instanceof McpSyncResponse.Result<CallToolOutcome> finished
                     && finished.result() instanceof CallToolResult toolResult
                     && !Boolean.TRUE.equals(toolResult.isError())) {
-                result = "OK";
+                result = Result.OK;
             }
             return response;
         } finally {
+            String customerId = McpConfig.getLogin(context).getSubject();
+            Duration duration = Duration.ofMillis(System.currentTimeMillis() - start);
             log.info("AUDIT customer={} tool={} version={} result={} time={}ms",
-                    McpConfig.getLogin(context).getSubject(), capability.name(), capability.version(), result,
-                    System.currentTimeMillis() - start);
+                    customerId, capability.name(), capability.version(), result, duration.toMillis());
+            toolCallPublisher.publish(
+                    new ToolCall(customerId, capability.name(), result, request.arguments(), duration));
         }
     }
 }

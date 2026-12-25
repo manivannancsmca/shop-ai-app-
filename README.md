@@ -1317,6 +1317,37 @@ some questions that it has never seen. We added four of them to `more-questions.
 **Read the code in this order.** `PriceQuestion` and `PermissionQuestion` with their tests. Then `answerFromRulesOrProducts` in `AssistantService`,
 `ProductWords`, and `rules-v3.txt`.
 
+## Phase 31: what did the AI do?
+
+The AI uses our shop with tools: it looks for products, reads reviews and orders, and prepares an order. Until now this was only a line in a window that
+nobody reads. Now each call is saved, and the admin can see it: http://localhost:5173/admin/ai-safety/tools
+
+```
+ai-assistant-service  -->  commerce-mcp-server: CapabilityRepository (allowed? did it work?)
+                                     |
+                                     |  Kafka, topic "ai.usage.v1": ToolCalledEvent
+                                     v
+                           ai-governance-service  -->  table "tool_calls"  -->  admin page "What the AI did"
+```
+
+| We save | Why |
+|---|---|
+| Who, which tool, when, how long | If a customer asks "What did your AI do with my data?", we have the answer |
+| The result: worked, failed or **not allowed** | A tool that is not allowed can be an attack, or a mistake in `capabilities.yml` |
+| A hash of the inputs | The inputs can be private, so nobody can read them. But the same inputs always have the same hash |
+| The trace ID | With it, you find the whole path of the call in Grafana. It is empty if the monitoring is off |
+
+**Why does `commerce-mcp-server` write it down, and not the assistant?** Every AI application must go through this one door. If we add a second AI
+application one day, its calls are in the list too, and nobody can forget it.
+
+**Nobody can change the list.** The API has only a `GET`. A job deletes calls that are older than one year.
+
+**What can go wrong?** `commerce-mcp-server` has no database, so it has no outbox. If Kafka is down, a call is missing in the list, but the customer still
+gets an answer. The line `AUDIT` in its window is always there.
+
+**Read the code in this order.** `ToolCalledEvent.avsc`. Then `CapabilityRepository`, `ArgumentHash` and `KafkaToolCallPublisher` in
+`commerce-mcp-server`, `ToolCallService` in `ai-governance-service`, and `ToolCallsPage.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -1357,6 +1388,7 @@ some questions that it has never seen. We added four of them to `more-questions.
 | **MCP server** | Every AI application would need its own code for our services. Now there is one standard address with tools. | `ProductTool`, `OrderTool` |
 | **Token exchange** | A token that opens every door is dangerous. Each service gets a new one that opens only the next door. | `TokenExchangeService` |
 | **Allow list** | An AI must not get a new power by accident. What is not in the list does not exist. | `capabilities.yml`, `CapabilityRepository` |
+| **Audit log** | Later somebody asks what the AI did. Each call of a tool is saved at the one door that all of them use, and nobody can change it. | `CapabilityRepository`, `ToolCallService` |
 | **Human in the loop** | An AI must not spend the money of a customer. It prepares, and a person confirms. | `PreparedOrder.jsx`, `SecurityConfig` in `order-service` |
 | **Human handoff** | An AI that does not know the answer must not guess. It gives the question to a person. | `SupportQuestion`, `SupportService`, `SupportPage.jsx` |
 | **Alert with a memory** | A job that finds a problem every minute must not send an email every minute. It remembers which problems are open. | `AlertService`, `Alert` |

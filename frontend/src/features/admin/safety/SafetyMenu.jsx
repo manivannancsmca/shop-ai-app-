@@ -1,6 +1,6 @@
 import { NavLink } from "react-router";
 
-/** The title and the three parts of "AI safety". */
+/** The title and the four parts of "AI safety". */
 export function SafetyMenu() {
   return (
     <>
@@ -10,6 +10,7 @@ export function SafetyMenu() {
           Flagged answers
         </NavLink>
         <NavLink to="/admin/ai-safety/blocks">Blocked by our checks</NavLink>
+        <NavLink to="/admin/ai-safety/tools">What the AI did</NavLink>
         <NavLink to="/admin/ai-safety/tests">Quality tests</NavLink>
       </nav>
     </>

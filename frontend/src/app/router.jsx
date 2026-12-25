@@ -91,6 +91,7 @@ export const router = createBrowserRouter([
       { path: "ai", lazy: adminPage("AdminAiPage") },
       { path: "ai-safety", lazy: adminPage("FlaggedAnswersPage") },
       { path: "ai-safety/blocks", lazy: adminPage("BlocksPage") },
+      { path: "ai-safety/tools", lazy: adminPage("ToolCallsPage") },
       { path: "ai-safety/tests", lazy: adminPage("TestRunsPage") },
       { path: "ai-safety/tests/:id", lazy: adminPage("TestRunPage") },
       { path: "support", lazy: adminPage("AdminSupportPage") },

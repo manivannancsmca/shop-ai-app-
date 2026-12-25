@@ -16,6 +16,15 @@ spring:
           audiences: commerce-mcp   # the token of the browser (audience "shop") does not work here
           authorities-claim-name: roles
           authority-prefix: ROLE_
+  kafka:
+    bootstrap-servers: localhost:19092
+    producer:
+      # Turns the event into Avro bytes, and saves our schema in Schema Registry the first time
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+      properties:
+        schema.registry.url: http://localhost:18081
+        value.subject.name.strategy: io.confluent.kafka.serializers.subject.TopicRecordNameStrategy
+        max.block.ms: 1000   # if Kafka is down, the customer must not wait long
   http:
     clients:   # the customer is waiting
       connect-timeout: 1s

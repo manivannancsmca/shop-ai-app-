@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "ToolCalledEvent",
+  "namespace": "com.shop.events",
+  "doc": "An AI application called a tool, or it was not allowed to. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string", "doc": "ToolCalled" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "customerId", "type": "string", "doc": "For whom the AI called the tool" },
+    { "name": "tool", "type": "string", "doc": "For example find_products" },
+    { "name": "result", "type": "string", "doc": "OK, FAILED or DENIED" },
+    { "name": "argumentHash", "type": "string", "doc": "SHA-256 of the inputs. The inputs can be private, so they are not here. Empty if DENIED" },
+    { "name": "durationMs", "type": "long" },
+    { "name": "traceId", "type": "string", "doc": "To find the call in Grafana. Empty if the monitoring is off" }
+  ]
+}
