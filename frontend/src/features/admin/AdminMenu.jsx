@@ -35,7 +35,7 @@ const GROUPS = [
   },
 ];
 
-/** Always visible on a computer. On a phone, the menu button in AdminTopBar opens it. */
+/** On a computer, MenuToggle slides it in and out. On a phone, the menu button in AdminTopBar opens it. */
 export function AdminMenu() {
   return (
     <header id="admin-menu" className="admin-menu" popover="auto">
@@ -68,5 +68,15 @@ export function AdminMenu() {
         ))}
       </nav>
     </header>
+  );
+}
+
+/** The round button on the right border of the menu. When the menu is closed, it stays at the left edge of the screen. */
+export function MenuToggle({ isOpen, onToggle }) {
+  return (
+    <button className="menu-toggle" aria-label="Menu" aria-controls="admin-menu" aria-expanded={isOpen}
+      title={isOpen ? "Close the menu" : "Open the menu"} onClick={onToggle}>
+      <Icon name="down" />
+    </button>
   );
 }
