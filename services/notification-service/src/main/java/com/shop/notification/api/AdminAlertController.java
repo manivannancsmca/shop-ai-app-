@@ -17,9 +17,11 @@ public class AdminAlertController {
         this.alertService = alertService;
     }
 
+    /** open=true: only the problems that are still there. */
     @GetMapping("/api/admin/alerts")
-    public AlertPageResponse list(@RequestParam(defaultValue = "0") @Min(0) int page,
+    public AlertPageResponse list(@RequestParam(defaultValue = "false") boolean open,
+                                  @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return AlertPageResponse.from(alertService.list(page, size));
+        return AlertPageResponse.from(alertService.list(open, page, size));
     }
 }

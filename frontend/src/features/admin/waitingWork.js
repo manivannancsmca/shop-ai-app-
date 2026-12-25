@@ -2,6 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { adminListQuery } from "./adminHooks.js";
 
 const WORK = [
+  { list: "alerts", filter: "open=true", text: "Problems that are still there", icon: "alert" },
   { list: "orders", filter: "status=CONFIRMED", text: "Orders to pack", icon: "box" },
   { list: "orders", filter: "status=SHIPPED", text: "Orders on their way", icon: "truck" },
   { list: "orders", filter: "status=REFUND_PENDING", text: "Refunds not finished", icon: "rupee" },

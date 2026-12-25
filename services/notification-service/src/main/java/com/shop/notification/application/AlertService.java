@@ -64,8 +64,10 @@ public class AlertService {
         }
     }
 
+    /** onlyOpen: only the problems that are still there. */
     @Transactional(readOnly = true)
-    public Page<Alert> list(int page, int size) {
-        return alertRepository.findAll(PageRequest.of(page, size, Sort.by("id").descending()));
+    public Page<Alert> list(boolean onlyOpen, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by("id").descending());
+        return onlyOpen ? alertRepository.findByEndedAtIsNull(pageRequest) : alertRepository.findAll(pageRequest);
     }
 }
