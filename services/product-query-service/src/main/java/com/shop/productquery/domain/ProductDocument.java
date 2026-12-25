@@ -4,9 +4,11 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.elasticsearch.annotations.Document;
 import org.springframework.data.elasticsearch.annotations.Field;
 import org.springframework.data.elasticsearch.annotations.FieldType;
+import org.springframework.data.elasticsearch.annotations.InnerField;
 import org.springframework.data.elasticsearch.annotations.KnnAlgorithmType;
 import org.springframework.data.elasticsearch.annotations.KnnIndexOptions;
 import org.springframework.data.elasticsearch.annotations.KnnSimilarity;
+import org.springframework.data.elasticsearch.annotations.MultiField;
 
 import java.math.BigDecimal;
 import java.util.Map;
@@ -16,6 +18,9 @@ import java.util.Map;
  *
  * Text    = split into words, for searching. The "english" analyzer also matches laptop and laptops.
  * Keyword = kept as one value, for exact filters.
+ *
+ * name.words = the name again, but with full words. The "english" analyzer makes "chocol" from "chocolate", and
+ * "choclat" from "choclate". These two are too different, so it could not find this typing mistake.
  *
  * embedding is the meaning of the product as a list of 768 numbers. Products with a similar meaning have similar numbers.
  * FLAT = compare with every product. This is exact, and fast enough for some thousand products.
@@ -27,7 +32,9 @@ public record ProductDocument(
         @Id Long id,
         @Field(type = FieldType.Long) Long productVersion,
         @Field(type = FieldType.Keyword) String sku,
-        @Field(type = FieldType.Text, analyzer = "english") String name,
+        @MultiField(mainField = @Field(type = FieldType.Text, analyzer = "english"),
+                otherFields = @InnerField(suffix = "words", type = FieldType.Text, analyzer = "standard"))
+        String name,
         @Field(type = FieldType.Text, analyzer = "english") String description,
         @Field(type = FieldType.Keyword) String brand,
         @Field(type = FieldType.Keyword) String category,

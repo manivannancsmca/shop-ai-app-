@@ -137,6 +137,8 @@ public class ProductSearchService {
                         .query(text)
                         .fields("name^3", "description")
                         .fuzziness("AUTO"))) // allows small typing mistakes
+                // "choclate": only words with 6 letters or more may have a mistake. Otherwise "do" would find "Go"
+                .should(s -> s.match(m -> m.field("name.words").query(text).fuzziness("AUTO:6,20")))
                 .should(s -> s.term(t -> t.field("sku").value(text).caseInsensitive(true).boost(20f)))
                 .should(s -> s.term(t -> t.field("brand").value(text).caseInsensitive(true).boost(5f)))
                 .minimumShouldMatch("1")));

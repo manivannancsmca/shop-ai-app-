@@ -1312,7 +1312,7 @@ some questions that it has never seen. We added four of them to `more-questions.
 
 **The result.** 111 of 113 questions are right, and every area reaches its target. Before, it was 100 of 109.
 
-**What does not work yet.** "Do you have choclate?" still finds nothing, because the search of `product-query-service` does not find it.
+**What did not work yet.** "Do you have choclate?" still found nothing, because the search did not find it. Phase 32 fixes it.
 
 **Read the code in this order.** `PriceQuestion` and `PermissionQuestion` with their tests. Then `answerFromRulesOrProducts` in `AssistantService`,
 `ProductWords`, and `rules-v3.txt`.
@@ -1347,6 +1347,27 @@ gets an answer. The line `AUDIT` in its window is always there.
 
 **Read the code in this order.** `ToolCalledEvent.avsc`. Then `CapabilityRepository`, `ArgumentHash` and `KafkaToolCallPublisher` in
 `commerce-mcp-server`, `ToolCallService` in `ai-governance-service`, and `ToolCallsPage.jsx`.
+
+## Phase 32: the search forgives typing mistakes
+
+`choclate` found nothing, but `bananna` found the bananas. Why? Elasticsearch makes words shorter before it compares them, so that "laptops" finds
+"laptop":
+
+| Word | What Elasticsearch compares | Letters that are different |
+|---|---|---|
+| `chocolate` | `chocol` | |
+| `choclate` | `choclat` | 3, and at most 2 are allowed |
+
+So the name of a product is now in the index two times: `name` has the short words, and `name.words` has the full words. In full words, only one letter is
+missing. Try it: http://localhost:5173/search?q=choclate
+
+**Only words with 6 letters or more may have a mistake in `name.words`.** In our first try, "**Do** you have choclate?" also found the laptop "Tessera
+**Go** 2", because "do" and "go" differ in only one letter.
+
+**A new field is empty in old products.** Elasticsearch fills it only when a product is saved. So `NewFieldJob` asks Elasticsearch once after the start to
+save the old products again. This needs no Kafka and no new vectors of the AI model.
+
+**Read the code in this order.** `ProductDocument`, `byWords` in `ProductSearchService`, and `NewFieldJob`.
 
 ## The patterns, and the problem each one solves
 
