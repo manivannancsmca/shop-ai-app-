@@ -23,7 +23,9 @@ function Chat({ chat }) {
 
   function send(event) {
     event.preventDefault();
-    if (isWorking) return; // the Enter key works even if there is no Send button
+    // The Enter key works even if there is no Send button.
+    // And while "New chat" is working, a question would go to the old chat and disappear.
+    if (isWorking || newChat.isPending) return;
     const form = event.target;
     // After an error the text stays there, so the customer can send it again
     ask.mutate(new FormData(form).get("text"), { onSuccess: () => form.reset() });
@@ -61,7 +63,7 @@ function Chat({ chat }) {
       ) : (
         <>
           <AssistantError error={ask.error ?? newChat.error} />
-          <QuestionForm onSubmit={send} onStop={chat.current?.stop} />
+          <QuestionForm onSubmit={send} onStop={chat.current?.stop} isLocked={newChat.isPending} />
         </>
       )}
       {usage && <Usage usage={usage} />}
@@ -69,19 +71,20 @@ function Chat({ chat }) {
   );
 }
 
-/** onStop is undefined if Kadai is not working. */
-function QuestionForm({ onSubmit, onStop }) {
+/** onStop is undefined if Kadai is not working. isLocked: the customer has to wait until the new chat is ready. */
+function QuestionForm({ onSubmit, onStop, isLocked }) {
   return (
     <form className="chat-form" onSubmit={onSubmit}>
       <label htmlFor="question">Your message</label>
       <div className="search-box">
-        <input id="question" name="text" maxLength={500} required autoComplete="off" readOnly={Boolean(onStop)} />
+        <input id="question" name="text" maxLength={500} required autoComplete="off"
+          readOnly={Boolean(onStop) || isLocked} />
         {onStop ? (
           <Button type="button" onClick={onStop}>
             Stop
           </Button>
         ) : (
-          <Button>
+          <Button disabled={isLocked}>
             Send <Icon name="arrow" />
           </Button>
         )}
