@@ -50,6 +50,7 @@ services:
 order:
   quote-valid-for: 15m    # the customer can use the quoted price for this time
   payment-timeout: 15m    # an order that is not paid in this time is cancelled
+  stuck-after: 20m        # an order that waits so long for another service is shown to the admin
   return-period: 10d      # after the delivery. The help document about returns says the same
 
 # Where the Avro schemas are stored

@@ -1,5 +1,6 @@
 package com.shop.order.api;
 
+import com.shop.order.application.SagaHistoryService;
 import com.shop.order.application.ShippingService;
 import com.shop.order.domain.Order;
 import com.shop.order.domain.OrderStatus;
@@ -23,9 +24,11 @@ import java.util.List;
 public class AdminOrderController {
 
     private final ShippingService shippingService;
+    private final SagaHistoryService sagaHistoryService;
 
-    public AdminOrderController(ShippingService shippingService) {
+    public AdminOrderController(ShippingService shippingService, SagaHistoryService sagaHistoryService) {
         this.shippingService = shippingService;
+        this.sagaHistoryService = sagaHistoryService;
     }
 
     /** Without a filter, this is the list of all orders. The orders to pack have the status CONFIRMED. */
@@ -34,7 +37,17 @@ public class AdminOrderController {
                                   @RequestParam(required = false) String customerId,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<Order> result = shippingService.listOrders(status, customerId, page, size);
+        return toResponse(shippingService.listOrders(status, customerId, page, size), page, size);
+    }
+
+    /** Orders that wait much too long for another service, for example because it is not running. */
+    @GetMapping("/stuck")
+    public OrderPageResponse listStuck(@RequestParam(defaultValue = "0") @Min(0) int page,
+                                       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return toResponse(sagaHistoryService.listStuck(page, size), page, size);
+    }
+
+    private OrderPageResponse toResponse(Page<Order> result, int page, int size) {
         List<OrderResponse> orders = result.getContent().stream().map(OrderResponse::from).toList();
         return new OrderPageResponse(orders, page, size, result.getTotalElements());
     }
@@ -42,6 +55,12 @@ public class AdminOrderController {
     @GetMapping("/{id}")
     public OrderResponse get(@PathVariable Long id) {
         return OrderResponse.from(shippingService.getOrder(id));
+    }
+
+    /** Every event about this order, and what it waits for now. */
+    @GetMapping("/{id}/saga")
+    public SagaResponse getSaga(@PathVariable Long id) {
+        return SagaResponse.from(sagaHistoryService.getSaga(id));
     }
 
     @PostMapping("/{id}/shipment")

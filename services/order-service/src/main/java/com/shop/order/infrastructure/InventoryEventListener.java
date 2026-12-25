@@ -27,7 +27,8 @@ public class InventoryEventListener {
             orderSagaService.stockReserved(event);
         } else if (event.getEventType().equals("StockRejected")) {
             orderSagaService.stockRejected(event);
+        } else if (event.getEventType().equals("StockReleased")) {
+            orderSagaService.stockReleased(event);
         }
-        // StockReleased needs no action from us
     }
 }

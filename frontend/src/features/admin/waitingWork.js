@@ -5,6 +5,7 @@ const WORK = [
   { list: "orders", filter: "status=CONFIRMED", text: "Orders to pack", icon: "box" },
   { list: "orders", filter: "status=SHIPPED", text: "Orders on their way", icon: "truck" },
   { list: "orders", filter: "status=REFUND_PENDING", text: "Refunds not finished", icon: "rupee" },
+  { list: "orders/stuck", page: "orders", filter: "stuck=true", text: "Orders that are stuck", icon: "alert" },
   { list: "payments", filter: "status=UNKNOWN", text: "Payments without an answer", icon: "card" },
   { list: "returns", filter: "status=REQUESTED", text: "Returns to decide", icon: "return" },
   { list: "returns", filter: "status=ACCEPTED", text: "Returns on their way back", icon: "truck" },

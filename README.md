@@ -976,6 +976,50 @@ model tells us the number of tokens only at the end, so for a stopped answer we 
 **Read the code in this order.** `AssistantController.askAndWatch`, `AnswerStream`, `AnswerPreview`, `ModelService.call`. On the
 website: `eventStream.js`, `requestEvents` in `httpClient.js`, `useAsk` in `assistantHooks.js`.
 
+## Phase 24: the saga history
+
+The saga of an order has no boss (phase 2). This is good, because every service works alone. But if a customer calls and
+asks "Where is my refund?", nobody can see the whole story. Now the order page of the admin has the part **Behind the scenes**:
+
+| When | Who | What happened |
+|---|---|---|
+| 10:00 | Orders | The customer placed the order (`OrderPlaced`) |
+| 10:00 | Stock | The items are set aside (`StockReserved`) |
+| 10:02 | Payment | The customer paid (`PaymentCompleted`) |
+| 10:02 | Orders | The order is confirmed (`OrderConfirmed`) |
+
+**Where does it come from?** `order-service` sends the order events and receives the answers of the other two services. So it sees
+every event of the saga, and saves each one in the table `saga_event`. It does this in the same transaction as the change
+of the order. So the history cannot say something else than the order.
+
+```
+we send an event:     OrderEventService  -- outbox_event --> Debezium --> Kafka
+                              |
+                              +------------ saga_event   (stays forever, the outbox is cleaned after some days)
+                              |
+we receive an event:  OrderSagaService  --- order changes, processed_event
+```
+
+**What does the order wait for?** `SagaHistoryService` finds it out from the status and the events:
+
+| The order | It waits for |
+|---|---|
+| `PLACED` | `inventory-service`: set the items aside |
+| `STOCK_RESERVED` | the customer: pay |
+| `REFUND_PENDING` | `payment-service`: send the money back |
+| `CANCELLED` or `REFUNDED`, there is `StockReserved` but no `StockReleased` | `inventory-service`: put the items back |
+
+**Stuck orders.** If an order waits for more than 20 minutes (`stuck-after` in `application.yml`), something is broken. The dashboard and the
+bell show the number, and the order list has the filter **Stuck**. The last line of the table is important: the customer sees a normal cancelled order,
+but the shop could not sell these items any more, and nobody would notice it.
+
+**Two times for each event.** `occurred_at` is when it happened, and `saved_at` is when we knew it. Normally the difference is about one second.
+If `order-service` or Kafka was down, the page shows for example "arrived 12 minutes later". If another service was down, it does its work later, so
+you see a long pause between two events.
+
+**Read the code in this order.** `V7__add_saga_events.sql`, `SagaEvent`, `OrderEventService`, `OrderSagaService`, `SagaHistoryService`,
+`OrderRepository.findStuck`, `AdminOrderController`. On the website: `SagaHistory.jsx` and `sagaTexts.js`.
+
 ## The grocery shop
 
 In the first phases Kadai sold laptops and phones, so you still see them in some examples above. Now it sells groceries.
@@ -1037,6 +1081,7 @@ admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds u
 | **Distributed tracing** | One order goes through seven applications. All of them write down the same trace id, so we see the whole path on one page. | `CurrentTrace`, `run-service.cmd` |
 | **Idempotent consumer** | Kafka can deliver an event twice. Products: we skip a version that is not newer. Orders and stock: we remember the event id in the `processed_event` table. Reviews: we look if the row is already there. AI usage: the event id is the primary key. | `ProductIndexService`, `ReservationService`, `ReviewService` |
 | **Saga (choreography)** | An order changes two databases. Each service does its part, and an event undoes it if a later step fails. | `OrderSagaService`, `ReservationService`, `ReturnService` |
+| **Saga history** | In a choreography nobody knows the whole story. The service that sees all events writes them down. | `SagaEvent`, `SagaHistoryService` |
 | **Idempotency key** | The customer clicks "Place order" twice. The browser sends the same key, so there is only one order. | `OrderService.placeOrder` |
 | **Port and adapter** | A real payment company will replace the pretend one. Only the class behind the interface changes. | `PaymentProvider`, `HttpPaymentProvider` |
 | **API gateway** | The browser needs only one address. The token check and the rate limit are in one place. | `application.yml` in `api-gateway` |
@@ -1299,6 +1344,17 @@ You need a customer with an order. Use a private window for the customer.
 7. Click **Cancel and refund** there. A few seconds later you read "Payment: Refunded", with the amount.
 
 In Swagger, the customers are in `identity` and the payments are in `payments`.
+
+## Try it: the saga history
+
+1. As a customer, place an order and pay it. As the admin, open the order at http://localhost:5173/admin/orders and look at **Behind the scenes**.
+2. Place a second order, do not pay it, and cancel it. The last event is "The items are back in the stock".
+3. Close the window of `payment-service` and cancel the paid order from step 1. The page says that the order waits for this service.
+4. Start it again (`scripts\run-service.cmd payment-service`). The refund comes by itself.
+5. To see a stuck order without waiting 20 minutes, write `stuck-after: 1m` in the `application.yml` of `order-service`, start it again, and repeat
+   step 3 with a new paid order. Choose **Stuck** in the order list. Then write `20m` again.
+
+With Swagger: choose `orders`, then `GET /api/admin/orders/{id}/saga` and `GET /api/admin/orders/stuck`.
 
 ## Try it: product photos
 
@@ -1660,6 +1716,10 @@ before you publish. The search works for English. The search in a knowledge grap
 
 Reviews show the text "Verified buyer" and no name. They have no photos, and a customer cannot delete a review. The search
 cannot sort by stars. Ask Kadai reads only the 10 newest reviews of a product, and its filter knows only English.
+
+The saga history starts with phase 24, so older orders have no events there. It shows only the events between the services, not the emails and
+not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An
+unpaid order is cancelled after 15 minutes, so it is normally never stuck.
 
 Returns have no label to print and no tracking number. A customer cannot cancel a return. All returned pieces go back into
 the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot

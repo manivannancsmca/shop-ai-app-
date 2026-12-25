@@ -5,6 +5,7 @@ import com.shop.events.OrderEventItem;
 import com.shop.order.domain.Order;
 import com.shop.order.domain.OrderReturn;
 import com.shop.order.domain.OutboxEvent;
+import com.shop.order.domain.SagaEvent;
 import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -15,17 +16,23 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** Outbox pattern: saves the event in MySQL, in the same transaction as the order. */
+/**
+ * Outbox pattern: saves the event in MySQL, in the same transaction as the order.
+ * We save it a second time for the history of the order, because the outbox is cleaned after some days.
+ */
 @Service
 public class OrderEventService {
 
     private static final String TOPIC = "order.events.v1";
 
     private final OutboxEventRepository outboxEventRepository;
+    private final SagaEventRepository sagaEventRepository;
     private final KafkaAvroSerializer avroSerializer;
 
-    public OrderEventService(OutboxEventRepository outboxEventRepository, KafkaAvroSerializer avroSerializer) {
+    public OrderEventService(OutboxEventRepository outboxEventRepository,
+                             SagaEventRepository sagaEventRepository, KafkaAvroSerializer avroSerializer) {
         this.outboxEventRepository = outboxEventRepository;
+        this.sagaEventRepository = sagaEventRepository;
         this.avroSerializer = avroSerializer;
     }
 
@@ -59,5 +66,7 @@ public class OrderEventService {
         outboxEventRepository.save(new OutboxEvent(
                 event.getEventId(), "order", String.valueOf(event.getOrderId()), event.getEventType(), avro,
                 event.getOccurredAt(), CurrentTrace.get()));
+        sagaEventRepository.save(new SagaEvent(event.getEventId(), event.getOrderId(), "order-service",
+                event.getEventType(), event.getReason(), event.getReturnId(), event.getOccurredAt()));
     }
 }

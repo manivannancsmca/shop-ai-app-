@@ -6,12 +6,20 @@ import { useAdminList } from "./adminHooks.js";
 import { OrderTable } from "./OrderTable.jsx";
 import { PageButtons } from "./PageButtons.jsx";
 
+const STUCK = "STUCK"; // not a status: the order waits too long for another service
+
 export function AdminOrdersPage() {
   const [params, setParams] = useSearchParams();
-  const { data, error } = useAdminList("/api/admin/orders", params);
+  const isStuck = params.has("stuck");
+  const { data, error } = useAdminList(isStuck ? "/api/admin/orders/stuck" : "/api/admin/orders", params);
 
   function chooseStatus(event) {
-    setParams(event.target.value ? { status: event.target.value } : {});
+    const status = event.target.value;
+    if (status === STUCK) {
+      setParams({ stuck: "true" });
+    } else {
+      setParams(status ? { status } : {});
+    }
   }
 
   return (
@@ -19,8 +27,9 @@ export function AdminOrdersPage() {
       <title>Orders | Kadai admin</title>
       <h1>Orders</h1>
       <div className="admin-filters">
-        <Field as="select" label="Status" value={params.get("status") ?? ""} onChange={chooseStatus} required={false}>
+        <Field as="select" label="Status" value={isStuck ? STUCK : (params.get("status") ?? "")} onChange={chooseStatus} required={false}>
           <option value="">All</option>
+          <option value={STUCK}>Stuck</option>
           {Object.entries(STATUS_TITLES).map(([status, title]) => (
             <option key={status} value={status}>
               {title}

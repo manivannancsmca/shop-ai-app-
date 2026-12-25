@@ -36,6 +36,22 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             """)
     Page<Order> search(OrderStatus status, String customerId, Pageable pageable);
 
+    /**
+     * Orders that wait for another service, and nothing changed since this time. The same rules as in
+     * SagaHistoryService. A cancelled order is stuck if its items were reserved, but never came back.
+     */
+    @Query("""
+            select o from Order o
+            where (select max(step.changedAt) from o.history step) < :time
+              and (o.status in (OrderStatus.PLACED, OrderStatus.STOCK_RESERVED, OrderStatus.REFUND_PENDING)
+                   or (o.status in (OrderStatus.CANCELLED, OrderStatus.REFUNDED)
+                       and exists (select 1 from SagaEvent e
+                                   where e.orderId = o.id and e.eventType = 'StockReserved')
+                       and not exists (select 1 from SagaEvent e
+                                       where e.orderId = o.id and e.eventType = 'StockReleased')))
+            """)
+    Page<Order> findStuck(Instant time, Pageable pageable);
+
     Page<Order> findByCustomerId(String customerId, Pageable pageable);
 
     @Query("select o.id from Order o where o.status in :statuses and o.placedAt < :time order by o.id")

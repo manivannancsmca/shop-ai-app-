@@ -7,6 +7,7 @@ import { WAITING } from "../orders/orderHooks.js";
 import { canBeCancelled, STATUS_TITLES } from "../orders/statusTexts.js";
 import { useAdminChange, useAdminList, useAdminOrder } from "./adminHooks.js";
 import { isRefundOpen, PAYMENT_TITLES } from "./paymentTexts.js";
+import { SagaHistory } from "./SagaHistory.jsx";
 
 export function AdminOrderPage() {
   const { id } = useParams();
@@ -33,6 +34,8 @@ export function AdminOrderPage() {
           {order.status === "SHIPPED" && <DeliveredButton order={order} />}
           <h2>History</h2>
           <Progress order={order} />
+          {/* key: after each new status, load the events again */}
+          <SagaHistory key={order.status} orderId={order.id} />
         </section>
         <aside>
           <OrderItems order={order} />
