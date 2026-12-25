@@ -2,6 +2,7 @@
 import "./admin.css";
 
 export { AdminAiPage } from "./AdminAiPage.jsx";
+export { AdminAlertsPage } from "./AdminAlertsPage.jsx";
 export { AdminCouponsPage } from "./AdminCouponsPage.jsx";
 export { AdminCustomerPage } from "./AdminCustomerPage.jsx";
 export { AdminCustomersPage } from "./AdminCustomersPage.jsx";

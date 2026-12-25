@@ -31,6 +31,7 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/visits").permitAll() // guests visit the shop too
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/internal/**").hasRole("SERVICE") // only our own services
                 // An AI application may read orders and prepare a quote for the customer...
                 .requestMatchers(HttpMethod.GET, "/api/orders/**").hasRole("CUSTOMER")
                 .requestMatchers(HttpMethod.POST, "/api/quotes").hasRole("CUSTOMER")

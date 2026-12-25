@@ -6,6 +6,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.Instant;
+
 public interface SupportRequestRepository extends JpaRepository<SupportRequest, Long> {
 
     Page<SupportRequest> findByCustomerId(String customerId, Pageable pageable);
@@ -13,4 +15,6 @@ public interface SupportRequestRepository extends JpaRepository<SupportRequest, 
     Page<SupportRequest> findByStatus(SupportStatus status, Pageable pageable);
 
     long countByCustomerIdAndStatus(String customerId, SupportStatus status);
+
+    long countByStatusAndCreatedAtBefore(SupportStatus status, Instant time);
 }

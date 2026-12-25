@@ -12,7 +12,7 @@ We build this shop one application at a time. These applications are ready:
 | 4, 21 | `identity-service` | Users, login and tokens. An admin can block a customer | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 | 5, 18 | `cart-service` | The carts of customers and guests, and the wishlists | 8103 | Redis |
-| 6 | `notification-service` | Emails and messages for customers, and their questions to our team | 8107 | MySQL |
+| 6, 25, 26 | `notification-service` | Emails and messages for customers, their questions to our team, and alerts for the admins | 8107 | MySQL |
 | 7, 8 | `frontend` | The website for customers and the admin area, made with React | 5173 | none |
 | 9 | `ai-assistant-service` | "Ask Kadai": answers questions about products, orders and rules with an AI model | 8201 | Redis |
 | 10 | `rag-service` | Help documents, and the search in them for "Ask Kadai" | 8203 | MySQL and Elasticsearch |
@@ -1111,6 +1111,39 @@ admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds u
 **Read the code in this order.** `DashboardPage.jsx`, `period.js`, `reportMath.js`, `RevenueChart.jsx`. On the server:
 `AdminReportController`, `SalesReportService`, `SalesReport`.
 
+## Phase 26: alerts for the admin
+
+The dashboard shows problems, but only if somebody looks at it. Now the shop writes an email.
+
+```
+                       every minute
+notification-service, AlertJob  ---> order-service:          how many orders are stuck?
+                                ---> its own database:       how many questions are too old?
+                                ---> ai-governance-service:  how much of the AI money is used?
+        |
+        v
+AlertService: is this problem new?  -- yes --> table "alerts" and an email to every admin
+                                    -- no  --> only change the number, and send one reminder each day
+```
+
+| Alert | When | It ends when |
+|---|---|---|
+| Orders are stuck | an order waits more than 20 minutes for another service (phase 24) | no order is stuck |
+| Customers wait for an answer | a question has no answer after 4 hours (`question-waits`) | all old questions have an answer |
+| Ask Kadai used 50%, 80% or 100% of its money | the cost of today reaches this part of the limit (phase 17) | the next level starts, or a new day starts |
+
+**Why a table?** Without it, a problem of one hour would send 60 emails. A row without `ended_at` means "this problem is there, and the admins know it".
+
+**A service that does not answer** is not the same as "no problem". `AlertJob` writes a line in the log, does the other checks, and leaves the old alert open.
+
+**Asking or events?** Everything else in `notification-service` starts with an event. But "nothing happened for 20 minutes" sends no event. So here a job must ask.
+
+**Two new rules for the texts.** On the page of an order, the admin reads "The customer cancelled the order", and not "You cancelled the order".
+And `AnswerChecker` stops sentences of the AI model like "the tool result is empty". No customer understands them.
+
+**Read the code in this order.** `V3__add_alerts.sql`, `AlertKind`, `Alert`, `AlertJob`, `AlertService`, `HttpStatusClient`. Then the three small addresses that
+it calls: `InternalOrderController`, `InternalMoneyController`, and `/internal/admins` in `InternalUserController`. On the website: `AdminAlertsPage.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -1153,6 +1186,7 @@ admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds u
 | **Allow list** | An AI must not get a new power by accident. What is not in the list does not exist. | `capabilities.yml`, `CapabilityRepository` |
 | **Human in the loop** | An AI must not spend the money of a customer. It prepares, and a person confirms. | `PreparedOrder.jsx`, `SecurityConfig` in `order-service` |
 | **Human handoff** | An AI that does not know the answer must not guess. It gives the question to a person. | `SupportQuestion`, `SupportService`, `SupportPage.jsx` |
+| **Alert with a memory** | A job that finds a problem every minute must not send an email every minute. It remembers which problems are open. | `AlertService`, `Alert` |
 | **Desired state** | Ollama can be down when an admin publishes. A job compares what should be with what is, until both are equal. | `IndexJob`, `EmbeddingJob` |
 | **Off switch** (feature flag) | An AI can say something wrong. The admin stops it, or one part of it, without a new version. | `SettingsService`, `AiSettings` |
 | **Guardrail** | A model can say something wrong, and nobody knows when. Normal code checks the answer before the customer sees it. | `AnswerChecker`, `QuestionFilter`, `Guardrail` |
@@ -1268,6 +1302,11 @@ Questions to our team:
 - A customer can have at most 5 questions without an answer.
 - Each question gets one answer, and nobody can change it later. The customer can send a new question.
 - The admin sees the oldest open question first.
+
+Alerts:
+
+- Every admin gets one email when a problem starts, and one reminder each day until it is gone. There is no email when it is solved.
+- There is never more than one open alert of the same kind.
 
 Login:
 
@@ -1473,6 +1512,20 @@ To see the plain JSON, open http://localhost:8088/swagger-ui.html, choose `assis
 7. Send 5 questions without an answer. The next one gets an error.
 
 With Swagger: choose `notifications`, then `POST /api/support-requests` with a customer token, and `/api/admin/support-requests` with an admin token.
+
+## Try it: alerts
+
+You do not want to wait 4 hours. So change the `application.yml` of `notification-service`: write `question-waits: 1m`. Start this service again.
+
+1. As a customer, send a question at http://localhost:5173/support. Wait two minutes.
+2. Open http://localhost:18025. The admin got the email "Customers wait for an answer", with a link.
+3. As the admin, open http://localhost:5173/admin/alerts. The alert is "Still there". Wait some minutes: no second email comes.
+4. Answer the question. After one minute the alert is "Solved".
+5. For the AI money, open http://localhost:5173/admin/ai, and write `10` for the money of one day and `1000` for both prices. Ask Kadai questions about
+   products, until the page shows 50% or more. The email comes after one minute. Then write your old values again: `500`, `0` and `0`.
+6. Write `question-waits: 4h` again, and start the service again.
+
+For a stuck order, see "Try it: the saga history". With Swagger: choose `notifications`, then `GET /api/admin/alerts` with an admin token.
 
 ## Try it: what the AI costs
 
@@ -1763,7 +1816,6 @@ are only in the log, not in a database.
 
 The page about the AI costs shows customers only with their id. It has one price for all models, so write the new price when you
 change the model. It does not count the tokens of `rag-service` for searching, and not an answer that ended with an error.
-The warnings at 50% and 80% are only on this page, not in an email.
 
 The quality tests have 41 questions. For a real shop you need 100 or more, and they should run every night. They look for words, so
 they do not see if an answer is polite. Each run makes a new customer with the name "AI test", and its attack questions
@@ -1780,9 +1832,12 @@ The saga history starts with phase 24, so older orders have no events there. It 
 not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An
 unpaid order is cancelled after 15 minutes, so it is normally never stuck.
 
-A question to our team gets one answer, not a chat. The admin does not get an email about a new question, only the number on the dashboard and
-the bell. A customer can write personal data into a question, and we do not delete old questions. The text "Ask Kadai said" comes
+A question to our team gets one answer, not a chat. The admin gets no email about a new question, only if it waits too long. A customer can write personal data into a question, and we do not delete old questions. The text "Ask Kadai said" comes
 from the browser of the customer, so it is a help for the admin and not a proof. Kadai knows only English words for "a person".
+
+Alerts are emails only, no SMS. If `notification-service`, `identity-service` or the mail server is down, no alert comes. If a second order gets stuck
+while the first one still is, only the number in the alert changes. There is no alert yet for a message in a dead-letter topic, for many errors at
+the checkout, or if a service is not running.
 
 Returns have no label to print and no tracking number. A customer cannot cancel a return. All returned pieces go back into
 the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot

@@ -24,6 +24,16 @@ export const EVENT_TITLES = {
   ReturnReceived: "The returned product arrived",
 };
 
+const NOTES_FOR_ADMIN = {
+  "You cancelled the order.": "The customer cancelled the order.",
+  "The shop cancelled your order.": "The shop cancelled the order.",
+};
+
+/** order-service writes the notes for the customer. An admin needs some of them in other words. */
+export function noteForAdmin(note) {
+  return NOTES_FOR_ADMIN[note] ?? note;
+}
+
 /** What the order waits for, and which program must do it. */
 export const WAITING_TEXTS = {
   STOCK: "Waiting for inventory-service to set the items aside.",

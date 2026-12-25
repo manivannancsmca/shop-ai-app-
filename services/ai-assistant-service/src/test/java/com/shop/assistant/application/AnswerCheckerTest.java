@@ -44,7 +44,16 @@ class AnswerCheckerTest {
     @Test
     void findsTheNamesOfOurTools() {
         assertTrue(checker.talksAboutTools("I can call only one tool: \"findProducts\"."));
+        assertTrue(checker.talksAboutTools("It looks like the tool result is empty, so I do not know it."));
         assertFalse(checker.talksAboutTools("I found two products for you."));
+    }
+
+    @Test
+    void findsAnAnswerThatDoesNotHelp() {
+        assertTrue(checker.isNoAnswer("I do not know that."));
+        assertTrue(checker.isNoAnswer("Sorry, I don't know if it is open."));
+        assertTrue(checker.isNoAnswer("Sorry, I don’t know."));
+        assertFalse(checker.isNoAnswer("You can return it within 10 days."));
     }
 
     @Test

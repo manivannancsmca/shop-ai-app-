@@ -6,6 +6,7 @@ const GROUPS = [
     title: "Sales",
     links: [
       { to: "/admin", text: "Dashboard", icon: "home" },
+      { to: "/admin/alerts", text: "Alerts", icon: "alert" },
       { to: "/admin/orders", text: "Orders", icon: "cart" },
       { to: "/admin/returns", text: "Returns", icon: "return" },
       { to: "/admin/payments", text: "Payments", icon: "card" },

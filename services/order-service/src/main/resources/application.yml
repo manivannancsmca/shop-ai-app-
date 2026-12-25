@@ -57,6 +57,9 @@ order:
 schema-registry:
   url: http://localhost:18081
 
+springdoc:
+  paths-to-exclude: /internal/**   # only for our services, so do not show it in Swagger
+
 management:
   endpoint:
     health:

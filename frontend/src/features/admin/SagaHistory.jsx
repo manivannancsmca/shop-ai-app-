@@ -1,7 +1,7 @@
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { useAdminList } from "./adminHooks.js";
-import { EVENT_TITLES, SERVICE_TITLES, WAITING_TEXTS, writeDelay } from "./sagaTexts.js";
+import { EVENT_TITLES, noteForAdmin, SERVICE_TITLES, WAITING_TEXTS, writeDelay } from "./sagaTexts.js";
 
 /** What each service did for this order. The customer sees only the simple history, not this. */
 export function SagaHistory({ orderId }) {
@@ -50,7 +50,7 @@ function EventTable({ events }) {
                   <p className="quiet">
                     {event.eventType}
                     {event.returnId && `, return ${event.returnId}`}
-                    {event.note && `. ${event.note}`}
+                    {event.note && `. ${noteForAdmin(event.note)}`}
                   </p>
                 </td>
               </tr>

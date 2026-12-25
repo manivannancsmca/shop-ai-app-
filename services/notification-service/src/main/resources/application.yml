@@ -48,11 +48,22 @@ notification:
   from: shop@example.com
   retry-delays: 1m, 5m, 30m   # if an email was not sent, try again after these times
 
+# AlertJob looks for problems and writes an email to the admins
+alert:
+  check-every: 1m
+  question-waits: 4h    # a question without an answer is a problem after this time
+  remind-after: 24h     # if a problem is still there, send another email after this time
+  website-url: http://localhost:5173   # for the link in the email
+
 # Our other services
 services:
   identity:
     url: http://localhost:9000
     secret: ${NOTIFICATION_SERVICE_SECRET}   # comes from infra\.env
+  order:
+    url: http://localhost:8105
+  governance:
+    url: http://localhost:8204
 
 # Where the Avro schemas are stored
 schema-registry:

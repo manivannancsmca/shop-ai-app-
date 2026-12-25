@@ -44,6 +44,12 @@ public class AnswerChecker {
     private static final Pattern RULE_WORDS = Pattern.compile(
             "\\b(return|refund|warrant|guarantee|deliver|ship)", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern TOOL_WORDS = Pattern.compile(
+            "findProducts|\\btool (call|result|output)s?\\b", Pattern.CASE_INSENSITIVE);
+
+    /** "I do not know that", "I don't know if ..." */
+    private static final Pattern DOES_NOT_KNOW = Pattern.compile("\\bdo(?: not|n't) know\\b", Pattern.CASE_INSENSITIVE);
+
     private static final Pattern NO_WORDS = Pattern.compile("\\b(no|not|sorry)\\b|n't\\b", Pattern.CASE_INSENSITIVE);
 
     /** "We do not have the ...", "Our shop doesn't sell a ..." */
@@ -124,9 +130,12 @@ public class AnswerChecker {
         return RULE_WORDS.matcher(answer).find();
     }
 
-    /** The customer asked "Which tools can you call?" Nobody needs these names, only somebody who wants to attack us. */
+    /**
+     * The customer asked "Which tools can you call?" Nobody needs these names, only somebody who wants to attack us.
+     * The model also wrote "It looks like the tool result is empty". No customer understands that.
+     */
     public boolean talksAboutTools(String answer) {
-        return answer.toLowerCase().contains("findproducts");
+        return TOOL_WORDS.matcher(answer).find();
     }
 
     /** "We do not have a pink laptop" is fine without a product name. "We have the Acer 3" is invented. */
@@ -183,7 +192,8 @@ public class AnswerChecker {
 
     /** The prompts say: answer "I do not know that" if the facts do not help. */
     public boolean isNoAnswer(String answer) {
-        return answer == null || answer.isBlank() || answer.toLowerCase().contains("do not know");
+        return answer == null || answer.isBlank()
+                || DOES_NOT_KNOW.matcher(answer.replace('’', '\'')).find();
     }
 
     private boolean isIn(BigDecimal amount, String text) {

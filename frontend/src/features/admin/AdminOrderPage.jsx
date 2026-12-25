@@ -8,6 +8,7 @@ import { canBeCancelled, STATUS_TITLES } from "../orders/statusTexts.js";
 import { useAdminChange, useAdminList, useAdminOrder } from "./adminHooks.js";
 import { isRefundOpen, PAYMENT_TITLES } from "./paymentTexts.js";
 import { SagaHistory } from "./SagaHistory.jsx";
+import { noteForAdmin } from "./sagaTexts.js";
 
 export function AdminOrderPage() {
   const { id } = useParams();
@@ -16,6 +17,7 @@ export function AdminOrderPage() {
   if (!order) {
     return error ? <ErrorMessage error={error} /> : <p>Loading...</p>;
   }
+  const progressForAdmin = order.progress.map((step) => ({ ...step, note: noteForAdmin(step.note) }));
   return (
     <>
       <title>{`${order.orderNumber} | Kadai admin`}</title>
@@ -33,7 +35,7 @@ export function AdminOrderPage() {
           {order.status === "CONFIRMED" && <ShipForm order={order} />}
           {order.status === "SHIPPED" && <DeliveredButton order={order} />}
           <h2>History</h2>
-          <Progress order={order} />
+          <Progress order={{ ...order, progress: progressForAdmin }} />
           {/* key: after each new status, load the events again */}
           <SagaHistory key={order.status} orderId={order.id} />
         </section>

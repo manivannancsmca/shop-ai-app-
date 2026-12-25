@@ -42,6 +42,11 @@ public class UsageService {
         return usageRepository.getCostOf(LocalDate.now(SHOP_TIME));
     }
 
+    @Transactional(readOnly = true)
+    public int getUsedPercentToday() {
+        return settingsService.get().getUsedPercent(getSpentToday());
+    }
+
     /** 1 day means only today. */
     @Transactional(readOnly = true)
     public UsageReport getReport(int days) {

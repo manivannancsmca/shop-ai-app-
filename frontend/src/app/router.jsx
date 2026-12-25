@@ -72,6 +72,7 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <p>Loading...</p>,
     children: [
       { index: true, lazy: adminPage("DashboardPage") },
+      { path: "alerts", lazy: adminPage("AdminAlertsPage") },
       { path: "orders", lazy: adminPage("AdminOrdersPage") },
       { path: "orders/:id", lazy: adminPage("AdminOrderPage") },
       { path: "returns", lazy: adminPage("AdminReturnsPage") },
