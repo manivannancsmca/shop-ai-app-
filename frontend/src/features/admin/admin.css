@@ -29,10 +29,18 @@
 
   /* The bar at the top */
   & .admin-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-6); border-bottom: 1px solid var(--border-light); background: var(--surface); }
-  & .admin-search { flex: 0 1 30rem; display: flex; align-items: center; gap: var(--space-2); min-width: 0; margin-right: auto; padding: 0 var(--space-3); border: 1px solid var(--border-input); border-radius: var(--radius-md); background: var(--surface-mint); color: var(--text-secondary); }
-  & .admin-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
-  & .admin-search input { flex: 1; min-width: 0; min-height: 2.6rem; border: 0; background: transparent; color: var(--text); }
+  & .admin-search { flex: 1; display: flex; align-items: center; gap: var(--space-3); min-width: 0; height: 3rem; padding: 0 0.3rem 0 var(--space-4); border: 1px solid var(--border-input); border-radius: var(--radius-round); background: var(--surface-soft); color: var(--text-secondary); transition: background 0.15s, border-color 0.15s, box-shadow 0.15s; }
+  & .admin-search:hover { border-color: var(--primary); background: var(--surface); }
+  & .admin-search:focus-within { border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 4px var(--primary-light); }
+  & .admin-search > .icon { flex: none; font-size: 1.15rem; }
+  & .admin-search:focus-within > .icon { color: var(--primary); }
+  & .admin-search input { flex: 1; min-width: 0; height: 100%; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--text); text-overflow: ellipsis; }
   & .admin-search input:focus-visible { outline: none; box-shadow: none; } /* the box around it shows the focus */
+  & .admin-search kbd { flex: none; padding: 0.1rem var(--space-2); border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--surface); font: inherit; font-size: var(--text-xs); }
+  & .admin-search:focus-within kbd { display: none; }
+  & .search-button { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; height: 2.35rem; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-round); background: var(--primary); color: var(--text-on-dark); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
+  & .search-button:hover { background: var(--primary-dark); }
+  & .search-button .icon { display: none; } /* phones show the icon, not the word */
   & .icon-button, & .user-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--text); font: inherit; font-weight: var(--weight-medium); cursor: pointer; }
   & .icon-button { position: relative; font-size: 1.1rem; }
   & .user-button { padding: 0 var(--space-2); }
@@ -211,6 +219,10 @@
     & .dashboard { grid-template-columns: minmax(0, 1fr); }
     & .dashboard > .wide { grid-column: auto; }
     & .user-name, & .user-button > .icon { display: none; }
+    & .admin-bar { gap: var(--space-2); }
+    & .admin-search > .icon, & .admin-search kbd, & .search-button span { display: none; }
+    & .search-button { padding: 0; }
+    & .search-button .icon { display: block; }
     & .number-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     & .card { padding: var(--space-4); }
     & .card > .table-box { margin-inline: calc(-1 * var(--space-4)); }

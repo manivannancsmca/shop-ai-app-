@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Icon } from "../../shop/Icon.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useWaitingWork } from "./waitingWork.js";
@@ -16,23 +17,49 @@ export function AdminTopBar() {
   );
 }
 
-/** "KD-12" opens the order. Every other text searches products and customers. */
+/** "KD-12" opens the order. Every other text searches products and customers. Ctrl+K jumps into the box. */
 function SearchBox() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [params] = useSearchParams();
+  const input = useRef(null);
+  // Other pages also use ?q=, for their own filter
+  const currentText = pathname === "/admin/search" ? (params.get("q") ?? "") : "";
+
+  useEffect(() => {
+    function focusSearch(event) {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "k") {
+        event.preventDefault(); // the browser would open its own search
+        input.current.select();
+      }
+    }
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, []);
 
   function search(event) {
     event.preventDefault();
     const text = new FormData(event.target).get("q").trim();
+    if (!text) {
+      return; // only spaces
+    }
     const orderNumber = text.match(/^kd-(\d+)$/i);
     navigate(orderNumber ? `/admin/orders/${orderNumber[1]}` : `/admin/search?q=${encodeURIComponent(text)}`);
     event.target.reset();
   }
 
+  // "key" makes a new input when the search changes, so it always shows the current search
   return (
     <form className="admin-search" role="search" onSubmit={search}>
       <Icon name="search" />
-      <input type="search" name="q" aria-label="Search products, customers or an order number"
-        placeholder="Search products, customers, KD-12" maxLength={200} required />
+      <input key={currentText} ref={input} type="search" name="q" defaultValue={currentText}
+        aria-label="Search products, customers or an order number" aria-keyshortcuts="Control+K Meta+K"
+        placeholder="Search products, customers or an order like KD-12" maxLength={200} autoComplete="off" required />
+      <kbd aria-hidden="true">Ctrl K</kbd>
+      <button className="search-button" aria-label="Search">
+        <Icon name="search" />
+        <span>Search</span>
+      </button>
     </form>
   );
 }
