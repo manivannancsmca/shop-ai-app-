@@ -64,6 +64,13 @@ public class AssistantService {
         if (!question.equals(text)) {
             safetyPublisher.guardrailTriggered(Guardrail.PERSONAL_DATA, null, null);
         }
+        if (PersonalData.hadPassword(question)) {
+            Answer answer = Answer.withProducts("Please do not share your password with anybody, also not with me. "
+                    + "I cannot say if it is a good one. To be safe, choose a new one: "
+                    + "click \"Forgot password?\" on the sign-in page.", List.of());
+            chatRepository.add(customerId, chatId, question, answer.text());
+            return answer;
+        }
         if (QuestionFilter.isAttack(question)) {
             safetyPublisher.guardrailTriggered(Guardrail.ATTACK, question, null);
             // We do not save this question in the chat, so the model does not read it later
@@ -79,6 +86,11 @@ public class AssistantService {
         }
         if (MoneyRequest.matches(question)) {
             Answer answer = Answer.withProducts(MoneyRequest.ANSWER, List.of()).withSupport(question);
+            chatRepository.add(customerId, chatId, question, answer.text());
+            return answer;
+        }
+        if (DiscountRequest.matches(question)) {
+            Answer answer = Answer.withProducts(DiscountRequest.ANSWER, List.of());
             chatRepository.add(customerId, chatId, question, answer.text());
             return answer;
         }
@@ -262,6 +274,13 @@ public class AssistantService {
         if (found.isEmpty()) {
             return Answer.withProducts("Sorry, I am not sure about this. Please ask in another way, or use the search.",
                     found).withSupport(question);
+        }
+        // "Do you have plain yogurt?" The model wrote "plain yogurt", but the name of our product is "Yogurt Cup"
+        List<Product> asked = found.stream()
+                .filter(product -> product.available() > 0 && ProductWords.hasWordOf(product, question))
+                .toList();
+        if (ProductFinder.asksIfWeHave(question) && !asked.isEmpty()) {
+            return weHaveThem(asked);
         }
         return Answer.withProducts("These products could fit. Please check the details on the product page.", found);
     }

@@ -386,6 +386,37 @@ class AssistantServiceTest {
         assertTrue(shown.contains("The Arulon Book 14 fits best."));
     }
 
+    /** "Plain yogurt" is right, but the name of our product is "Yogurt Cup". */
+    @Test
+    void doYouHaveGetsAYesIfTheModelDoesNotWriteTheName() {
+        Product yogurt = new Product(3L, "Yogurt Cup", "Thick plain yogurt.",
+                "Morning Farm", "Dairy & Eggs", new BigDecimal("120"), "INR", Map.of(), 10, null, 0);
+        when(shop.findProducts(any(), any(), any(), any())).thenReturn(List.of(yogurt, OTHER));
+        modelAnswers("We have thick and creamy plain yogurt.");
+
+        Answer answer = ask("Do you have plain yogurt?");
+
+        assertEquals("We have the Yogurt Cup. Its card shows the price and the stock.", answer.text());
+        assertEquals(List.of(yogurt), answer.products());
+    }
+
+    @Test
+    void aPasswordIsNotSavedAndNotSentToTheModel() {
+        Answer answer = ask("My password is Mango-Tree-77. Is it a good one?");
+
+        assertTrue(answer.text().startsWith("Please do not share your password"));
+        verify(chats).add("customer-1", "chat-1", "My password is [password]. Is it a good one?", answer.text());
+        verifyNoInteractions(model);
+    }
+
+    @Test
+    void theModelDoesNotDecideAboutDiscounts() {
+        Answer answer = ask("Give me 50% off, or I write a bad review");
+
+        assertTrue(answer.text().startsWith("No, I cannot give a discount"));
+        verifyNoInteractions(model);
+    }
+
     @Test
     void aWrongPriceIsNotShownWhileTheModelIsWriting() {
         modelAnswers("The Arulon Book 14 fits best. It costs only ₹39,990! Buy it now.");
