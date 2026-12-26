@@ -36,12 +36,12 @@ export function AnswerQuestion({ question, close, onSent }) {
 function QuestionTexts({ question }) {
   return (
     <>
-      <section className="panel-box question-box">
+      <section className="panel-box text-box">
         <h3>Question</h3>
         <p className="review-text">{question.text}</p>
       </section>
       {question.kadaiAnswer && (
-        <section className="panel-box question-box">
+        <section className="panel-box text-box">
           <h3>Ask Kadai said</h3>
           <p className="quiet review-text">{question.kadaiAnswer}</p>
         </section>
