@@ -49,6 +49,19 @@ class NotificationServiceTest {
     }
 
     @Test
+    void theEmailTellsTheChosenDeliveryTime() {
+        OrderEvent event = event("OrderConfirmed");
+        event.setDeliveryTime("Tuesday, 29 December, 10 am to 1 pm");
+
+        service.orderChanged(event);
+
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emails).save(saved.capture());
+        assertEquals("We received your payment and are packing your order. "
+                + "Your delivery time is Tuesday, 29 December, 10 am to 1 pm.", saved.getValue().getText());
+    }
+
+    @Test
     void acceptedReturnTellsTheReturnNumberAndTheMoney() {
         service.orderChanged(event("ReturnAccepted"));
 
@@ -108,6 +121,6 @@ class NotificationServiceTest {
 
     private OrderEvent event(String eventType) {
         return new OrderEvent("event-1", eventType, Instant.now(), 10001L, "customer-1",
-                new BigDecimal("60189.0000"), "INR", List.of(), "The box was opened.", "Blue Dart", "BD-1", 5L, 0);
+                new BigDecimal("60189.0000"), "INR", List.of(), "The box was opened.", "Blue Dart", "BD-1", 5L, 0, null);
     }
 }

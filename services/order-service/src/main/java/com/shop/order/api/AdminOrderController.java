@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /** Packing, shipping and refunds. SecurityConfig allows only users with the role ADMIN. */
@@ -61,6 +62,14 @@ public class AdminOrderController {
     public OrderPageResponse listStuck(@RequestParam(defaultValue = "0") @Min(0) int page,
                                        @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return toResponse(sagaHistoryService.listStuck(page, size), page, size);
+    }
+
+    /** What our team brings at one delivery time. */
+    @GetMapping("/deliveries")
+    public OrderPageResponse listDeliveries(@RequestParam Long windowId, @RequestParam LocalDate day,
+                                            @RequestParam(defaultValue = "0") @Min(0) int page,
+                                            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return toResponse(shippingService.listDeliveries(windowId, day, page, size), page, size);
     }
 
     private OrderPageResponse toResponse(Page<Order> result, int page, int size) {

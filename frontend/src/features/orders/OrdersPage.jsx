@@ -11,6 +11,7 @@ import { Pagination } from "../../shop/Pagination.jsx";
 import { usePhotoIds } from "../catalogue/catalogueHooks.js";
 import { useOrders } from "./orderHooks.js";
 import { StatusBadge } from "./StatusBadge.jsx";
+import { isOnItsWay } from "./statusTexts.js";
 
 const PICTURES = 3; // for each order
 
@@ -93,6 +94,11 @@ function OrderCard({ order, photoIds }) {
       <div className="order-card-end">
         <strong>{formatPrice(order.total, order.currency)}</strong>
         <p className="quiet">{formatDate(order.placedAt)}</p>
+        {order.deliveryTime && isOnItsWay(order.status) && (
+          <p className="delivery-note">
+            <Icon name="truck" /> {order.deliveryTime}
+          </p>
+        )}
         {order.status === "STOCK_RESERVED" && (
           <Button as={Link} size="small" icon="card" to={`/orders/${order.id}`}
             aria-label={`Pay now: order ${order.orderNumber}`}>

@@ -111,11 +111,11 @@ class PaymentUpdateServiceTest {
 
     private OrderEvent orderCancelled() {
         return new OrderEvent("event-1", "OrderCancelled", Instant.now(), 10001L, "customer-1",
-                new BigDecimal("57990.0000"), "INR", List.of(), "You cancelled the order.", null, null, null, 0);
+                new BigDecimal("57990.0000"), "INR", List.of(), "You cancelled the order.", null, null, null, 0, null);
     }
 
     private OrderEvent returnReceived(String amount) {
         return new OrderEvent("event-2", "ReturnReceived", Instant.now(), 10001L, "customer-1",
-                new BigDecimal(amount), "INR", List.of(), null, null, null, 5L, 0);
+                new BigDecimal(amount), "INR", List.of(), null, null, null, 5L, 0, null);
     }
 }

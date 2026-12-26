@@ -3,9 +3,11 @@ package com.shop.order.application;
 import com.shop.order.domain.BusinessRuleException;
 import com.shop.order.domain.Coupon;
 import com.shop.order.domain.DeliveryAddress;
+import com.shop.order.domain.DeliverySlot;
 import com.shop.order.domain.Order;
 import com.shop.order.domain.OrderItem;
 import com.shop.order.domain.Quote;
+import com.shop.order.domain.ShopTime;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,28 +29,33 @@ public class QuoteService {
     private final QuoteRepository quoteRepository;
     private final OrderRepository orderRepository;
     private final CouponService couponService;
+    private final DeliveryService deliveryService;
     private final Duration quoteValidFor;
 
     public QuoteService(ProductClient productClient, StockClient stockClient, QuoteRepository quoteRepository,
-                        OrderRepository orderRepository, CouponService couponService,
+                        OrderRepository orderRepository, CouponService couponService, DeliveryService deliveryService,
                         @Value("${order.quote-valid-for}") Duration quoteValidFor) {
         this.productClient = productClient;
         this.stockClient = stockClient;
         this.quoteRepository = quoteRepository;
         this.orderRepository = orderRepository;
         this.couponService = couponService;
+        this.deliveryService = deliveryService;
         this.quoteValidFor = quoteValidFor;
     }
 
+    /** delivery is null for the normal delivery with a courier. couponCode can be null too. */
     // No @Transactional here: we must not keep a database connection busy while we wait for other services
     public Quote createQuote(String customerId, List<RequestedItem> requestedItems, DeliveryAddress address,
-                             String couponCode) {
+                             ChosenDelivery delivery, String couponCode) {
         List<Long> productIds = requestedItems.stream().map(RequestedItem::productId).toList();
         if (productIds.stream().distinct().count() < productIds.size()) {
             throw new BusinessRuleException("DUPLICATE_PRODUCT", "Send each product once, with its quantity.");
         }
 
         DeliveryAddress deliveryAddress = address != null ? address : findLastAddress(customerId);
+        DeliverySlot slot = delivery == null ? null : deliveryService.check(
+                delivery.windowId(), delivery.day(), deliveryAddress.pinCode(), ShopTime.now());
 
         Coupon coupon = couponCode == null || couponCode.isBlank() ? null : couponService.find(couponCode);
 
@@ -79,7 +86,8 @@ public class QuoteService {
             couponService.check(coupon, customerId, items);
         }
 
-        Quote quote = new Quote(customerId, items, deliveryAddress, currency, Instant.now().plus(quoteValidFor), coupon);
+        Quote quote = new Quote(customerId, items, deliveryAddress, slot, currency,
+                Instant.now().plus(quoteValidFor), coupon);
         return quoteRepository.save(quote);
     }
 

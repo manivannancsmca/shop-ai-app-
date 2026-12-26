@@ -32,7 +32,7 @@ public final class OrderTexts {
             text += " Courier: " + order.courier() + ". Tracking number: " + order.trackingNumber() + ".";
         }
         if (!FINISHED.contains(order.status())) {
-            text += " The exact day of delivery is not fixed yet.";
+            text += order.deliveryTime() == null ? " The exact day of delivery is not fixed yet." : deliveryText(order);
         }
         return text;
     }
@@ -40,7 +40,12 @@ public final class OrderTexts {
     /** A short answer without the model: "Your order KD-1: The order is cancelled. Nothing will be sent." */
     public static String writeStatus(Order order) {
         String status = order.statusMeaning().replace("the customer", "you");
-        return "Your order " + order.orderNumber() + ": " + status;
+        String text = "Your order " + order.orderNumber() + ": " + status;
+        return order.deliveryTime() == null || FINISHED.contains(order.status()) ? text : text + deliveryText(order);
+    }
+
+    private static String deliveryText(Order order) {
+        return " The chosen delivery time is " + order.deliveryTime() + ".";
     }
 
     private static String writePrice(Order order) {

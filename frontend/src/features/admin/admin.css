@@ -558,6 +558,7 @@
     /* This column gets the free space, and cuts long texts */
     &.order-list td:nth-child(2), &.payment-list td:first-child { width: 40%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
+  .admin .order-list td p.delivery-line { display: block; margin: 0; font-size: var(--text-xs); }
   .admin .order-list .products { display: inline-block; max-width: 11rem; vertical-align: bottom; }
 }
 /* Each product in one line, with a small picture */
@@ -640,6 +641,14 @@
     & .error-row td { white-space: normal; }
   }
 }
+/* Each delivery time in one line */
+@media (width > 48rem) {
+  .admin :is(.delivery-list, .booked-list, .closed-list) {
+    & :is(th, td) { white-space: nowrap; }
+    & progress { display: inline-block; width: 6rem; margin: 0 0 0 var(--space-2); vertical-align: middle; }
+    & .error-row td { white-space: normal; }
+  }
+}
 /* Each product of the stock in one line */
 @media (width > 48rem) {
   .admin .stock-list {
@@ -708,6 +717,20 @@
     & .menu-label::before { content: ""; position: absolute; top: 50%; left: -0.28rem; width: 0.6rem; height: 0.6rem; border-radius: 2px; background: inherit; translate: 0 -50%; rotate: 45deg; }
     & .menu-toggle .icon { rotate: -90deg; }
   }
+}
+
+/* Delivery times */
+.admin {
+  & .delivery-head > .button { margin-left: auto; }
+  & .delivery-actions { display: flex; gap: var(--space-4); }
+  & .weekday-choice { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); grid-column: 1 / -1; }
+  & .weekday-choice legend { margin-bottom: var(--space-1); padding: 0; font-weight: var(--weight-bold); }
+  & .weekday-choice label { display: flex; align-items: center; gap: var(--space-2); min-height: 2rem; }
+  & .weekday-choice .error-text { flex-basis: 100%; }
+  & .closed-form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); }
+  & .closed-form .field { margin: 0; }
+  & .delivery-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0 0 var(--space-3); }
+  & .delivery-filter .icon { width: 1.25rem; height: 1.25rem; color: var(--primary); }
 }
 
 @keyframes panel-in {
@@ -870,6 +893,25 @@
     & .coupon-list td:nth-child(3)::before { content: "From "; }
     & .coupon-list td:nth-child(4)::before { content: "Used "; }
     & .coupon-list td:nth-child(5)::before { content: "Until "; }
+    /* City and status, time, weekdays and orders, buttons */
+    & .delivery-list tr { grid-template: "city status" "time time" "weekdays orders" "action action" / 1fr auto; }
+    & .delivery-list td:nth-child(1) { grid-area: city; }
+    & .delivery-list td:nth-child(2) { grid-area: time; }
+    & .delivery-list td:nth-child(3) { grid-area: weekdays; font-size: var(--text-sm); }
+    & .delivery-list td:nth-child(4) { grid-area: orders; font-size: var(--text-sm); }
+    & .delivery-list td:nth-child(4)::before { content: "Orders each day: "; }
+    & .booked-list td progress { width: 6rem; margin-left: var(--space-2); }
+    & .delivery-list td:nth-child(5) { grid-area: status; }
+    & .delivery-list td:nth-child(6) { grid-area: action; }
+    & .delivery-list .error-row { display: block; }
+    /* Day and orders, city and time, link */
+    & .booked-list tr { grid-template: "day orders" "city city" "time action" / 1fr auto; }
+    & .booked-list td:nth-child(1) { grid-area: day; }
+    & .booked-list td:nth-child(2) { grid-area: city; }
+    & .booked-list td:nth-child(3) { grid-area: time; }
+    & .booked-list td:nth-child(4) { grid-area: orders; }
+    & .booked-list td:nth-child(5) { grid-area: action; }
+    & .closed-list tr { grid-template-columns: 1fr auto; }
     /* What and result, customer and time, trace ID */
     & .tool-list tr { grid-template: "what result" "customer time" "trace trace" / 1fr auto; }
     & .tool-list td { font-size: var(--text-sm); overflow-wrap: anywhere; }

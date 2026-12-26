@@ -6,16 +6,17 @@ import { PageNumbers } from "./PageNumbers.jsx";
 /**
  * The white box around a list: search and tabs at the top, page numbers at the bottom.
  * @param {{name: string, total?: number, isOld?: boolean, error: Error | null, address: object, tabs?: [string, string][],
- *   tabName?: string, placeholder?: string, emptyText: string, list?: object, children: any}} props
+ *   tabName?: string, isOwnList?: boolean, placeholder?: string, emptyText: string, list?: object, children: any}} props
  *   name: for example "Reviews". address: from useListAddress. tabs: without a choice, the first one counts.
  *   tabName: the part of the address that the tabs change.
+ *   isOwnList: each tab has its own list, so an empty one has no button "Show all".
  *   placeholder: only if the list has a search. list: page, size, total and hasMore, only if the list has pages
  */
-export function ListBox({ name, total, isOld, error, address, tabs, tabName = "status", placeholder, emptyText, list, children }) {
+export function ListBox({ name, total, isOld, error, address, tabs, tabName = "status", isOwnList, placeholder, emptyText, list, children }) {
   const { params, text, change, clear } = address;
   const firstTab = tabs?.[0][0] ?? "";
   const chosen = params.get(tabName) ?? firstTab;
-  const isFiltered = text || chosen !== firstTab || params.has("page");
+  const isFiltered = text || (chosen !== firstTab && !isOwnList) || params.has("page");
   return (
     <>
       <section className="card list-box">

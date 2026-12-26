@@ -30,6 +30,11 @@ export function nextSteps(status) {
   return position === -1 ? [] : NORMAL_WAY.slice(position + 1);
 }
 
+/** We still have to bring this order, so its delivery time is important. */
+export function isOnItsWay(status) {
+  return canBeCancelled(status) || status === "SHIPPED";
+}
+
 /** The same rule as in Order.java: until the order is shipped. */
 export function canBeCancelled(status) {
   return ["PLACED", "STOCK_RESERVED", "CONFIRMED"].includes(status);

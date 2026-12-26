@@ -23,6 +23,7 @@
     { "name": "courier", "type": ["null", "string"], "default": null, "doc": "Only in OrderShipped" },
     { "name": "trackingNumber", "type": ["null", "string"], "default": null, "doc": "Only in OrderShipped" },
     { "name": "returnId", "type": ["null", "long"], "default": null, "doc": "Only in return events. Added in phase 15, so older events do not have it" },
-    { "name": "damagedQuantity", "type": "int", "default": 0, "doc": "Only in ReturnReceived: how many of the pieces do not go back into the stock" }
+    { "name": "damagedQuantity", "type": "int", "default": 0, "doc": "Only in ReturnReceived: how many of the pieces do not go back into the stock" },
+    { "name": "deliveryTime", "type": ["null", "string"], "default": null, "doc": "The time that the customer chose, ready to show: Tuesday, 29 December, 10 am to 1 pm. Null for the normal delivery and in return events" }
   ]
 }

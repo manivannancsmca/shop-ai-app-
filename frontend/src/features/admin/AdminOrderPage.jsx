@@ -121,9 +121,16 @@ function ShipForm({ order }) {
   return (
     <form className="panel-box next-step" onSubmit={submit} onInput={markUnsaved}>
       <h3>Pack and send</h3>
+      {order.deliveryTime && (
+        <p>
+          Our own team brings it on <strong>{order.deliveryTime}</strong>.
+        </p>
+      )}
       <div className="ship-fields">
-        <Field label="Courier" name="courier" maxLength={50} placeholder="Blue Dart" error={ship.error?.fieldErrors?.courier} />
-        <Field label="Tracking number" name="trackingNumber" maxLength={50} error={ship.error?.fieldErrors?.trackingNumber} />
+        <Field label="Courier" name="courier" maxLength={50} placeholder="Blue Dart"
+          defaultValue={order.deliveryTime && "Kadai team"} error={ship.error?.fieldErrors?.courier} />
+        <Field label="Tracking number" name="trackingNumber" maxLength={50}
+          defaultValue={order.deliveryTime && order.orderNumber} error={ship.error?.fieldErrors?.trackingNumber} />
       </div>
       <ErrorMessage error={ship.error} />
       <div className="next-step-line">

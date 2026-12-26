@@ -12,7 +12,7 @@ import { usePhotoIds } from "../catalogue/catalogueHooks.js";
 import { useCancelOrder, useOrder, useStartPayment } from "./orderHooks.js";
 import { OrderTotal, Progress } from "./OrderParts.jsx";
 import { Returns } from "./Returns.jsx";
-import { canBeCancelled, STATUS_TITLES } from "./statusTexts.js";
+import { canBeCancelled, isOnItsWay, STATUS_TITLES } from "./statusTexts.js";
 
 const TIME_TO_PAY = 15 * 60 * 1000; // the same as order.payment-timeout in order-service
 
@@ -39,6 +39,11 @@ export function OrderPage() {
           <p className="quiet">
             Order {order.orderNumber}, placed {formatDate(order.placedAt)}. We email you at each step.
           </p>
+          {order.deliveryTime && isOnItsWay(order.status) && (
+            <p className="delivery-note">
+              <Icon name="truck" /> Delivery on {order.deliveryTime}
+            </p>
+          )}
         </div>
         <Link className="more-link" to="/search">
           Continue shopping <Icon name="arrow" />

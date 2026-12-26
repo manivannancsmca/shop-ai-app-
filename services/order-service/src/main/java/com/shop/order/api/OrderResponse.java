@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
+/** deliveryTime: "Tuesday, 29 December, 10 am to 1 pm", or null for the normal delivery with a courier. */
 public record OrderResponse(
         Long id,
         String orderNumber,
@@ -16,6 +17,7 @@ public record OrderResponse(
         String status,
         List<OrderItem> items,
         DeliveryAddress address,
+        String deliveryTime,
         String couponCode,
         BigDecimal discount,
         BigDecimal total,
@@ -33,6 +35,7 @@ public record OrderResponse(
                 order.getStatus().name(),
                 order.getItems(),
                 order.getAddress(),
+                order.getDeliveryTime(),
                 order.getCouponCode(),
                 order.getDiscount(),
                 order.getTotal(),

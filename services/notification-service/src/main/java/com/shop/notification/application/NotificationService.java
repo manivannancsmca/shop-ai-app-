@@ -41,16 +41,16 @@ public class NotificationService {
             case "OrderPlaced" -> {
                 title = "We received your order " + order;
                 text = "Thank you for your order. The total is "
-                        + money(event.getTotal(), event.getCurrency()) + ". Please pay within 15 minutes.";
+                        + money(event.getTotal(), event.getCurrency()) + ". Please pay within 15 minutes." + deliveryText(event);
             }
             case "OrderConfirmed" -> {
                 title = "Your order " + order + " is confirmed";
-                text = "We received your payment and are packing your order.";
+                text = "We received your payment and are packing your order." + deliveryText(event);
             }
             case "OrderShipped" -> {
                 title = "Your order " + order + " is on its way";
                 text = "It was sent with " + event.getCourier()
-                        + ". The tracking number is " + event.getTrackingNumber() + ".";
+                        + ". The tracking number is " + event.getTrackingNumber() + "." + deliveryText(event);
             }
             case "OrderDelivered" -> {
                 title = "Your order " + order + " was delivered";
@@ -84,6 +84,11 @@ public class NotificationService {
             }
         }
         saveMessage(event.getEventId(), event.getCustomerId(), title, text);
+    }
+
+    /** Empty for the normal delivery with a courier. */
+    private String deliveryText(OrderEvent event) {
+        return event.getDeliveryTime() == null ? "" : " Your delivery time is " + event.getDeliveryTime() + ".";
     }
 
     @Transactional

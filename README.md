@@ -2177,6 +2177,37 @@ Only this customer can use the coupon, and for one order.
 **Read the code in this order.** `V13__add_coupon_customer.sql`, `Coupon.canBeUsedBy` and `CouponService.check` in `order-service`, then `CustomerPanel.jsx`,
 `AdminCouponsPage.jsx` and `NewCoupon.jsx` on the website.
 
+## Phase 65: the customer chooses a delivery time
+
+A courier needs 2 to 4 working days, and nobody knows the hour. In 8 big cities, our own team can now bring the order at a time that the
+customer chooses, for example "Tuesday, 29 December, 10 am to 1 pm". Everywhere else, nothing changes.
+
+```
+website -- GET /api/delivery-slots?pinCode=600001 --> order-service: which times are open and not full?
+website -- POST /api/quotes {..., delivery: {windowId, day}} --> checks the time, and copies it into the quote
+website -- POST /api/orders --> locks the window, counts its orders, checks again, and saves the order
+                                   |-- OrderPlaced with deliveryTime --> notification-service writes it into the emails
+```
+
+- **Why do we look at the PIN code, and not at the name of the city?** Customers write "Bangalore", "bengaluru" or "Blr". The first 3 numbers of
+  the PIN code are always the same (`BigCity`).
+- **Two customers want the last place at the same moment.** `placeOrder` locks the row of the window, so the second one waits and then
+  reads `DELIVERY_TIME_FULL`. The coupon works in the same way (phase 18). Always first the coupon and then the window, so two orders never wait for each other.
+- **We count the orders, and save no number of free places.** A cancelled order frees its place at once, and no number can be wrong.
+- **The website never changes the choice.** If the time is full in the meantime, the customer reads it and decides again.
+- **Orders from "Ask Kadai" have the normal delivery.** The chat has no list of times.
+- **The order has a copy of the hours,** like the price. So an admin can stop a time, and the old orders stay right.
+
+| What can go wrong | What happens |
+|---|---|
+| The last place is gone a moment before the order | `409`, `DELIVERY_TIME_FULL`. There is no order, and the website shows the times that are still free |
+| It is after 6 pm now, or an admin stopped the time | `409`, `DELIVERY_TIME_NOT_POSSIBLE` |
+| The customer does not pay | After 15 minutes the order is cancelled, and the place is free again |
+| An admin closes a day that already has orders | The orders stay. The page **Delivery times** shows how many there are |
+
+**Read the code in this order.** `V14__add_delivery_times.sql`, `BigCity`, `DeliveryWindow`, `DeliveryService` and `OrderService.placeOrder` in
+`order-service`, then `DeliveryStep.jsx` and `AdminDeliveryPage.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2312,6 +2343,13 @@ Returns:
 - The money and the stock go back only after an admin says that the parcel arrived. Damaged pieces do not go back into the stock.
 - After the customer wrote a tracking number, they cannot cancel the return any more.
 - The customer gets the price from the order, minus their coupon. All refunds together are never more than the payment.
+
+Delivery times:
+
+- Only in the 8 cities of `BigCity`. The customer can choose tomorrow until 6 pm, and up to 7 days ahead. The document about the delivery must say the same.
+- Never on Sundays, and not on the days that an admin closed.
+- Orders that are not paid yet count too, so a full time can have a free place again after 15 minutes.
+- An admin can change only the number of orders. For other hours, there is a new delivery time.
 
 Coupons:
 
@@ -2842,6 +2880,14 @@ In Swagger, the coupons are in `orders`, and the wishlist is in `cart`.
 2. As a customer, put only a bread in the cart and apply `fruit10`. You read that the coupon is only for fruits and vegetables.
 3. Add a fruit and apply it again. Only the fruit is 10 percent cheaper.
 4. Place the order and pay. As the admin, send it and mark it as delivered. Now return the bread: the refund is its full price.
+
+## Try it: choose a delivery time
+
+1. As the admin, open http://localhost:5173/admin/delivery and click **New delivery time**. Choose Chennai, 1 order on each day, and 10 am to 1 pm.
+2. As a customer, put something in the cart and write the PIN code `625001`. You cannot choose a time. Write `600001`, and you see the times.
+3. Choose a time and place the order. The page of the order and the email show it.
+4. As another customer, write `600001` again. This time is **Full**. Cancel the first order, and it is free again.
+5. As the admin, open **Orders to bring** and click **Show the orders**.
 
 ## Try it: reviews
 

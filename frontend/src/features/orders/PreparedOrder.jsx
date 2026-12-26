@@ -51,7 +51,8 @@ export function PreparedOrder({ quoteId }) {
       ) : (
         <>
           <p className="quiet">
-            This price is valid until {formatDateTime(quote.expiresAt)}. For another address, use the{" "}
+            This price is valid until {formatDateTime(quote.expiresAt)}. For another address or a delivery time, use
+            the{" "}
             <Link to={`/products/${quote.items[0].productId}`}>product page</Link> and the cart.
           </p>
           <ErrorMessage error={placeOrder.error} />

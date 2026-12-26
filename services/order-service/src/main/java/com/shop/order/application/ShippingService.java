@@ -8,6 +8,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+
 /** What an admin can do with orders: find the paid ones, send them, mark them as delivered, and cancel them. */
 @Service
 public class ShippingService {
@@ -28,6 +30,15 @@ public class ShippingService {
             sort = sort.descending(); // with a status, the oldest order comes first, because it has waited the longest
         }
         Page<Order> orders = orderRepository.search(status, customerId, PageRequest.of(page, size, sort));
+        orders.forEach(this::loadLists);
+        return orders;
+    }
+
+    /** What our team brings in one window on one day. Without the cancelled orders. */
+    @Transactional(readOnly = true)
+    public Page<Order> listDeliveries(Long windowId, LocalDate day, int page, int size) {
+        Page<Order> orders = orderRepository.findByDeliveryWindowIdAndDeliveryDayAndStatusNotIn(windowId, day,
+                DeliveryService.CANCELLED, PageRequest.of(page, size, Sort.by("id")));
         orders.forEach(this::loadLists);
         return orders;
     }

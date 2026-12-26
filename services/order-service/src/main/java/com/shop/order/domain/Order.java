@@ -44,6 +44,9 @@ public class Order {
     @Embedded
     private DeliveryAddress address;
 
+    @Embedded
+    private DeliverySlot delivery;
+
     private String couponCode;
     private BigDecimal discount;
     private BigDecimal total;
@@ -82,6 +85,7 @@ public class Order {
         this.idempotencyKey = idempotencyKey;
         this.items.addAll(quote.getItems());
         this.address = quote.getAddress();
+        this.delivery = quote.getDelivery();
         this.couponCode = quote.getCouponCode();
         this.discount = quote.getDiscount();
         this.total = quote.getTotal();
@@ -213,6 +217,16 @@ public class Order {
 
     public DeliveryAddress getAddress() {
         return address;
+    }
+
+    /** Null for the normal delivery with a courier. */
+    public DeliverySlot getDelivery() {
+        return delivery;
+    }
+
+    /** "Tuesday, 29 December, 10 am to 1 pm", or null for the normal delivery. */
+    public String getDeliveryTime() {
+        return delivery == null ? null : delivery.toText();
     }
 
     /** Null if there is no coupon. */

@@ -9,7 +9,8 @@ import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { CouponBox } from "./CouponBox.jsx";
-import { useCoupon, useOrders } from "./orderHooks.js";
+import { DeliveryStep } from "./DeliveryStep.jsx";
+import { useCoupon, useDeliveryTimes, useOrders } from "./orderHooks.js";
 
 /** The address and the order summary. "children" is the list of products in the cart. */
 export function CheckoutForm({ cart, children }) {
@@ -26,14 +27,17 @@ export function CheckoutForm({ cart, children }) {
   const coupon = useCoupon(couponCode, items);
   // What the customer sees now
   const total = newTotal ?? coupon.data?.total ?? cart.total;
+  const [pinCode, setPinCode] = useState(""); // the last whole one. It decides which delivery times there are
+  const [delivery, setDelivery] = useState(null); // null: the normal delivery
+  const deliveryTimes = useDeliveryTimes(isSignedIn ? pinCode : "");
   // An order that we sent, but we do not know if it arrived. "requestKey" is what the customer wanted then
   const openOrder = useRef(null);
 
   const placeOrder = useMutation({
     mutationFn: async ({ address }) => {
-      const quoteRequest = { items, address, couponCode: coupon.data?.code };
+      const quoteRequest = { items, address, delivery, couponCode: coupon.data?.code };
       const requestKey = JSON.stringify(quoteRequest);
-      // With another cart, address or coupon, the old offer is wrong
+      // With another cart, address, delivery time or coupon, the old offer is wrong
       if (openOrder.current?.requestKey !== requestKey) {
         openOrder.current = null;
         // 1. The server checks the price and the stock, and makes an offer
@@ -63,6 +67,11 @@ export function CheckoutForm({ cart, children }) {
       queryClient.setQueryData(["cart"], { items: [], total: 0 }); // cart-service does the same a moment later
       navigate(`/orders/${order.id}`);
     },
+    onError: (error) => {
+      if (isDeliveryError(error)) {
+        queryClient.invalidateQueries({ queryKey: ["delivery-times"] }); // show which times are still free
+      }
+    },
   });
 
   // Show what is wrong. On a phone, the button is always visible, but the error can be somewhere else on the page
@@ -81,7 +90,27 @@ export function CheckoutForm({ cart, children }) {
 
   function submit(event) {
     event.preventDefault();
-    placeOrder.mutate({ cartKey, address: Object.fromEntries(new FormData(event.target)) });
+    const { deliveryChoice, ...address } = Object.fromEntries(new FormData(event.target)); // the choice is in "delivery"
+    placeOrder.mutate({ cartKey, address });
+  }
+
+  /** The chosen time stays. If it is not possible at the new place, DeliveryStep says so, and the customer decides. */
+  function changePinCode(typed) {
+    if (/^[0-9]{6}$/.test(typed) && typed !== pinCode) {
+      setPinCode(typed);
+      forgetDeliveryError();
+    }
+  }
+
+  function changeDelivery(chosen) {
+    setDelivery(chosen);
+    forgetDeliveryError();
+  }
+
+  function forgetDeliveryError() {
+    if (isDeliveryError(placeOrder.error)) {
+      placeOrder.reset(); // the message was about the old time or the old place
+    }
   }
 
   function changeCoupon(code) {
@@ -109,7 +138,7 @@ export function CheckoutForm({ cart, children }) {
         <section className="cart-step address-card">
           <div className="address-head">
             <h2>Delivery address</h2>
-            {isSignedIn && <LastAddressButton form={form} />}
+            {isSignedIn && <LastAddressButton form={form} onFill={(address) => changePinCode(address.pinCode)} />}
           </div>
           {isSignedIn ? (
             <div className="address-fields">
@@ -122,7 +151,8 @@ export function CheckoutForm({ cart, children }) {
               </div>
               <Field label="City" name="city" autoComplete="address-level2" maxLength={100} error={fieldError("city")} />
               <Field label="PIN code" name="pinCode" inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}"
-                title="6 digits" placeholder="6 digits" error={fieldError("pinCode")} />
+                title="6 digits" placeholder="6 digits" onInput={(event) => changePinCode(event.target.value)}
+                error={fieldError("pinCode")} />
             </div>
           ) : (
             <p className="payment-note">
@@ -130,6 +160,10 @@ export function CheckoutForm({ cart, children }) {
             </p>
           )}
         </section>
+        {isSignedIn && (
+          <DeliveryStep pinCode={pinCode} times={deliveryTimes} chosen={delivery} onChoose={changeDelivery}
+            error={isDeliveryError(placeOrder.error) ? placeOrder.error.message : undefined} />
+        )}
         <section className="cart-step">
           <h2>Payment</h2>
           <p className="payment-note">
@@ -169,8 +203,13 @@ export function CheckoutForm({ cart, children }) {
   );
 }
 
+/** The chosen time is full, or not possible any more. */
+function isDeliveryError(error) {
+  return error?.code?.startsWith("DELIVERY_TIME_") ?? false;
+}
+
 /** Fills the form with the address of the newest order. The customer can still change it. */
-function LastAddressButton({ form }) {
+function LastAddressButton({ form, onFill }) {
   const { data } = useOrders(0);
   const address = data?.orders[0]?.address;
 
@@ -181,6 +220,7 @@ function LastAddressButton({ form }) {
         fields[name].value = value;
       }
     }
+    onFill(address); // the browser tells nobody when a script changes a field
     fields.fullName.focus();
   }
 

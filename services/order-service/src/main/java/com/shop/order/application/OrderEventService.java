@@ -46,7 +46,7 @@ public class OrderEventService {
                 UUID.randomUUID().toString(), eventType, Instant.now(), order.getId(), order.getCustomerId(),
                 order.getTotal().setScale(4, RoundingMode.UNNECESSARY), // the schema says 4 decimals
                 order.getCurrency(), items, reason,
-                order.getCourier(), order.getTrackingNumber(), null, 0));
+                order.getCourier(), order.getTrackingNumber(), null, 0, order.getDeliveryTime()));
     }
 
     /** Only the returned product is in the event, and the total is the money for it. */
@@ -59,7 +59,7 @@ public class OrderEventService {
                 orderReturn.getCurrency(),
                 List.of(new OrderEventItem(orderReturn.getProductId(), orderReturn.getQuantity())),
                 orderReturn.getAnswer(), orderReturn.getCourier(), orderReturn.getTrackingNumber(),
-                orderReturn.getId(), orderReturn.getDamagedQuantity()));
+                orderReturn.getId(), orderReturn.getDamagedQuantity(), null));
     }
 
     private void saveInOutbox(OrderEvent event) {

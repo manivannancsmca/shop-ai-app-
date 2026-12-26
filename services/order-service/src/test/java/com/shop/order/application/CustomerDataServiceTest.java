@@ -28,7 +28,7 @@ class CustomerDataServiceTest {
 
     private final Order order = new Order(new Quote("ann",
             List.of(new OrderItem(1L, "GRO-1", "Fresh Milk", new BigDecimal("190"), 2, false)),
-            new DeliveryAddress("Ann Kumar", "9876543210", "1 Main Street", "Chennai", "600001"),
+            new DeliveryAddress("Ann Kumar", "9876543210", "1 Main Street", "Chennai", "600001"), null,
             "INR", Instant.now().plusSeconds(60), null), "key-1");
 
     @Test

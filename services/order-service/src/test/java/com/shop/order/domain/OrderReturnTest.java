@@ -100,7 +100,7 @@ class OrderReturnTest {
     private OrderReturn newReturn() {
         OrderItem item = new OrderItem(2L, "CHG-2001", "Pebble 65 W charger", new BigDecimal("2199"), 2, false);
         DeliveryAddress address = new DeliveryAddress("Test Customer", "9876543210", "1 Main Street", "Chennai", "600001");
-        Quote quote = new Quote("customer-1", List.of(item), address, "INR", Instant.now().plusSeconds(900), null);
+        Quote quote = new Quote("customer-1", List.of(item), address, null, "INR", Instant.now().plusSeconds(900), null);
         return new OrderReturn(new Order(quote, "key-1"), item, 2, "Too slow");
     }
 }

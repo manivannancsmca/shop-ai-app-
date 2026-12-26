@@ -65,7 +65,7 @@ export function OrderItems({ order }) {
   );
 }
 
-/** The coupon, the total and the address: the end of an order summary. */
+/** The coupon, the total, the address and the chosen delivery time: the end of an order summary. */
 export function OrderTotal({ order }) {
   const { fullName, street, city, pinCode } = order.address;
   return (
@@ -81,6 +81,12 @@ export function OrderTotal({ order }) {
       <h3>Deliver to</h3>
       {/* The address is empty after the customer deleted the account. */}
       <p>{street ? `${fullName}, ${street}, ${city} ${pinCode}` : fullName}</p>
+      {order.deliveryTime && (
+        <>
+          <h3>Delivery time</h3>
+          <p>{order.deliveryTime}</p>
+        </>
+      )}
     </>
   );
 }

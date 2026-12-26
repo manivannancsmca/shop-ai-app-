@@ -49,12 +49,16 @@ export function useSalesReport({ from, to }) {
 /**
  * One page of the order list.
  * With a text, it is a POST and not a GET, for the same reason as in useCustomers: the text can be a name.
- * @param {{text: string, status: string, isStuck: boolean, page: number, size: number}} filter
+ * @param {{text: string, status: string, isStuck: boolean, delivery: {windowId: string, day: string} | null,
+ *   page: number, size: number}} filter with "delivery", the others do not count
  */
-export function useOrders({ text, status, isStuck, page, size }) {
+export function useOrders({ text, status, isStuck, delivery, page, size }) {
   return useQuery({
-    queryKey: ["admin", "list", "orders", text, status, isStuck, page, size],
+    queryKey: ["admin", "list", "orders", text, status, isStuck, delivery, page, size],
     queryFn: () => {
+      if (delivery) {
+        return request("GET", `/api/admin/orders/deliveries?${new URLSearchParams({ ...delivery, page, size })}`);
+      }
       if (text && !isStuck) {
         return request("POST", "/api/admin/orders/search", { text, status: status || null, page, size });
       }

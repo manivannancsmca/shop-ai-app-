@@ -35,6 +35,9 @@ public class Quote {
     @Embedded
     private DeliveryAddress address;
 
+    @Embedded
+    private DeliverySlot delivery;
+
     private String couponCode;
     private BigDecimal discount;
     private BigDecimal total;
@@ -45,12 +48,13 @@ public class Quote {
         // JPA needs an empty constructor
     }
 
-    /** The server calculates the total. We never accept a total from the browser. The coupon can be null. */
-    public Quote(String customerId, List<OrderItem> items, DeliveryAddress address,
+    /** The server calculates the total. We never accept a total from the browser. delivery and coupon can be null. */
+    public Quote(String customerId, List<OrderItem> items, DeliveryAddress address, DeliverySlot delivery,
                  String currency, Instant expiresAt, Coupon coupon) {
         this.customerId = customerId;
         this.items.addAll(items);
         this.address = address;
+        this.delivery = delivery;
         this.currency = currency;
         this.expiresAt = expiresAt;
         this.total = BigDecimal.ZERO;
@@ -83,6 +87,11 @@ public class Quote {
 
     public DeliveryAddress getAddress() {
         return address;
+    }
+
+    /** Null for the normal delivery with a courier. */
+    public DeliverySlot getDelivery() {
+        return delivery;
     }
 
     /** Null if there is no coupon. */

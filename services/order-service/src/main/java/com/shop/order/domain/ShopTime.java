@@ -2,6 +2,7 @@ package com.shop.order.domain;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 
 /** The shop is in India, so a day starts at midnight in India. */
@@ -14,6 +15,10 @@ public final class ShopTime {
 
     public static LocalDate today() {
         return LocalDate.now(ZONE);
+    }
+
+    public static LocalDateTime now() {
+        return LocalDateTime.now(ZONE);
     }
 
     public static LocalDate toDay(Instant time) {

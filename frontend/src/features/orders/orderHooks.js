@@ -84,6 +84,20 @@ export function useStartPayment(id) {
 }
 
 /**
+ * The delivery times for a PIN code: { city, slots }. city is null outside the big cities.
+ * @param {string} pinCode empty: the customer has not written it yet
+ */
+export function useDeliveryTimes(pinCode) {
+  return useQuery({
+    queryKey: ["delivery-times", pinCode],
+    queryFn: () => request("GET", `/api/delivery-slots?pinCode=${pinCode}`),
+    enabled: pinCode !== "",
+    placeholderData: keepPreviousData, // after a small correction of the PIN code, the list does not jump
+    gcTime: 0, // always ask again, because a time can be full
+  });
+}
+
+/**
  * What the coupon does for this cart. When the cart changes, we ask the server again.
  * @param {string | null} code null: the customer has no coupon
  * @param {{ productId: number, quantity: number }[]} items the server needs them, because a coupon can be for one category

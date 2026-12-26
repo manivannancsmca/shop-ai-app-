@@ -12,6 +12,7 @@ public record QuoteResponse(
         String quoteId,
         List<OrderItem> items,
         DeliveryAddress address,
+        String deliveryTime,
         String couponCode,
         BigDecimal discount,
         BigDecimal total,
@@ -20,6 +21,7 @@ public record QuoteResponse(
 
     public static QuoteResponse from(Quote quote) {
         return new QuoteResponse(quote.getId(), quote.getItems(), quote.getAddress(),
+                quote.getDelivery() == null ? null : quote.getDelivery().toText(),
                 quote.getCouponCode(), quote.getDiscount(), quote.getTotal(), quote.getCurrency(), quote.getExpiresAt());
     }
 }

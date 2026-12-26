@@ -465,7 +465,7 @@ class AssistantServiceTest {
     private static Order order(Long id, String status, String meaning) {
         Instant time = Instant.parse("2026-12-20T10:00:00Z");
         return new Order(id, "KD-" + id, status, meaning, time, time, List.of(new Order.Item("Drift mouse", 1)),
-                new BigDecimal("1299"), "INR", "Blue Dart", "BD-1");
+                new BigDecimal("1299"), "INR", "Blue Dart", "BD-1", null);
     }
 
     private Answer ask(String question) {

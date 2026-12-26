@@ -109,7 +109,7 @@ spring:
             - id: orders
               uri: http://localhost:8105
               predicates:
-                - Path=/api/quotes/**,/api/orders/**,/api/admin/orders/**,/api/admin/returns/**,/api/admin/coupons/**,/api/admin/reports/**
+                - Path=/api/quotes/**,/api/orders/**,/api/admin/orders/**,/api/admin/returns/**,/api/admin/coupons/**,/api/admin/reports/**,/api/delivery-slots,/api/admin/delivery-times/**
               filters:
                 - *normal-limit
             - id: visits

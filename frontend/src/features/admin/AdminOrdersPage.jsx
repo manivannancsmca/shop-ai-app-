@@ -1,9 +1,11 @@
 import { useNavigate, useOutlet } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
+import { Icon } from "../../shop/Icon.jsx";
 import { StatusBadge } from "../orders/StatusBadge.jsx";
-import { STATUS_TITLES } from "../orders/statusTexts.js";
+import { isOnItsWay, STATUS_TITLES } from "../orders/statusTexts.js";
 import { useOrders } from "./adminHooks.js";
+import { formatDay } from "./dashboard/texts.js";
 import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
@@ -12,6 +14,7 @@ import { PanelLink } from "./RoutePanel.jsx";
 import { useWaitingTabs } from "./waitingTabs.jsx";
 
 const STUCK = "STUCK"; // not a status: the order waits too long for another service
+const NO_DELIVERY = { window: "", day: "", time: "" };
 const TABS = [["", "All"], [STUCK, "Stuck"], ...Object.entries(STATUS_TITLES)];
 
 /** On a big screen the page is as high as the window, and only the rows of the table scroll. */
@@ -20,13 +23,15 @@ export function AdminOrdersPage() {
   const navigate = useNavigate();
   const { params, text, status, page, size, change, clear } = useListAddress();
   const isStuck = params.has("stuck");
-  const { data, error, isPlaceholderData } = useOrders({ text, status, isStuck, page, size });
+  // The orders of one delivery time, from the link on the page "Delivery times"
+  const delivery = params.get("window") && params.get("day") ? { windowId: params.get("window"), day: params.get("day") } : null;
+  const { data, error, isPlaceholderData } = useOrders({ text, status, isStuck, delivery, page, size });
 
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/orders?${tab === STUCK ? "stuck=true" : `status=${tab}`}`);
 
   function chooseTab(tab) {
     // The stuck orders have no search: there should be only a few
-    change(tab === STUCK ? { stuck: "true", status: "", q: "" } : { stuck: "", status: tab });
+    change(tab === STUCK ? { ...NO_DELIVERY, stuck: "true", status: "", q: "" } : { ...NO_DELIVERY, stuck: "", status: tab });
   }
 
   /** "KD-12" and Enter opens the order. */
@@ -42,11 +47,19 @@ export function AdminOrdersPage() {
       <div className="ai-head">
         <h1>Orders</h1>
         <ListSearch name="Orders" placeholder="Order number, customer, mobile, city, product or tracking number"
-          text={text} onEnter={openOrder} onSearch={(q) => change({ q, stuck: "" }, { replace: true })} />
+          text={text} onEnter={openOrder} onSearch={(q) => change({ ...NO_DELIVERY, q, stuck: "" }, { replace: true })} />
       </div>
+      {delivery && (
+        <p className="delivery-filter">
+          <Icon name="truck" /> <strong>To bring on {formatDay(delivery.day)}</strong> {params.get("time")}
+          <button className="link-button" onClick={clear}>
+            Show all orders
+          </button>
+        </p>
+      )}
       <section className="card list-box">
         <div className="list-tools only-tabs">
-          <ListTabs tabs={tabs} chosen={isStuck ? STUCK : status} onChoose={chooseTab} />
+          <ListTabs tabs={tabs} chosen={delivery ? null : isStuck ? STUCK : status} onChoose={chooseTab} />
         </div>
         <ErrorMessage error={error} />
         <p className="visually-hidden" role="status">
@@ -56,7 +69,7 @@ export function AdminOrdersPage() {
         {data?.orders.length === 0 && !isPlaceholderData && (
           <div className="list-message">
             <p>{text ? `We found no orders for "${text}".` : "There are no orders here."}</p>
-            {(text || status || isStuck || params.has("page")) && (
+            {(text || status || isStuck || delivery || params.has("page")) && (
               <button className="button button-white" onClick={clear}>
                 Show all orders
               </button>
@@ -102,7 +115,12 @@ function OrderRows({ orders, isOld }) {
                 <p className="products">{listProducts(order.items)}</p>
                 <p className="quiet">{countPieces(order.items)}</p>
               </td>
-              <td>{formatDateTime(order.placedAt)}</td>
+              <td>
+                {formatDateTime(order.placedAt)}
+                {order.deliveryTime && isOnItsWay(order.status) && (
+                  <p className="quiet delivery-line">For {order.deliveryTime}</p>
+                )}
+              </td>
               <td className="number">{formatPrice(order.total, order.currency)}</td>
               <td>
                 <StatusBadge status={order.status} />

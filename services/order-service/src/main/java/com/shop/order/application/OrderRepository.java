@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -27,6 +28,21 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     boolean existsByCustomerIdAndCouponCodeAndStatusNotIn(String customerId, String couponCode,
                                                           List<OrderStatus> statuses);
+
+    /** How many orders we bring in one window on one day. Orders with one of these statuses do not count. */
+    long countByDeliveryWindowIdAndDeliveryDayAndStatusNotIn(Long windowId, LocalDate day, List<OrderStatus> statuses);
+
+    @Query("""
+            select new com.shop.order.application.BookedSlot(o.delivery.windowId, o.delivery.day, count(o))
+            from Order o
+            where o.delivery.day >= :firstDay and o.status not in :statuses
+            group by o.delivery.windowId, o.delivery.day
+            order by o.delivery.day, o.delivery.windowId
+            """)
+    List<BookedSlot> countDeliveriesFrom(LocalDate firstDay, List<OrderStatus> statuses);
+
+    Page<Order> findByDeliveryWindowIdAndDeliveryDayAndStatusNotIn(Long windowId, LocalDate day,
+                                                                   List<OrderStatus> statuses, Pageable pageable);
 
     // For admins. A filter that is null is not used
     @Query("""

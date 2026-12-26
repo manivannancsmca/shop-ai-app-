@@ -106,11 +106,11 @@ public class HttpOrderClient implements OrderClient {
     /** Only the fields we need. The answer of order-service has more, for example the address. */
     private record FoundOrder(Long id, String orderNumber, String status, List<Order.Item> items, BigDecimal total,
                               String currency, Instant placedAt, String courier, String trackingNumber,
-                              List<Step> progress) {
+                              String deliveryTime, List<Step> progress) {
 
         Order toOrder() {
             return new Order(id, orderNumber, status, MEANINGS.get(status), progress.getLast().changedAt(), placedAt,
-                    items, total, currency, courier, trackingNumber);
+                    items, total, currency, courier, trackingNumber, deliveryTime);
         }
     }
 

@@ -1,8 +1,10 @@
 package com.shop.order.application;
 
 import com.shop.order.domain.BusinessRuleException;
+import com.shop.order.domain.DeliverySlot;
 import com.shop.order.domain.Order;
 import com.shop.order.domain.Quote;
+import com.shop.order.domain.ShopTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -19,15 +21,20 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final CouponRepository couponRepository;
     private final CouponService couponService;
+    private final DeliveryWindowRepository deliveryWindowRepository;
+    private final DeliveryService deliveryService;
     private final OrderEventService orderEventService;
 
     public OrderService(QuoteRepository quoteRepository, OrderRepository orderRepository,
                         CouponRepository couponRepository, CouponService couponService,
+                        DeliveryWindowRepository deliveryWindowRepository, DeliveryService deliveryService,
                         OrderEventService orderEventService) {
         this.quoteRepository = quoteRepository;
         this.orderRepository = orderRepository;
         this.couponRepository = couponRepository;
         this.couponService = couponService;
+        this.deliveryWindowRepository = deliveryWindowRepository;
+        this.deliveryService = deliveryService;
         this.orderEventService = orderEventService;
     }
 
@@ -44,6 +51,12 @@ public class OrderService {
             // Only one order at a time can use this coupon. The lock must come before we read any order: MySQL
             // shows a transaction the data from its first normal read, so later we would miss a new order.
             couponRepository.findAndLock(quote.getCouponCode());
+        }
+        DeliverySlot delivery = quote.getDelivery();
+        if (delivery != null) {
+            // The same for the last place of a delivery time. Always after the coupon, so two orders never wait
+            // for each other
+            deliveryWindowRepository.findAndLock(delivery.windowId());
         }
 
         // The customer clicked twice: return the order from the first click
@@ -65,6 +78,11 @@ public class OrderService {
         if (quote.getCouponCode() != null) {
             // Again, because somebody could use it up since the quote, or an admin stopped it
             couponService.check(couponService.find(quote.getCouponCode()), customerId, quote.getItems());
+        }
+
+        if (delivery != null) {
+            // Again, because it can be full now, or it is after 6 pm
+            deliveryService.check(delivery.windowId(), delivery.day(), quote.getAddress().pinCode(), ShopTime.now());
         }
 
         Order order = orderRepository.saveAndFlush(new Order(quote, idempotencyKey)); // flush gives us the order id

@@ -10,6 +10,7 @@ const GROUPS = [
       { to: "/admin/alerts", text: "Alerts", icon: "alert" },
       { to: "/admin/failed-messages", text: "Failed messages", icon: "repeat" },
       { to: "/admin/orders", text: "Orders", icon: "cart" },
+      { to: "/admin/delivery", text: "Delivery times", icon: "truck" },
       { to: "/admin/returns", text: "Returns", icon: "return" },
       { to: "/admin/payments", text: "Payments", icon: "card" },
       { to: "/admin/reports", text: "Sales report", icon: "chart" },

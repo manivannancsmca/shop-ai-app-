@@ -141,7 +141,7 @@ class CouponTest {
 
     private Order order(Coupon coupon, OrderItem... items) {
         DeliveryAddress address = new DeliveryAddress("Test Customer", "9876543210", "1 Main Street", "Chennai", "600001");
-        return new Order(new Quote("customer-1", List.of(items), address, "INR", Instant.now().plusSeconds(900), coupon), "key-1");
+        return new Order(new Quote("customer-1", List.of(items), address, null, "INR", Instant.now().plusSeconds(900), coupon), "key-1");
     }
 
     private OrderItem item(Long productId, String price, int quantity) {
