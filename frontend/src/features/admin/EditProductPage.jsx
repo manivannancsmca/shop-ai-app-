@@ -7,6 +7,7 @@ import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { useAdminProduct, useIsInSearch, useProductChange } from "./adminHooks.js";
 import { DetailsFields, readDetails } from "./DetailsFields.jsx";
+import { MatchBox } from "./MatchBox.jsx";
 import { PRODUCT_STATUS_TITLES } from "./productTexts.js";
 import { shrinkPhoto } from "./shrinkPhoto.js";
 
@@ -33,6 +34,7 @@ export function EditProductPage() {
           <StatusBox product={product} />
           <PhotoBox product={product} />
           <PriceForm product={product} />
+          <MatchBox product={product} />
         </aside>
       </fieldset>
     </>

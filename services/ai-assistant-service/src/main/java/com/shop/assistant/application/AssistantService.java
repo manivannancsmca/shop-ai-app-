@@ -24,6 +24,7 @@ public class AssistantService {
     private final ProductFinder productFinder;
     private final OrderPreparer orderPreparer;
     private final ReviewAnswerService reviewAnswerService;
+    private final MatchAnswerService matchAnswerService;
     private final KnowledgeService knowledgeService;
     private final ChatRepository chatRepository;
     private final AllowanceService allowanceService;
@@ -34,7 +35,7 @@ public class AssistantService {
 
     public AssistantService(ModelService modelService, CommerceClient commerceClient,
                             ProductFinder productFinder, OrderPreparer orderPreparer,
-                            ReviewAnswerService reviewAnswerService,
+                            ReviewAnswerService reviewAnswerService, MatchAnswerService matchAnswerService,
                             KnowledgeService knowledgeService,
                             ChatRepository chatRepository, AllowanceService allowanceService,
                             SettingsService settingsService, UsageService usageService,
@@ -44,6 +45,7 @@ public class AssistantService {
         this.productFinder = productFinder;
         this.orderPreparer = orderPreparer;
         this.reviewAnswerService = reviewAnswerService;
+        this.matchAnswerService = matchAnswerService;
         this.knowledgeService = knowledgeService;
         this.chatRepository = chatRepository;
         this.allowanceService = allowanceService;
@@ -86,6 +88,10 @@ public class AssistantService {
             BuyQuestion buyQuestion = BuyQuestion.find(question, oldMessages);
             if (buyQuestion != null) {
                 answer = orderPreparer.prepare(customer, chatId, buyQuestion);
+            }
+            MatchQuestion matchQuestion = MatchQuestion.find(question);
+            if (answer == null && matchQuestion != null) {
+                answer = matchAnswerService.answer(customer, chatId, matchQuestion);
             }
             OrderQuestion orderQuestion = OrderQuestion.find(question, oldMessages);
             if (answer == null && orderQuestion != null) {

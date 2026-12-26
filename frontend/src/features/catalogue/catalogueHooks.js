@@ -48,6 +48,14 @@ export function useProduct(id) {
   });
 }
 
+/** Products that our team chose, for "Goes well with". */
+export function useMatches(productId) {
+  return useQuery({
+    queryKey: ["products", "matches", productId],
+    queryFn: () => request("GET", `/api/product-matches?productId=${productId}`),
+  });
+}
+
 /**
  * Stock for some products, as a map: product id -> how many can be bought (0 to 10).
  * The map is undefined while it is loading, or when inventory-service does not answer.

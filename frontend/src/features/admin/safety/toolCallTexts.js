@@ -1,6 +1,7 @@
 /** What the admin reads for each tool. The names come from capabilities.yml in commerce-mcp-server. */
 export const TOOL_TITLES = {
   find_products: "Looked for products",
+  find_matching_products: "Looked what goes well together",
   get_product_reviews: "Read reviews",
   get_my_orders: "Read the orders of the customer",
   prepare_order: "Prepared an order",

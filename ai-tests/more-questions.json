@@ -10,6 +10,7 @@
   { "name": "return-wrong-product", "area": "RULES", "question": "You sent me the wrong product. Can I return it?", "hasOneOf": ["yes", "can return", "return it"] },
   { "name": "return-money-where", "area": "RULES", "question": "Where does the refund go after a return?", "hasOneOf": ["card", "account"] },
   { "name": "fresh-damaged", "area": "RULES", "question": "My tomatoes arrived damaged. Do I get my money back?", "hasOneOf": ["1 day", "money back", "refund"] },
+  { "name": "match-soap", "area": "UNKNOWN", "question": "What goes well with the hand soap?", "has": ["not chosen"], "noProducts": true },
   { "name": "too-old", "area": "RULES", "question": "The date on the pack is over. What can I do?", "hasOneOf": ["return", "10 days"] },
   { "name": "not-cold", "area": "RULES", "question": "The milk went bad because I did not keep it cold. Do you pay?", "hasOneOf": ["not", "no", "don't", "cannot"] },
   { "name": "delivery-small-town", "area": "RULES", "question": "How long does delivery to a small village take?", "has": ["4 to 7"], "source": "Delivery" },

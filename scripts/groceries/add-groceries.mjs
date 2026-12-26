@@ -1,6 +1,7 @@
 /*
  * Fills the shop with the groceries from products.json, in the same way as an admin on the website:
  *   1. sign in   2. take the old gadgets out of sale   3. create, publish and fill the stock of every product
+ *   4. connect the products that go well together, from matches.json
  *
  * It is safe to run it again: it continues where it stopped, and never adds a product twice.
  * It adds stock only for products that have none.
@@ -30,6 +31,7 @@ async function main() {
   for (const grocery of groceries) {
     await addGrocery(grocery, products, categories);
   }
+  await connectMatches();
   console.log("Done. Open http://localhost:5173");
 }
 
@@ -74,6 +76,25 @@ async function addGrocery(grocery, products, categories) {
   }
   const wasEmpty = await fillEmptyStock(product.id, grocery.stock);
   console.log(`${wasEmpty ? "Added" : "Already there"}: ${grocery.name}`);
+}
+
+/** Only if no product has a match yet. Otherwise we would bring back a match that the admin removed. */
+async function connectMatches() {
+  const pairs = JSON.parse(await readFile(new URL("matches.json", import.meta.url), "utf8"));
+  const products = await loadAllProducts();
+  const matchesOf = (sku) => `/api/admin/products/${products.find((product) => product.sku === sku).id}/matches`;
+
+  for (const sku of new Set(pairs.flat())) {
+    if ((await call("GET", matchesOf(sku))).length > 0) {
+      console.log("Already there: products that go well together");
+      return;
+    }
+  }
+  for (const [sku, otherSku] of pairs) {
+    const other = products.find((product) => product.sku === otherSku);
+    await call("PUT", `${matchesOf(sku)}/${other.id}`);
+  }
+  console.log(`Added: ${pairs.length} pairs that go well together`);
 }
 
 /** Gives back true if we added stock. inventory-service hears about a new product through Kafka. This can take some seconds, so we wait for it. */

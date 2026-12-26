@@ -61,6 +61,13 @@ public class McpCommerceClient implements CommerceClient {
     }
 
     @Override
+    public List<Product> findMatches(String customerToken, Long productId) {
+        Map<String, Object> input = new HashMap<>();
+        input.put("productId", productId);
+        return call(customerToken, "find_matching_products", input, ProductList.class).products();
+    }
+
+    @Override
     public ProductReviews getReviews(String customerToken, Long productId) {
         Map<String, Object> input = new HashMap<>();
         input.put("productId", productId);

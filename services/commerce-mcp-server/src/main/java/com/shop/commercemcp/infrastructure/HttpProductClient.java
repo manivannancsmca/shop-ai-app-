@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 
 /**
  * Asks three services: product-query-service for the products, inventory-service for the stock,
- * and product-command-service for the ratings.
+ * and product-command-service for the ratings and for products that go well together.
  * It uses only the public addresses, so an AI can never see more than a customer.
  */
 @Component
@@ -34,35 +34,55 @@ public class HttpProductClient implements ProductClient {
     private final RestClient restClient;
     private final ReviewClient reviewClient;
     private final String productUrl;
+    private final String productCommandUrl;
     private final String inventoryUrl;
 
     public HttpProductClient(RestClient.Builder builder,
                              ReviewClient reviewClient,
                              @Value("${services.product-query.url}") String productUrl,
+                             @Value("${services.product-command.url}") String productCommandUrl,
                              @Value("${services.inventory.url}") String inventoryUrl) {
         this.restClient = builder.build();
         this.reviewClient = reviewClient;
         this.productUrl = productUrl;
+        this.productCommandUrl = productCommandUrl;
         this.inventoryUrl = inventoryUrl;
     }
 
     @Override
     public List<Product> findProducts(String text, String category, BigDecimal maxPrice) {
         try {
-            List<FoundProduct> found = search(text, category, maxPrice);
-            if (found.isEmpty()) {
-                return List.of();
-            }
-            List<Long> ids = found.stream().map(FoundProduct::id).toList();
-            Map<Long, Integer> stock = getStock(ids);
-            Map<Long, Rating> ratings = reviewClient.getRatings(ids);
-            return found.stream()
-                    .map(product -> product.toProduct(stock.getOrDefault(product.id(), 0), ratings.get(product.id())))
-                    .toList();
+            return addStockAndRating(search(text, category, maxPrice));
         } catch (RestClientException exception) {
             log.error("We cannot search the products", exception);
             throw new ShopUnavailableException("The product search is not available now.");
         }
+    }
+
+    @Override
+    public List<Product> findMatches(Long productId) {
+        try {
+            List<FoundProduct> matches = restClient.get()
+                    .uri(productCommandUrl + "/api/product-matches?productId={id}", productId)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() { });
+            return addStockAndRating(matches);
+        } catch (RestClientException exception) {
+            log.error("We cannot read the matching products", exception);
+            throw new ShopUnavailableException("The matching products are not available now.");
+        }
+    }
+
+    private List<Product> addStockAndRating(List<FoundProduct> found) {
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = found.stream().map(FoundProduct::id).toList();
+        Map<Long, Integer> stock = getStock(ids);
+        Map<Long, Rating> ratings = reviewClient.getRatings(ids);
+        return found.stream()
+                .map(product -> product.toProduct(stock.getOrDefault(product.id(), 0), ratings.get(product.id())))
+                .toList();
     }
 
     private List<FoundProduct> search(String text, String category, BigDecimal maxPrice) {

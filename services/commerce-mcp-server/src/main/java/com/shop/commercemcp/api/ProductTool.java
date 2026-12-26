@@ -35,4 +35,13 @@ public class ProductTool {
             @McpToolParam(required = false, description = "The highest price in rupees") BigDecimal maxPrice) {
         return new ProductList(productClient.findProducts(text, category, maxPrice));
     }
+
+    @McpTool(name = "find_matching_products", generateOutputSchema = true,
+            description = "Finds products that go well with one product. Our shop chose them. The list can be empty.",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = false))
+    public ProductList findMatchingProducts(
+            @McpToolParam(description = "The id of the product from find_products") Long productId) {
+        return new ProductList(productClient.findMatches(productId));
+    }
 }

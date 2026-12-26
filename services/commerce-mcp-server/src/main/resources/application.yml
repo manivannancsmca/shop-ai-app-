@@ -48,7 +48,7 @@ services:
     secret: ${COMMERCE_MCP_SECRET}   # comes from infra\.env
   product-query:
     url: http://localhost:8102
-  product-command:   # the reviews
+  product-command:   # the reviews, and what goes well together
     url: http://localhost:8101
   inventory:
     url: http://localhost:8104

@@ -64,7 +64,8 @@ class AssistantServiceTest {
     private final AssistantService service =
             new AssistantService(model, shop, products, new OrderPreparer(shop, products, settings),
                     new ReviewAnswerService(products, shop, model, settings, usage, checker, safety),
-                    new KnowledgeService(documents), chats, allowance, settings, usage, checker, safety);
+                    new MatchAnswerService(products, shop), new KnowledgeService(documents), chats, allowance,
+                    settings, usage, checker, safety);
 
     private final Set<String> shown = new LinkedHashSet<>(); // what the customer saw while the model was writing
 

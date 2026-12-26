@@ -17,6 +17,7 @@
   { "name": "have-bread", "area": "PRODUCTS", "question": "Do you have whole wheat bread?", "products": ["Whole Wheat Bread"], "hasNot": ["do not have", "don't have"] },
   { "name": "have-eggs", "area": "PRODUCTS", "question": "I need eggs for a cake", "products": ["Farm Fresh Eggs"] },
   { "name": "drink", "area": "PRODUCTS", "question": "I would like some orange juice", "products": ["Orange Juice"] },
+  { "name": "match-rice", "area": "PRODUCTS", "question": "What goes well with the rice?", "products": ["Chicken Breast", "Whole Sea Fish"] },
   { "name": "snack-cheap", "area": "PRODUCTS", "question": "A snack under 100 rupees", "products": ["Potato Chips"] },
   { "name": "clean-hands", "area": "PRODUCTS", "question": "Something to wash my hands", "products": ["Hand Soap"] },
   { "name": "fish", "area": "PRODUCTS", "question": "Do you sell fish?", "products": ["Whole Sea Fish"] },

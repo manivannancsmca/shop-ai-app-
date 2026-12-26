@@ -14,6 +14,9 @@ public interface CommerceClient {
     /** text, category and maxPrice can be null. Then they are not used. */
     List<Product> findProducts(String customerToken, String text, String category, BigDecimal maxPrice);
 
+    /** Products that our team connected with this one. */
+    List<Product> findMatches(String customerToken, Long productId);
+
     /** The average rating and the newest reviews. The texts are from strangers, see ReviewFilter. */
     ProductReviews getReviews(String customerToken, Long productId);
 

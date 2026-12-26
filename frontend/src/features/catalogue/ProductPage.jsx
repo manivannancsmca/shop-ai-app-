@@ -12,8 +12,9 @@ import { useAddToCart } from "../cart/cartHooks.js";
 import { Reviews } from "../reviews/Reviews.jsx";
 import { countStep } from "../visits/visits.js";
 import { WishlistButton } from "../wishlist/WishlistButton.jsx";
-import { useProduct, useStock } from "./catalogueHooks.js";
+import { useMatches, useProduct, useStock } from "./catalogueHooks.js";
 import { categoryLink } from "./categories.js";
+import { ProductGrid } from "./ProductGrid.jsx";
 import { StockText } from "./StockText.jsx";
 
 export function ProductPage() {
@@ -62,8 +63,24 @@ export function ProductPage() {
           ))}
         </dl>
       </section>
+      <GoesWellWith productId={product.id} />
       <Reviews key={product.id} productId={product.id} />
     </>
+  );
+}
+
+/** Shows nothing if there are no products, or if they cannot be loaded. The page is useful without them. */
+function GoesWellWith({ productId }) {
+  const { data: matches = [] } = useMatches(productId);
+  const stock = useStock(matches.map((match) => match.id));
+  if (matches.length === 0) {
+    return null;
+  }
+  return (
+    <section className="home-products">
+      <SectionTitle title="Goes well with" />
+      <ProductGrid products={matches} stock={stock} />
+    </section>
   );
 }
 
