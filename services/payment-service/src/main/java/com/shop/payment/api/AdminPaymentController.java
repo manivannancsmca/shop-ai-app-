@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.YearMonth;
 import java.util.List;
 
 /**
@@ -41,10 +42,22 @@ public class AdminPaymentController {
                                     @RequestParam(defaultValue = "0") @Min(0) int page,
                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         Page<Payment> result = adminPaymentService.listPayments(q, status, customerId, orderId, page, size);
-        List<Refund> refunds = adminPaymentService.listRefunds(result.getContent());
-        List<AdminPaymentResponse> payments = result.getContent().stream()
+        return new PaymentPageResponse(addRefunds(result.getContent()), page, size, result.getTotalElements());
+    }
+
+    /**
+     * All paid orders of one month, without pages. The website makes a file for the bookkeeping with it.
+     * @param month for example 2026-12
+     */
+    @GetMapping("/paid")
+    public List<AdminPaymentResponse> listPaid(@RequestParam YearMonth month) {
+        return addRefunds(adminPaymentService.listPaid(month));
+    }
+
+    private List<AdminPaymentResponse> addRefunds(List<Payment> payments) {
+        List<Refund> refunds = adminPaymentService.listRefunds(payments);
+        return payments.stream()
                 .map(payment -> AdminPaymentResponse.from(payment, refunds))
                 .toList();
-        return new PaymentPageResponse(payments, page, size, result.getTotalElements());
     }
 }

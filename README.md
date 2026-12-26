@@ -2116,6 +2116,26 @@ question 180 days after our answer.
 
 **Read the code in this order.** `SupportCleanupJob`, `SupportService.deleteOld` and `SupportRequestRepository` in `notification-service`.
 
+## Phase 61: a file for the bookkeeping
+
+The page **Payments** has the button **Download for Excel**. The admin chooses a month and gets a file with all paid orders of it.
+
+| Column | What it says |
+|---|---|
+| Paid | the amount that the customer paid |
+| Refunded | the money that is already back at the customer |
+| Refund started | the money that is still on its way back |
+
+- **Only orders with money.** An order that nobody paid is not in the file.
+- **A month starts at midnight in India.** An order from 1 January, 00:30 belongs to January, but in London it is still December.
+- **No names in the file.** The bookkeeping needs the order number. A file on a computer is easy to copy, so personal data must not be in it.
+
+**Why does the server send all payments at once, and not in pages?** While we load page 2, a new payment can come in and move the rows.
+Then one payment is in the file twice, or it is missing. One query sees one moment.
+
+**Read the code in this order.** `AdminPaymentController.listPaid` and `AdminPaymentService.listPaid` in `payment-service`, then
+`PaymentFileButton.jsx` and `paymentFile.js` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2432,6 +2452,8 @@ You need a customer with an order. Use a private window for the customer.
 5. As the admin, click **Unblock customer**. Now the customer can sign in again.
 6. Open http://localhost:5173/admin/payments and choose the status **Paid**. Open an order: its payment is on the right.
 7. Click **Cancel and refund** there. A few seconds later you read "Payment: Refunded", with the amount.
+8. Open http://localhost:5173/admin/payments again and click **Download for Excel**. Choose this month and click **Download**. Your order is in the
+   file, with the refunded amount.
 
 In Swagger, the customers are in `identity` and the payments are in `payments`.
 
@@ -2985,8 +3007,8 @@ production, delete the package `sandbox`, `sandbox-pay.html` and the tables `san
 The website runs only with the development server of Vite. The payment page goes back to the shop with the
 browser history. A real provider needs a return address.
 
-An admin cannot change the name or email of a customer, and cannot delete an account. Only the customer can delete it. The payment page has no sums and no
-file for the bookkeeping. There is only one kind of admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
+An admin cannot change the name or email of a customer, and cannot delete an account. Only the customer can delete it. The payment page has no sums.
+The file for the bookkeeping shows the refunds of today. So if you download an old month again, a later refund changes its numbers. There is only one kind of admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 
 "Ask Kadai" can prepare an order for one product only, and only with the address of the last order. For the first order,
 for several products or for another address, use the cart. It cannot change or cancel an order. The model is small: it can misunderstand a rule, choose a bad

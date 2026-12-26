@@ -13,6 +13,7 @@ import { groupDays, toCsv } from "./dashboard/reportMath.js";
 import { SourceBars } from "./dashboard/SourceBars.jsx";
 import { StepPicker } from "./dashboard/StepPicker.jsx";
 import { formatDays } from "./dashboard/texts.js";
+import { downloadCsv } from "./downloadCsv.js";
 
 /** All numbers of the dashboard as tables, and a file for Excel. On a big screen only the tables scroll. */
 export function AdminReportPage() {
@@ -50,13 +51,7 @@ function SalesTable({ report }) {
   const groups = groupDays(report.days, step);
 
   function download() {
-    // \uFEFF tells Excel that the text is UTF-8
-    const address = URL.createObjectURL(new Blob(["\uFEFF", toCsv(groups)], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = address;
-    link.download = `sales-${report.from}-to-${report.to}.csv`;
-    link.click();
-    URL.revokeObjectURL(address);
+    downloadCsv(`sales-${report.from}-to-${report.to}.csv`, toCsv(groups));
   }
 
   return (

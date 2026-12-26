@@ -37,6 +37,14 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Page<Payment> search(PaymentStatus status, String customerId, Long orderId,
                          String referenceStart, Long number, Pageable pageable);
 
+    /** "from" is included, "end" is not. The oldest order comes first. */
+    @Query("""
+            select p from Payment p
+            where p.status in :statuses and p.startedAt >= :from and p.startedAt < :end
+            order by p.orderId
+            """)
+    List<Payment> findStartedBetween(List<PaymentStatus> statuses, Instant from, Instant end);
+
     // The two methods below lock the row, so two changes of one payment happen one after the other
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

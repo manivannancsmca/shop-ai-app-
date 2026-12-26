@@ -7,6 +7,7 @@ import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
+import { PaymentFileButton } from "./PaymentFileButton.jsx";
 import { isRefundOpen, PAYMENT_TITLES, PAYMENT_TONES } from "./paymentTexts.js";
 import { useWaitingTabs } from "./waitingTabs.jsx";
 
@@ -37,6 +38,7 @@ export function AdminPaymentsPage() {
         </div>
         <ListSearch name="Payments" placeholder="Order number or payment reference" text={text}
           onSearch={(q) => change({ q }, { replace: true })} />
+        <PaymentFileButton />
       </div>
       {customerId && (
         <p>

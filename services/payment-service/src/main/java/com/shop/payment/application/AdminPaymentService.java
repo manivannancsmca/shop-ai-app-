@@ -8,6 +8,9 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -18,6 +21,13 @@ public class AdminPaymentService {
 
     /** "KD-10001" or "10001". Not more digits, because the id is a long. */
     private static final Pattern ORDER_NUMBER = Pattern.compile("(?:KD-?)?([0-9]{1,18})", Pattern.CASE_INSENSITIVE);
+
+    /** A month starts at midnight in India, not in London. */
+    private static final ZoneId SHOP_TIME = ZoneId.of("Asia/Kolkata");
+
+    /** The money of these payments arrived. Some of it can be back at the customer now. */
+    private static final List<PaymentStatus> MONEY_ARRIVED =
+            List.of(PaymentStatus.SUCCEEDED, PaymentStatus.REFUND_PENDING, PaymentStatus.REFUNDED);
 
     private final PaymentRepository paymentRepository;
     private final RefundRepository refundRepository;
@@ -37,6 +47,18 @@ public class AdminPaymentService {
         String referenceStart = search.isEmpty() ? null : escape(search) + "%";
         return paymentRepository.search(status, customerId, orderId, referenceStart, findOrderNumber(search),
                 PageRequest.of(page, size, Sort.by("orderId").descending()));
+    }
+
+    /**
+     * All paid orders of one month, for the bookkeeping.
+     * We do not save when the money arrived, so we use the time when the customer opened the payment page.
+     */
+    public List<Payment> listPaid(YearMonth month) {
+        return paymentRepository.findStartedBetween(MONEY_ARRIVED, startOf(month), startOf(month.plusMonths(1)));
+    }
+
+    static Instant startOf(YearMonth month) {
+        return month.atDay(1).atStartOfDay(SHOP_TIME).toInstant();
     }
 
     /** Null if the text is not an order number. */
