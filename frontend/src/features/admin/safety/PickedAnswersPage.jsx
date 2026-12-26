@@ -1,10 +1,11 @@
 import { ErrorMessage } from "../../../shared/ErrorMessage.jsx";
-import { formatDateTime, formatNumber } from "../../../shared/formatters.js";
+import { formatDateTime } from "../../../shared/formatters.js";
 import { useAdminChange, useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
 import { ListBox } from "../ListBox.jsx";
 import { useListAddress } from "../listHooks.js";
-import { SafetyMenu } from "./SafetyMenu.jsx";
+import { AnswerQuality } from "./AnswerQuality.jsx";
+import { SafetyPage } from "./SafetyPage.jsx";
 
 const TABS = [["", "To check"], ["true", "Good"], ["false", "Bad"]];
 
@@ -15,45 +16,36 @@ export function PickedAnswersPage() {
   const good = address.params.get("good");
   if (good) filter.set("good", good);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/ai/picked-answers", filter);
-  const checked = data ? data.good + data.bad : 0;
 
   return (
-    <>
-      <title>Random check | Kadai admin</title>
-      <SafetyMenu />
-      <p className="quiet">
-        Most customers do not tell us about a bad answer. So we pick 2 of 100 answers by chance, and you check them. We
-        do not save who asked, and delete the texts after 30 days.
-      </p>
-      {checked > 0 && (
-        <section>
-          <h2>Last 30 days</h2>
-          <ul className="tiles">
-            <li className="tile tile-open">
-              <strong>{formatNumber(data.good)}</strong> good answers
-            </li>
-            <li className="tile tile-open">
-              <strong>{formatNumber(data.bad)}</strong> bad answers
-            </li>
-          </ul>
-        </section>
-      )}
+    <SafetyPage title="Random check" side={
+      <>
+        {data && (
+          <AnswerQuality good={data.good} bad={data.bad} goodTitle="Good" badTitle="Bad"
+            emptyText="Nobody checked an answer yet." />
+        )}
+        <p className="quiet ai-note">
+          Most customers do not tell us about a bad answer. So we pick 2 of 100 answers by chance, and you check them. We
+          do not save who asked, and delete the texts after 30 days.
+        </p>
+      </>
+    }>
       <ListBox name="Answers" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
         placeholder="Question or answer" tabName="good" list={data} emptyText="There are no answers here.">
-        <ul className="item-list" aria-busy={isPlaceholderData}>
+        <ul className="item-list" key={address.params.toString()} tabIndex={0} aria-label="Answers" aria-busy={isPlaceholderData}>
           {data?.answers.map((answer) => (
             <PickedAnswer key={answer.id} answer={answer} />
           ))}
         </ul>
       </ListBox>
-    </>
+    </SafetyPage>
   );
 }
 
 function PickedAnswer({ answer }) {
   const decide = useAdminChange("PUT", `/api/admin/ai/picked-answers/${answer.id}/decision`);
   return (
-    <li>
+    <li className="item-row">
       <div className="item-head">
         <strong className="review-text">{answer.question}</strong>
         {answer.good !== null && (

@@ -1,10 +1,11 @@
 import { ErrorMessage } from "../../../shared/ErrorMessage.jsx";
-import { formatDateTime, formatNumber } from "../../../shared/formatters.js";
+import { formatDateTime } from "../../../shared/formatters.js";
 import { useAdminChange, useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
 import { ListBox } from "../ListBox.jsx";
 import { useListAddress } from "../listHooks.js";
-import { SafetyMenu } from "./SafetyMenu.jsx";
+import { AnswerQuality } from "./AnswerQuality.jsx";
+import { SafetyPage } from "./SafetyPage.jsx";
 import { REASON_TITLES } from "./safetyTexts.js";
 
 const TABS = [["false", "To check"], ["true", "Already checked"]];
@@ -19,41 +20,33 @@ export function FlaggedAnswersPage() {
   const { data: report } = useAdminList("/api/admin/ai/safety", "days=30");
 
   return (
-    <>
-      <title>Flagged answers | Kadai admin</title>
-      <SafetyMenu />
-      <p className="quiet">
-        We do not save who asked. We hide emails, phone numbers and order numbers, and delete the texts after 30 days.
-      </p>
-      {report && (
-        <section>
-          <h2>Last 30 days</h2>
-          <ul className="tiles">
-            <li className="tile tile-open">
-              <strong>{formatNumber(report.helpful)}</strong> helpful answers
-            </li>
-            <li className="tile tile-open">
-              <strong>{formatNumber(report.notHelpful)}</strong> not helpful
-            </li>
-          </ul>
-        </section>
-      )}
+    <SafetyPage title="Flagged answers" side={
+      <>
+        {report && (
+          <AnswerQuality good={report.helpful} bad={report.notHelpful} goodTitle="Helpful" badTitle="Not helpful"
+            emptyText="No customer rated an answer." />
+        )}
+        <p className="quiet ai-note">
+          We do not save who asked. We hide emails, phone numbers and order numbers, and delete the texts after 30 days.
+        </p>
+      </>
+    }>
       <ListBox name="Answers" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
         placeholder="Question or answer" tabName="checked" list={data} emptyText="There are no answers here.">
-        <ul className="item-list" aria-busy={isPlaceholderData}>
+        <ul className="item-list" key={address.params.toString()} tabIndex={0} aria-label="Answers" aria-busy={isPlaceholderData}>
           {data?.answers.map((answer) => (
             <FlaggedAnswer key={answer.id} answer={answer} />
           ))}
         </ul>
       </ListBox>
-    </>
+    </SafetyPage>
   );
 }
 
 function FlaggedAnswer({ answer }) {
   const check = useAdminChange("POST", `/api/admin/ai/flagged-answers/${answer.id}/check`);
   return (
-    <li>
+    <li className="item-row">
       <div className="item-head">
         <strong className="review-text">{answer.question}</strong>
         <Badge tone={answer.reason === "UNSAFE" ? "error" : "warning"}>{REASON_TITLES[answer.reason]}</Badge>

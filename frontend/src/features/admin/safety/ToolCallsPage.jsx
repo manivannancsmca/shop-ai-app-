@@ -4,7 +4,7 @@ import { useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
 import { ListBox } from "../ListBox.jsx";
 import { useListAddress } from "../listHooks.js";
-import { SafetyMenu } from "./SafetyMenu.jsx";
+import { SafetyPage } from "./SafetyPage.jsx";
 import { RESULTS, TOOL_TITLES } from "./toolCallTexts.js";
 
 const TABS = [["", "All"], ...Object.entries(RESULTS).map(([result, { text }]) => [result, text])];
@@ -20,21 +20,21 @@ export function ToolCallsPage() {
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/ai/tool-calls", filter);
 
   return (
-    <>
-      <title>What the AI did | Kadai admin</title>
-      <SafetyMenu />
-      <p className="quiet">
+    <SafetyPage title="What the AI did" above={
+      <p className="quiet ai-note">
         The AI can only read, and prepare an order that the customer must confirm. We do not save what it searched for,
         because this can be private.
       </p>
+    }>
       {customerId && (
-        <p>
+        <p className="only-customer">
           Only customer {customerId}. <Link to="/admin/ai-safety/tools">Show all customers</Link>
         </p>
       )}
       <ListBox name="Actions" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
         placeholder="Customer ID or trace ID" tabName="result" list={data} emptyText="The AI did nothing here.">
-        <div className="table-box row-list tool-list" aria-busy={isPlaceholderData}>
+        <div className="table-box row-list tool-list" key={address.params.toString()} tabIndex={0} role="group"
+          aria-label="Actions" aria-busy={isPlaceholderData}>
           <table>
             <thead>
               <tr>
@@ -66,6 +66,6 @@ export function ToolCallsPage() {
           </table>
         </div>
       </ListBox>
-    </>
+    </SafetyPage>
   );
 }
