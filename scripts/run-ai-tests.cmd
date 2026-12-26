@@ -1,6 +1,6 @@
 @echo off
 rem Asks the assistant 42 test questions and checks the answers. This takes some minutes.
-rem With "all", it asks 115 questions: scripts\run-ai-tests.cmd all
+rem With "all", it asks 121 questions: scripts\run-ai-tests.cmd all
 rem Then a second AI model, the judge, reads the answers. It gives the admin a hint which answers are bad.
 rem Run it after every change of a prompt, the model or the checks. Everything must be running, also scripts\start-ai.cmd.
 setlocal
