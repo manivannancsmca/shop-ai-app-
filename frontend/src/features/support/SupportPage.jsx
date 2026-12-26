@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
@@ -20,6 +20,21 @@ const PAGE_SIZE = 6; // the questions are lines, so a page fits in one window
 export function SupportPage() {
   const location = useLocation();
   const [sentNumber, setSentNumber] = useState(null);
+  const [page, setPage] = useState(0);
+  const sentMessage = useRef(null);
+
+  function showSent(number) {
+    setSentNumber(number);
+    setPage(0); // the new question is the first one there
+  }
+
+  // The form is new after sending, so the clicked button is gone. The keyboard continues at the message
+  useEffect(() => {
+    if (sentNumber) {
+      sentMessage.current.focus();
+    }
+  }, [sentNumber]);
+
   return (
     <>
       <title>Ask our team | Kadai</title>
@@ -34,20 +49,20 @@ export function SupportPage() {
       </div>
       <div className="support-layout">
         <div className="card">
-          <p role="status" className="support-sent">
+          <p ref={sentMessage} role="status" tabIndex={-1} className="support-sent">
             {sentNumber && `We got your question ${sentNumber}. We write you an email when the answer is there.`}
           </p>
           {/* "key" makes an empty form after the question was sent */}
-          <QuestionForm key={location.key} draft={location.state} onSent={setSentNumber} />
+          <QuestionForm key={location.key} draft={location.state} onSending={() => setSentNumber(null)} onSent={showSent} />
         </div>
-        <OwnQuestions />
+        <OwnQuestions page={page} onPageChange={setPage} />
       </div>
     </>
   );
 }
 
 /** @param {{draft: {text: string, kadaiAnswer: string | null} | null}} props from AskTeamLink, null if the customer came another way */
-function QuestionForm({ draft, onSent }) {
+function QuestionForm({ draft, onSending, onSent }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const send = useMutation({
@@ -62,7 +77,7 @@ function QuestionForm({ draft, onSent }) {
 
   function submit(event) {
     event.preventDefault();
-    onSent(null);
+    onSending();
     send.mutate(new FormData(event.target).get("text"));
   }
 
@@ -89,8 +104,7 @@ function QuestionForm({ draft, onSent }) {
   );
 }
 
-function OwnQuestions() {
-  const [page, setPage] = useState(0);
+function OwnQuestions({ page, onPageChange }) {
   const { data, error } = useQuery({
     queryKey: [...SUPPORT, page],
     queryFn: () => request("GET", `/api/support-requests?page=${page}&size=${PAGE_SIZE}`),
@@ -111,7 +125,8 @@ function OwnQuestions() {
         ))}
       </ul>
       {data && (
-        <Pagination page={page} size={data.size} total={data.total} onChange={setPage} previousText="Newer" nextText="Older" />
+        <Pagination page={page} size={data.size} total={data.total} onChange={onPageChange} previousText="Newer"
+          nextText="Older" />
       )}
     </section>
   );
@@ -126,7 +141,8 @@ function QuestionLine({ question, isOpen }) {
         <span className={`badge badge-${SUPPORT_TONES[question.status]}`}>{SUPPORT_TITLES[question.status]}</span>
         <Icon name="down" />
         <span className="quiet">
-          {question.number}, {formatDateTime(question.createdAt)}
+          <span className="question-number">{question.number}, </span>
+          {formatDateTime(question.createdAt)}
         </span>
       </summary>
       {question.answer ? (
