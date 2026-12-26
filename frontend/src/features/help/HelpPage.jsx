@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Icon } from "../../shop/Icon.jsx";
@@ -14,6 +14,7 @@ const MAX_TOPICS = 8; // for each card, so a long help page does not make this p
 export function HelpPage() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const [search, setSearch] = useState(params.get("q") ?? "");
   const { data: documents, error } = useHelpDocuments();
   const { texts, isLoading, error: textError } = useHelpTexts(documents ?? []);
@@ -23,15 +24,16 @@ export function HelpPage() {
   // "replace": a letter is not a new step in the history
   function changeSearch(text) {
     setSearch(text);
-    setParams(text ? { q: text } : {}, { replace: true, preventScrollReset: true, state: { isTyped: true } });
+    setParams(text ? { q: text } : {}, { replace: true, preventScrollReset: true });
   }
 
-  // A click on "Help" at the top of the page opens this page again without a search
+  // A click on "Help" at the top of the page, or "back" in the browser: the address has the right search.
+  // Not for "REPLACE", that is typing: the address can be one letter behind the field
   useEffect(() => {
-    if (!location.state?.isTyped) {
+    if (navigationType !== "REPLACE") {
       setSearch(new URLSearchParams(location.search).get("q") ?? "");
     }
-  }, [location]);
+  }, [location, navigationType]);
 
   return (
     <>
