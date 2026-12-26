@@ -34,16 +34,17 @@ public class CouponService {
     @Transactional(readOnly = true)
     public Coupon find(String code) {
         String upperCode = code.strip().toUpperCase(Locale.ROOT); // customers also write "save10"
-        return couponRepository.findByCode(upperCode)
-                .orElseThrow(() -> new BusinessRuleException("COUPON_NOT_VALID",
-                        "The coupon " + upperCode + " is not valid."));
+        return couponRepository.findByCode(upperCode).orElseThrow(() -> notValid(upperCode));
     }
 
     /** Throws an exception with a clear text if this customer cannot use the coupon for these products. */
     @Transactional(readOnly = true)
     public void check(Coupon coupon, String customerId, List<OrderItem> items) {
-        coupon.check(OrderItem.couponTotal(items));
         String code = coupon.getCode();
+        if (!coupon.canBeUsedBy(customerId)) {
+            throw notValid(code); // the same as for a code that does not exist, so nobody can find it by trying
+        }
+        coupon.check(OrderItem.couponTotal(items));
         if (orderRepository.existsByCustomerIdAndCouponCodeAndStatusNotIn(customerId, code, CANCELLED)) {
             throw new BusinessRuleException("COUPON_ALREADY_USED", "You already used the coupon " + code + ".");
         }
@@ -64,16 +65,20 @@ public class CouponService {
                 PageRequest.of(page, size, Sort.by("id").descending()));
     }
 
+    /** customerId is empty if the coupon is for all customers. */
     @Transactional
-    public Coupon create(String code, String category, Integer percent, BigDecimal amount, BigDecimal minimumTotal,
-                         int maxUses, LocalDate firstDay, LocalDate lastDay) {
+    public Coupon create(String code, String customerId, String category, Integer percent, BigDecimal amount,
+                         BigDecimal minimumTotal, int maxUses, LocalDate firstDay, LocalDate lastDay) {
         String upperCode = code.toUpperCase(Locale.ROOT);
         if (couponRepository.existsByCode(upperCode)) {
             throw new BusinessRuleException("COUPON_ALREADY_EXISTS", "There is already a coupon " + upperCode + ".");
         }
         String onlyCategory = category == null || category.isBlank() ? null : category.strip();
-        return couponRepository.save(
-                new Coupon(upperCode, onlyCategory, percent, amount, minimumTotal, maxUses, firstDay, lastDay));
+        Coupon coupon = new Coupon(upperCode, onlyCategory, percent, amount, minimumTotal, maxUses, firstDay, lastDay);
+        if (customerId != null && !customerId.isBlank()) {
+            coupon.reserveFor(customerId.strip());
+        }
+        return couponRepository.save(coupon);
     }
 
     @Transactional
@@ -88,6 +93,10 @@ public class CouponService {
         Coupon coupon = findForChange(id, version);
         coupon.start();
         return couponRepository.saveAndFlush(coupon);
+    }
+
+    private BusinessRuleException notValid(String code) {
+        return new BusinessRuleException("COUPON_NOT_VALID", "The coupon " + code + " is not valid.");
     }
 
     private Coupon findForChange(Long id, Long version) {

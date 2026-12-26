@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -62,10 +63,21 @@ class CouponServiceTest {
     void theCodeIsSavedInCapitalLetters() {
         when(coupons.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        Coupon coupon = service.create("diwali", " ", 20, null, BigDecimal.ZERO, 100, null, LocalDate.now());
+        Coupon coupon = service.create("diwali", "", " ", 20, null, BigDecimal.ZERO, 100, null, LocalDate.now());
 
         assertEquals("DIWALI", coupon.getCode());
         assertNull(coupon.getCategory()); // an empty category means all products
+        assertNull(coupon.getCustomerId()); // the same for the customer
+    }
+
+    @Test
+    void onlyTheRightCustomerCanUseAPersonalCoupon() {
+        Coupon personal = new Coupon("SORRY200", null, 10, null, BigDecimal.ZERO, 1, null, LocalDate.now().plusDays(1));
+        personal.reserveFor("customer-2");
+        when(coupons.findByCode("SORRY200")).thenReturn(Optional.of(personal));
+
+        assertEquals("COUPON_NOT_VALID", codeFor("SORRY200")); // this is customer-1
+        assertDoesNotThrow(() -> service.check(personal, "customer-2", ITEMS));
     }
 
     private String codeFor(String code) {

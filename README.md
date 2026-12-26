@@ -2163,6 +2163,20 @@ for "Forgot password". Nobody saves the address.
 
 **Read the code in this order.** `AuthController.deleteAccount` and `AccountDeletedEmailService` in `identity-service`, then `InternalEmailController` in `notification-service`.
 
+## Phase 64: a coupon for one customer
+
+Something went wrong with an order, and you want to say sorry. Open the customer in the admin area and click **Create a coupon for this customer**.
+Only this customer can use the coupon, and for one order.
+
+- **A coupon without a customer** is for everybody, as before.
+- **Another customer reads "The coupon SORRY200 is not valid."** This is the same text as for a code that does not exist. So nobody can find
+  out by trying which codes exist.
+- **The rule is checked three times:** in the cart, for the quote and for the order. All three use `CouponService.check`, so we wrote it only once.
+- **`order-service` does not know the names of the customers.** It saves only the customer id. The admin list has a link to the customer.
+
+**Read the code in this order.** `V13__add_coupon_customer.sql`, `Coupon.canBeUsedBy` and `CouponService.check` in `order-service`, then `CustomerPanel.jsx`,
+`AdminCouponsPage.jsx` and `NewCoupon.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2303,6 +2317,7 @@ Coupons:
 
 - A coupon gives 1 to 90 percent off, or a fixed amount in rupees. It is for all products, or for the products of one category.
   An order can have one coupon.
+- A coupon can be only for one customer. For everybody else, it is not valid.
 - With a fixed amount, the minimum order must be higher than the amount. So there is always something to pay.
 - With a category, the minimum order counts only the products of this category.
 - It has a minimum order, a number of orders, a first day and a last day. The days begin and end at midnight in India.

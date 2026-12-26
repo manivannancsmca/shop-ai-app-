@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
-import { useAdminChange, useCategories } from "./adminHooks.js";
+import { useAdminChange, useCategories, useCustomer } from "./adminHooks.js";
 import { limitDay } from "./calendar.js";
 import { today } from "./dashboard/period.js";
 import { DateInput } from "./DateInput.jsx";
 import { markSaved, markUnsaved, PanelHead } from "./SidePanel.jsx";
 
-/** The form in the side panel. */
-export function NewCoupon({ close, onCreated }) {
+/**
+ * The form in the side panel.
+ * @param {{customerId: string | null, close: () => void, onCreated: (code: string) => void}} props
+ *   customerId: only this customer can use the coupon. null: for all customers
+ */
+export function NewCoupon({ customerId, close, onCreated }) {
   const create = useAdminChange("POST", "/api/admin/coupons");
   const { data: categories, error: categoriesError } = useCategories();
   const fieldErrors = create.error?.fieldErrors ?? {};
@@ -22,10 +26,11 @@ export function NewCoupon({ close, onCreated }) {
     create.mutate(
       {
         code: form.get("code"),
+        customerId,
         category: form.get("category"), // empty: for all products
         [kind]: Number(form.get(kind)), // the server accepts only one of the two
         minimumTotal: Number(form.get("minimumTotal")),
-        maxUses: Number(form.get("maxUses")),
+        maxUses: customerId ? 1 : Number(form.get("maxUses")),
         firstDay: form.get("firstDay"),
         lastDay: form.get("lastDay"),
       },
@@ -42,6 +47,7 @@ export function NewCoupon({ close, onCreated }) {
   return (
     <>
       <PanelHead title="New coupon" close={close}>
+        {customerId && <OnlyFor customerId={customerId} />}
         <p className="quiet">You cannot change a coupon later. But you can stop it, and create a new one.</p>
       </PanelHead>
       <form className="panel-form" onSubmit={submit} onInput={markUnsaved}>
@@ -68,8 +74,10 @@ export function NewCoupon({ close, onCreated }) {
             </Field>
             <Field label="Minimum order in rupees" name="minimumTotal" type="number" min={0} max={10000000} step={0.01}
               defaultValue={0} error={fieldErrors.minimumTotal} />
-            <Field label="How many orders can use it?" name="maxUses" type="number" min={1} max={1000000}
-              error={fieldErrors.maxUses} />
+            {!customerId && ( // a customer can use each coupon only once
+              <Field label="How many orders can use it?" name="maxUses" type="number" min={1} max={1000000}
+                error={fieldErrors.maxUses} />
+            )}
             <Field label="First day" name="firstDay" as={DateInput} min={today()} defaultValue={today()}
               onInput={(event) => setFirstDay(event.target.value)} error={fieldErrors.firstDay} />
             <Field label="Last day" name="lastDay" as={DateInput} min={limitDay(firstDay, today())}
@@ -88,4 +96,12 @@ export function NewCoupon({ close, onCreated }) {
       </form>
     </>
   );
+}
+
+function OnlyFor({ customerId }) {
+  const { data: customer, error } = useCustomer(customerId);
+  if (error) {
+    return <ErrorMessage error={error} />;
+  }
+  return <p>{`Only for ${customer?.fullName ?? "…"}, for one order. Tell the customer the code, we do not send it.`}</p>;
 }

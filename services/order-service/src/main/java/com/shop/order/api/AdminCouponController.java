@@ -43,7 +43,7 @@ public class AdminCouponController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CouponResponse create(@Valid @RequestBody CreateCouponRequest request) {
-        return toResponse(couponService.create(request.code(), request.category(), request.percent(),
+        return toResponse(couponService.create(request.code(), request.customerId(), request.category(), request.percent(),
                 request.amount(), request.minimumTotal(), request.maxUses(), request.firstDay(), request.lastDay()));
     }
 

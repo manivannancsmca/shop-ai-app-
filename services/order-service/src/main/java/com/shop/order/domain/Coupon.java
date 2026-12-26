@@ -30,6 +30,7 @@ public class Coupon {
     private Long id;
 
     private String code;
+    private String customerId; // null: for all customers
     private String category;   // null: for all products
     private Integer percent;   // null for a fixed amount
     private BigDecimal amount; // null for a percentage
@@ -70,6 +71,15 @@ public class Coupon {
         this.firstDay = firstDay;
         this.lastDay = lastDay;
         this.active = true;
+    }
+
+    /** Only this customer can use the coupon. Call it before the coupon is saved. */
+    public void reserveFor(String customerId) {
+        this.customerId = customerId;
+    }
+
+    public boolean canBeUsedBy(String customerId) {
+        return this.customerId == null || this.customerId.equals(customerId);
     }
 
     public boolean isFor(String productCategory) {
@@ -121,6 +131,11 @@ public class Coupon {
 
     public String getCode() {
         return code;
+    }
+
+    /** Null if the coupon is for all customers. */
+    public String getCustomerId() {
+        return customerId;
     }
 
     /** Null if the coupon is for all products. */

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDate, formatDateTime } from "../../shared/formatters.js";
@@ -44,6 +44,11 @@ function Customer({ id, close }) {
             <section className="panel-box">
               <SectionTitle title="Orders" to={`/admin/payments?customerId=${customer.id}`} linkText="Payments of this customer" />
               <CustomerOrders customerId={customer.id} />
+              {!customer.blockedAt && (
+                <p>
+                  <Link to={`/admin/coupons?for=${customer.id}`}>Create a coupon for this customer</Link>
+                </p>
+              )}
             </section>
             {!customer.blockedAt && <BlockForm customer={customer} />}
           </div>

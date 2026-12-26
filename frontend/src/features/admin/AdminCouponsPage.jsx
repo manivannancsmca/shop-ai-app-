@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDate, formatNumber, formatPrice } from "../../shared/formatters.js";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
@@ -17,10 +18,16 @@ export function AdminCouponsPage() {
     new URLSearchParams({ q: address.text, page: address.page, size: address.size }));
   const [isCreating, setIsCreating] = useState(false);
   const [created, setCreated] = useState("");
+  const customerId = address.params.get("for"); // from the page of a customer: a coupon only for this customer
 
   function openForm() {
     setCreated("");
     setIsCreating(true);
+  }
+
+  function closeForm() {
+    setIsCreating(false);
+    if (customerId) address.change({ for: "" }, { replace: true });
   }
 
   return (
@@ -63,9 +70,9 @@ export function AdminCouponsPage() {
           </table>
         </div>
       </ListBox>
-      {isCreating && (
-        <SidePanel label="New coupon" onClosed={() => setIsCreating(false)}>
-          {(close) => <NewCoupon close={close} onCreated={setCreated} />}
+      {(isCreating || customerId) && (
+        <SidePanel label="New coupon" onClosed={closeForm}>
+          {(close) => <NewCoupon customerId={customerId} close={close} onCreated={setCreated} />}
         </SidePanel>
       )}
     </div>
@@ -81,6 +88,11 @@ function CouponRow({ coupon }) {
         <td>
           <strong>{coupon.code}</strong>
           {coupon.category && <div className="quiet">{coupon.category}</div>}
+          {coupon.customerId && (
+            <div>
+              <Link to={`/admin/customers/${coupon.customerId}`}>For one customer</Link>
+            </div>
+          )}
         </td>
         <td className="number">{coupon.percent ? `${coupon.percent}%` : formatPrice(coupon.amount)}</td>
         <td className="number">{formatPrice(coupon.minimumTotal)}</td>
