@@ -1542,6 +1542,44 @@ step from a product to another one, and a small table in MySQL can do that. So t
 **Read the code in this order.** `V8__create_product_matches.sql`, `ProductMatch`, `ProductMatchService` and `ProductMatchController` in `product-command-service`. Then
 `findMatchingProducts` in `ProductTool`, and `MatchQuestion` and `MatchAnswerService` in `ai-assistant-service`. On the website: `MatchBox.jsx`, and `GoesWellWith` in `ProductPage.jsx`.
 
+## Phase 38: backup and restore
+
+A disk can break, and a person can delete the wrong thing. The requirements say: we may lose the data of 15 minutes at most, and the shop must be back in 2 hours.
+
+```
+scripts\backup-shop.cmd    databases stand still --> copy all data into backups\shop-<date>.tar.gz --> go on
+scripts\restore-shop.cmd   check the file --> save the data of now --> replace the data --> start the databases
+```
+
+**Why one copy of everything, and not only MySQL?** The parts belong together. Kafka knows which messages the services have already read, and Debezium remembers
+its place in MySQL. An old MySQL with a new Kafka does not fit: some events would never arrive. So the copy has MySQL, Kafka, Redis and Elasticsearch.
+
+**Why do the databases stand still?** Without this, the first file would be some seconds older than the last one. `docker compose pause` stops them for a moment, like
+the pause button of a film. A customer waits a little longer, but no order gets lost. When the services go on, they read some messages a second time. That is no problem,
+because every service remembers which events it has already handled.
+
+**The pause must be short.** It takes about 3 seconds. Our first try took 20 seconds, because Kafka keeps 2 GB of almost empty files, and `tar` copied all the zeros. Then Kafka Connect
+thought that it had lost its server, and waited 5 minutes before it sent events again. New orders got no payment in this time. Now `--sparse` skips the empty parts, and
+`CONNECT_SCHEDULED_REBALANCE_MAX_DELAY_MS: 0` ends the waiting.
+
+**Is a copied database not broken?** For MySQL the copy looks like a computer that lost its power. MySQL is made for this: at the start it reads its own log and repairs itself.
+
+**A backup is only good if we can read it.** The script reads the whole file again before it says "Saved". `restore-shop.cmd` reads it too, before it deletes anything.
+And it first saves the data of now as `before-restore-<date>.tar.gz`. If you chose the wrong backup, you can go back.
+
+**A backup every 15 minutes.** Windows can do this for you. Open a command window in the project folder:
+
+```
+schtasks /create /tn "Kadai backup" /sc minute /mo 15 /tr "\"%cd%\scripts\backup-shop.cmd\""
+```
+
+To remove it: `schtasks /delete /tn "Kadai backup"`. The script keeps the 100 newest backups, a little more than one day. It never deletes the `before-restore` files, so delete old ones yourself.
+
+**Keep these safe.** The folder `backups` has private data of customers. Git ignores it, so never send it to anybody. Copy it to another disk from time to time: if this disk breaks,
+the backups on it are gone too. For another computer you also need `infra\.env` and `infra\keys`. They are not in the backup, because passwords and data should not lie in the same place.
+
+**Read the code in this order.** The service `backup` in `infra/docker-compose.yml`, then `scripts/backup-shop.cmd` and `scripts/restore-shop.cmd`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -1958,6 +1996,20 @@ For a stuck order, see "Try it: the saga history". With Swagger: choose `notific
 5. Click it. The saga history of the order says "The customer paid too late", and then "The money was sent back".
 6. Open http://localhost:18025. The admin and the customer both got an email.
 
+## Try it: backup and restore
+
+Do this every three months. A backup that nobody has tried is only a hope.
+
+1. As a customer, place an order. Write down its number.
+2. Run `scripts\backup-shop.cmd`. It ends with `Saved: backups\shop-...tar.gz`.
+3. Place a second order.
+4. Close the windows of all services. The website can stay open.
+5. Run `scripts\restore-shop.cmd` without a name. It shows all backups, the newest at the top.
+6. Run it again with the name from step 2, and write `yes`.
+7. Run `scripts\start-apps.cmd` and wait until all services have started.
+8. Open http://localhost:5173/orders and sign in again. The first order is there, and the second one is gone. Place a new order and pay it: everything works.
+9. To get the second order back, do steps 4 to 7 with the file `before-restore-...tar.gz`.
+
 ## Try it: an application stops
 
 1. Close the window of `payment-service`. Wait 4 minutes.
@@ -2250,10 +2302,14 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | A trace of an order ends in `order-service` | Run `scripts\register-connectors.cmd` again, when all applications are running |
 | The windows say `Failed to export` | Grafana stopped. Start it with `scripts\start-monitoring.cmd`, or start the applications again without it |
 | A service starts a second time after you changed `run-service.cmd` | Windows reads this file while it runs. Close all application windows before you change it or get a new version |
+| The shop hangs, and a backup was stopped in the middle | Run `docker compose --project-directory infra unpause` |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
 ## Not ready yet
+
+A restore brings the shop back to one moment. Orders and payments after the backup are gone, but a real payment provider still has the money, so compare the two lists after
+a restore. Nobody gets an email if a backup fails, so look into the folder `backups` sometimes.
 
 All applications accept calls only from this computer, and without HTTPS. Emails go only
 to the pretend mailbox. The payment provider is only pretend: before

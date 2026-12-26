@@ -98,6 +98,8 @@ services:
       CONFIG_STORAGE_TOPIC: connect.configs
       OFFSET_STORAGE_TOPIC: connect.offsets
       STATUS_STORAGE_TOPIC: connect.status
+      # After a long pause, start again at once. The normal 5 minutes are for a second Connect server, and we have only one
+      CONNECT_SCHEDULED_REBALANCE_MAX_DELAY_MS: 0
       # Lets a connector file say ${env:DEBEZIUM_DB_PASSWORD}, so no password is in Git
       CONNECT_CONFIG_PROVIDERS: env
       CONNECT_CONFIG_PROVIDERS_ENV_CLASS: org.apache.kafka.common.config.provider.EnvVarConfigProvider
@@ -176,6 +178,20 @@ services:
       - ./monitoring/kadai-dashboard.json:/kadai/kadai-dashboard.json:ro
       - ./monitoring/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/kadai.yaml:ro
     mem_limit: 2g
+
+  # Copies all data of the shop into one file, and back. Only scripts\backup-shop.cmd and
+  # scripts\restore-shop.cmd start it. The AI models are not in the copy, we can download them again.
+  backup:
+    image: redis:8.4.0   # we need only its tools "tar" and "gzip", and this image is already here
+    profiles: ["backup"]
+    network_mode: none
+    entrypoint: ["sh", "-ec"]
+    volumes:
+      - mysql-data:/shop/mysql
+      - kafka-data:/shop/kafka
+      - redis-data:/shop/redis
+      - elasticsearch-data:/shop/elasticsearch
+      - ../backups:/backups
 
 volumes:
   mysql-data:
