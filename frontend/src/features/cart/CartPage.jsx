@@ -4,6 +4,7 @@ import { formatPrice } from "../../shared/formatters.js";
 import { ProductLine } from "../../shared/ProductLine.jsx";
 import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
 import { EmptyState } from "../../shop/EmptyState.jsx";
+import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { useStock } from "../catalogue/catalogueHooks.js";
 import { StockText } from "../catalogue/StockText.jsx";
@@ -22,7 +23,14 @@ export function CartPage() {
   return (
     <>
       <title>Cart | Kadai</title>
-      <h1>Cart and checkout</h1>
+      <div className="cart-head">
+        <h1>Cart and checkout</h1>
+        {cart.items.length > 0 && (
+          <Link className="more-link" to="/search">
+            Continue shopping <Icon name="arrow" />
+          </Link>
+        )}
+      </div>
       {cart.items.length === 0 ? (
         <EmptyState icon="cart" text="Your cart is empty." to="/search" linkText="See all products" />
       ) : (
@@ -59,7 +67,10 @@ function CartItems({ items }) {
             </ProductLine>
             <QuantityPicker name={item.name} quantity={item.quantity} disabled={isBusy || !item.canBeBought}
               onChange={(quantity) => setQuantity.mutate({ productId: item.productId, quantity })} />
-            <strong>{formatPrice(item.price * item.quantity)}</strong>
+            <div className="cart-price">
+              <strong>{formatPrice(item.price * item.quantity)}</strong>
+              {item.quantity > 1 && <p className="quiet">{formatPrice(item.price)} each</p>}
+            </div>
           </li>
         ))}
       </ul>

@@ -6,6 +6,7 @@ import { Field } from "../../shared/Field.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { request } from "../../shared/httpClient.js";
 import { Button } from "../../shop/Button.jsx";
+import { Icon } from "../../shop/Icon.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { CouponBox } from "./CouponBox.jsx";
 import { useCoupon } from "./orderHooks.js";
@@ -69,6 +70,7 @@ export function CheckoutForm({ cart, children }) {
     placeOrder.reset();
   }
 
+  const pieces = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   const canOrder = cart.items.every((item) => item.canBeBought) && !coupon.isFetching;
   const fieldError = (name) => placeOrder.error?.fieldErrors?.[`address.${name}`];
 
@@ -77,8 +79,10 @@ export function CheckoutForm({ cart, children }) {
       <div>
         {children}
         {isSignedIn && (
-          <section className="card">
-            <h2>Delivery address</h2>
+          <section className="card address-card">
+            <h2>
+              <Icon name="truck" /> Delivery address
+            </h2>
             <div className="address-fields">
               <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} error={fieldError("fullName")} />
               <Field label="Mobile number" name="mobile" type="tel" autoComplete="tel-national" pattern="[0-9]{10}"
@@ -91,12 +95,16 @@ export function CheckoutForm({ cart, children }) {
               <Field label="PIN code" name="pinCode" inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}"
                 title="6 digits" error={fieldError("pinCode")} />
             </div>
-            <p className="quiet">You pay in the next step, on the payment provider's secure page. Kadai never sees your card.</p>
           </section>
         )}
       </div>
       <aside className="summary">
         <h2>Order summary</h2>
+        {newTotal === null && ( // with a new total, the prices in the cart are old
+          <p className="summary-line">
+            <span>{pieces === 1 ? "1 piece" : `${pieces} pieces`}</span> <strong>{formatPrice(cart.total)}</strong>
+          </p>
+        )}
         <p className="summary-line">
           <span>Delivery</span> <strong>Free</strong>
         </p>
@@ -112,7 +120,16 @@ export function CheckoutForm({ cart, children }) {
             Sign in to order
           </Button>
         )}
-        <p className="quiet">We check price and stock again when you place the order. Then you have 15 minutes to pay.</p>
+        <ul className="summary-notes">
+          <li>
+            <Icon name="shield" /> You pay in the next step, on the payment provider's secure page. Kadai never sees
+            your card.
+          </li>
+          <li>
+            <Icon name="repeat" /> We check price and stock again when you place the order. Then you have 15
+            minutes to pay.
+          </li>
+        </ul>
       </aside>
     </form>
   );

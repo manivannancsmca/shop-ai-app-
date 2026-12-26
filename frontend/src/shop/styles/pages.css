@@ -78,6 +78,29 @@
   & .cart-items a:hover, & .order-list a:hover { text-decoration: underline; }
   & .cart-items li > *, & .order-list li > * { min-width: 0; overflow-wrap: anywhere; }
   & .order-list li { grid-template-columns: minmax(0, 1fr) auto 7rem; }
+  & .cart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
+  & .cart-head h1 { margin: 0; }
+  & .cart-head ~ .checkout-layout { margin-top: 0; }
+  & .cart-items { margin-bottom: var(--space-4); }
+  & .cart-items li { gap: var(--space-4); padding: var(--space-3) 0; }
+  & .cart-items .product-line { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  & .cart-items .product-line p { margin: 0; font-size: var(--text-sm); }
+  & .cart-items .link-button { font-size: var(--text-sm); }
+  & .cart-price { text-align: right; }
+  & .cart-price strong { font-size: var(--text-lg); }
+  & .cart-price p { margin: 0; font-size: var(--text-sm); }
+  & .address-card { margin: 0; }
+  & .address-card h2 { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xl); }
+  & .address-card h2 .icon { color: var(--primary); }
+  & .address-card .field { margin-bottom: var(--space-3); }
+  /* The button to order is always visible, also when the cart is long */
+  & .cart-head ~ .checkout-layout > .summary { position: sticky; top: var(--space-4); box-shadow: var(--shadow-md); }
+  & .cart-head ~ .checkout-layout .summary h2 { font-size: var(--text-xl); }
+  & .cart-head ~ .checkout-layout .summary > .button { min-height: 3.1rem; margin-bottom: 0; font-size: var(--text-lg); }
+  & .coupon-field .button { min-height: 3.05rem; } /* as high as the field */
+  & .summary-notes { display: grid; gap: var(--space-2); margin-top: var(--space-4); color: var(--text-secondary); font-size: var(--text-sm); }
+  & .summary-notes li { display: flex; gap: var(--space-2); }
+  & .summary-notes .icon { flex: none; margin-top: 0.15rem; color: var(--primary); }
   & .order-list p { margin: 0; }
   & .summary-total { font-size: var(--text-lg); font-weight: var(--weight-bold); }
   & .summary-line > span { min-width: 0; overflow-wrap: anywhere; }
@@ -137,6 +160,11 @@
   & .chat .order-list { margin-bottom: var(--space-5); }
 }
 
+/* The address in two lines */
+@media (min-width: 68rem) {
+  .shop .address-card .address-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--space-4); }
+  .shop .address-card .address-fields > :nth-child(-n+3) { grid-column: span 2; }
+}
 @media (max-width: 68rem) {
   .shop {
     & .trust-list { grid-template-columns: 1fr 1fr; }
