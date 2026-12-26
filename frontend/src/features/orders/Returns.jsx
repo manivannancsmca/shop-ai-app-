@@ -3,7 +3,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDate, formatPrice } from "../../shared/formatters.js";
 import { Button } from "../../shop/Button.jsx";
-import { useRequestReturn, useReturns } from "./orderHooks.js";
+import { useCancelReturn, useRequestReturn, useReturns } from "./orderHooks.js";
 import { RETURN_TITLES } from "./statusTexts.js";
 
 /** The products of a delivered order that the customer sends back, and the form for a new return. */
@@ -45,6 +45,15 @@ export function Returns({ order }) {
 function ReturnLine({ orderReturn }) {
   const { status, returnNumber, answer } = orderReturn;
   const money = formatPrice(orderReturn.refundAmount, orderReturn.currency);
+  const cancel = useCancelReturn(orderReturn.orderId);
+  const canBeCancelled = status === "REQUESTED" || status === "ACCEPTED";
+
+  function askAndCancel() {
+    if (window.confirm(`Cancel the return of ${orderReturn.productName}? Do this only if you keep the product.`)) {
+      cancel.mutate(orderReturn.id);
+    }
+  }
+
   return (
     <li>
       <strong role="status">{RETURN_TITLES[status]}</strong>
@@ -61,6 +70,12 @@ function ReturnLine({ orderReturn }) {
       {status === "REFUND_PENDING" && <p>The product arrived. We are sending you {money}.</p>}
       {status === "REFUNDED" && <p>We sent you {money}.</p>}
       {status === "REFUSED" && <p className="review-text">{answer}</p>}
+      <ErrorMessage error={cancel.error} />
+      {canBeCancelled && (
+        <button className="link-button" disabled={cancel.isPending} onClick={askAndCancel}>
+          Cancel this return
+        </button>
+      )}
     </li>
   );
 }

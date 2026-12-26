@@ -73,6 +73,10 @@ public class NotificationService {
                 title = "We cannot take back the product from order " + order;
                 text = "The reason is: " + event.getReason();
             }
+            case "ReturnCancelled" -> {
+                title = "You cancelled the return for order " + order;
+                text = "Please keep the product and do not send it. We send no money back.";
+            }
             default -> {
                 return; // not interesting for the customer, or a new kind of event that we do not know yet
             }

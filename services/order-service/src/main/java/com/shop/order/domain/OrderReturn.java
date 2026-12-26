@@ -84,6 +84,13 @@ public class OrderReturn {
         changeStatus(ReturnStatus.REFUSED);
     }
 
+    /** The customer keeps the product. After the parcel arrived it is too late. */
+    public void checkCanBeCancelled() {
+        if (status != ReturnStatus.REQUESTED && status != ReturnStatus.ACCEPTED) {
+            throw new BusinessRuleException("WRONG_RETURN_STATUS", "This return can no longer be cancelled.");
+        }
+    }
+
     /** The product is back in our warehouse, and everything is fine. */
     public void receive() {
         if (status != ReturnStatus.ACCEPTED) {

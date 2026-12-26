@@ -5,7 +5,7 @@
   "doc": "Tells others what happened to an order. Never put the address or phone number in an event. Do not rename or remove a field. A new field must have a default value.",
   "fields": [
     { "name": "eventId", "type": "string" },
-    { "name": "eventType", "type": "string", "doc": "OrderPlaced, OrderConfirmed, OrderCancelled, OrderShipped, OrderDelivered, ReturnRequested, ReturnAccepted, ReturnRefused or ReturnReceived" },
+    { "name": "eventType", "type": "string", "doc": "OrderPlaced, OrderConfirmed, OrderCancelled, OrderShipped, OrderDelivered, ReturnRequested, ReturnAccepted, ReturnRefused, ReturnReceived or ReturnCancelled" },
     { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
     { "name": "orderId", "type": "long" },
     { "name": "customerId", "type": "string" },

@@ -1783,6 +1783,29 @@ Elasticsearch. Before, the last limit was 5 seconds: `commerce-mcp-server` gave 
 
 **Read the code in this order.** `ElasticsearchConfig` in `rag-service`. Then `HttpKnowledgeClient`, `KnowledgeService` and `AssistantService` in `ai-assistant-service`.
 
+## Phase 46: the customer cancels a return
+
+A customer asked to return a product, and then wants to keep it. Now the order page has the link **Cancel this return**, until the parcel arrives.
+
+```
+website -- DELETE /api/orders/{orderId}/returns/{returnId} --> order-service deletes the return,
+                                                               and saves "ReturnCancelled" in its outbox
+                                                                    |  Kafka topic order.events.v1
+                                                                    v
+                                                               notification-service: a message and an email
+```
+
+**Why do we delete the row, and not use a new status?** The table allows only one return for each product of an order. Without the old row, the customer can simply ask again.
+Nothing gets lost: "Behind the scenes" on the admin page of the order still shows that the return was asked for and cancelled.
+
+**Why not after the parcel arrived?** Then the refund has started, and `inventory-service` and `payment-service` already work on it.
+
+**What if the admin clicks "Accept" at the same moment?** Both read the same `version` of the row (optimistic locking, `@Version`). Only the first change is saved, and the other person gets an error.
+
+**The other services ignore the new event type**, so we changed only `notification-service`.
+
+**Read the code in this order.** `ReturnController`, `ReturnService` and `OrderReturn` in `order-service`, then `NotificationService`. On the website: `Returns.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2477,6 +2500,9 @@ You need a customer with a paid order, see "Try it: the website". Best is an ord
 6. Open **Stock**: there is one piece more, and "Recent changes" shows "Customer return".
 7. Try it with another order, and click **Refuse**. The customer reads your reason, and nothing goes back.
 
+8. Ask for another return, and click **Cancel this return** on the order page. It disappears, and you can ask again. The admin sees it in
+   "Behind the scenes" on the page of the order.
+
 In Swagger, the returns are in `orders`. To test "too late", write `return-period: 1m` in the `application.yml` of
 `order-service` and start it again.
 
@@ -2647,7 +2673,8 @@ The checkout numbers start at 0 after a restart of the gateway. If you rename a 
 "Failed messages" shows the reason in the words of Java, so you need a developer to understand some of them. You cannot change a message, and you
 cannot send many of them with one click. An email that comes from a late message can be out of date, for example "Please pay within 15 minutes".
 
-Returns have no label to print and no tracking number. A customer cannot cancel a return. All returned pieces go back into
+Returns have no label to print and no tracking number. If a customer cancels a return and sends the parcel anyway, the admin finds
+no return with this number. The customer must ask again. All returned pieces go back into
 the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot
 be returned, for example fresh food: the admin decides. Ask Kadai knows the rules, but not the status of a return.
 It can be wrong if a question is not clear: "Who pays for the parcel?" got "You pay". With "return parcel" it was right.

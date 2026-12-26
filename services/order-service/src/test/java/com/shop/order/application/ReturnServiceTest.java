@@ -61,6 +61,24 @@ class ReturnServiceTest {
     }
 
     @Test
+    void aCancelledReturnIsDeletedAndTheOthersAreTold() {
+        order.markDelivered();
+        OrderReturn orderReturn = service.requestReturn("customer-1", 1L, 2L, 1, "Too slow");
+        when(returns.findByIdAndOrderIdAndCustomerId(5L, 1L, "customer-1")).thenReturn(Optional.of(orderReturn));
+
+        service.cancelReturn("customer-1", 1L, 5L);
+
+        verify(events).saveReturnEvent("ReturnCancelled", orderReturn);
+        verify(returns).delete(orderReturn);
+    }
+
+    @Test
+    void nobodyCanCancelTheReturnOfSomebodyElse() {
+        assertThrows(NotFoundException.class, () -> service.cancelReturn("customer-2", 1L, 5L));
+        verify(returns, never()).delete(any(OrderReturn.class));
+    }
+
+    @Test
     void onlyADeliveredProductCanBeReturned() {
         assertProblem("NOT_DELIVERED", 2L, 1);
     }

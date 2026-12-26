@@ -47,6 +47,15 @@ class NotificationServiceTest {
     }
 
     @Test
+    void cancelledReturnTellsToKeepTheProduct() {
+        service.orderChanged(event("ReturnCancelled"));
+
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emails).save(saved.capture());
+        assertEquals("You cancelled the return for order KD-10001", saved.getValue().getSubject());
+    }
+
+    @Test
     void sameEventTwiceCreatesOnlyOneMessage() {
         when(processedEvents.existsById("event-1")).thenReturn(true);
 

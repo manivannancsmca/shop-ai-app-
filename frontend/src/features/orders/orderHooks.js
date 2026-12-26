@@ -49,6 +49,15 @@ export function useRequestReturn(orderId, onSuccess) {
   });
 }
 
+export function useCancelReturn(orderId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (returnId) => request("DELETE", `/api/orders/${orderId}/returns/${returnId}`),
+    // Also after an error: maybe the parcel arrived in the meantime
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["returns", orderId] }),
+  });
+}
+
 /** Sends the customer to the payment page of the provider. */
 export function useStartPayment(id) {
   return useMutation({

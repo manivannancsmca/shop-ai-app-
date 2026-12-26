@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,5 +40,11 @@ public class ReturnController {
                                   @Valid @RequestBody RequestReturnRequest request) {
         return ReturnResponse.from(returnService.requestReturn(
                 login.getSubject(), orderId, request.productId(), request.quantity(), request.reason()));
+    }
+
+    @DeleteMapping("/{returnId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancel(@AuthenticationPrincipal Jwt login, @PathVariable Long orderId, @PathVariable Long returnId) {
+        returnService.cancelReturn(login.getSubject(), orderId, returnId);
     }
 }

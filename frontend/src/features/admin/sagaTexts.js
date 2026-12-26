@@ -23,6 +23,7 @@ export const EVENT_TITLES = {
   ReturnAccepted: "The return was accepted",
   ReturnRefused: "The return was refused",
   ReturnReceived: "The returned product arrived",
+  ReturnCancelled: "The customer cancelled the return",
 };
 
 const NOTES_FOR_ADMIN = {

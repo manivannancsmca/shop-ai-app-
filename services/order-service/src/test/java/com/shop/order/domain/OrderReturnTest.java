@@ -52,6 +52,16 @@ class OrderReturnTest {
         assertThrows(BusinessRuleException.class, () -> orderReturn.refuse("Changed my mind"));
     }
 
+    @Test
+    void theCustomerCanCancelUntilTheParcelArrived() {
+        orderReturn.checkCanBeCancelled();
+        orderReturn.accept();
+        orderReturn.checkCanBeCancelled();
+
+        orderReturn.receive();
+        assertThrows(BusinessRuleException.class, orderReturn::checkCanBeCancelled);
+    }
+
     private OrderReturn newReturn() {
         OrderItem item = new OrderItem(2L, "CHG-2001", "Pebble 65 W charger", new BigDecimal("2199"), 2);
         DeliveryAddress address = new DeliveryAddress("Test Customer", "9876543210", "1 Main Street", "Chennai", "600001");

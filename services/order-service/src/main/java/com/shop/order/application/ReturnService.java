@@ -61,6 +61,19 @@ public class ReturnService {
         return orderReturn;
     }
 
+    /**
+     * We delete the return, so the customer can ask again later. The history of the order still shows it.
+     * If the admin accepts it at the same moment, the version has changed, and one of the two gets an error.
+     */
+    @Transactional
+    public void cancelReturn(String customerId, Long orderId, Long returnId) {
+        OrderReturn orderReturn = returnRepository.findByIdAndOrderIdAndCustomerId(returnId, orderId, customerId)
+                .orElseThrow(() -> new NotFoundException("Return " + returnId + " was not found."));
+        orderReturn.checkCanBeCancelled();
+        orderEventService.saveReturnEvent("ReturnCancelled", orderReturn);
+        returnRepository.delete(orderReturn);
+    }
+
     @Transactional(readOnly = true)
     public List<OrderReturn> listReturns(String customerId, Long orderId) {
         return returnRepository.findByOrderIdOrderById(findOrder(customerId, orderId).getId());
