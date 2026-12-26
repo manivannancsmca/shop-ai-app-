@@ -36,7 +36,8 @@ public class FailedMessageListener {
     // Its own group with "earliest": the first time, we also want the messages that failed before
     @KafkaListener(groupId = "notification-service-failed-messages", properties = "auto.offset.reset=earliest",
             topics = {"product.events.v1-dlt", "order.events.v1-dlt", "inventory.events.v1-dlt",
-                    "payment.events.v1-dlt", "ai.usage.v1-dlt"})
+                    "payment.events.v1-dlt", "ai.usage.v1-dlt",
+                    "customer.events.v1-dlt"})
     public void onFailedMessage(ConsumerRecord<String, byte[]> message) {
         if (failedMessageRepository.existsByDeadLetterTopicAndPartitionNumberAndMessageOffset(
                 message.topic(), message.partition(), message.offset())) {

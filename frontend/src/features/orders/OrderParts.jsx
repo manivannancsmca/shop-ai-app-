@@ -66,9 +66,8 @@ export function OrderItems({ order }) {
         <span>Total</span> <strong>{formatPrice(order.total, order.currency)}</strong>
       </p>
       <h3>Deliver to</h3>
-      <p>
-        {fullName}, {street}, {city} {pinCode}
-      </p>
+      {/* The address is empty after the customer deleted the account. */}
+      <p>{street ? `${fullName}, ${street}, ${city} ${pinCode}` : fullName}</p>
     </div>
   );
 }

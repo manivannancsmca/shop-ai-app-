@@ -49,8 +49,17 @@ export function AdminOrderPage() {
         <aside>
           <OrderItems order={order} />
           <div className="card">
-            <SectionTitle title="Customer" to={`/admin/customers/${order.customerId}`} linkText="Open the customer" />
-            <p>Mobile number: {order.address.mobile}</p>
+            {order.address.mobile ? (
+              <>
+                <SectionTitle title="Customer" to={`/admin/customers/${order.customerId}`} linkText="Open the customer" />
+                <p>Mobile number: {order.address.mobile}</p>
+              </>
+            ) : (
+              <>
+                <h2>Customer</h2>
+                <p>This customer deleted the account.</p>
+              </>
+            )}
             <PaymentText order={order} />
             {canBeCancelled(order.status) && <CancelButton order={order} />}
           </div>

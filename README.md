@@ -1670,6 +1670,38 @@ It is not enough to start only `identity-service` again: the other services keep
 
 **Read the code in this order.** `TokenKeys`, `TokenKeyJob`, `JwtKeyConfig`, `JwksController` and `AdminTokenKeyController` in `identity-service`.
 
+## Phase 42: a customer deletes the account
+
+The name, email and address of a customer are in many services, and each service has its own database. So `identity-service` cannot delete everything itself. It tells the others.
+
+```
+website --> identity-service: is the password right?
+                 |  asks order-service: is an order or return not finished?  --> yes: the account stays
+                 v  no
+            deletes the account, and saves "CustomerDeleted" in its outbox (one transaction)
+                 |
+                 v  Debezium, Kafka topic customer.events.v1
+   order-service          the orders stay, but without name, phone number and address
+   cart-service           deletes the cart and the wishlist
+   notification-service   deletes the emails, messages and questions to our team
+   product-command-service  deletes the reviews
+```
+
+**Why do the orders stay?** A shop must keep its sales for the bookkeeping. Each order still has the customer id, but this is only a random text. Without the account, nobody can find the person with it.
+
+**Why an event, and not five HTTP calls?** If one service is down, the others can still delete their part. Kafka keeps the event, and the service handles it later. The event itself has
+only the customer id, because Kafka keeps it for 30 days.
+
+**Why must orders be finished?** We need the address to send the parcel. If the customer orders in the same second, `order-service` does not delete the address. The event goes to
+"Failed messages" (phase 27), and an admin sends it again when the order is finished.
+
+**What about the AI?** Chats are deleted after one day. The lists on the page "AI safety" have no customer id, or only the random one, and emails and phone numbers are hidden there.
+
+**Do you already have data from an earlier phase?** Run `scripts\start-infra.cmd` (it creates the new topics), start the applications, and then run `scripts\register-connectors.cmd` again.
+
+**Read the code in this order.** `AccountService` and `CustomerEventService` in `identity-service`. Then `CustomerEventListener` and `CustomerDataService` in the four other services.
+On the website: `DeleteAccount.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2122,6 +2154,16 @@ You can run the same on your computer. Close the window of a service first, then
 
 With Swagger: choose `products` and call `/api/search/products`. The answer has `"limited": true` while Elasticsearch is down.
 
+## Try it: delete an account
+
+1. Register a new customer at http://localhost:5173/register in a private window. Place an order, but do not pay.
+2. Open "Account" and click **Delete my account**. Enter the password. The answer says that an order is not finished.
+3. Cancel the order, and delete the account again. Now you are signed out, and you cannot sign in any more.
+4. As the admin, open the order. The name is "Deleted customer", and there is no address.
+5. Look at the event: http://localhost:18083/connectors/identity-outbox/status must say `RUNNING`.
+
+With Swagger: choose `identity` and call `POST /api/auth/delete-account` with the token of a customer.
+
 ## Try it: a new token key
 
 1. Open http://localhost:9000/.well-known/jwks.json. You see one key. `kid` is its name.
@@ -2433,6 +2475,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 
 ## Not ready yet
 
+A deleted account is still in old backups, until you delete them. An access token that is already open works for up to 15 minutes after the deletion. The customer gets no email about it.
+
 The file with the token keys is not encrypted. In production, a key store should keep them. All services must be new before the first change of the key: an older `identity-service` cannot read the file with two keys.
 
 Without Elasticsearch, a customer sees at most 100 products in each category or search. Without `product-command-service` too, there is no product list.
@@ -2450,7 +2494,7 @@ production, delete the package `sandbox`, `sandbox-pay.html` and the tables `san
 The website runs only with the development server of Vite. The payment page goes back to the shop with the
 browser history. A real provider needs a return address.
 
-An admin cannot change the name or email of a customer, and cannot delete an account. The payment page has no sums and no
+An admin cannot change the name or email of a customer, and cannot delete an account. Only the customer can delete it. The payment page has no sums and no
 file for the bookkeeping. There is only one kind of admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 
 "Ask Kadai" can prepare an order for one product only, and only with the address of the last order. For the first order,

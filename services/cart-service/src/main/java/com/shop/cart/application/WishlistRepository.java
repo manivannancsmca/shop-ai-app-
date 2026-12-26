@@ -38,4 +38,8 @@ public class WishlistRepository {
     private String key(String customerId) {
         return "wishlist:" + customerId;
     }
+
+    public void delete(String customerId) {
+        redis.delete(key(customerId));
+    }
 }

@@ -1,5 +1,6 @@
 package com.shop.identity.api;
 
+import com.shop.identity.application.AccountService;
 import com.shop.identity.application.AuthService;
 import com.shop.identity.application.IdentityProperties;
 import com.shop.identity.application.LoginFailedException;
@@ -10,6 +11,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,10 +34,12 @@ public class AuthController {
     private static final String COOKIE = "refresh_token";
 
     private final AuthService authService;
+    private final AccountService accountService;
     private final IdentityProperties properties;
 
-    public AuthController(AuthService authService, IdentityProperties properties) {
+    public AuthController(AuthService authService, AccountService accountService, IdentityProperties properties) {
         this.authService = authService;
+        this.accountService = accountService;
         this.properties = properties;
     }
 
@@ -64,6 +69,18 @@ public class AuthController {
         if (refreshToken != null) {
             authService.logout(refreshToken);
         }
+        return deleteCookie();
+    }
+
+    /** The only address here that needs a login, see SecurityConfig. POST, because a DELETE call should have no body. */
+    @PostMapping("/delete-account")
+    public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal Jwt login,
+                                              @Valid @RequestBody DeleteAccountRequest request) {
+        accountService.delete(login.getSubject(), request.password());
+        return deleteCookie();
+    }
+
+    private ResponseEntity<Void> deleteCookie() {
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO))
                 .build();

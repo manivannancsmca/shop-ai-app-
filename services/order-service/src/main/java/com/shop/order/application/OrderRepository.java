@@ -62,4 +62,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     @Query("select o.id from Order o where o.status in :statuses and o.placedAt < :time order by o.id")
     List<Long> findIdsPlacedBefore(List<OrderStatus> statuses, Instant time);
+
+    List<Order> findByCustomerId(String customerId);
+
+    long countByCustomerIdAndStatusNotIn(String customerId, List<OrderStatus> statuses);
 }

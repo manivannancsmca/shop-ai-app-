@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @ConfigurationPropertiesScan // finds IdentityProperties
-@EnableScheduling // needed by ExpiredTokenJob and TokenKeyJob
+@EnableScheduling // needed by ExpiredTokenJob, TokenKeyJob and OutboxCleanupJob
 @EnableAsync // needed by PasswordResetService
 public class IdentityApplication {
 

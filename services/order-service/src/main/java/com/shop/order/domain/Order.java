@@ -142,6 +142,12 @@ public class Order {
         }
     }
 
+    /** The customer deleted the account. The products and the money stay for the bookkeeping. */
+    public void removePersonalData() {
+        address = new DeliveryAddress("Deleted customer", "", "", "", "");
+        searchText = createSearchText(); // it had the name and the phone number too
+    }
+
     public boolean isWaitingForPayment() {
         return status == OrderStatus.PLACED || status == OrderStatus.STOCK_RESERVED;
     }

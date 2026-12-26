@@ -30,4 +30,6 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             group by r.product.id
             """)
     List<RatingSummary> findRatings(List<Long> productIds, ReviewStatus status);
+
+    List<Review> findByCustomerId(String customerId);
 }

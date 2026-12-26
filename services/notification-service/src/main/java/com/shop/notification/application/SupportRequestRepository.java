@@ -6,6 +6,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
 
@@ -16,4 +18,8 @@ public interface SupportRequestRepository extends JpaRepository<SupportRequest, 
     long countByCustomerIdAndStatus(String customerId, SupportStatus status);
 
     long countByStatusAndCreatedAtBefore(SupportStatus status, Instant time);
+
+    @Modifying
+    @Query("delete from SupportRequest e where e.customerId = :customerId")
+    void deleteByCustomer(String customerId);
 }

@@ -1,6 +1,7 @@
 package com.shop.order.application;
 
 import com.shop.order.domain.OrderReturn;
+import com.shop.order.domain.ReturnStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
@@ -11,4 +12,8 @@ public interface OrderReturnRepository extends JpaRepository<OrderReturn, Long>,
     List<OrderReturn> findByOrderIdOrderById(Long orderId);
 
     boolean existsByOrderIdAndProductId(Long orderId, Long productId);
+
+    List<OrderReturn> findByCustomerId(String customerId);
+
+    long countByCustomerIdAndStatusNotIn(String customerId, List<ReturnStatus> statuses);
 }

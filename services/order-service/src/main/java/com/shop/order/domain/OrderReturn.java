@@ -164,4 +164,9 @@ public class OrderReturn {
     public Long getVersion() {
         return version;
     }
+
+    /** The customer deleted the account. The reason is free text, so it can say anything about the customer. */
+    public void removePersonalData() {
+        reason = "Deleted";
+    }
 }

@@ -58,6 +58,15 @@ export function AuthProvider({ children }) {
 
   async function signOut() {
     await request("POST", "/api/auth/logout");
+    forgetLogin();
+  }
+
+  async function deleteAccount(password) {
+    await request("POST", "/api/auth/delete-account", { password });
+    forgetLogin();
+  }
+
+  function forgetLogin() {
     setAccessToken(null);
     localStorage.removeItem(SIGNED_IN_NOTE);
     setRole(null);
@@ -80,6 +89,6 @@ export function AuthProvider({ children }) {
     return null; // only a short moment
   }
   // isSignedIn means: as a customer. An admin does not shop.
-  const auth = { isSignedIn: role === "CUSTOMER", isAdmin: role === "ADMIN", signIn, signOut };
+  const auth = { isSignedIn: role === "CUSTOMER", isAdmin: role === "ADMIN", signIn, signOut, deleteAccount };
   return <AuthContext value={auth}>{children}</AuthContext>;
 }

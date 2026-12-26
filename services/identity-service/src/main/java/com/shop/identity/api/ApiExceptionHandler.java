@@ -3,6 +3,7 @@ package com.shop.identity.api;
 import com.shop.identity.application.AccountBlockedException;
 import com.shop.identity.application.LoginFailedException;
 import com.shop.identity.application.NotFoundException;
+import com.shop.identity.application.ServiceUnavailableException;
 import com.shop.identity.domain.BusinessRuleException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +46,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     public ProblemDetail handleNotFound(NotFoundException exception) {
         return problem(HttpStatus.NOT_FOUND, "NOT_FOUND", exception.getMessage());
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ProblemDetail handleServiceUnavailable(ServiceUnavailableException exception) {
+        log.error("Another service is not available", exception);
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "SERVICE_UNAVAILABLE", exception.getMessage());
     }
 
     /** Two people changed the same user. Only the first change is saved. */

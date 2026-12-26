@@ -6,6 +6,7 @@ import { request } from "../../shared/httpClient.js";
 import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
+import { DeleteAccount } from "./DeleteAccount.jsx";
 
 const LINKS = [
   { to: "/orders", icon: "box", text: "Orders" },
@@ -63,6 +64,7 @@ export function AccountPage() {
           </li>
         ))}
       </ul>
+      <DeleteAccount />
     </>
   );
 }
