@@ -11,14 +11,17 @@ import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
+import { useWaitingTabs } from "./waitingTabs.jsx";
 
 /** The colour of the badge. A status without a tone is grey. */
 const RETURN_TONES = { REQUESTED: "warning", ACCEPTED: "warning", REFUND_PENDING: "warning", REFUNDED: "success", REFUSED: "error" };
 
 const TABS = [["", "All"], ...Object.entries(RETURN_TITLES)];
 
+/** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminReturnsPage() {
   const { params, text, status, page, size, change, clear } = useListAddress();
+  const tabs = useWaitingTabs(TABS, (tab) => `/admin/returns?status=${tab}`);
   const filter = new URLSearchParams({ q: text, page, size });
   if (status) filter.set("status", status);
   // The refund takes a few seconds, so we ask again until it is done
@@ -27,23 +30,29 @@ export function AdminReturnsPage() {
   );
 
   return (
-    <>
+    <div className="list-page">
       <title>Returns | Kadai admin</title>
-      <h1>Returns</h1>
-      <p className="quiet">
-        Check the product when the parcel arrives. The refund starts at once, and the pieces can be sold again.
-      </p>
+      <div className="ai-head">
+        <div>
+          <h1>Returns</h1>
+          <p className="quiet ai-note">
+            Check the product when the parcel arrives. The refund starts at once, and the pieces can be sold again.
+          </p>
+        </div>
+        <ListSearch name="Returns" placeholder="Return number, order number, product or reason" text={text}
+          onSearch={(q) => change({ q }, { replace: true })} />
+      </div>
       <section className="card list-box">
-        <div className="list-tools">
-          <ListSearch name="Returns" placeholder="Return number, order number, product or reason" text={text}
-            onSearch={(q) => change({ q }, { replace: true })} />
-          <ListTabs tabs={TABS} chosen={status} onChoose={(tab) => change({ status: tab })} />
+        <div className="list-tools only-tabs">
+          <ListTabs tabs={tabs} chosen={status} onChoose={(tab) => change({ status: tab })} />
         </div>
         <ErrorMessage error={error} />
         <p className="visually-hidden" role="status">
           {data && !isPlaceholderData && `${data.total} returns found`}
         </p>
-        {data?.returns.length > 0 && <ReturnRows returns={data.returns} isOld={isPlaceholderData} />}
+        {data?.returns.length > 0 && (
+          <ReturnRows key={params.toString()} returns={data.returns} isOld={isPlaceholderData} />
+        )}
         {data?.returns.length === 0 && !isPlaceholderData && (
           <div className="list-message">
             <p>{text ? `We found no returns for "${text}".` : "There are no returns here."}</p>
@@ -59,17 +68,18 @@ export function AdminReturnsPage() {
             onSize={(rows) => change({ size: rows })} />
         )}
       </section>
-    </>
+    </div>
   );
 }
 
 function ReturnRows({ returns, isOld }) {
   return (
-    <div className="table-box row-list return-list" aria-busy={isOld}>
+    // tabIndex: the keyboard can scroll the list
+    <div className="table-box row-list return-list" tabIndex={0} role="group" aria-label="Returns" aria-busy={isOld}>
       <table>
         <thead>
           <tr>
-            <th>Return</th>
+            <th>Return and order</th>
             <th>Product and reason</th>
             <th>Changed</th>
             <th className="number">Refund</th>
@@ -79,14 +89,17 @@ function ReturnRows({ returns, isOld }) {
         </thead>
         <tbody>
           {returns.map((orderReturn) => (
-            <tr key={orderReturn.id}>
+            // The admin must read the reason to decide. A finished return needs only one line
+            <tr key={orderReturn.id} className={isOpen(orderReturn) ? undefined : "finished"}>
               <td>
                 <strong>{orderReturn.returnNumber}</strong>
                 <p>
-                  <Link to={`/admin/orders/${orderReturn.orderId}`}>Order KD-{orderReturn.orderId}</Link>
+                  <Link to={`/admin/orders/${orderReturn.orderId}`} aria-label={`Order KD-${orderReturn.orderId}`}>
+                    KD-{orderReturn.orderId}
+                  </Link>
                 </p>
               </td>
-              <td>
+              <td title={isOpen(orderReturn) ? undefined : listTexts(orderReturn)}>
                 {orderReturn.productName}, {orderReturn.quantity}
                 <p className="quiet reason">{orderReturn.reason}</p>
                 {orderReturn.answer && <p className="quiet reason">Our answer: {orderReturn.answer}</p>}
@@ -107,6 +120,15 @@ function ReturnRows({ returns, isOld }) {
   );
 }
 
+function isOpen({ status }) {
+  return status === "REQUESTED" || status === "ACCEPTED";
+}
+
+/** The mouse shows it, because the line of a finished return is cut. */
+function listTexts({ productName, quantity, reason, answer }) {
+  return [`${productName}, ${quantity}`, reason, answer && `Our answer: ${answer}`].filter(Boolean).join("\n");
+}
+
 /** A new return can be accepted, an accepted one can arrive. Both can be refused. */
 function ReturnActions({ orderReturn }) {
   const { id, status, version, returnNumber } = orderReturn;
@@ -114,7 +136,7 @@ function ReturnActions({ orderReturn }) {
   const accept = useAdminChange("POST", `/api/admin/returns/${id}/accept`);
   const receive = useAdminChange("POST", `/api/admin/returns/${id}/receive`);
 
-  if (status !== "REQUESTED" && status !== "ACCEPTED") {
+  if (!isOpen(orderReturn)) {
     return null;
   }
 
@@ -129,12 +151,12 @@ function ReturnActions({ orderReturn }) {
     <div className="row-actions">
       <ErrorMessage error={accept.error ?? receive.error} />
       {status === "REQUESTED" && (
-        <button className="button button-white" disabled={accept.isPending} onClick={() => accept.mutate({ version })}>
+        <button className="button button-white button-small" disabled={accept.isPending} onClick={() => accept.mutate({ version })}>
           Accept
         </button>
       )}
       {status === "ACCEPTED" && (
-        <button className="button button-white" disabled={receive.isPending} onClick={askAndReceive}>
+        <button className="button button-white button-small" disabled={receive.isPending} onClick={askAndReceive}>
           Arrived, refund
         </button>
       )}

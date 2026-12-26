@@ -442,6 +442,23 @@
   }
   .admin .order-list .products { display: inline-block; max-width: 11rem; vertical-align: bottom; }
 }
+/* An open return shows the whole reason, a finished one is one line */
+@media (width > 48rem) {
+  .admin .return-list {
+    & table { min-width: 62rem; }
+    & :is(th, td) { padding-inline: var(--space-3); white-space: nowrap; }
+    & :is(th, td):first-child { padding-left: var(--space-4); }
+    & td:first-child p { display: inline; margin-left: var(--space-2); }
+    & td:nth-child(2) { width: 50%; max-width: 0; white-space: normal; }
+    & .reason { max-width: none; }
+    & .finished td:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    & .finished .reason { display: inline; margin-left: var(--space-1); white-space: nowrap; }
+    & .row-actions:not(:has(.error-message)) { flex-wrap: nowrap; }
+    & .row-actions > .error-message { flex-basis: 100%; max-width: 14rem; margin: 0; white-space: normal; }
+    & dialog { font-size: var(--text-md); white-space: normal; }
+  }
+}
+
 @media (width > 90rem) {
   .admin .order-list .products { max-width: 22rem; }
 }
