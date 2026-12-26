@@ -3,7 +3,7 @@ import { formatNumber, formatPrice } from "../../../shared/formatters.js";
 import { findTicks } from "./reportMath.js";
 import { formatDay, formatDays, formatShortPrice } from "./texts.js";
 
-const HEIGHT = 260;
+const HEIGHT = 165;
 const SPACE = { top: 12, right: 24, bottom: 28, left: 56 }; // for the texts around the chart
 
 /**

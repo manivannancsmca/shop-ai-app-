@@ -13,10 +13,18 @@ const STEPS = [
 
 /** How many visitors reach each step on the way to a sale. */
 export function Funnel({ report }) {
-  const { visits, purchases } = report.totals;
   return (
     <section className="card wide">
       <SectionTitle title="From visit to sale" />
+      <FunnelSteps report={report} />
+    </section>
+  );
+}
+
+export function FunnelSteps({ report }) {
+  const { visits, purchases } = report.totals;
+  return (
+    <>
       <ol className="funnel">
         {STEPS.map(({ name, title, icon }) => (
           <li key={name}>
@@ -35,6 +43,6 @@ export function Funnel({ report }) {
           <strong>{share(purchases, visits)}%</strong> of the visits end with a paid order.
         </p>
       )}
-    </section>
+    </>
   );
 }
