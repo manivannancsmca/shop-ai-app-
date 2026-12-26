@@ -98,4 +98,31 @@ class KnowledgeServiceTest {
         assertEquals(packed, service.findBestSource("You can return it within 10 days after the delivery.",
                 "The date on the pack is over. What can I do?", List.of(time, packed)));
     }
+
+    /** The customer says "used", our rule says "opened". */
+    @Test
+    void aUsedOrWrongProductGetsOnlyTheRuleAboutIt() {
+        Evidence time = new Evidence(1L, 1, "Returns", "Time to return",
+                "You can return a product within 10 days after the delivery.");
+        Evidence opened = new Evidence(1L, 1, "Returns", "Opened products",
+                "We take back products only if the pack is still closed. If a product is damaged or not the one "
+                        + "you ordered, you can return it even if you opened it.");
+        when(client.search(anyString())).thenReturn(List.of(time, opened));
+        // Also in an old chat: the question makes sense alone
+        List<ChatMessage> old = List.of(new ChatMessage(true, "Do you have milk?"));
+
+        assertEquals(List.of(opened), service.findRules("I used the soap. Can I return it?", old).evidence());
+        assertEquals(List.of(opened),
+                service.findRules("You sent me the wrong product. Can I return it?", old).evidence());
+        verify(client).search("I used the soap. Can I return it? opened product");
+    }
+
+    /** An admin can change our documents. Then we search as always. */
+    @Test
+    void withoutARuleAboutOpenedProductsTheModelGetsEverything() {
+        when(client.search(anyString())).thenReturn(List.of(COST, TIME));
+
+        assertEquals(List.of(COST, TIME), service.findRules("Can I return a used product?", List.of()).evidence());
+        verify(client).search("Can I return a used product?");
+    }
 }

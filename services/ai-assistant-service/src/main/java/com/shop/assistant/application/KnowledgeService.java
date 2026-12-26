@@ -35,6 +35,14 @@ public class KnowledgeService {
 
     /** The evidence is empty if our documents say nothing about it. Then it is a question about products. */
     public FoundRules findRules(String question, List<ChatMessage> oldMessages) {
+        ReturnQuestion returnQuestion = ReturnQuestion.find(question);
+        if (returnQuestion != null) {
+            List<Evidence> rule = returnQuestion.keepRule(
+                    knowledgeClient.search(returnQuestion.addWordsTo(question)));
+            if (!rule.isEmpty()) {
+                return new FoundRules(question, "", rule);
+            }
+        }
         if (!oldMessages.isEmpty() && isFollowUp(question)) {
             String earlierQuestions = getLastQuestions(oldMessages);
             List<Evidence> evidence = knowledgeClient.search(earlierQuestions + " " + question);
