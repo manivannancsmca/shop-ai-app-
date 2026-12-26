@@ -4,6 +4,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { Button } from "../../shop/Button.jsx";
 import { EmptyState } from "../../shop/EmptyState.jsx";
+import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { Pagination } from "../../shop/Pagination.jsx";
 import { useProductSearch, useStock } from "./catalogueHooks.js";
@@ -23,7 +24,7 @@ export function SearchPage() {
 
   const searchParams = new URLSearchParams(params);
   searchParams.set("size", PAGE_SIZE);
-  const { data, error } = useProductSearch(searchParams);
+  const { data, error, isPlaceholderData } = useProductSearch(searchParams);
   const stock = useStock((data?.products ?? []).map((product) => product.id));
 
   /** Changes one filter and goes back to the first page. */
@@ -32,6 +33,12 @@ export function SearchPage() {
     next.delete(name);
     next.delete("page");
     values.forEach((value) => next.append(name, value));
+    setParams(next, { preventScrollReset: true });
+  }
+
+  function removeAllFilters() {
+    const next = new URLSearchParams(params);
+    ["brand", "maxPrice", "page"].forEach((name) => next.delete(name));
     setParams(next, { preventScrollReset: true });
   }
 
@@ -63,6 +70,7 @@ export function SearchPage() {
             </select>
           </label>
         </div>
+        <ChosenFilters params={params} setFilter={setFilter} onRemoveAll={removeAllFilters} />
         <ErrorMessage error={error} />
         {!data && !error && <Loading />}
         {data?.limited && (
@@ -72,10 +80,40 @@ export function SearchPage() {
         )}
         {data?.onlySimilar && <p className="notice">No product has these words. Maybe one of these is what you mean:</p>}
         {data?.total === 0 && <EmptyState icon="search" text="We found nothing. Try other words or fewer filters." />}
-        <ProductGrid products={data?.products ?? []} stock={stock} />
+        <div className="search-results" aria-busy={isPlaceholderData}>
+          <ProductGrid products={data?.products ?? []} stock={stock} />
+        </div>
         {data && <Pagination page={page} size={PAGE_SIZE} total={data.total} onChange={goToPage} />}
       </section>
     </div>
+  );
+}
+
+/** One button for each chosen filter. A click removes it. Nothing if no filter is chosen. */
+function ChosenFilters({ params, setFilter, onRemoveAll }) {
+  const brands = params.getAll("brand");
+  const maxPrice = params.get("maxPrice");
+  if (brands.length === 0 && !maxPrice) {
+    return null;
+  }
+  return (
+    <div className="chosen-filters" role="group" aria-label="Chosen filters">
+      {maxPrice && <FilterChip text={`Up to ${formatPrice(Number(maxPrice))}`} onRemove={() => setFilter("maxPrice", [])} />}
+      {brands.map((brand) => (
+        <FilterChip key={brand} text={brand} onRemove={() => setFilter("brand", brands.filter((b) => b !== brand))} />
+      ))}
+      <button type="button" className="link-button" onClick={onRemoveAll}>
+        Remove all filters
+      </button>
+    </div>
+  );
+}
+
+function FilterChip({ text, onRemove }) {
+  return (
+    <button type="button" className="filter-chip" aria-label={`Remove filter: ${text}`} onClick={onRemove}>
+      {text} <Icon name="close" />
+    </button>
   );
 }
 
@@ -84,9 +122,17 @@ const HIGHEST_PRICE = 1000; // at the end of the slider there is no price limit
 function Filters({ q, category, params, setFilter }) {
   const brands = useBrands(q, category);
   const chosenBrands = params.getAll("brand");
-  const [price, setPrice] = useState(Number(params.get("maxPrice") ?? HIGHEST_PRICE));
+  const savedPrice = Number(params.get("maxPrice") ?? HIGHEST_PRICE);
+  const [price, setPrice] = useState(savedPrice);
+  const [lastSavedPrice, setLastSavedPrice] = useState(savedPrice);
   const [isOpen, setIsOpen] = useState(false); // only for phones. A big screen always shows the filters
   const bodyId = useId();
+
+  // The price can also change outside: with the back button, or when the customer removes the filter
+  if (savedPrice !== lastSavedPrice) {
+    setLastSavedPrice(savedPrice);
+    setPrice(savedPrice);
+  }
 
   function toggleBrand(brand) {
     const next = chosenBrands.includes(brand) ? chosenBrands.filter((b) => b !== brand) : [...chosenBrands, brand];
@@ -95,29 +141,38 @@ function Filters({ q, category, params, setFilter }) {
 
   /** Search only when the customer lets go of the slider, not at every small step. */
   function savePrice() {
-    setFilter("maxPrice", price < HIGHEST_PRICE ? [price] : []);
+    if (price !== savedPrice) {
+      setFilter("maxPrice", price < HIGHEST_PRICE ? [price] : []);
+    }
   }
+
+  const chosen = chosenBrands.length + (savedPrice < HIGHEST_PRICE ? 1 : 0);
 
   return (
     <aside className="filters card" aria-label="Filters">
       <Button variant="white" icon="filter" aria-expanded={isOpen} aria-controls={bodyId} onClick={() => setIsOpen(!isOpen)}>
-        Filters
+        Filters{chosen > 0 && ` (${chosen})`}
       </Button>
+      <h2>Filters</h2>
       <div id={bodyId} className={isOpen ? "filters-body open" : "filters-body"}>
         <label>
-          Highest price: {price < HIGHEST_PRICE ? formatPrice(price) : "any"}
+          <span className="price-text">
+            Highest price <strong>{price < HIGHEST_PRICE ? formatPrice(price) : "any"}</strong>
+          </span>
           <input type="range" min="50" max={HIGHEST_PRICE} step="50" value={price}
             onChange={(event) => setPrice(Number(event.target.value))} onPointerUp={savePrice} onKeyUp={savePrice} />
         </label>
         {brands.length > 0 && (
           <fieldset>
             <legend>Brand</legend>
-            {brands.map((brand) => (
-              <label key={brand} className="checkbox">
-                <input type="checkbox" checked={chosenBrands.includes(brand)} onChange={() => toggleBrand(brand)} />
-                {brand}
-              </label>
-            ))}
+            <div className="brand-list">
+              {brands.map((brand) => (
+                <label key={brand} className="checkbox">
+                  <input type="checkbox" checked={chosenBrands.includes(brand)} onChange={() => toggleBrand(brand)} />
+                  {brand}
+                </label>
+              ))}
+            </div>
           </fieldset>
         )}
       </div>
