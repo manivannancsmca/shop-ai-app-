@@ -19,7 +19,6 @@ import { WishlistPage } from "../features/wishlist/WishlistPage.jsx";
 import { ErrorPage } from "./ErrorPage.jsx";
 import { Layout } from "./Layout.jsx";
 import { NotFoundPage } from "./NotFoundPage.jsx";
-import { ShopErrorPage } from "./ShopErrorPage.jsx";
 
 // The admin code is a separate file. The browser loads it only when somebody opens an admin page.
 function adminPage(name) {
@@ -38,7 +37,7 @@ async function assistantPage() {
 export const router = createBrowserRouter([
   {
     element: <Layout />,
-    errorElement: <ShopErrorPage />, // shown when a page has a bug
+    errorElement: <ErrorPage />, // shown when a page has a bug
     hydrateFallbackElement: <p>Loading...</p>,
     children: [
       { path: "/", element: <HomePage /> },
@@ -70,7 +69,7 @@ export const router = createBrowserRouter([
   {
     path: "/admin",
     lazy: adminPage("AdminLayout"), // also checks that an admin is signed in
-    errorElement: <ErrorPage />,
+    errorElement: <ErrorPage isAdminArea />,
     hydrateFallbackElement: <p>Loading...</p>,
     children: [
       { index: true, lazy: adminPage("DashboardPage") },
