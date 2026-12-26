@@ -133,6 +133,15 @@
   & :is(.question-list, .all-reviews) .link-button { max-width: 100%; overflow: hidden; text-align: start; text-overflow: ellipsis; font-weight: var(--weight-bold); text-decoration: none; }
   & .panel-body > .text-box { margin: 0 0 var(--space-4); }
   & .text-box p { margin: 0; }
+  /* The text of a document gets all the free height */
+  & .document-form > .panel-body { display: flex; flex-direction: column; gap: var(--space-4); }
+  & .document-form > .panel-foot { align-items: center; }
+  & .document-form > .panel-foot p { margin: 0; }
+  & .document-fields { flex: 1 0 auto; display: grid; grid-template: auto minmax(16rem, 1fr) auto / repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); }
+  & .document-fields > :nth-child(n+3) { grid-column: 1 / -1; }
+  & .document-fields > :nth-child(3) { display: flex; flex-direction: column; }
+  & .document-fields textarea { flex: 1; }
+  & .document-form .status-box > p:first-child { flex: 1 1 11rem; }
   & .customer-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   & .customer-panel > * { margin: 0; }
   & .customer-panel .button-red { width: auto; margin: 0; }
@@ -542,6 +551,13 @@
     & td:nth-child(3) { width: 60%; }
   }
 }
+/* Each document in one line */
+@media (width > 48rem) {
+  .admin .document-list {
+    & td { white-space: nowrap; }
+    & td:first-child { width: 80%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  }
+}
 /* Each product of the stock in one line */
 @media (width > 48rem) {
   .admin .stock-list {
@@ -669,6 +685,7 @@
     & .list-page .ai-head .list-search { order: 1; flex-basis: 100%; }
     & .list-page .ai-head > .button { margin-left: auto; }
     & .side-panel { border-radius: 0; }
+    & .document-fields { grid-template: auto auto minmax(16rem, 1fr) auto / minmax(0, 1fr); }
     & .panel-head, & .panel-body, & .panel-foot { padding-inline: var(--space-4); }
     & .product-edit, & .panel-fields { grid-template-columns: minmax(0, 1fr); }
     & .list-foot { justify-content: center; }
@@ -777,7 +794,7 @@
     /* Document and status, version */
     & .document-list tr { grid-template: "document document" "version status" / 1fr auto; align-items: center; }
     & .document-list td:nth-child(1) { grid-area: document; }
-    & .document-list td:nth-child(2) { grid-area: version; text-align: start; font-size: var(--text-sm); }
+    & .document-list td:nth-child(2) { grid-area: version; text-align: start; white-space: nowrap; font-size: var(--text-sm); }
     & .document-list td:nth-child(2)::before { content: "Version "; }
     & .document-list td:nth-child(3) { grid-area: status; }
     /* Customer and account, email, date */

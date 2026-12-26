@@ -1,13 +1,16 @@
-import { Link } from "react-router";
+import { useOutlet } from "react-router";
 import { useAdminList } from "./adminHooks.js";
-import { Badge } from "./Badge.jsx";
-import { documentStatus } from "./documentTexts.js";
+import { DocumentStatus } from "./DocumentStatus.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
+import { ListSearch } from "./ListSearch.jsx";
+import { PanelLink } from "./RoutePanel.jsx";
 
 const TABS = [["", "All"], ["PUBLISHED", "Published"], ["CHANGED", "Changed"], ["HIDDEN", "Not published"]];
 
+/** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminDocumentsPage() {
+  const panel = useOutlet(); // a document, or the form for a new one. See DocumentPanel.jsx
   const address = useListAddress();
   const { data, error } = useAdminList("/api/admin/knowledge/documents");
   // There are only a few documents and the server sends all of them, so we search here
@@ -17,18 +20,24 @@ export function AdminDocumentsPage() {
     (!address.status || address.status === readTab(document)));
 
   return (
-    <>
-      <title>Help documents | Kadai admin</title>
-      <div className="section-title">
-        <h1>Help documents</h1>
-        <Link className="button" to="/admin/documents/new">
+    <div className="list-page">
+      {panel ?? <title>Help documents | Kadai admin</title>}
+      <div className="ai-head">
+        <div>
+          <h1>Help documents</h1>
+          <p className="quiet ai-note">Customers read them on the help pages. Ask Kadai uses them for its answers.</p>
+        </div>
+        <ListSearch name="Documents" placeholder="Title of the document" text={address.text}
+          onSearch={(q) => address.change({ q }, { replace: true })} />
+        <PanelLink className="button" to="/admin/documents/new">
           Add document
-        </Link>
+        </PanelLink>
       </div>
-      <p className="quiet">Customers read them on the help pages. Ask Kadai uses them for its answers.</p>
       <ListBox name="Documents" total={documents?.length} error={error} address={address} tabs={TABS}
-        placeholder="Title of the document" emptyText="There are no documents here.">
-        <div className="table-box row-list document-list">
+        emptyText="There are no documents here.">
+        {/* tabIndex: the keyboard can scroll the list */}
+        <div key={address.params.toString()} className="table-box row-list document-list" tabIndex={0} role="group"
+          aria-label="Help documents">
           <table>
             <thead>
               <tr>
@@ -39,15 +48,13 @@ export function AdminDocumentsPage() {
             </thead>
             <tbody>
               {documents?.map((document) => (
-                <tr key={document.id}>
+                <tr key={document.id} title={document.title}>
                   <td>
-                    <Link to={`/admin/documents/${document.id}`}>{document.title}</Link>
+                    <PanelLink to={`/admin/documents/${document.id}`}>{document.title}</PanelLink>
                   </td>
                   <td className="number">{document.version}</td>
                   <td>
-                    <Badge tone={documentStatus(document) === "Published" ? "success" : "warning"}>
-                      {documentStatus(document)}
-                    </Badge>
+                    <DocumentStatus document={document} />
                   </td>
                 </tr>
               ))}
@@ -55,7 +62,7 @@ export function AdminDocumentsPage() {
           </table>
         </div>
       </ListBox>
-    </>
+    </div>
   );
 }
 

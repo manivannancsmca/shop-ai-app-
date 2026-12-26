@@ -13,11 +13,11 @@ export function DocumentFields({ title, text, errors }) {
   }
 
   return (
-    <div ref={fields}>
+    <div ref={fields} className="panel-box document-fields">
       <Field label="Title" name="title" maxLength={150} defaultValue={title} error={errors?.title} />
       <Field label="Take the text from a file (.md or .txt)" type="file" accept=".md,.txt" required={false}
         onChange={readFile} />
-      <Field as="textarea" label="Text" name="text" rows={20} maxLength={50000} defaultValue={text}
+      <Field as="textarea" label="Text" name="text" rows={8} maxLength={50000} defaultValue={text}
         error={errors?.text} />
       <p className="quiet">Start a heading with ##, for example: ## Opened products. Write one topic below each heading.</p>
     </div>
