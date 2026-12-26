@@ -27,12 +27,14 @@ public class AlertJob {
     private final AlertService alertService;
     private final ApplicationCheck applicationCheck;
     private final WaitingMessagesCheck waitingMessagesCheck;
+    private final BackupCheck backupCheck;
     private final Duration questionWaits;
     private final int checkoutErrorPercent;
 
     public AlertJob(StatusClient statusClient, SupportRequestRepository supportRequestRepository,
                     FailedMessageRepository failedMessageRepository, AlertService alertService,
                     ApplicationCheck applicationCheck, WaitingMessagesCheck waitingMessagesCheck,
+                    BackupCheck backupCheck,
                     @Value("${alert.question-waits}") Duration questionWaits,
                     @Value("${alert.checkout-error-percent}") int checkoutErrorPercent) {
         this.statusClient = statusClient;
@@ -41,6 +43,7 @@ public class AlertJob {
         this.alertService = alertService;
         this.applicationCheck = applicationCheck;
         this.waitingMessagesCheck = waitingMessagesCheck;
+        this.backupCheck = backupCheck;
         this.questionWaits = questionWaits;
         this.checkoutErrorPercent = checkoutErrorPercent;
     }
@@ -54,6 +57,7 @@ public class AlertJob {
         check("applications", applicationCheck::run);
         check("checkout errors", this::checkCheckouts);
         check("waiting messages", waitingMessagesCheck::run);
+        check("backup", backupCheck::run);
         check("AI quality", this::checkAiQuality);
         check("AI money", this::checkAiMoney);
     }

@@ -25,8 +25,9 @@ class AlertJobTest {
     private final AlertService alerts = mock(AlertService.class);
     private final ApplicationCheck applicationCheck = mock(ApplicationCheck.class);
     private final WaitingMessagesCheck waitingMessagesCheck = mock(WaitingMessagesCheck.class);
+    private final BackupCheck backupCheck = mock(BackupCheck.class);
     private final AlertJob job = new AlertJob(status, requests, failedMessages, alerts,
-            applicationCheck, waitingMessagesCheck, Duration.ofHours(4), 2);
+            applicationCheck, waitingMessagesCheck, backupCheck, Duration.ofHours(4), 2);
 
     @BeforeEach
     void allIsGood() {
@@ -41,9 +42,10 @@ class AlertJobTest {
         verify(alerts, never()).report(any(), any());
         verify(applicationCheck).run();
         verify(waitingMessagesCheck).run();
-        // These two classes end their alerts themselves, and PAID_TOO_LATE ends with an event
+        verify(backupCheck).run();
+        // These three classes end their alerts themselves, and PAID_TOO_LATE ends with an event
         EnumSet<AlertKind> others = EnumSet.of(AlertKind.APPLICATION_DOWN, AlertKind.AI_APPLICATION_DOWN,
-                AlertKind.WAITING_MESSAGES, AlertKind.PAID_TOO_LATE);
+                AlertKind.WAITING_MESSAGES, AlertKind.BACKUP_TOO_OLD, AlertKind.PAID_TOO_LATE);
         for (AlertKind kind : EnumSet.complementOf(others)) {
             verify(alerts).end(kind);
         }

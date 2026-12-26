@@ -2051,6 +2051,27 @@ website -- POST /api/admin/failed-messages/ignore?q=hello&expected=9 --> ManyMes
 **Read the code in this order.** `ManyMessagesService.ignoreAll` and `ManyMessagesServiceTest` in `notification-service`, then
 `IgnoreAllButton.jsx` on the website.
 
+## Phase 57: an alert when the backup does not work
+
+Windows makes a backup every 15 minutes (phase 38). But if the disk is full, nobody sees the error in the closed window. On the day when you
+need the backup, the newest one is three weeks old. Now the admins get an email after one hour.
+
+```
+scripts\backup-shop.cmd --> backups\shop-<date>.tar.gz <-- how old is the newest one? -- notification-service, BackupCheck
+                                                                                              |
+                                                          older than 1 hour: alert and email "The backup of the shop does not work"
+```
+
+- **Why do we look at the files, and not let the script send an error?** Maybe the script does not start at all, for example because
+  somebody deleted the task in Windows. Then it cannot send an error. The missing file always tells the truth.
+- **Only good backups count.** The script gives a file its real name after it has read it again. `new.part` and `before-restore-...` do not count.
+- **After a start, we wait one hour.** The computer was off at night, so the newest backup is old. That is no problem.
+- **No backup at all? No alert.** Then you do not use backups on this computer. The alert starts to work with your first backup.
+
+You make backups only by hand? Then write a longer time for `backup-too-old` in the `application.yml` of `notification-service`.
+
+**Read the code in this order.** `BackupCheck` and `BackupCheckTest`, then `AlertJob`, in `notification-service`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2222,6 +2243,7 @@ Alerts:
 - Every admin gets one email when a problem starts, and one reminder each day until it is gone. There is no email when it is solved.
 - There is never more than one open alert of the same kind.
 - If one more application stops, there is a new alert and a new email.
+- The newest backup may be one hour old (`alert.backup-too-old`). If there never was one, there is no alert.
 
 Failed messages:
 
@@ -2488,6 +2510,9 @@ Do this every three months. A backup that nobody has tried is only a hope.
 7. Run `scripts\start-apps.cmd` and wait until all services have started.
 8. Open http://localhost:5173/orders and sign in again. The first order is there, and the second one is gone. Place a new order and pay it: everything works.
 9. To get the second order back, do steps 4 to 7 with the file `before-restore-...tar.gz`.
+
+If you do not make another backup, the alert "The backup of the shop does not work" comes after one hour. To see it sooner, write
+`backup-too-old: 2m` in the `application.yml` of `notification-service`, and start this service again. After the next backup, it is "Solved".
 
 ## Try it: GitHub tests every change
 
@@ -2905,7 +2930,7 @@ Ask Kadai cannot read our documents then, so it only says this, and sends the cu
 GitHub only tests. It does not start the shop, does not test in a browser and does not install a new version anywhere.
 
 A restore brings the shop back to one moment. Orders and payments after the backup are gone, but a real payment provider still has the money, so compare the two lists after
-a restore. Nobody gets an email if a backup fails, so look into the folder `backups` sometimes.
+a restore. If a backup fails, the email comes after one hour. If you never made one, nobody warns you. The alert knows only that the file is there, so still try a restore sometimes.
 
 All applications accept calls only from this computer, and without HTTPS. Emails go only
 to the pretend mailbox. The payment provider is only pretend: before

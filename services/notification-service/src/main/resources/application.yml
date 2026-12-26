@@ -55,6 +55,8 @@ alert:
   remind-after: 24h     # if a problem is still there, send another email after this time
   application-down: 3m  # longer than a restart, so a restart sends no email
   messages-wait: 10m    # a Kafka message that no service handles is a problem after this time
+  backup-folder: ../../backups   # scripts\backup-shop.cmd writes the files there. Without a file, there is no alert
+  backup-too-old: 1h    # with a backup every 15 minutes, 4 of them did not work. You make them by hand? Write for example 100d
   checkout-error-percent: 2   # more failed checkouts than this are a problem
   website-url: http://localhost:5173   # for the link in the email
 
