@@ -17,28 +17,34 @@ export function CheckoutForm({ cart, children }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  // The total from the last quote, if it was different from the total in the cart
-  const [newTotal, setNewTotal] = useState(null);
   const [couponCode, setCouponCode] = useState(null);
   const items = cart.items.map(({ productId, quantity }) => ({ productId, quantity }));
+  const cartKey = JSON.stringify(items);
+  // The last quote, if its total was different from the total in the cart. It only counts for the same cart
+  const [newQuote, setNewQuote] = useState(null);
+  const newTotal = newQuote?.cartKey === cartKey ? newQuote.total : null;
   const coupon = useCoupon(couponCode, items);
   // What the customer sees now
   const total = newTotal ?? coupon.data?.total ?? cart.total;
-  // An order that we sent, but we do not know if it arrived
+  // An order that we sent, but we do not know if it arrived. "requestKey" is what the customer wanted then
   const openOrder = useRef(null);
 
   const placeOrder = useMutation({
-    mutationFn: async (address) => {
-      if (!openOrder.current) {
+    mutationFn: async ({ address }) => {
+      const quoteRequest = { items, address, couponCode: coupon.data?.code };
+      const requestKey = JSON.stringify(quoteRequest);
+      // With another cart, address or coupon, the old offer is wrong
+      if (openOrder.current?.requestKey !== requestKey) {
+        openOrder.current = null;
         // 1. The server checks the price and the stock, and makes an offer
-        const quote = await request("POST", "/api/quotes", { items, address, couponCode: coupon.data?.code });
+        const quote = await request("POST", "/api/quotes", quoteRequest);
 
         // 2. Never order for a price that the customer has not seen
         if (quote.total !== total) {
-          setNewTotal(quote.total);
+          setNewQuote({ cartKey, total: quote.total });
           throw new Error(`The total is now ${formatPrice(quote.total)}. Click "Place order" again if this is fine.`);
         }
-        openOrder.current = { quoteId: quote.quoteId, key: crypto.randomUUID() };
+        openOrder.current = { requestKey, quoteId: quote.quoteId, key: crypto.randomUUID() };
       }
 
       // 3. Accept the offer. If the connection breaks here, the next click sends the same key,
@@ -61,12 +67,12 @@ export function CheckoutForm({ cart, children }) {
 
   function submit(event) {
     event.preventDefault();
-    placeOrder.mutate(Object.fromEntries(new FormData(event.target)));
+    placeOrder.mutate({ cartKey, address: Object.fromEntries(new FormData(event.target)) });
   }
 
   function changeCoupon(code) {
     setCouponCode(code);
-    setNewTotal(null); // it was for the old coupon
+    setNewQuote(null); // it was for the old coupon
     placeOrder.reset();
   }
 
@@ -119,7 +125,7 @@ export function CheckoutForm({ cart, children }) {
         <p className="summary-line summary-total">
           <span>Total, tax included</span> <strong>{formatPrice(total)}</strong>
         </p>
-        <ErrorMessage error={placeOrder.error} />
+        {placeOrder.variables?.cartKey === cartKey && <ErrorMessage error={placeOrder.error} />}
         {isSignedIn ? (
           <Button disabled={!canOrder || placeOrder.isPending}>Place order</Button>
         ) : (
