@@ -41,8 +41,9 @@ class AlertJobTest {
         verify(alerts, never()).report(any(), any());
         verify(applicationCheck).run();
         verify(waitingMessagesCheck).run();
-        // These two classes end their alerts themselves
-        EnumSet<AlertKind> others = EnumSet.of(AlertKind.APPLICATION_DOWN, AlertKind.AI_APPLICATION_DOWN, AlertKind.WAITING_MESSAGES);
+        // These two classes end their alerts themselves, and PAID_TOO_LATE ends with an event
+        EnumSet<AlertKind> others = EnumSet.of(AlertKind.APPLICATION_DOWN, AlertKind.AI_APPLICATION_DOWN,
+                AlertKind.WAITING_MESSAGES, AlertKind.PAID_TOO_LATE);
         for (AlertKind kind : EnumSet.complementOf(others)) {
             verify(alerts).end(kind);
         }

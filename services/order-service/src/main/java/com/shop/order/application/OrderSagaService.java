@@ -69,6 +69,15 @@ public class OrderSagaService {
         cancelIfNotPaid(findOrder(event.getOrderId()), "The payment was not successful.");
     }
 
+    /** The order stays cancelled, and payment-service sends the money back. We only remember it for the admin. */
+    @Transactional
+    public void paidTooLate(PaymentEvent event) {
+        if (alreadyHandled(event.getEventId())) {
+            return;
+        }
+        saveInHistory(event, "The order was already cancelled, so the money must go back.");
+    }
+
     @Transactional
     public void refundCompleted(PaymentEvent event) {
         if (alreadyHandled(event.getEventId())) {

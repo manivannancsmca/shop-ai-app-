@@ -29,6 +29,8 @@ public class PaymentEventListener {
             orderSagaService.paymentFailed(event);
         } else if (event.getEventType().equals("RefundCompleted")) {
             orderSagaService.refundCompleted(event);
+        } else if (event.getEventType().equals("PaidTooLate")) {
+            orderSagaService.paidTooLate(event);
         }
     }
 }

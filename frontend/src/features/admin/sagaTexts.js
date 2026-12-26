@@ -17,6 +17,7 @@ export const EVENT_TITLES = {
   OrderDelivered: "The parcel arrived",
   OrderCancelled: "The order was cancelled",
   StockReleased: "The items are back in the stock",
+  PaidTooLate: "The customer paid too late",
   RefundCompleted: "The money was sent back",
   ReturnRequested: "The customer wants to return a product",
   ReturnAccepted: "The return was accepted",

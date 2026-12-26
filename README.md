@@ -1172,6 +1172,7 @@ AlertService: is this problem new?  -- yes --> table "alerts" and an email to ev
 | Alert | When | It ends when |
 |---|---|---|
 | Orders are stuck | an order waits more than 20 minutes for another service (phase 24) | no order is stuck |
+| A customer paid for a cancelled order | the payment came after the cancellation (phase 35) | the money is back |
 | Customers wait for an answer | a question has no answer after 4 hours (`question-waits`) | all old questions have an answer |
 | Messages between the services failed | a message is in a dead-letter topic (phase 27) | every message is sent again or ignored |
 | An application of the shop is not running, or Ask Kadai is not running | an application does not answer for 3 minutes (phase 28) | all of them answer |
@@ -1436,6 +1437,29 @@ before the customer clicks. Our services never get the voice.
 **The microphone works only on `localhost` or with HTTPS.** This is a rule of the browsers. On a real server, you need HTTPS first.
 
 **Read the code in this order.** `voice.js` with its test, `VoiceButton.jsx`, and `QuestionForm` in `AssistantPage.jsx`.
+
+## Phase 35: paid, but already cancelled
+
+A customer has the payment page open, and the order is cancelled, because the 15 minutes are over. Then the customer pays. Since phase 3, the money
+goes back automatically. But only a line in the log said so. Now the admins know it too.
+
+```
+payment-service  -- PaidTooLate ------> notification-service: an alert, and an email to every admin
+                 |                 `--> order-service: one line in the saga history of the order
+                 |
+                 -- RefundCompleted --> notification-service: the alert is "Solved", and the customer gets an email
+```
+
+**Why an event, and not a check every minute?** `AlertJob` asks "is there a problem now?". A refund needs only some seconds, so the job would
+often see nothing. An event is never missed. And `payment-service` does not know that alerts exist.
+
+**One alert for each order.** The other alerts are about the whole shop, so there is only one of each kind. This one is about one order, so the table
+`alerts` has the new column `order_id`, and the link in the email opens this order. If the refund does not work, the alert stays "Still there".
+
+**The order of the messages.** Both events have the order id as their key. Kafka keeps messages with the same key in order, so the refund never comes before the problem.
+
+**Read the code in this order.** `saveResult` in `PaymentUpdateService`, `PaymentEventListener` in `notification-service`, `paidTooLate` and `refunded` in
+`AlertService`, `V5__add_order_to_alerts.sql`, and `paidTooLate` in `OrderSagaService`.
 
 ## The patterns, and the problem each one solves
 
@@ -1834,6 +1858,15 @@ You do not want to wait 4 hours. So change the `application.yml` of `notificatio
 
 For a stuck order, see "Try it: the saga history". With Swagger: choose `notifications`, then `GET /api/admin/alerts` with an admin token.
 
+## Try it: paid, but already cancelled
+
+1. As a customer, place an order and open the payment page. Do not pay yet.
+2. Open **Orders** in a second tab, and cancel this order.
+3. Go back to the payment page, and pay.
+4. As the admin, open http://localhost:5173/admin/alerts. "A customer paid for a cancelled order" is there. It is "Still there" for some seconds, and then "Solved".
+5. Click it. The saga history of the order says "The customer paid too late", and then "The money was sent back".
+6. Open http://localhost:18025. The admin and the customer both got an email.
+
 ## Try it: an application stops
 
 1. Close the window of `payment-service`. Wait 4 minutes.
@@ -2146,8 +2179,7 @@ word, or praise a product without a reason. `AnswerChecker` checks only numbers,
 sentence can disappear again, if our checks do not like a later one. A very short answer still comes in one piece. If you click Stop while the
 model still reads the question, it needs some more seconds until it really stops. A stopped question is not in the memory of the chat.
 
-Only our own assistant can use `commerce-mcp-server`. Another AI application needs its own login first. The `AUDIT` lines
-are only in the log, not in a database.
+Only our own assistant can use `commerce-mcp-server`. Another AI application needs its own login first.
 
 The page about the AI costs shows customers only with their id. It has one price for all models, so write the new price when you
 change the model. It does not count the tokens of `rag-service` for searching, and not an answer that ended with an error.
@@ -2172,6 +2204,8 @@ from the browser of the customer, so it is a help for the admin and not a proof.
 Alerts are emails only, no SMS. If `notification-service`, `identity-service` (it knows who the
 admins are) or the mail server is down, no alert comes. If a second order gets stuck
 while the first one still is, only the number in the alert changes.
+If `identity-service` does not answer when a payment comes too late, the message goes to "Failed messages". If you send it again after the refund,
+nothing ends its alert. If the payment arrives a moment before the cancellation, there is no alert, but the money goes back too.
 The checkout numbers start at 0 after a restart of the gateway. If you rename a consumer group in Kafka, delete the old one: nobody reads its messages, so the alert never ends.
 
 "Failed messages" shows the reason in the words of Java, so you need a developer to understand some of them. You cannot change a message, and you

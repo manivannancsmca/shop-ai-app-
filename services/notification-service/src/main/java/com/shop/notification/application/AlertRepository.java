@@ -13,5 +13,9 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
     /** The problem that is there now. AlertService never saves two of the same kind. */
     Optional<Alert> findByKindAndEndedAtIsNull(AlertKind kind);
 
+    boolean existsByKindAndOrderId(AlertKind kind, Long orderId);
+
+    Optional<Alert> findByKindAndOrderId(AlertKind kind, Long orderId);
+
     Page<Alert> findByEndedAtIsNull(Pageable pageable);
 }

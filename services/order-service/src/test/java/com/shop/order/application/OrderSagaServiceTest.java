@@ -63,6 +63,14 @@ class OrderSagaServiceTest {
     }
 
     @Test
+    void aPaymentThatIsTooLateIsOnlyInTheHistory() {
+        service.paidTooLate(payment("PaidTooLate"));
+
+        assertEquals("PaidTooLate", savedEvent().getEventType());
+        verify(orders, never()).findById(any());
+    }
+
+    @Test
     void anEventThatComesTwiceIsInTheHistoryOnce() {
         when(processed.existsById("event-1")).thenReturn(true);
 

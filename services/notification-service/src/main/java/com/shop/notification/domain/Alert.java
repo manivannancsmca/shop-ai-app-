@@ -23,6 +23,9 @@ public class Alert {
     @Enumerated(EnumType.STRING)
     private AlertKind kind;
 
+    /** Only if the problem is about one order. */
+    private Long orderId;
+
     private String text;
     private Instant startedAt;
     private Instant lastSentAt;
@@ -33,7 +36,12 @@ public class Alert {
     }
 
     public Alert(AlertKind kind, String text) {
+        this(kind, null, text);
+    }
+
+    public Alert(AlertKind kind, Long orderId, String text) {
         this.kind = kind;
+        this.orderId = orderId;
         this.text = text;
         this.startedAt = Instant.now();
         this.lastSentAt = startedAt;
@@ -54,6 +62,11 @@ public class Alert {
 
     public void end() {
         endedAt = Instant.now();
+    }
+
+    /** The page of the admin area that helps. */
+    public String getPage() {
+        return orderId == null ? kind.getPage() : kind.getPage() + "/" + orderId;
     }
 
     public Long getId() {

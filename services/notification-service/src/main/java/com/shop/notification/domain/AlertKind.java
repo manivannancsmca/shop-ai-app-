@@ -3,6 +3,7 @@ package com.shop.notification.domain;
 /** The problems we look for. "page" is the page of the admin area that helps. */
 public enum AlertKind {
     STUCK_ORDERS("Orders are stuck", "/admin/orders?stuck=true"),
+    PAID_TOO_LATE("A customer paid for a cancelled order", "/admin/orders"),
     WAITING_QUESTIONS("Customers wait for an answer", "/admin/support?status=OPEN"),
     FAILED_MESSAGES("Messages between the services failed", "/admin/failed-messages?status=OPEN"),
     APPLICATION_DOWN("An application of the shop is not running", "/admin/alerts"),

@@ -49,8 +49,10 @@ class PaymentUpdateServiceTest {
         service.orderCancelled(orderCancelled());
 
         service.saveResult(payment.getReference(), ProviderStatus.SUCCEEDED);
+        service.saveResult(payment.getReference(), ProviderStatus.SUCCEEDED); // the same result again
 
         assertEquals(PaymentStatus.REFUND_PENDING, payment.getStatus());
+        verify(events, times(1)).saveEvent("PaidTooLate", payment);
         verify(events, never()).saveEvent("PaymentCompleted", payment);
     }
 
@@ -62,6 +64,7 @@ class PaymentUpdateServiceTest {
         service.orderCancelled(orderCancelled());
 
         assertEquals(PaymentStatus.REFUND_PENDING, payment.getStatus());
+        verify(events, never()).saveEvent("PaidTooLate", payment); // this is normal, so no alert
     }
 
     @Test

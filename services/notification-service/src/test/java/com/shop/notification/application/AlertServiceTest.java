@@ -13,6 +13,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -32,6 +33,7 @@ class AlertServiceTest {
     void setUp() {
         when(users.getAdminIds()).thenReturn(List.of("admin-1", "admin-2"));
         when(alerts.findByKindAndEndedAtIsNull(any())).thenReturn(Optional.empty());
+        when(alerts.save(any())).thenAnswer(call -> call.getArgument(0));
     }
 
     @Test
@@ -76,6 +78,37 @@ class AlertServiceTest {
         service(Duration.ofHours(24)).end(AlertKind.STUCK_ORDERS);
 
         assertNotNull(openAlert.getEndedAt());
+    }
+
+    @Test
+    void aLatePaymentSendsTheAdminsToTheOrder() {
+        service(Duration.ofHours(24)).paidTooLate(10001L);
+
+        ArgumentCaptor<Email> email = ArgumentCaptor.forClass(Email.class);
+        verify(emails, times(2)).save(email.capture());
+        assertEquals("A customer paid for a cancelled order", email.getValue().getSubject());
+        assertTrue(email.getValue().getText().contains("KD-10001"));
+        assertTrue(email.getValue().getText().endsWith("http://shop/admin/orders/10001"));
+    }
+
+    @Test
+    void theSameLatePaymentTwiceSendsOnlyOneEmail() {
+        when(alerts.existsByKindAndOrderId(AlertKind.PAID_TOO_LATE, 10001L)).thenReturn(true);
+
+        service(Duration.ofHours(24)).paidTooLate(10001L);
+
+        verify(emails, never()).save(any());
+        verify(alerts, never()).save(any());
+    }
+
+    @Test
+    void theRefundEndsTheAlert() {
+        Alert late = new Alert(AlertKind.PAID_TOO_LATE, 10001L, "Paid too late");
+        when(alerts.findByKindAndOrderId(AlertKind.PAID_TOO_LATE, 10001L)).thenReturn(Optional.of(late));
+
+        service(Duration.ofHours(24)).refunded(10001L);
+
+        assertNotNull(late.getEndedAt());
     }
 
     private AlertService service(Duration remindAfter) {

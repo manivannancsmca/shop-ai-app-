@@ -40,13 +40,13 @@ public class AlertService {
     public void report(AlertKind kind, String text) {
         Alert alert = alertRepository.findByKindAndEndedAtIsNull(kind).orElse(null);
         if (alert == null) {
-            alertRepository.save(new Alert(kind, text));
-            sendToAdmins(kind.getTitle(), kind, text);
+            alert = alertRepository.save(new Alert(kind, text));
+            sendToAdmins(kind.getTitle(), alert);
             return;
         }
         alert.changeText(text);
         if (alert.needsReminder(remindAfter)) {
-            sendToAdmins("Reminder: " + kind.getTitle(), kind, text);
+            sendToAdmins("Reminder: " + kind.getTitle(), alert);
             alert.markSent();
         }
     }
@@ -57,10 +57,31 @@ public class AlertService {
         alertRepository.findByKindAndEndedAtIsNull(kind).ifPresent(Alert::end);
     }
 
+    /**
+     * A customer paid for an order that was already cancelled. This comes from an event and not from AlertJob,
+     * because the refund needs only some seconds: a check every minute would not see it.
+     */
+    @Transactional
+    public void paidTooLate(Long orderId) {
+        if (alertRepository.existsByKindAndOrderId(AlertKind.PAID_TOO_LATE, orderId)) {
+            return; // Kafka can deliver an event twice, but the admins get only one email
+        }
+        Alert alert = alertRepository.save(new Alert(AlertKind.PAID_TOO_LATE, orderId, "The customer paid for order KD-"
+                + orderId + " after it was cancelled. The money goes back automatically. "
+                + "If this alert is still there after some minutes, please look at the log of payment-service."));
+        sendToAdmins(AlertKind.PAID_TOO_LATE.getTitle(), alert);
+    }
+
+    /** The money is back. Most refunds have no alert, then nothing happens. */
+    @Transactional
+    public void refunded(Long orderId) {
+        alertRepository.findByKindAndOrderId(AlertKind.PAID_TOO_LATE, orderId).ifPresent(Alert::end);
+    }
+
     /** EmailJob sends the emails a few seconds later. */
-    private void sendToAdmins(String subject, AlertKind kind, String text) {
+    private void sendToAdmins(String subject, Alert alert) {
         for (String adminId : userClient.getAdminIds()) {
-            emailRepository.save(new Email(adminId, subject, text + "\n\n" + websiteUrl + kind.getPage()));
+            emailRepository.save(new Email(adminId, subject, alert.getText() + "\n\n" + websiteUrl + alert.getPage()));
         }
     }
 

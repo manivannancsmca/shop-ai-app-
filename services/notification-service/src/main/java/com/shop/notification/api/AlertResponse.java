@@ -9,6 +9,6 @@ public record AlertResponse(Long id, String title, String text, String page, Ins
 
     public static AlertResponse from(Alert alert) {
         return new AlertResponse(alert.getId(), alert.getKind().getTitle(), alert.getText(),
-                alert.getKind().getPage(), alert.getStartedAt(), alert.getEndedAt());
+                alert.getPage(), alert.getStartedAt(), alert.getEndedAt());
     }
 }

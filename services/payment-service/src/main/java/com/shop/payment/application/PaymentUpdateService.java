@@ -141,8 +141,9 @@ public class PaymentUpdateService {
                 log.info("Order {}: paid", payment.getOrderId());
             } else if (payment.getStatus() == PaymentStatus.CANCELLED || payment.getStatus() == PaymentStatus.FAILED) {
                 payment.requestRefund();
-                // Later phase: this line becomes an alert for the admin
-                log.warn("ALERT: order {} was paid after it was cancelled. Refund requested", payment.getOrderId());
+                // notification-service tells the admins
+                paymentEventService.saveEvent("PaidTooLate", payment);
+                log.warn("Order {}: paid after it was cancelled, refund requested", payment.getOrderId());
             }
         } else if (result == ProviderStatus.FAILED && payment.canBePaid()) {
             payment.fail();
