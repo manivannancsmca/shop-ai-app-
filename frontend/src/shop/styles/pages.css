@@ -160,6 +160,7 @@
   & .wish-moved { margin: 0; }
   & .wish-moved:not(:empty) { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--success-light); color: var(--primary-dark); font-weight: var(--weight-medium); }
   & .wish-card { position: relative; }
+  & .wish-card .button { gap: var(--space-1); padding-inline: var(--space-1); white-space: nowrap; }
   & .wish-gone { flex: 1; }
   & .wish-gone .picture { opacity: 0.45; }
   & .wish-remove { position: absolute; top: var(--space-2); right: var(--space-2); background: var(--surface); box-shadow: var(--shadow-sm); }
