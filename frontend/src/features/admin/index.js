@@ -1,6 +1,7 @@
 // All admin pages. router.jsx loads this file, and the styles, only for admins.
 import "./admin.css";
 import "./color.css"; // after admin.css, because it changes its colours
+import "./tabs.css";
 
 export { AdminAiPage } from "./AdminAiPage.jsx";
 export { AdminAlertsPage } from "./AdminAlertsPage.jsx";

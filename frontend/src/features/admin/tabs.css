@@ -1,0 +1,53 @@
+/*
+ * The tabs of the admin area: ListTabs.jsx, and the menu of the AI safety pages. The chosen tab is a filled, round button.
+ * This file is loaded after admin.css and color.css.
+ */
+.admin {
+  /* A list: the tabs are above the table */
+  & .list-tools:has(.list-tabs) { padding-bottom: var(--space-3); }
+  & .only-tabs { padding-top: var(--space-3); }
+  & :is(.list-tabs, nav.segments) { scroll-behavior: smooth; }
+  & .list-box .list-tabs { gap: 2px; margin-block: -0.75rem; padding-block: 0.75rem; } /* space for the shadow, without moving anything */
+
+  /* A switch: a few tabs in a round box, for example in the head of a card */
+  & .segments { padding: 4px; border-radius: var(--radius-round); }
+  & .segments .list-tabs { border-radius: var(--radius-round); }
+
+  & :is(.list-box, .segments) .list-tabs button, & .safety nav.segments a { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.25rem; padding: 0 0.8rem; border: 0; border-radius: var(--radius-round); color: #3c4d45; font-weight: var(--weight-medium); line-height: 1.3; white-space: nowrap; transition: background-color 0.15s, color 0.15s, box-shadow 0.15s; }
+  & :is(.list-box, .list-page) .list-tabs button { padding: 0 0.6rem; }
+  & .segments .list-tabs button, & .safety nav.segments a { min-height: 2rem; }
+  & :is(.list-box, .segments) .list-tabs button:hover, & .safety nav.segments a:hover { background: var(--leaf-light); color: var(--primary-dark); }
+  & .segments .list-tabs button:hover, & .safety nav.segments a:hover { background: rgb(255 255 255 / 0.75); }
+  & :is(.list-box, .segments) .list-tabs button[aria-pressed="true"], & .safety nav.segments a[aria-current] { background: linear-gradient(100deg, #1e7c2e, #0b7268); color: var(--text-on-dark); box-shadow: 0 3px 8px rgb(5 52 32 / 0.22); }
+
+  /* The number of waiting things in a tab */
+  & :is(.list-tabs, nav.segments) .menu-count { background: var(--accent-dark); color: var(--text-on-dark); }
+  & :is([aria-pressed="true"], [aria-current]) > .menu-count { background: var(--surface); color: var(--primary-dark); }
+}
+
+/* Fingers need more space than a mouse */
+@media (pointer: coarse) or (max-width: 48rem) {
+  .admin {
+    & .list-box .list-tabs button { min-height: 2.75rem; padding: 0 var(--space-4); }
+    & .segments .list-tabs button, & .safety nav.segments a { min-height: 2.5rem; }
+  }
+}
+
+/* If there are more tabs than space, the row fades out at the side where it continues. A browser without this shows no fade */
+@supports (animation-timeline: scroll(self inline)) {
+  @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @keyframes tabs-fade {
+    0% { --fade-start: 0px; --fade-end: 2.5rem; }
+    10%, 90% { --fade-start: 2.5rem; --fade-end: 2.5rem; }
+    100% { --fade-start: 2.5rem; --fade-end: 0px; }
+  }
+  .admin :is(.list-tabs, .safety nav.segments) {
+    mask-image: linear-gradient(90deg, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    animation: tabs-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin :is(.list-tabs, nav.segments) { scroll-behavior: auto; }
+}

@@ -1,6 +1,7 @@
-import { NavLink } from "react-router";
+import { NavLink, useLocation } from "react-router";
 import { formatNumber } from "../../../shared/formatters.js";
 import { useAdminList } from "../adminHooks.js";
+import { useChosenInView } from "../useChosenInView.js";
 
 /**
  * The frame of all pages of "AI safety": the menu at the top, the list, and a box with the most important numbers.
@@ -25,11 +26,12 @@ export function SafetyPage({ title, side, above, children }) {
 }
 
 function SafetyMenu() {
+  const row = useChosenInView(useLocation().pathname);
   // The bell asks for the same flagged answers, so this is no extra call
   const { data: flagged } = useAdminList("/api/admin/ai/flagged-answers", "checked=false&size=1");
   const { data: picked } = useAdminList("/api/admin/ai/picked-answers", "size=1");
   return (
-    <nav className="segments" aria-label="AI safety">
+    <nav className="segments" aria-label="AI safety" ref={row}>
       <NavLink to="/admin/ai-safety" end>
         Flagged answers <Waiting list={flagged} />
       </NavLink>
