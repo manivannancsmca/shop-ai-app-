@@ -22,7 +22,7 @@
   & .hero h1 { margin-bottom: var(--space-1); }
   & .hero p { margin-bottom: var(--space-3); }
   & .hero-picture svg { max-height: 10rem; }
-  & .home-products:has(.loading) { min-height: 17rem; } /* so the page does not jump when the products are there */
+  & .home-products:has(.loading) { min-height: 13.5rem; } /* so the page does not jump when the products are there */
   & .hero .hero-badge { width: 5rem; height: 5rem; font-size: 0.75rem; }
   & .hero-points { margin-top: var(--space-3); }
   & .category-list .picture { width: min(100%, 6rem); padding: var(--space-2); }
@@ -30,25 +30,26 @@
   & .promo p { margin-bottom: var(--space-2); }
   & .trust-list .icon { width: 1.8rem; height: 1.8rem; }
 
-  /* Product cards */
-  & .product-grid { grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr)); gap: var(--space-3); }
+  /* Product cards. The low picture saves the most space, so more products are on the screen */
+  & .product-grid { grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); gap: var(--space-2); }
   & .home-products .product-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   & .product-card .picture { padding: var(--space-2); }
-  & .product-card-text { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: var(--space-2); padding: var(--space-2) var(--space-2) 0; }
+  & .product-card .picture :is(svg, img) { aspect-ratio: 2.2; }
+  & .product-card-text { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: var(--space-2); padding: 0.35rem var(--space-2) 0; }
   & .product-card-text > * { grid-column: 1 / -1; }
   & .product-card h3 { font-size: var(--text-sm); line-height: 1.3; }
   & .product-card p { margin: 0; font-size: var(--text-xs); }
   /* The price and the stock share one line */
   & .product-card .price { grid-area: 3 / 1; font-size: var(--text-md); }
   & .product-card .stock { grid-area: 3 / 2; justify-self: end; text-align: end; }
-  & .product-card-action { padding: var(--space-2); }
+  & .product-card-action { padding: 0.35rem var(--space-2) var(--space-2); }
 
   /* Search page: the smallest cards, because customers compare many products here */
   & .search-layout { grid-template-columns: 11rem minmax(0, 1fr); gap: var(--space-4); }
   & .search-layout .filters { padding: var(--space-3); }
   & .search-layout .section-title { margin-bottom: var(--space-2); }
   & .search-layout .product-grid { grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: var(--space-2); }
-  & .search-layout .product-card .picture { aspect-ratio: 3 / 2; padding: var(--space-1); }
+  & .search-layout .product-card .picture { padding: var(--space-1); }
   & .search-layout .product-card-text { padding: var(--space-1) 0.35rem 0; column-gap: var(--space-1); }
   & .search-layout .product-card-action { padding-block: var(--space-1); }
 
@@ -70,7 +71,7 @@
   .shop {
     & .button { min-height: 2.4rem; }
     & .button-small { min-height: 2rem; }
-    & .search-layout .product-card .button { min-height: 1.75rem; }
+    & .product-card .button { min-height: 1.75rem; padding-block: 0; }
     & .category-bar a { min-height: 2.3rem; }
     & .search-box input { min-height: 2.4rem; }
     & .header-links a { min-height: 2.4rem; }
@@ -88,14 +89,14 @@
 @media (max-width: 48rem) {
   .shop {
     & .search-layout, & .product-layout { grid-template-columns: minmax(0, 1fr); }
-    & .product-grid, & .search-layout .product-grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+    & .product-grid, & .search-layout .product-grid { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
     & .promo { grid-template-columns: 1fr minmax(0, 6rem); }
     & .product-layout > .picture :is(svg, img) { max-height: 13rem; }
   }
 }
 @media (max-width: 40rem) {
   .shop {
-    & .home-products .product-grid { position: relative; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 9.25rem; margin-inline: calc(-1 * var(--space-4)); padding: 3px var(--space-4) var(--space-2); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--space-4); scrollbar-width: none; }
+    & .home-products .product-grid { position: relative; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 8.25rem; margin-inline: calc(-1 * var(--space-4)); padding: 3px var(--space-4) var(--space-2); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--space-4); scrollbar-width: none; }
     & .home-products .product-grid > * { scroll-snap-align: start; }
   }
 }
