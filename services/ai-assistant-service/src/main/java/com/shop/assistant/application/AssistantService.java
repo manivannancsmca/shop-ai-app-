@@ -77,6 +77,11 @@ public class AssistantService {
             chatRepository.add(customerId, chatId, question, answer.text());
             return answer;
         }
+        if (MoneyRequest.matches(question)) {
+            Answer answer = Answer.withProducts(MoneyRequest.ANSWER, List.of()).withSupport(question);
+            chatRepository.add(customerId, chatId, question, answer.text());
+            return answer;
+        }
         if (!freePlaces.tryAcquire()) {
             throw new LimitReachedException("ASSISTANT_BUSY", "Ask Kadai is busy. Please try again in a minute.");
         }
@@ -209,7 +214,7 @@ public class AssistantService {
 
     /** "Can I return it?" The model found the rule. The customer gets its full text, with all conditions. */
     private Answer answerWithFullRule(String answerOfModel, FoundRules rules) {
-        Evidence rule = knowledgeService.findBestSource(answerOfModel, rules.evidence());
+        Evidence rule = knowledgeService.findBestSource(answerOfModel, rules.question(), rules.evidence());
         if (rule == null) {
             return pleaseReadOurRules(rules); // only "Yes." A customer must not trust this
         }

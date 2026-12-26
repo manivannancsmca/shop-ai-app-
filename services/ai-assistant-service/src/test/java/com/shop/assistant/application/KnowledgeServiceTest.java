@@ -7,10 +7,12 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 class KnowledgeServiceTest {
 
@@ -69,5 +71,31 @@ class KnowledgeServiceTest {
                 "2 to 4 days in big cities, and 4 to 7 days in all other places.")) {
             assertEquals(answer, service.addOtherCase(answer, sources));
         }
+    }
+
+    @Test
+    void howToCancelGetsOnlyTheSectionAboutIt() {
+        Evidence address = new Evidence(1L, 1, "Delivery", "Change the address",
+                "Cancel the order before it is shipped, and order again with the right address.");
+        Evidence cancel = new Evidence(2L, 1, "Payment", "Cancel an order",
+                "You can cancel an order on its page until we ship it.");
+        when(client.search(anyString())).thenReturn(List.of(address, cancel));
+
+        assertEquals(List.of(cancel),
+                service.findRules("How can I cancel my order before it is shipped?", List.of()).evidence());
+        // This asks for the money, so the model gets everything
+        assertEquals(List.of(address, cancel),
+                service.findRules("How can I get my money after I cancel an order?", List.of()).evidence());
+    }
+
+    @Test
+    void theWordsOfTheQuestionDecideBetweenTwoGoodSources() {
+        Evidence time = new Evidence(1L, 1, "Returns", "Time to return",
+                "You can return a product within 10 days after the delivery.");
+        Evidence packed = new Evidence(2L, 1, "Warranty", "Packed food",
+                "Every pack has a date. If it is too old, you can return it within 10 days after the delivery.");
+
+        assertEquals(packed, service.findBestSource("You can return it within 10 days after the delivery.",
+                "The date on the pack is over. What can I do?", List.of(time, packed)));
     }
 }

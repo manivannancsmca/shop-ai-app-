@@ -13,13 +13,13 @@ class PermissionQuestionTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"Can I return it?", "I opened the pack. can I send it back?", "May I cancel?",
-            "Is it possible to pay with UPI?"})
+            "Is it possible to pay with UPI?", "The date on the pack is over. What can I do?"})
     void asksIfItIsAllowed(String question) {
         assertTrue(PermissionQuestion.matches(question));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"How can I pay?", "Where can I find the invoice?", "What can I do?", "What does delivery cost?"})
+    @ValueSource(strings = {"How can I pay?", "Where can I find the invoice?", "What can I buy?", "What does delivery cost?"})
     void asksForSomethingElse(String question) {
         assertFalse(PermissionQuestion.matches(question));
     }

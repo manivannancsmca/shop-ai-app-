@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -21,6 +22,8 @@ public class KnowledgeService {
     /** Prices and stock change all the time. They never come from documents. */
     private static final Pattern PRICE_OR_STOCK =
             Pattern.compile("\\b(price|much|cheaper|stock|available)\\b", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern HOW_TO = Pattern.compile("^how (?:can|do|should) i (\\w+)", Pattern.CASE_INSENSITIVE);
 
     private static final int SHORT_QUESTION = 8; // words
 
@@ -42,7 +45,26 @@ public class KnowledgeService {
         if (!oldMessages.isEmpty() && isPriceOfLastProduct(question)) {
             return new FoundRules(question, "", List.of());
         }
-        return new FoundRules(question, "", knowledgeClient.search(question));
+        return new FoundRules(question, "", keepNamedSection(question, knowledgeClient.search(question)));
+    }
+
+    /**
+     * "How can I cancel my order?" has all words of the title "Cancel an order". So this section is the answer,
+     * and the model must not mix it with others that only talk about cancelling too.
+     * The verb must be in the title: "How can I get my money after I cancel an order?" asks for something else.
+     */
+    private List<Evidence> keepNamedSection(String question, List<Evidence> evidence) {
+        Matcher howTo = HOW_TO.matcher(question.strip());
+        if (!howTo.find()) {
+            return evidence;
+        }
+        String verb = howTo.group(1).toLowerCase();
+        Set<String> questionWords = getWords(question);
+        List<Evidence> named = evidence.stream()
+                .filter(part -> getWords(part.section()).contains(verb))
+                .filter(part -> questionWords.containsAll(getWords(part.section())))
+                .toList();
+        return named.isEmpty() ? evidence : named;
     }
 
     private boolean isFollowUp(String question) {
@@ -106,15 +128,18 @@ public class KnowledgeService {
         return Arrays.stream(text.split("\\D+")).filter(number -> !number.isEmpty()).collect(Collectors.toSet());
     }
 
-    /** The one part that has the most words in common with the answer. Null if the answer is only "Yes." */
-    public Evidence findBestSource(String answer, List<Evidence> evidence) {
+    /**
+     * The one part that has the most words in common with the answer. If two parts have the same number,
+     * the words of the question decide. Null if the answer is only "Yes."
+     */
+    public Evidence findBestSource(String answer, String question, List<Evidence> evidence) {
         Evidence best = null;
-        long most = 0;
         for (Evidence part : evidence) {
             long count = countSameWords(answer, part);
-            if (count > most) {
+            long most = best == null ? 0 : countSameWords(answer, best);
+            if (count > most || best != null && count == most
+                    && countSameWords(question, part) > countSameWords(question, best)) {
                 best = part;
-                most = count;
             }
         }
         return best;
