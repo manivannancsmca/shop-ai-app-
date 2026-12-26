@@ -272,6 +272,12 @@
   & .small-form .field input { min-height: 3.1rem; background-color: var(--surface-soft); }
   & .small-form .field input:focus { border-color: var(--primary); background-color: var(--surface); }
   & .small-form .button { min-height: 3.1rem; margin: var(--space-2) 0 0; font-size: var(--text-lg); }
+  & .auth-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; margin-bottom: var(--space-4); border-radius: 50%; background: var(--primary-light); color: var(--primary); }
+  & .auth-icon .icon { width: 1.6rem; height: 1.6rem; }
+  & .small-form h1 + p { overflow-wrap: anywhere; }
+  & .auth-steps { display: grid; gap: var(--space-3); margin: 0 0 var(--space-4); padding: 0; list-style: none; counter-reset: step; }
+  & .auth-steps li { display: flex; align-items: center; gap: var(--space-3); counter-increment: step; }
+  & .auth-steps li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--primary-light); color: var(--primary-dark); font-size: var(--text-sm); font-weight: var(--weight-bold); }
   & .new-password { margin-bottom: var(--space-3); }
   & .new-password .password-field { margin-bottom: var(--space-2); }
   & .new-password progress { display: block; width: 100%; height: 0.3rem; }
