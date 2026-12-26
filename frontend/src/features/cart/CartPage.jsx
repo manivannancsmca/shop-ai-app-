@@ -20,11 +20,15 @@ export function CartPage() {
   if (!cart) {
     return <Loading />;
   }
+  const pieces = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   return (
     <>
       <title>Cart | Kadai</title>
-      <div className="cart-head">
-        <h1>Cart and checkout</h1>
+      <div className="cart-head cart-title">
+        <h1>
+          Cart and checkout
+          {pieces > 0 && <span className="cart-pieces">{pieces === 1 ? "1 piece" : `${pieces} pieces`}</span>}
+        </h1>
         {cart.items.length > 0 && (
           <Link className="more-link" to="/search">
             Continue shopping <Icon name="arrow" />
@@ -60,10 +64,6 @@ function CartItems({ items }) {
               ) : (
                 <p className="stock stock-out">No longer sold. Please remove it.</p>
               )}
-              <button type="button" className="link-button" aria-label={`Remove ${item.name}`} disabled={isBusy}
-                onClick={() => removeItem.mutate(item.productId)}>
-                Remove
-              </button>
             </ProductLine>
             <QuantityPicker name={item.name} quantity={item.quantity} disabled={isBusy || !item.canBeBought}
               onChange={(quantity) => setQuantity.mutate({ productId: item.productId, quantity })} />
@@ -71,6 +71,10 @@ function CartItems({ items }) {
               <strong>{formatPrice(item.price * item.quantity)}</strong>
               {item.quantity > 1 && <p className="quiet">{formatPrice(item.price)} each</p>}
             </div>
+            <button type="button" className="cart-remove" aria-label={`Remove ${item.name}`} title="Remove" disabled={isBusy}
+              onClick={() => removeItem.mutate(item.productId)}>
+              <Icon name="close" />
+            </button>
           </li>
         ))}
       </ul>
