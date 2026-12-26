@@ -68,9 +68,10 @@ public class AccountService {
     /**
      * Deletes everything that we know here. The other services delete their part when they get the event.
      * We ask for the password again, because somebody else could sit at the open page.
+     * @return the deleted customer, for the last email
      */
     @Transactional
-    public void delete(String customerId, String password) {
+    public User delete(String customerId, String password) {
         User customer = findCustomer(customerId);
         checkPassword(customer, password);
         if (orderClient.countUnfinished(customerId) > 0) {
@@ -83,6 +84,7 @@ public class AccountService {
         userRepository.delete(customer);
         customerEventService.customerDeleted(customerId);
         log.info("Customer {} deleted the account", customerId);
+        return customer;
     }
 
     /** The access token of a blocked customer still works for some minutes. It must not change anything here. */

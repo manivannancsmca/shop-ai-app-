@@ -40,7 +40,7 @@ class AccountServiceTest {
 
     @Test
     void deletesTheAccountAndTellsTheOthers() {
-        service.delete("ann", "correct-password");
+        assertEquals(ann, service.delete("ann", "correct-password"));
 
         verify(refreshTokens).deleteByUser(ann);
         verify(resetTokens).deleteByUser(ann);

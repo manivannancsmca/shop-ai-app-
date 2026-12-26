@@ -2149,6 +2149,20 @@ the tab, the customer and the search that you chose, and they count all pages of
 
 **Read the code in this order.** `AdminPaymentService.sumPayments` and `PaymentRepository` in `payment-service`, then `PaymentSums.jsx` on the website.
 
+## Phase 63: the last email after an account is deleted
+
+A customer who deletes the account now gets one last email: "Your account is deleted". If somebody else did it, the customer notices it.
+
+**Why not with the event, like the other emails?** For those, `notification-service` asks `identity-service` for the address. Here the account is already gone, and
+the address must never be in an event, because Kafka keeps it for 30 days. So `identity-service` calls `notification-service` directly, the same way as
+for "Forgot password". Nobody saves the address.
+
+- **First the account, then the email.** If an order is not finished, the account stays and there is no email.
+- **We try only once.** If the mail server is down, the account is deleted anyway, and the log of `identity-service` has a warning. To try again, we would have
+  to keep the address.
+
+**Read the code in this order.** `AuthController.deleteAccount` and `AccountDeletedEmailService` in `identity-service`, then `InternalEmailController` in `notification-service`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -3002,7 +3016,7 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 
 If the mail server is down for a moment, the warning about a new email address comes later. If the customer used the link before that, it goes to the new address. An admin cannot change the password on the website, only with "Forgot password".
 
-A deleted account is still in old backups, until you delete them. An access token that is already open works for up to 15 minutes after the deletion. The customer gets no email about it.
+A deleted account is still in old backups, until you delete them. An access token that is already open works for up to 15 minutes after the deletion. If the mail server is down in that moment, the customer gets no email about it.
 
 The file with the token keys is not encrypted. In production, a key store should keep them. All services must be new before the first change of the key: an older `identity-service` cannot read the file with two keys.
 

@@ -15,6 +15,9 @@ public class HttpNotificationClient implements NotificationClient {
     private record LinkEmail(String email, String fullName, String link) {
     }
 
+    private record AccountDeletedEmail(String email, String fullName) {
+    }
+
     private final RestClient restClient;
     private final TokenService tokenService;
 
@@ -38,7 +41,12 @@ public class HttpNotificationClient implements NotificationClient {
         }
     }
 
-    private void send(String address, LinkEmail email) {
+    @Override
+    public void sendAccountDeletedEmail(String email, String fullName) {
+        send("/internal/account-deleted-emails", new AccountDeletedEmail(email, fullName));
+    }
+
+    private void send(String address, Object email) {
         restClient.post().uri(address)
                 .headers(headers -> headers.setBearerAuth(tokenService.createServiceToken("identity-service")))
                 .body(email)

@@ -1,5 +1,6 @@
 package com.shop.identity.api;
 
+import com.shop.identity.application.AccountDeletedEmailService;
 import com.shop.identity.application.AccountService;
 import com.shop.identity.application.AuthService;
 import com.shop.identity.application.IdentityProperties;
@@ -37,11 +38,14 @@ public class AuthController {
 
     private final AuthService authService;
     private final AccountService accountService;
+    private final AccountDeletedEmailService accountDeletedEmailService;
     private final IdentityProperties properties;
 
-    public AuthController(AuthService authService, AccountService accountService, IdentityProperties properties) {
+    public AuthController(AuthService authService, AccountService accountService,
+                          AccountDeletedEmailService accountDeletedEmailService, IdentityProperties properties) {
         this.authService = authService;
         this.accountService = accountService;
+        this.accountDeletedEmailService = accountDeletedEmailService;
         this.properties = properties;
     }
 
@@ -96,7 +100,8 @@ public class AuthController {
     @PostMapping("/delete-account")
     public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal Jwt login,
                                               @Valid @RequestBody DeleteAccountRequest request) {
-        accountService.delete(login.getSubject(), request.password());
+        User deleted = accountService.delete(login.getSubject(), request.password());
+        accountDeletedEmailService.send(deleted.getEmail(), deleted.getFullName());
         return deleteCookie();
     }
 
