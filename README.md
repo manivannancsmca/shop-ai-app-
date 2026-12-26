@@ -1580,6 +1580,35 @@ the backups on it are gone too. For another computer you also need `infra\.env` 
 
 **Read the code in this order.** The service `backup` in `infra/docker-compose.yml`, then `scripts/backup-shop.cmd` and `scripts/restore-shop.cmd`.
 
+## Phase 39: GitHub tests every change
+
+We have many tests, but a person must remember to run them. Now GitHub does it after every push, on its own computers. This is called a pipeline, or CI ("continuous integration").
+
+```
+git push --> GitHub reads .github/workflows/tests.yml --> 15 jobs at the same time --> green or red
+                 13 x service:  run the unit tests, build the JAR file
+                 website:       run the tests, build the pages, look for libraries with security problems
+                 scripts:       test the rules of the AI tests, compare the event schemas, check docker-compose.yml
+```
+
+See the result at https://github.com/manivannancsmca/shop-ai-app-/actions. On the start page of the project, a green check or a red cross is next to the last commit.
+If something is red, GitHub sends an email to the person who pushed.
+
+**Why one job for each service?** Each service is its own Maven project, so it can be built alone. If one fails, the others still finish, and you see at once which one is broken.
+
+**Why does this work without MySQL and Kafka?** Our unit tests need no database. This makes them fast. But they do not see if the services work together, so we still try the real shop by hand.
+
+**Why compare the schemas?** Each service has its own copy of the event schemas, for example `OrderEvent.avsc`. If somebody changes only one copy, all unit tests are still green, but
+the running shop has a problem. `scripts/check-schemas.mjs` finds it. If a new schema does not fit to old events, Schema Registry still refuses it when the shop runs.
+
+**No passwords.** The tests need no password, so GitHub knows none of ours. The jobs may only read the code.
+
+**The AI tests do not run there.** They need the whole shop and two AI models. Run `scripts\run-ai-tests.cmd` on your computer after a change of the AI.
+
+**Security problems in Java libraries.** GitHub can tell you about them: open the project on GitHub, then **Settings**, **Advanced Security**, and switch on **Dependabot alerts**.
+
+**Read the code in this order.** `.github/workflows/tests.yml`, then `scripts/check-schemas.mjs`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2010,6 +2039,16 @@ Do this every three months. A backup that nobody has tried is only a hope.
 8. Open http://localhost:5173/orders and sign in again. The first order is there, and the second one is gone. Place a new order and pay it: everything works.
 9. To get the second order back, do steps 4 to 7 with the file `before-restore-...tar.gz`.
 
+## Try it: GitHub tests every change
+
+1. Open https://github.com/manivannancsmca/shop-ai-app-/actions and click the newest run. It shows all 15 jobs.
+2. Click a job, for example `order-service`, and open the step `Run bash mvnw -B -ntp package`. At the end, you see the number of tests.
+3. Make a test branch: `git switch -c try-tests`. Open `services/cart-service/src/main/avro/ProductEvent.avsc` and change the name of one field.
+4. Commit and push it: `git commit -am "Try the tests"` and `git push -u origin try-tests`. After some minutes, the run is red.
+5. Go back and delete the branch: `git switch main`, `git branch -D try-tests` and `git push origin --delete try-tests`.
+
+You can run the same on your computer. Close the window of a service first, then run `mvnw.cmd test` in its folder. In `frontend`: `npm test`. In the project folder: `node scripts\check-schemas.mjs`.
+
 ## Try it: an application stops
 
 1. Close the window of `payment-service`. Wait 4 minutes.
@@ -2307,6 +2346,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
 ## Not ready yet
+
+GitHub only tests. It does not start the shop, does not test in a browser and does not install a new version anywhere.
 
 A restore brings the shop back to one moment. Orders and payments after the backup are gone, but a real payment provider still has the money, so compare the two lists after
 a restore. Nobody gets an email if a backup fails, so look into the folder `backups` sometimes.

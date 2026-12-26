@@ -1,0 +1,89 @@
+# GitHub runs this file after every push, on its own computers. It builds and tests everything.
+# The result is at https://github.com/manivannancsmca/shop-ai-app-/actions
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:   # adds the button "Run workflow" on the page
+
+# These jobs only read our code
+permissions:
+  contents: read
+
+# A new push stops the older run of the same branch
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+
+  # One job for each Spring Boot application. They run at the same time.
+  service:
+    name: ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false   # if one service fails, we still want to see the others
+      matrix:
+        service:
+          - ai-assistant-service
+          - ai-governance-service
+          - api-gateway
+          - cart-service
+          - commerce-mcp-server
+          - identity-service
+          - inventory-service
+          - notification-service
+          - order-service
+          - payment-service
+          - product-command-service
+          - product-query-service
+          - rag-service
+    defaults:
+      run:
+        working-directory: services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven   # keeps the downloaded libraries for the next run
+          cache-dependency-path: services/${{ matrix.service }}/pom.xml
+      # "package" runs the tests and then builds the JAR file
+      - run: bash mvnw -B -ntp package
+
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      # Fails if a library has a known serious security problem
+      - run: npm audit --audit-level=high
+
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test ai-tests/check.test.mjs
+      - run: node scripts/check-schemas.mjs
+      # Is the file for Docker correct? It needs a .env file, so we use the example.
+      - run: |
+          cp infra/.env.example infra/.env
+          docker compose --project-directory infra config --quiet
