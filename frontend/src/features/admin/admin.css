@@ -113,7 +113,7 @@
   & .list-page .list-foot { padding: var(--space-2) var(--space-4); }
   & .list-page th { padding-block: var(--space-2); }
   & .list-page td { padding-block: 0.6rem; font-size: var(--text-sm); }
-  & .stock-list .link-button::after { content: ""; position: absolute; inset: 0; } /* a click anywhere in the row */
+  & :is(.stock-list, .question-list) .link-button::after { content: ""; position: absolute; inset: 0; } /* a click anywhere in the row */
   & .return-list td:first-child { white-space: nowrap; }
   & .return-list td:first-child a::after { content: none; } /* this row has buttons, so only the link opens the order */
   & .dialog-buttons .button { width: auto; margin: 0; }
@@ -129,6 +129,9 @@
   & .side-panel.closing { animation: panel-out 0.2s ease-in forwards; animation-duration: 0.2s !important; }
   & .side-panel.closing::backdrop { opacity: 0; transition: opacity 0.2s; }
   & .side-panel.narrow { width: min(29rem, 100%); }
+  & .question-list .link-button { font-weight: var(--weight-bold); text-decoration: none; }
+  & .panel-body > .question-box { margin: 0 0 var(--space-4); }
+  & .question-box p { margin: 0; }
   & .customer-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   & .customer-panel > * { margin: 0; }
   & .customer-panel .button-red { width: auto; margin: 0; }
@@ -523,6 +526,13 @@
   .admin .customer-panel td { white-space: nowrap; }
   .admin .customer-panel td p { display: inline; margin-left: var(--space-2); }
 }
+/* Each question in one line */
+@media (width > 48rem) {
+  .admin .question-list {
+    & td { white-space: nowrap; }
+    & td:nth-child(2) { width: 80%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  }
+}
 /* Each product of the stock in one line */
 @media (width > 48rem) {
   .admin .stock-list {
@@ -671,6 +681,11 @@
     /* Product and level, available, reserved and the button */
     & .stock-list tr { grid-template: "product product level" "available reserved change" / auto auto 1fr; align-items: center; }
     & .stock-list td { font-size: var(--text-sm); }
+    & .question-list tr { grid-template: "number status" "text text" "date date" / 1fr auto; align-items: center; }
+    & .question-list td:nth-child(1) { grid-area: number; }
+    & .question-list td:nth-child(2) { grid-area: text; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+    & .question-list td:nth-child(3) { grid-area: date; color: var(--text-secondary); font-size: var(--text-sm); }
+    & .question-list td:nth-child(4) { grid-area: status; }
     & .stock-list td:nth-child(1) { grid-area: product; font-size: var(--text-md); }
     & .stock-list td:nth-child(2) { grid-area: available; }
     & .stock-list td:nth-child(3) { grid-area: reserved; }

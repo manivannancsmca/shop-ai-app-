@@ -14,12 +14,12 @@ export function SidePanel({ label, isNarrow, onClosed, children }) {
 
   useEffect(() => {
     if (!dialog.current.open) dialog.current.showModal();
-    dialog.current.querySelector("[data-focus]")?.focus();
+    (dialog.current.querySelector("[data-focus]") ?? dialog.current.querySelector(".panel-head > button"))?.focus();
   }, []);
 
   // The new product takes the place of its form, and the button with the focus is gone
   useEffect(() => {
-    if (!dialog.current.contains(document.activeElement)) dialog.current.querySelector("button").focus();
+    if (!dialog.current.contains(document.activeElement)) dialog.current.querySelector(".panel-head > button").focus();
   }, [label]);
 
   useEffect(() => {

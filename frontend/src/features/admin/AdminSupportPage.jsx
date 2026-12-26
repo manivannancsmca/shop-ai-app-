@@ -1,90 +1,100 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { Field } from "../../shared/Field.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { SUPPORT_TITLES, SUPPORT_TONES } from "../support/supportTexts.js";
-import { useAdminChange, useQuestions } from "./adminHooks.js";
+import { useQuestions } from "./adminHooks.js";
+import { AnswerQuestion } from "./AnswerQuestion.jsx";
 import { Badge } from "./Badge.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
+import { ListSearch } from "./ListSearch.jsx";
+import { SidePanel } from "./SidePanel.jsx";
+import { useWaitingTabs } from "./waitingTabs.jsx";
 
 const TABS = [["", "All"], ...Object.entries(SUPPORT_TITLES)];
 
-/** Questions of customers that "Ask Kadai" could not answer. */
+/**
+ * Questions of customers that "Ask Kadai" could not answer.
+ * On a big screen the page is as high as the window, and only the rows of the table scroll.
+ */
 export function AdminSupportPage() {
   const address = useListAddress();
+  const { params, text, change } = address;
   const { data, error, isPlaceholderData } = useQuestions(address);
+  const [chosen, setChosen] = useState(null);
+  const [sent, setSent] = useState("");
+  const tabs = useWaitingTabs(TABS, (tab) => `/admin/support?status=${tab}`);
 
-  return (
-    <>
-      <title>Questions | Kadai admin</title>
-      <h1>Questions</h1>
-      <p className="quiet">
-        The customer gets your answer by email. Does the same question come often? Then write it into a{" "}
-        <Link to="/admin/documents">help document</Link>, and Ask Kadai can answer it.
-      </p>
-      <ListBox name="Questions" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        placeholder="Question number or words" list={data} emptyText="There are no questions here.">
-        <ul className="item-list" aria-busy={isPlaceholderData}>
-          {data?.requests.map((question) => (
-            <Question key={question.id} question={question} />
-          ))}
-        </ul>
-      </ListBox>
-    </>
-  );
-}
-
-function Question({ question }) {
-  const [isAnswering, setIsAnswering] = useState(false);
-  return (
-    <li>
-      <div className="item-head">
-        <strong>{question.number}</strong>
-        <Badge tone={SUPPORT_TONES[question.status]}>{SUPPORT_TITLES[question.status]}</Badge>
-        <span className="quiet">{formatDateTime(question.createdAt)}</span>
-        <Link to={`/admin/customers/${question.customerId}`}>Open the customer</Link>
-      </div>
-      <p className="review-text">{question.text}</p>
-      {question.kadaiAnswer && <p className="quiet review-text">Ask Kadai said: {question.kadaiAnswer}</p>}
-      {question.answer && (
-        <blockquote className="our-answer">
-          <p className="review-text">{question.answer}</p>
-          <p className="quiet">Our answer, {formatDateTime(question.answeredAt)}</p>
-        </blockquote>
-      )}
-      {!question.answer && isAnswering && <AnswerForm question={question} onClose={() => setIsAnswering(false)} />}
-      {!question.answer && !isAnswering && (
-        <button className="button button-small" aria-label={`Answer ${question.number}`} onClick={() => setIsAnswering(true)}>
-          Answer
-        </button>
-      )}
-    </li>
-  );
-}
-
-function AnswerForm({ question, onClose }) {
-  const answer = useAdminChange("POST", `/api/admin/support-requests/${question.id}/answer`);
-
-  function submit(event) {
-    event.preventDefault();
-    answer.mutate({ answer: new FormData(event.target).get("answer") });
+  function choose(question) {
+    setSent("");
+    setChosen(question);
   }
 
   return (
-    <form onSubmit={submit}>
-      <Field as="textarea" label={`Answer to ${question.number}`} name="answer" rows={4} maxLength={1000}
-        error={answer.error?.fieldErrors?.answer} autoFocus />
-      <ErrorMessage error={answer.error} />
-      <div className="row-actions">
-        <button className="button button-small" disabled={answer.isPending}>
-          Send answer
-        </button>
-        <button type="button" className="link-button" onClick={onClose}>
-          Cancel
-        </button>
+    <div className="list-page">
+      <title>Questions | Kadai admin</title>
+      <div className="ai-head">
+        <div>
+          <h1>Questions</h1>
+          {!sent && (
+            <p className="quiet ai-note">
+              The same question comes often? Write it into a <Link to="/admin/documents">help document</Link>, and Ask
+              Kadai can answer it.
+            </p>
+          )}
+          <p className="ai-note saved-note" role="status">{sent}</p>
+        </div>
+        <ListSearch name="Questions" placeholder="Question number or words" text={text}
+          onSearch={(q) => change({ q }, { replace: true })} />
       </div>
-    </form>
+      <ListBox name="Questions" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={tabs}
+        list={data} emptyText="There are no questions here.">
+        <QuestionRows key={params.toString()} questions={data?.requests} isOld={isPlaceholderData} onChoose={choose} />
+      </ListBox>
+      {chosen && (
+        <SidePanel label={`Question ${chosen.number}`} onClosed={() => setChosen(null)}>
+          {(close) => (
+            // Another admin can answer while the panel is open, so we take the newest one from the list
+            <AnswerQuestion question={data?.requests.find((question) => question.id === chosen.id) ?? chosen} close={close}
+              onSent={() => setSent(`Answer sent: ${chosen.number}.`)} />
+          )}
+        </SidePanel>
+      )}
+    </div>
+  );
+}
+
+function QuestionRows({ questions, isOld, onChoose }) {
+  return (
+    // tabIndex: the keyboard can scroll the list
+    <div className="table-box row-list question-list" tabIndex={0} role="group" aria-label="Questions" aria-busy={isOld}>
+      <table>
+        <thead>
+          <tr>
+            <th>Number</th>
+            <th>Question</th>
+            <th>Asked</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {questions.map((question) => (
+            // The button covers the row, so only a title on the row can show a text that is cut
+            <tr key={question.id} title={question.text}>
+              <td>
+                <button className="link-button" onClick={() => onChoose(question)}>
+                  {question.number}
+                </button>
+              </td>
+              <td>{question.text}</td>
+              <td>{formatDateTime(question.createdAt)}</td>
+              <td>
+                <Badge tone={SUPPORT_TONES[question.status]}>{SUPPORT_TITLES[question.status]}</Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
