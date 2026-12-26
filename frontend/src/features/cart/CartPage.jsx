@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
@@ -52,17 +53,25 @@ export function CartPage() {
   );
 }
 
+const FIRST_ITEMS = 3; // of a long cart. So the address is not far down
+
 function CartItems({ items }) {
+  const [showsAll, setShowsAll] = useState(false);
   const stock = useStock(items.map((item) => item.productId));
   const setQuantity = useSetQuantity();
   const removeItem = useRemoveItem();
   const isBusy = setQuantity.isPending || removeItem.isPending;
 
+  const isLong = items.length > FIRST_ITEMS + 1; // a button for only one more product is not worth it
+  // A product with a problem is never hidden
+  const hasProblem = (item) => !item.canBeBought || (stock && (stock.get(item.productId) ?? 0) < item.quantity);
+  const shown = isLong && !showsAll ? items.filter((item, i) => i < FIRST_ITEMS || hasProblem(item)) : items;
+
   return (
     <section className="cart-step">
       <h2>Your products</h2>
       <ul className="cart-items">
-        {items.map((item) => (
+        {shown.map((item) => (
           <li key={item.productId}>
             <ProductLine name={item.name} photoId={item.photoId}>
               <Link to={`/products/${item.productId}`}>{item.name}</Link>
@@ -83,6 +92,11 @@ function CartItems({ items }) {
           </li>
         ))}
       </ul>
+      {isLong && (
+        <button type="button" className="cart-more" aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}>
+          {showsAll ? "Show fewer products" : `Show all ${items.length} products`} <Icon name="down" />
+        </button>
+      )}
       <ErrorMessage error={setQuantity.error ?? removeItem.error} />
     </section>
   );

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
@@ -9,7 +9,7 @@ import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { CouponBox } from "./CouponBox.jsx";
-import { useCoupon } from "./orderHooks.js";
+import { useCoupon, useOrders } from "./orderHooks.js";
 
 /** The address and the order summary. "children" is the list of products in the cart. */
 export function CheckoutForm({ cart, children }) {
@@ -65,6 +65,20 @@ export function CheckoutForm({ cart, children }) {
     },
   });
 
+  // Show what is wrong. On a phone, the button is always visible, but the error can be somewhere else on the page
+  const form = useRef(null);
+  const errorBox = useRef(null);
+  useEffect(() => {
+    if (placeOrder.error) {
+      const wrongField = form.current.querySelector("[aria-invalid=true]");
+      if (wrongField) {
+        wrongField.focus();
+      } else {
+        errorBox.current.scrollIntoView({ block: "nearest" });
+      }
+    }
+  }, [placeOrder.error]);
+
   function submit(event) {
     event.preventDefault();
     placeOrder.mutate({ cartKey, address: Object.fromEntries(new FormData(event.target)) });
@@ -80,12 +94,23 @@ export function CheckoutForm({ cart, children }) {
   const canOrder = cart.items.every((item) => item.canBeBought) && !coupon.isFetching;
   const fieldError = (name) => placeOrder.error?.fieldErrors?.[`address.${name}`];
 
+  const orderButton = isSignedIn ? (
+    <Button disabled={!canOrder || placeOrder.isPending}>{placeOrder.isPending ? "One moment..." : "Place order"}</Button>
+  ) : (
+    <Button as={Link} to="/sign-in" state={{ from: "/cart", message: "Sign in to place your order." }}>
+      Sign in to order
+    </Button>
+  );
+
   return (
-    <form className="checkout-layout" onSubmit={submit}>
+    <form className="checkout-layout" ref={form} onSubmit={submit}>
       <div>
         {children}
         <section className="cart-step address-card">
-          <h2>Delivery address</h2>
+          <div className="address-head">
+            <h2>Delivery address</h2>
+            {isSignedIn && <LastAddressButton form={form} />}
+          </div>
           {isSignedIn ? (
             <div className="address-fields">
               <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} error={fieldError("fullName")} />
@@ -100,7 +125,9 @@ export function CheckoutForm({ cart, children }) {
                 title="6 digits" placeholder="6 digits" error={fieldError("pinCode")} />
             </div>
           ) : (
-            <p className="quiet">Sign in first. Then you can enter your address here.</p>
+            <p className="payment-note">
+              <Icon name="lock" /> Sign in first. Then you can enter your address here.
+            </p>
           )}
         </section>
         <section className="cart-step">
@@ -125,16 +152,44 @@ export function CheckoutForm({ cart, children }) {
         <p className="summary-line summary-total">
           <span>Total, tax included</span> <strong>{formatPrice(total)}</strong>
         </p>
-        {placeOrder.variables?.cartKey === cartKey && <ErrorMessage error={placeOrder.error} />}
-        {isSignedIn ? (
-          <Button disabled={!canOrder || placeOrder.isPending}>Place order</Button>
-        ) : (
-          <Button as={Link} to="/sign-in" state={{ from: "/cart", message: "Sign in to place your order." }}>
-            Sign in to order
-          </Button>
-        )}
+        <div className="order-error" ref={errorBox}>
+          {placeOrder.variables?.cartKey === cartKey && <ErrorMessage error={placeOrder.error} />}
+        </div>
+        {orderButton}
         <p className="quiet">We check price and stock again when you place the order. Then you have 15 minutes to pay.</p>
       </aside>
+      {/* Only on phones: the total and the button stay at the bottom of the screen */}
+      <p className="order-bar">
+        <span>
+          Total <strong>{formatPrice(total)}</strong>
+        </span>
+        {orderButton}
+      </p>
     </form>
+  );
+}
+
+/** Fills the form with the address of the newest order. The customer can still change it. */
+function LastAddressButton({ form }) {
+  const { data } = useOrders(0);
+  const address = data?.orders[0]?.address;
+
+  function fill() {
+    const fields = form.current.elements;
+    for (const [name, value] of Object.entries(address)) {
+      if (fields[name]) {
+        fields[name].value = value;
+      }
+    }
+    fields.fullName.focus();
+  }
+
+  if (!address) {
+    return null; // the first order, or the orders cannot be loaded
+  }
+  return (
+    <Button type="button" variant="white" size="small" icon="home" onClick={fill}>
+      Use my last address
+    </Button>
   );
 }

@@ -34,6 +34,11 @@
     & .cart-price strong { font-size: var(--text-lg); }
     & .cart-price p { font-size: var(--text-xs); }
 
+    & .cart-more { display: flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%; min-height: 2.75rem; border: 0; border-radius: var(--radius-md); background: var(--surface-mint); color: var(--primary-dark); font: inherit; font-weight: var(--weight-bold); cursor: pointer; }
+    & .cart-more:hover { background: var(--primary-light); }
+    & .cart-more .icon { width: 1.1rem; height: 1.1rem; }
+    & .cart-more[aria-expanded="true"] .icon { rotate: 180deg; }
+
     /* - 1 + as round buttons */
     & .quantity { gap: var(--space-1); padding: 0.2rem; border: 0; border-radius: var(--radius-round); background: var(--surface-mint); }
     & .quantity button { display: grid; place-items: center; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-sm); line-height: 1; }
@@ -42,6 +47,9 @@
     & .quantity output { min-width: 1.75rem; font-weight: var(--weight-bold); }
 
     /* Address and payment */
+    & .address-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); margin-bottom: var(--space-2); }
+    & .address-head h2 { margin: 0; }
+    & .address-head .button { margin: 0; }
     & .address-card .field { margin-bottom: var(--space-2); }
     & .address-card .field input { background-color: var(--surface-soft); }
     & .address-card .field input:focus { background-color: var(--surface); }
@@ -57,6 +65,8 @@
     & .summary .summary-total { align-items: baseline; margin-bottom: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--border-input); font-size: var(--text-md); }
     & .summary .summary-total strong { color: var(--primary-dark); font-size: 1.6rem; line-height: 1.2; }
     & .summary > .button { min-height: 3rem; margin-bottom: var(--space-3); border-radius: var(--radius-round); font-size: var(--text-lg); }
+    & .order-error { scroll-margin: 6rem; }
+    & > .order-bar { display: none; }
     & .summary > .quiet { margin: 0; font-size: var(--text-xs); line-height: 1.4; text-align: center; }
   }
 
@@ -100,14 +110,22 @@
 /* Phones: everything in one column */
 @media (max-width: 48rem) {
   .shop .cart-title ~ .checkout-layout {
-    grid-template-columns: minmax(0, 1fr);
+    display: block; /* in a grid, the bar could not stay at the bottom */
 
     & > div { padding: 0 var(--space-4); }
-    & > .summary { position: static; }
+    & > .summary { position: static; margin-top: var(--space-4); }
+    & .summary > .button { display: none; } /* it is in the bar */
+    & > .order-bar { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); margin: var(--space-4) calc(-1 * var(--space-2)) 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border-light); border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--surface); box-shadow: 0 -6px 20px rgb(0 0 0 / 0.12); }
+    & .field input { scroll-margin: 6rem; } /* not behind the bar */
+    & .address-head { row-gap: var(--space-2); }
+    & .order-bar span { color: var(--text-secondary); font-size: var(--text-sm); line-height: 1.3; }
+    & .order-bar strong { display: block; color: var(--primary-dark); font-size: var(--text-xl); }
+    & .order-bar .button { margin: 0; border-radius: var(--radius-round); }
     & .cart-step { padding-left: 0; }
     & .cart-step h2 { padding-left: 2.6rem; }
     & .cart-step:not(:last-child)::after { inset: auto 0 0; width: auto; height: 1px; background: var(--border-light); }
     & .address-card .address-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-3); }
     & .address-card .address-fields > :nth-child(-n+3) { grid-column: 1 / -1; }
   }
+  .shop:has(.order-bar) .scroll-top { display: none; } /* it would cover the prices and the errors */
 }
