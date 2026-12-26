@@ -1,5 +1,7 @@
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { useWaitingWork } from "./waitingWork.js";
@@ -92,6 +94,7 @@ function WaitingWork() {
 
 function AdminUser() {
   const { signOut } = useAuth();
+  const logout = useMutation({ mutationFn: signOut });
   return (
     <>
       <button className="user-button" popoverTarget="admin-user">
@@ -102,9 +105,10 @@ function AdminUser() {
         <Icon name="down" />
       </button>
       <div id="admin-user" className="bar-menu" popover="auto">
-        <button className="bar-menu-button" onClick={signOut}>
+        <button className="bar-menu-button" onClick={() => logout.mutate()} disabled={logout.isPending}>
           <Icon name="signOut" /> Sign out
         </button>
+        <ErrorMessage error={logout.error} />
       </div>
     </>
   );
