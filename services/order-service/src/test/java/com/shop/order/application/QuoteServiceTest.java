@@ -1,13 +1,16 @@
 package com.shop.order.application;
 
 import com.shop.order.domain.BusinessRuleException;
+import com.shop.order.domain.Coupon;
 import com.shop.order.domain.DeliveryAddress;
 import com.shop.order.domain.Order;
+import com.shop.order.domain.OrderItem;
 import com.shop.order.domain.Quote;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,14 +23,15 @@ import static org.mockito.Mockito.when;
 class QuoteServiceTest {
 
     private static final ProductInfo LAPTOP =
-            new ProductInfo(1L, "LAP-1042", "Arulon Book 14", new BigDecimal("57990"), "INR");
+            new ProductInfo(1L, "LAP-1042", "Arulon Book 14", "Laptops", new BigDecimal("57990"), "INR");
 
     private final ProductClient products = mock(ProductClient.class);
     private final StockClient stock = mock(StockClient.class);
     private final QuoteRepository quotes = mock(QuoteRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
+    private final CouponService coupons = mock(CouponService.class);
     private final QuoteService service = new QuoteService(products, stock, quotes, orders,
-            mock(CouponService.class), Duration.ofMinutes(15));
+            coupons, Duration.ofMinutes(15));
 
     private final DeliveryAddress address =
             new DeliveryAddress("Test Customer", "9876543210", "1 Main Street", "Chennai", "600001");
@@ -78,6 +82,25 @@ class QuoteServiceTest {
                 () -> service.createQuote("customer-1", List.of(new RequestedItem(1L, 1)), null, null));
 
         assertEquals("ADDRESS_MISSING", error.getCode());
+    }
+
+    @Test
+    void theCouponMakesOnlyItsCategoryCheaper() {
+        ProductInfo bread = new ProductInfo(2L, "BR-1", "Whole Wheat Bread", "Bakery", new BigDecimal("50"), "INR");
+        when(products.getProducts(any())).thenReturn(List.of(LAPTOP, bread));
+        when(stock.getStock(any())).thenReturn(List.of(new StockInfo(1L, 5), new StockInfo(2L, 5)));
+        when(quotes.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(coupons.find("BREAD10")).thenReturn(
+                new Coupon("BREAD10", "Bakery", 10, null, BigDecimal.ZERO, 5, null, LocalDate.now().plusDays(1)));
+        List<RequestedItem> cart = List.of(new RequestedItem(1L, 1), new RequestedItem(2L, 2));
+
+        CouponPreview preview = service.previewCoupon("customer-1", cart, "BREAD10");
+        Quote quote = service.createQuote("customer-1", cart, address, "BREAD10");
+
+        assertEquals(new BigDecimal("10.00"), preview.discount()); // 10% of 2 breads
+        assertEquals(new BigDecimal("58080.00"), preview.total());
+        assertEquals(preview.total(), quote.getTotal());
+        assertEquals(List.of(false, true), quote.getItems().stream().map(OrderItem::couponApplies).toList());
     }
 
     private String codeFor(List<RequestedItem> items) {

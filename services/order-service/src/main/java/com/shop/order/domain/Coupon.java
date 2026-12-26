@@ -30,6 +30,7 @@ public class Coupon {
     private Long id;
 
     private String code;
+    private String category;   // null: for all products
     private Integer percent;   // null for a fixed amount
     private BigDecimal amount; // null for a percentage
     private BigDecimal minimumTotal;
@@ -45,9 +46,9 @@ public class Coupon {
         // JPA needs an empty constructor
     }
 
-    /** Give a percent or an amount, and null for the other one. firstDay can be null. */
-    public Coupon(String code, Integer percent, BigDecimal amount, BigDecimal minimumTotal, int maxUses,
-                  LocalDate firstDay, LocalDate lastDay) {
+    /** Give a percent or an amount, and null for the other one. category and firstDay can be null. */
+    public Coupon(String code, String category, Integer percent, BigDecimal amount, BigDecimal minimumTotal,
+                  int maxUses, LocalDate firstDay, LocalDate lastDay) {
         if ((percent == null) == (amount == null)) {
             throw new BusinessRuleException("COUPON_DISCOUNT_WRONG",
                     "A coupon needs a percentage or a fixed amount, but not both.");
@@ -61,6 +62,7 @@ public class Coupon {
             throw new BusinessRuleException("COUPON_DAYS_WRONG", "The first day must not be after the last day.");
         }
         this.code = code;
+        this.category = category;
         this.percent = percent;
         this.amount = amount;
         this.minimumTotal = minimumTotal;
@@ -70,8 +72,12 @@ public class Coupon {
         this.active = true;
     }
 
-    /** itemsTotal: what the products cost without the coupon. */
-    public void check(BigDecimal itemsTotal) {
+    public boolean isFor(String productCategory) {
+        return category == null || category.equals(productCategory);
+    }
+
+    /** couponTotal: what the products of this coupon cost, see OrderItem.couponTotal. */
+    public void check(BigDecimal couponTotal) {
         LocalDate today = LocalDate.now(SHOP_TIME);
         if (!active || today.isAfter(lastDay)) {
             throw new BusinessRuleException("COUPON_NOT_VALID", "The coupon " + code + " is not valid.");
@@ -80,18 +86,24 @@ public class Coupon {
             throw new BusinessRuleException("COUPON_NOT_STARTED",
                     "The coupon " + code + " starts on " + DAY.format(firstDay) + ".");
         }
-        if (itemsTotal.compareTo(minimumTotal) < 0) {
-            throw new BusinessRuleException("COUPON_MINIMUM_NOT_REACHED", "The coupon " + code
-                    + " is for orders of at least ₹" + minimumTotal.stripTrailingZeros().toPlainString() + ".");
+        if (category != null && couponTotal.signum() == 0) {
+            throw new BusinessRuleException("COUPON_WRONG_CATEGORY",
+                    "The coupon " + code + " is only for products from " + category + ".");
+        }
+        if (couponTotal.compareTo(minimumTotal) < 0) {
+            String minimum = "₹" + minimumTotal.stripTrailingZeros().toPlainString();
+            throw new BusinessRuleException("COUPON_MINIMUM_NOT_REACHED", category == null
+                    ? "The coupon " + code + " is for orders of at least " + minimum + "."
+                    : "The coupon " + code + " needs at least " + minimum + " of products from " + category + ".");
         }
     }
 
     /** Call check() first. A percentage is rounded down, so there is always something to pay. */
-    public BigDecimal calculateDiscount(BigDecimal itemsTotal) {
+    public BigDecimal calculateDiscount(BigDecimal couponTotal) {
         if (amount != null) {
             return amount;
         }
-        return itemsTotal.multiply(BigDecimal.valueOf(percent))
+        return couponTotal.multiply(BigDecimal.valueOf(percent))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.DOWN);
     }
 
@@ -109,6 +121,11 @@ public class Coupon {
 
     public String getCode() {
         return code;
+    }
+
+    /** Null if the coupon is for all products. */
+    public String getCategory() {
+        return category;
     }
 
     /** Null if the coupon has a fixed amount. */

@@ -60,7 +60,7 @@ public class Quote {
         this.discount = BigDecimal.ZERO;
         if (coupon != null) {
             this.couponCode = coupon.getCode();
-            this.discount = coupon.calculateDiscount(total);
+            this.discount = coupon.calculateDiscount(OrderItem.couponTotal(items));
             this.total = total.subtract(discount);
         }
     }
@@ -92,11 +92,6 @@ public class Quote {
 
     public BigDecimal getDiscount() {
         return discount;
-    }
-
-    /** What the products cost without the coupon. */
-    public BigDecimal getItemsTotal() {
-        return total.add(discount);
     }
 
     /** What the customer pays. */

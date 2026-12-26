@@ -72,12 +72,12 @@ export function useStartPayment(id) {
 /**
  * What the coupon does for this cart. When the cart changes, we ask the server again.
  * @param {string | null} code null: the customer has no coupon
- * @param {number} total the total of the cart
+ * @param {{ productId: number, quantity: number }[]} items the server needs them, because a coupon can be for one category
  */
-export function useCoupon(code, total) {
+export function useCoupon(code, items) {
   return useQuery({
-    queryKey: ["orders", "coupon", code, total],
-    queryFn: () => request("GET", `/api/coupons/${encodeURIComponent(code)}?total=${total}`),
+    queryKey: ["orders", "coupon", code, items],
+    queryFn: () => request("POST", `/api/coupons/${encodeURIComponent(code)}/preview`, { items }),
     enabled: code !== null,
     retry: false,
     gcTime: 0, // always ask again, because a coupon can be used up

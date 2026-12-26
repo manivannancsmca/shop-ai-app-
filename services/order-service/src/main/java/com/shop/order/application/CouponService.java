@@ -2,6 +2,7 @@ package com.shop.order.application;
 
 import com.shop.order.domain.BusinessRuleException;
 import com.shop.order.domain.Coupon;
+import com.shop.order.domain.OrderItem;
 import com.shop.order.domain.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -30,21 +31,25 @@ public class CouponService {
         this.orderRepository = orderRepository;
     }
 
-    /** Throws an exception with a clear text if this customer cannot use the coupon for these products. */
     @Transactional(readOnly = true)
-    public Coupon check(String code, String customerId, BigDecimal itemsTotal) {
+    public Coupon find(String code) {
         String upperCode = code.strip().toUpperCase(Locale.ROOT); // customers also write "save10"
-        Coupon coupon = couponRepository.findByCode(upperCode)
+        return couponRepository.findByCode(upperCode)
                 .orElseThrow(() -> new BusinessRuleException("COUPON_NOT_VALID",
                         "The coupon " + upperCode + " is not valid."));
-        coupon.check(itemsTotal);
-        if (orderRepository.existsByCustomerIdAndCouponCodeAndStatusNotIn(customerId, upperCode, CANCELLED)) {
-            throw new BusinessRuleException("COUPON_ALREADY_USED", "You already used the coupon " + upperCode + ".");
+    }
+
+    /** Throws an exception with a clear text if this customer cannot use the coupon for these products. */
+    @Transactional(readOnly = true)
+    public void check(Coupon coupon, String customerId, List<OrderItem> items) {
+        coupon.check(OrderItem.couponTotal(items));
+        String code = coupon.getCode();
+        if (orderRepository.existsByCustomerIdAndCouponCodeAndStatusNotIn(customerId, code, CANCELLED)) {
+            throw new BusinessRuleException("COUPON_ALREADY_USED", "You already used the coupon " + code + ".");
         }
         if (countUses(coupon) >= coupon.getMaxUses()) {
-            throw new BusinessRuleException("COUPON_USED_UP", "The coupon " + upperCode + " is used up.");
+            throw new BusinessRuleException("COUPON_USED_UP", "The coupon " + code + " is used up.");
         }
-        return coupon;
     }
 
     /** We count the orders. So there is no second number that could be wrong after a cancelled order. */
@@ -60,13 +65,15 @@ public class CouponService {
     }
 
     @Transactional
-    public Coupon create(String code, Integer percent, BigDecimal amount, BigDecimal minimumTotal, int maxUses,
-                         LocalDate firstDay, LocalDate lastDay) {
+    public Coupon create(String code, String category, Integer percent, BigDecimal amount, BigDecimal minimumTotal,
+                         int maxUses, LocalDate firstDay, LocalDate lastDay) {
         String upperCode = code.toUpperCase(Locale.ROOT);
         if (couponRepository.existsByCode(upperCode)) {
             throw new BusinessRuleException("COUPON_ALREADY_EXISTS", "There is already a coupon " + upperCode + ".");
         }
-        return couponRepository.save(new Coupon(upperCode, percent, amount, minimumTotal, maxUses, firstDay, lastDay));
+        String onlyCategory = category == null || category.isBlank() ? null : category.strip();
+        return couponRepository.save(
+                new Coupon(upperCode, onlyCategory, percent, amount, minimumTotal, maxUses, firstDay, lastDay));
     }
 
     @Transactional

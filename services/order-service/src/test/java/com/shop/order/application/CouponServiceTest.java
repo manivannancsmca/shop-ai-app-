@@ -2,14 +2,17 @@ package com.shop.order.application;
 
 import com.shop.order.domain.BusinessRuleException;
 import com.shop.order.domain.Coupon;
+import com.shop.order.domain.OrderItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -18,7 +21,8 @@ import static org.mockito.Mockito.when;
 
 class CouponServiceTest {
 
-    private static final BigDecimal TOTAL = new BigDecimal("5000");
+    private static final List<OrderItem> ITEMS =
+            List.of(new OrderItem(1L, "GRO-1", "Fresh Milk", new BigDecimal("5000"), 1, true));
 
     private final CouponRepository coupons = mock(CouponRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
@@ -26,13 +30,13 @@ class CouponServiceTest {
 
     @BeforeEach
     void oneCouponForTwoCustomers() {
-        Coupon coupon = new Coupon("SAVE10", 10, null, BigDecimal.ZERO, 2, null, LocalDate.now().plusDays(1));
+        Coupon coupon = new Coupon("SAVE10", null, 10, null, BigDecimal.ZERO, 2, null, LocalDate.now().plusDays(1));
         when(coupons.findByCode("SAVE10")).thenReturn(Optional.of(coupon));
     }
 
     @Test
     void smallLettersAndSpacesAreFine() {
-        assertEquals("SAVE10", service.check(" save10 ", "customer-1", TOTAL).getCode());
+        assertEquals("SAVE10", service.find(" save10 ").getCode());
     }
 
     @Test
@@ -58,12 +62,14 @@ class CouponServiceTest {
     void theCodeIsSavedInCapitalLetters() {
         when(coupons.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        Coupon coupon = service.create("diwali", 20, null, BigDecimal.ZERO, 100, null, LocalDate.now());
+        Coupon coupon = service.create("diwali", " ", 20, null, BigDecimal.ZERO, 100, null, LocalDate.now());
 
         assertEquals("DIWALI", coupon.getCode());
+        assertNull(coupon.getCategory()); // an empty category means all products
     }
 
     private String codeFor(String code) {
-        return assertThrows(BusinessRuleException.class, () -> service.check(code, "customer-1", TOTAL)).getCode();
+        return assertThrows(BusinessRuleException.class,
+                () -> service.check(service.find(code), "customer-1", ITEMS)).getCode();
     }
 }

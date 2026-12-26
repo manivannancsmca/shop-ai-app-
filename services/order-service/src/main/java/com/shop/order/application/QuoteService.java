@@ -50,6 +50,8 @@ public class QuoteService {
 
         DeliveryAddress deliveryAddress = address != null ? address : findLastAddress(customerId);
 
+        Coupon coupon = couponCode == null || couponCode.isBlank() ? null : couponService.find(couponCode);
+
         Map<Long, ProductInfo> products = new HashMap<>();
         for (ProductInfo product : productClient.getProducts(productIds)) {
             products.put(product.id(), product);
@@ -69,20 +71,47 @@ public class QuoteService {
             if (available.getOrDefault(product.id(), 0) < requested.quantity()) {
                 throw new BusinessRuleException("NOT_ENOUGH_STOCK", "Not enough stock for " + product.name() + ".");
             }
-            items.add(new OrderItem(product.id(), product.sku(), product.name(),
-                    product.price(), requested.quantity()));
+            items.add(createItem(product, requested.quantity(), coupon));
         }
 
         String currency = products.get(productIds.get(0)).currency(); // the shop has one currency
-        BigDecimal itemsTotal = BigDecimal.ZERO;
-        for (OrderItem item : items) {
-            itemsTotal = itemsTotal.add(item.lineTotal());
+        if (coupon != null) {
+            couponService.check(coupon, customerId, items);
         }
-        boolean hasCoupon = couponCode != null && !couponCode.isBlank();
-        Coupon coupon = hasCoupon ? couponService.check(couponCode, customerId, itemsTotal) : null;
 
         Quote quote = new Quote(customerId, items, deliveryAddress, currency, Instant.now().plus(quoteValidFor), coupon);
         return quoteRepository.save(quote);
+    }
+
+    /**
+     * Shows the customer in the cart what a coupon does. Nothing is saved, and createQuote checks everything again.
+     * Products that cannot be bought now are left out.
+     */
+    public CouponPreview previewCoupon(String customerId, List<RequestedItem> requestedItems, String couponCode) {
+        Coupon coupon = couponService.find(couponCode);
+        Map<Long, Integer> quantities = new HashMap<>();
+        for (RequestedItem requested : requestedItems) {
+            quantities.put(requested.productId(), requested.quantity());
+        }
+
+        List<OrderItem> items = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
+        for (ProductInfo product : productClient.getProducts(List.copyOf(quantities.keySet()))) {
+            OrderItem item = createItem(product, quantities.get(product.id()), coupon);
+            items.add(item);
+            total = total.add(item.lineTotal());
+        }
+
+        couponService.check(coupon, customerId, items);
+        BigDecimal discount = coupon.calculateDiscount(OrderItem.couponTotal(items));
+        return new CouponPreview(coupon.getCode(), coupon.getCategory(), coupon.getPercent(), coupon.getAmount(),
+                discount, total.subtract(discount));
+    }
+
+    /** The coupon can be null. */
+    private OrderItem createItem(ProductInfo product, int quantity, Coupon coupon) {
+        boolean couponApplies = coupon != null && coupon.isFor(product.category());
+        return new OrderItem(product.id(), product.sku(), product.name(), product.price(), quantity, couponApplies);
     }
 
     @Transactional(readOnly = true)

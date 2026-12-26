@@ -19,7 +19,8 @@ export function CheckoutForm({ cart, children }) {
   // The total from the last quote, if it was different from the total in the cart
   const [newTotal, setNewTotal] = useState(null);
   const [couponCode, setCouponCode] = useState(null);
-  const coupon = useCoupon(couponCode, cart.total);
+  const items = cart.items.map(({ productId, quantity }) => ({ productId, quantity }));
+  const coupon = useCoupon(couponCode, items);
   // What the customer sees now
   const total = newTotal ?? coupon.data?.total ?? cart.total;
   // An order that we sent, but we do not know if it arrived
@@ -29,7 +30,6 @@ export function CheckoutForm({ cart, children }) {
     mutationFn: async (address) => {
       if (!openOrder.current) {
         // 1. The server checks the price and the stock, and makes an offer
-        const items = cart.items.map(({ productId, quantity }) => ({ productId, quantity }));
         const quote = await request("POST", "/api/quotes", { items, address, couponCode: coupon.data?.code });
 
         // 2. Never order for a price that the customer has not seen

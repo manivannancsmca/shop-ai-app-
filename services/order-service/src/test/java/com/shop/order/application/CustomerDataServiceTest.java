@@ -27,7 +27,7 @@ class CustomerDataServiceTest {
     private final CustomerDataService service = new CustomerDataService(orders, returns, quotes);
 
     private final Order order = new Order(new Quote("ann",
-            List.of(new OrderItem(1L, "GRO-1", "Fresh Milk", new BigDecimal("190"), 2)),
+            List.of(new OrderItem(1L, "GRO-1", "Fresh Milk", new BigDecimal("190"), 2, false)),
             new DeliveryAddress("Ann Kumar", "9876543210", "1 Main Street", "Chennai", "600001"),
             "INR", Instant.now().plusSeconds(60), null), "key-1");
 

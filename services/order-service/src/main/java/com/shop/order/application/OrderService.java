@@ -64,7 +64,7 @@ public class OrderService {
 
         if (quote.getCouponCode() != null) {
             // Again, because somebody could use it up since the quote, or an admin stopped it
-            couponService.check(quote.getCouponCode(), customerId, quote.getItemsTotal());
+            couponService.check(couponService.find(quote.getCouponCode()), customerId, quote.getItems());
         }
 
         Order order = orderRepository.saveAndFlush(new Order(quote, idempotencyKey)); // flush gives us the order id

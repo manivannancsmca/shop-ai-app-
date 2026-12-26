@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
-import { useAdminChange } from "./adminHooks.js";
+import { useAdminChange, useCategories } from "./adminHooks.js";
 import { today } from "./dashboard/period.js";
 import { markSaved, markUnsaved, PanelHead } from "./SidePanel.jsx";
 
 /** The form in the side panel. */
 export function NewCoupon({ close, onCreated }) {
   const create = useAdminChange("POST", "/api/admin/coupons");
+  const { data: categories, error: categoriesError } = useCategories();
   const fieldErrors = create.error?.fieldErrors ?? {};
   const [kind, setKind] = useState("percent");
 
@@ -18,6 +19,7 @@ export function NewCoupon({ close, onCreated }) {
     create.mutate(
       {
         code: form.get("code"),
+        category: form.get("category"), // empty: for all products
         [kind]: Number(form.get(kind)), // the server accepts only one of the two
         minimumTotal: Number(form.get("minimumTotal")),
         maxUses: Number(form.get("maxUses")),
@@ -55,6 +57,12 @@ export function NewCoupon({ close, onCreated }) {
               <Field key="amount" label="Discount in rupees, less than the minimum order" name="amount" type="number" min={1}
                 max={1000000} step={0.01} error={fieldErrors.amount} />
             )}
+            <Field label="For which products?" as="select" name="category" required={false} error={fieldErrors.category}>
+              <option value="">All products</option>
+              {categories?.map((category) => (
+                <option key={category.id}>{category.name}</option>
+              ))}
+            </Field>
             <Field label="Minimum order in rupees" name="minimumTotal" type="number" min={0} max={10000000} step={0.01}
               defaultValue={0} error={fieldErrors.minimumTotal} />
             <Field label="How many orders can use it?" name="maxUses" type="number" min={1} max={1000000}
@@ -65,7 +73,7 @@ export function NewCoupon({ close, onCreated }) {
           </div>
         </div>
         <footer className="panel-foot">
-          <ErrorMessage error={create.error} />
+          <ErrorMessage error={create.error ?? categoriesError} />
           <button type="button" className="button button-white" onClick={close}>
             Cancel
           </button>

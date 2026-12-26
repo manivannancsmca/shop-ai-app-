@@ -159,6 +159,7 @@ select { width: auto; }
 .summary .product-line { flex: 1; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 0.75rem; }
 .order-item { align-items: center; margin-bottom: 0.75rem; }
 .summary-line { display: flex; justify-content: space-between; gap: 1rem; }
+.summary-line strong { white-space: nowrap; }
 .summary-total { border-top: 1px solid var(--border); padding-top: 1rem; font-size: 1.2rem; }
 .notice { padding: 1.25rem; border-radius: 12px; background: var(--amber-light); margin-bottom: 2rem; }
 .progress li { position: relative; padding: 0 0 1.5rem 2.5rem; border-left: 3px solid var(--line); margin-left: 0.6rem; }

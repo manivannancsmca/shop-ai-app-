@@ -80,6 +80,7 @@ function CouponRow({ coupon }) {
       <tr>
         <td>
           <strong>{coupon.code}</strong>
+          {coupon.category && <div className="quiet">{coupon.category}</div>}
         </td>
         <td className="number">{coupon.percent ? `${coupon.percent}%` : formatPrice(coupon.amount)}</td>
         <td className="number">{formatPrice(coupon.minimumTotal)}</td>

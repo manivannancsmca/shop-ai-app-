@@ -33,7 +33,7 @@ class ShippingServiceTest {
     @BeforeEach
     void aPaidOrder() {
         List<OrderItem> items = List.of(
-                new OrderItem(1L, "LAP-1042", "Arulon Book 14", new BigDecimal("57990"), 1));
+                new OrderItem(1L, "LAP-1042", "Arulon Book 14", new BigDecimal("57990"), 1, false));
         DeliveryAddress address = new DeliveryAddress("Test Customer", "9876543210", "1 Main Street", "Chennai", "600001");
         order = new Order(new Quote("customer-1", items, address, "INR", Instant.now().plusSeconds(900), null), "key-1");
         order.markStockReserved();

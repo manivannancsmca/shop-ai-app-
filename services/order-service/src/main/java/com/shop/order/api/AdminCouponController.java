@@ -43,8 +43,8 @@ public class AdminCouponController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CouponResponse create(@Valid @RequestBody CreateCouponRequest request) {
-        return toResponse(couponService.create(request.code(), request.percent(), request.amount(),
-                request.minimumTotal(), request.maxUses(), request.firstDay(), request.lastDay()));
+        return toResponse(couponService.create(request.code(), request.category(), request.percent(),
+                request.amount(), request.minimumTotal(), request.maxUses(), request.firstDay(), request.lastDay()));
     }
 
     /** Works at once, also for a customer who has the coupon in the cart. Old orders stay the same. */

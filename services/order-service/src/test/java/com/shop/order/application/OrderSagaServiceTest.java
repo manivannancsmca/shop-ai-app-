@@ -38,7 +38,7 @@ class OrderSagaServiceTest {
 
     @BeforeEach
     void aNewOrder() {
-        List<OrderItem> items = List.of(new OrderItem(1L, "BR-1", "Whole Wheat Bread", new BigDecimal("45"), 2));
+        List<OrderItem> items = List.of(new OrderItem(1L, "BR-1", "Whole Wheat Bread", new BigDecimal("45"), 2, false));
         DeliveryAddress address = new DeliveryAddress("Test Customer", "9876543210", "1 Main Street", "Chennai", "600001");
         order = new Order(new Quote("customer-1", items, address, "INR", Instant.now().plusSeconds(900), null), "key-1");
         when(orders.findById(1L)).thenReturn(Optional.of(order));

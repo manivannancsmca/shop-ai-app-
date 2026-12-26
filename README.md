@@ -730,7 +730,7 @@ is deleted after some time. A wishlist stays.
 ```
 customer in the cart                order-service
 
-writes SAVE10, "Apply"     ---->    GET /api/coupons/SAVE10     only a preview, nothing is saved
+writes SAVE10, "Apply"     ---->    POST /api/coupons/SAVE10/preview     nothing is saved
 sees the lower total
 "Place order"              ---->    POST /api/quotes            checks the coupon with the real prices,
                                                                 the quote gets the discount and the lower total
@@ -1918,6 +1918,35 @@ The cart does it in another way (phase 49): it has its own copy of the products,
 **Read the code in this order.** `ProductPhotoController` in `product-command-service`, then `usePhotoIds` in
 `catalogueHooks.js` and `OrderParts.jsx` on the website.
 
+## Phase 52: a coupon for one category
+
+Now an admin can create "10% off Fruits & Vegetables". Without a category, a coupon is for all products, as before.
+
+```
+cart: apples 200, bread 100         coupon FRUIT10: 10% off Fruits & Vegetables
+
+order-service asks product-command-service for the prices and the categories
+apples   coupon_applies = true      discount 20
+bread    coupon_applies = false     no discount
+                                    total 280
+```
+
+- **The server decides which products are cheaper.** The website sends only product ids and quantities. So the preview in the
+  cart is now a `POST` with the products, and it uses the same prices and rules as the quote.
+- **Each product of an order remembers if the coupon was for it** (`coupon_applies`). This is important for a return: the apples
+  give back 180, but the bread gives back the full 100. If an admin moves the bread to another category later, old orders stay right.
+- **The minimum order counts only the products of the category.** So ₹50 off fruit can never be more than the price of the fruit.
+- **Old orders with a coupon** get `coupon_applies = true` for all products in the migration, because their coupon was for everything.
+
+| What can go wrong | What happens |
+|---|---|
+| Nothing in the cart is from this category | `409`, `COUPON_WRONG_CATEGORY`: "The coupon FRUIT10 is only for products from Fruits & Vegetables." |
+| There is too little from this category | `409`, `COUPON_MINIMUM_NOT_REACHED`, with the name of the category |
+| The product service does not answer | `503`: we cannot check the price now. As before, the customer cannot order in this moment |
+
+**Read the code in this order.** `V10__add_coupon_category.sql`, `Coupon`, `OrderItem`, `QuoteService.previewCoupon` and
+`Order.getPaidPrice` in `order-service`, then `NewCoupon.jsx` and `CouponBox.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2054,8 +2083,10 @@ Returns:
 
 Coupons:
 
-- A coupon gives 1 to 90 percent off all products of an order, or a fixed amount in rupees. An order can have one coupon.
+- A coupon gives 1 to 90 percent off, or a fixed amount in rupees. It is for all products, or for the products of one category.
+  An order can have one coupon.
 - With a fixed amount, the minimum order must be higher than the amount. So there is always something to pay.
+- With a category, the minimum order counts only the products of this category.
 - It has a minimum order, a number of orders, a first day and a last day. The days begin and end at midnight in India.
 - Each customer can use it once. A cancelled order does not count, but a returned product does.
 - An admin cannot change a coupon, only stop it and start it again. Old orders stay the same.
@@ -2560,6 +2591,14 @@ In Swagger, the coupons are in `orders`, and the wishlist is in `cart`.
 4. As the admin, create `LATER10` with 10 percent and tomorrow as the first and the last day. The list shows "Starts on ...".
 5. As the customer, apply `later10`. You read on which day it starts.
 
+## Try it: a coupon for one category
+
+1. As the admin, open http://localhost:5173/admin/coupons and click **New coupon**. Write `FRUIT10`, 10 percent, and choose
+   **Fruits & Vegetables** for "For which products?". The list shows the category next to the code.
+2. As a customer, put only a bread in the cart and apply `fruit10`. You read that the coupon is only for fruits and vegetables.
+3. Add a fruit and apply it again. Only the fruit is 10 percent cheaper.
+4. Place the order and pay. As the admin, send it and mark it as delivered. Now return the bread: the refund is its full price.
+
 ## Try it: reviews
 
 You need a customer with a paid order, see "Try it: the website".
@@ -2818,8 +2857,8 @@ for some seconds. If you change the embedding model, delete the index `products`
 only product names: no categories, and no help with typing mistakes. There is one instance of each service. With two of
 `product-query-service`, `synchronized` would not be enough.
 
-A coupon is for the whole order. There is no coupon for one category, and none for one customer.
-Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin
+A coupon is for all products or for one category. There is none for two categories, and none for one customer. It saves the name of the
+category: with Swagger you can write a wrong name, and then the coupon fits no product. Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin
 changes a price in small steps, the customer gets an email for each step. For many thousand wishlists, looking into all of them would be too slow.
 
 A product has only one photo. Ask Kadai shows it only in an order, not next to a product. An old order shows the photo of today, not the one from the day of the order. The photos are in MySQL. This is simple

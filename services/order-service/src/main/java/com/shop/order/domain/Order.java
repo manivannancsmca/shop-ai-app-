@@ -153,15 +153,16 @@ public class Order {
     }
 
     /**
-     * What the customer really paid for some pieces of a product. A coupon makes every product cheaper by the
-     * same percentage. We round down, so all products together are never more than the payment.
+     * What the customer really paid for some pieces of a product. A coupon makes all of its products cheaper by
+     * the same percentage. We round down, so all products together are never more than the payment.
      */
     public BigDecimal getPaidPrice(OrderItem item, int quantity) {
         BigDecimal price = item.price().multiply(BigDecimal.valueOf(quantity));
-        if (discount.signum() == 0) {
+        if (!item.couponApplies()) {
             return price;
         }
-        return price.multiply(total).divide(getItemsTotal(), 2, RoundingMode.DOWN);
+        BigDecimal couponTotal = OrderItem.couponTotal(items);
+        return price.multiply(couponTotal.subtract(discount)).divide(couponTotal, 2, RoundingMode.DOWN);
     }
 
     /** Null if the order is not delivered. */
@@ -221,11 +222,6 @@ public class Order {
 
     public BigDecimal getDiscount() {
         return discount;
-    }
-
-    /** What the products cost without the coupon. */
-    public BigDecimal getItemsTotal() {
-        return total.add(discount);
     }
 
     /** What the customer pays. */
