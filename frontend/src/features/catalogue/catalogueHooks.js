@@ -48,6 +48,14 @@ export function useProduct(id) {
   });
 }
 
+/** The photos of a product after its main photo. Without an answer, the page shows only the main photo. */
+export function useExtraPhotoIds(productId) {
+  return useQuery({
+    queryKey: ["products", "extra-photos", productId],
+    queryFn: () => request("GET", `/api/product-photos/extra?productId=${productId}`),
+  });
+}
+
 /** Products that our team chose, for "Goes well with". */
 export function useMatches(productId) {
   return useQuery({

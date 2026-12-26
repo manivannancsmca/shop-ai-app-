@@ -2,7 +2,7 @@ package com.shop.productcommand.api;
 
 import com.shop.productcommand.domain.Product;
 
-/** Which photo a product has now. */
+/** A product and one of its photos. */
 public record PhotoIdResponse(Long productId, String photoId) {
 
     public static PhotoIdResponse from(Product product) {

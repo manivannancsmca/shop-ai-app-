@@ -2220,6 +2220,26 @@ Without an open question, there is no email.
 
 **Read the code in this order.** `MorningEmailJob` and `SupportRequestRepository` in `notification-service`.
 
+## Phase 67: more photos of a product
+
+A product can have up to 4 more photos, for example its back side. Customers see small pictures below the big one, and a click changes the big one.
+
+```
+admin adds a photo --> POST /api/admin/products/1/extra-photos --> PhotoCleaner --> MySQL: the file in product_photos,
+                                                                                    its id in extra_photos
+customer opens the product page --> GET /api/product-photos/extra?productId=1 --> ["id of photo 2", "id of photo 3"]
+```
+
+- **The main photo works as before.** The search, the cart, the wishlist and the orders show only this one.
+- **There is no event.** Only the product page needs these photos, and it asks `product-command-service`. So Kafka, Elasticsearch
+  and the other services did not change.
+- **If this call fails**, the page shows only the main photo. The customer can still buy.
+- **No `version` here**, other than for the main photo. A new photo does not overwrite the work of another admin.
+- **The photos of a draft** are only for admins. For customers, the list is empty until you publish the product.
+
+**Read the code in this order.** `ExtraPhotosBox.jsx`, `ExtraPhotoController` and `ExtraPhotoService` in `product-command-service`,
+then `ProductGallery.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2321,7 +2341,7 @@ Products:
 - The price must be above zero, and the SKU must be unique.
 - A retired product cannot be changed, and it disappears from search.
 - Every change must send the `version` the admin last saw.
-- A product has one photo or none: JPEG or PNG, at most 2 MB and 2000 x 2000 pixels. The website makes bigger photos smaller.
+- A product has one main photo or none, and up to 4 more. Each is a JPEG or PNG, at most 2 MB and 2000 x 2000 pixels. The website makes bigger photos smaller.
 
 Search:
 
@@ -2571,6 +2591,8 @@ With Swagger: choose `orders`, then `GET /api/admin/orders/{id}/saga` and `GET /
 6. Click **Remove photo**. The customer sees the drawing again.
 7. Put the product into the cart and into the wishlist: both pages show the photo. Change it in the admin area, and load the cart again.
 8. Place an order with this product. Open http://localhost:5173/orders and the order: both show the photo.
+9. Add two photos in the box **More photos**. Open the product in the shop: there are three small pictures below the big one. Click them.
+10. Remove one of them. The product page shows two.
 
 With Swagger: choose `products-admin` and call `PUT /api/admin/products/{id}/photo`.
 
@@ -3161,11 +3183,11 @@ for some seconds. If you change the embedding model, delete the index `products`
 only product names: no categories, and no help with typing mistakes. There is one instance of each service. With two of
 `product-query-service`, `synchronized` would not be enough.
 
-A coupon is for all products or for one category. There is none for two categories, and none for one customer. It saves the name of the
-category: with Swagger you can write a wrong name, and then the coupon fits no product. Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin
+A coupon is for all products or for one category. There is none for two categories. It saves the name of the
+category: with Swagger you can write a wrong name, and then the coupon fits no product. Everybody who knows the code can use it, except if the coupon is only for one customer. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin
 changes a price in small steps, the customer gets an email for each step. For many thousand wishlists, looking into all of them would be too slow.
 
-A product has only one photo. Ask Kadai shows it only in an order, not next to a product. An old order shows the photo of today, not the one from the day of the order. The photos are in MySQL. This is simple
+A product has at most 5 photos. You cannot change their order: remove a photo and add it again, then it is the last one. If two admins add a photo at the same moment, there can be one too many. Ask Kadai shows the main photo only in an order, not next to a product. An old order shows the photo of today, not the one from the day of the order. The photos are in MySQL. This is simple
 and good for a small shop. A big shop puts them into a file storage and a CDN. If somebody sends a much too big file
 without the website, for example with Swagger, the answer is `413`, but its text can be missing.
 

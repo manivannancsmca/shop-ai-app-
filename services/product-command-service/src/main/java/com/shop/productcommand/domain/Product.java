@@ -131,7 +131,7 @@ public class Product {
         }
     }
 
-    private void checkNotRetired() {
+    public void checkNotRetired() {
         if (status == ProductStatus.RETIRED) {
             throw new BusinessRuleException("PRODUCT_RETIRED", "A retired product cannot be changed.");
         }

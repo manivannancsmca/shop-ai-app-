@@ -7,6 +7,7 @@ import { Loading } from "../../shop/Loading.jsx";
 import { useAdminProduct, useIsInSearch, useProductChange } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
 import { DetailsFields, readDetails } from "./DetailsFields.jsx";
+import { ExtraPhotosBox } from "./ExtraPhotosBox.jsx";
 import { MatchBox } from "./MatchBox.jsx";
 import { PRODUCT_STATUS_TITLES, PRODUCT_STATUS_TONES } from "./productTexts.js";
 import { shrinkPhoto } from "./shrinkPhoto.js";
@@ -36,6 +37,7 @@ export function EditProduct({ id, close }) {
           <fieldset className="product-edit" disabled={product.status === "RETIRED"}>
             <StatusBox product={product} />
             <PhotoBox product={product} />
+            <ExtraPhotosBox product={product} />
             <PriceForm product={product} />
             <DetailsForm product={product} />
             <MatchBox product={product} />

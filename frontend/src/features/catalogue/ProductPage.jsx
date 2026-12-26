@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
-import { ProductPicture } from "../../shared/ProductPicture.jsx";
 import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
 import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { Button } from "../../shop/Button.jsx";
@@ -16,6 +15,7 @@ import { countStep } from "../visits/visits.js";
 import { WishlistButton } from "../wishlist/WishlistButton.jsx";
 import { useMatches, useProduct, useStock } from "./catalogueHooks.js";
 import { CATEGORY_LOOKS, categoryLink } from "./categories.js";
+import { ProductGallery } from "./ProductGallery.jsx";
 import { ProductGrid } from "./ProductGrid.jsx";
 import { StockText } from "./StockText.jsx";
 
@@ -43,7 +43,7 @@ export function ProductPage() {
       <Breadcrumb links={[{ to: "/", text: "Home" }, { to: categoryLink(product.category), text: product.category }]}
         current={product.name} />
       <div className="product-stage">
-        <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
+        <ProductGallery key={product.id} product={product} />
         <div className="product-text">
           <h1>{product.name}</h1>
           <RatingLink productId={product.id} />
