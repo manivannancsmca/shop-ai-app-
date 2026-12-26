@@ -4,7 +4,7 @@ Delivery is made by our courier partners. This page explains the cost, the time 
 Delivery is free for every order in India. There is no minimum order value.
 
 ## Delivery time
-We pack an order within 1 working day after the payment. Big cities get the parcel in 2 to 4 working days. All other places get it in 4 to 7 working days. We do not deliver on Sundays and public holidays.
+We pack an order within 1 working day after the payment. Big cities get the parcel in 2 to 4 working days. All other places, also small towns and villages, get the parcel in 4 to 7 working days. We do not deliver on Sundays and public holidays.
 
 ## Follow your parcel
 When the parcel leaves our warehouse, you get an email with the name of the courier and the tracking number. You also find both on the page of your order.
