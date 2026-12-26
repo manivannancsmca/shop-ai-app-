@@ -74,7 +74,7 @@
   & .filter-chip:hover { background: var(--primary); color: var(--text-on-dark); }
   & .filter-chip .icon { width: 1.1em; height: 1.1em; }
   & .search-results { transition: opacity 0.15s; }
-  & .search-results[aria-busy="true"] { opacity: 0.5; }
+  & :is(.search-results, .order-cards)[aria-busy="true"] { opacity: 0.5; }
   & :is(.search-results, .home-products) h3 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 
   & .product-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); margin-bottom: var(--space-6); }

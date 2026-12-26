@@ -1,15 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "../../shared/httpClient.js";
+
+/** Something will happen soon in these statuses, so we ask the server often. */
+export const WAITING = ["PLACED", "STOCK_RESERVED", "REFUND_PENDING"];
 
 export function useOrders(page) {
   return useQuery({
     queryKey: ["orders", "list", page],
     queryFn: () => request("GET", `/api/orders?page=${page}&size=10`),
+    placeholderData: keepPreviousData, // keep the old list until the new one is there
+    refetchInterval: (query) =>
+      query.state.data?.orders.some((order) => WAITING.includes(order.status)) ? 5000 : false,
   });
 }
-
-/** Something will happen soon in these statuses, so we ask the server often. */
-export const WAITING = ["PLACED", "STOCK_RESERVED", "REFUND_PENDING"];
 
 export function useOrder(id) {
   return useQuery({
