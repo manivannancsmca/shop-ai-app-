@@ -36,7 +36,7 @@ spring:
             - id: login
               uri: http://localhost:9000
               predicates:
-                - Path=/api/auth/login,/api/auth/register,/api/auth/forgot-password,/api/auth/reset-password,/api/auth/delete-account
+                - Path=/api/auth/login,/api/auth/register,/api/auth/forgot-password,/api/auth/reset-password,/api/auth/change-password,/api/auth/delete-account
               filters:
                 - name: RequestRateLimiter
                   args:   # 5 calls per minute, so nobody can try many passwords

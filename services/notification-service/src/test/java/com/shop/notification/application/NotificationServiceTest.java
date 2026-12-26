@@ -1,5 +1,6 @@
 package com.shop.notification.application;
 
+import com.shop.events.CustomerEvent;
 import com.shop.events.OrderEvent;
 import com.shop.notification.domain.Email;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,16 @@ class NotificationServiceTest {
 
         verify(emails, never()).save(any());
         verify(notifications, never()).save(any());
+    }
+
+    @Test
+    void newPasswordCreatesAMessageAndAnEmail() {
+        service.passwordChanged(new CustomerEvent("event-2", "PasswordChanged", Instant.now(), "customer-1"));
+
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emails).save(saved.capture());
+        verify(notifications).save(any());
+        assertEquals("Your password was changed", saved.getValue().getSubject());
     }
 
     @Test

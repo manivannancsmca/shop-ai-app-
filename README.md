@@ -1702,6 +1702,32 @@ only the customer id, because Kafka keeps it for 30 days.
 **Read the code in this order.** `AccountService` and `CustomerEventService` in `identity-service`. Then `CustomerEventListener` and `CustomerDataService` in the four other services.
 On the website: `DeleteAccount.jsx`.
 
+## Phase 43: change the name and the password
+
+The page "Account" shows the email and the name of the customer. Here the customer can change the name and the password.
+
+```
+website --> identity-service: is the old password right?
+                 |  saves the new password, ends all logins, and saves "PasswordChanged" in its outbox (one transaction)
+                 |--> this browser gets new tokens, so it stays signed in
+                 v  Debezium, Kafka topic customer.events.v1
+            notification-service: a message in the shop, and an email "Your password was changed"
+```
+
+**Why do we ask for the old password?** Somebody else could sit at the open page. Without the old password, this person cannot take the account.
+
+**Why do all other logins end?** Many people change the password because somebody else knows it. This person must be signed out. An access token that is already open works for up to 15 minutes.
+
+**Why an email?** If somebody else changed the password, the customer notices it and can use "Forgot password". The email also comes after "Forgot password".
+The event has only the customer id. `notification-service` asks for the email address when it sends the email.
+
+**The topic is from phase 42.** Only the text in `eventType` is new. The other services look at `eventType` and ignore what they do not need, so we did not change their code.
+
+**Old orders keep the old name**, because it was on the parcel.
+
+**Read the code in this order.** `AccountService`, `AuthService` and `CustomerEventService` in `identity-service`. Then `CustomerEventListener` and `NotificationService` in `notification-service`.
+On the website: `AccountDetails.jsx`, `ChangeName.jsx` and `ChangePassword.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2164,6 +2190,16 @@ With Swagger: choose `products` and call `/api/search/products`. The answer has 
 
 With Swagger: choose `identity` and call `POST /api/auth/delete-account` with the token of a customer.
 
+## Try it: change the name and the password
+
+1. Log in as a customer in two browsers, for example in a normal window of Chrome and one of Edge.
+2. In the first one, open "Account" and click **Change name**. Load the page again: the new name is still there.
+3. Click **Change password**. Try a wrong old password first. Then enter the right one. You stay signed in.
+4. In the second browser, load the page again. You are signed out.
+5. Open http://localhost:18025. There is an email "Your password was changed". The same message is on the page "Account".
+
+With Swagger: choose `identity` and call `GET /api/auth/account`, `PUT /api/auth/account` and `POST /api/auth/change-password` with the token of a customer.
+
 ## Try it: a new token key
 
 1. Open http://localhost:9000/.well-known/jwks.json. You see one key. `kid` is its name.
@@ -2474,6 +2510,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
 ## Not ready yet
+
+A customer cannot change the email address: this needs a link to the new address first. An admin cannot change the password on the website, only with "Forgot password".
 
 A deleted account is still in old backups, until you delete them. An access token that is already open works for up to 15 minutes after the deletion. The customer gets no email about it.
 

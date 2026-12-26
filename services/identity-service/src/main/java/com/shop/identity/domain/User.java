@@ -51,6 +51,10 @@ public class User {
         this.passwordHash = newPasswordHash;
     }
 
+    public void changeName(String newFullName) {
+        this.fullName = newFullName;
+    }
+
     public boolean isBlocked() {
         return blockedAt != null;
     }

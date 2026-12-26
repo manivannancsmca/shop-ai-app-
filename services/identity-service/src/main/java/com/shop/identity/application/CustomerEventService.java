@@ -30,11 +30,20 @@ public class CustomerEventService {
     // MANDATORY = fail if the caller did not start a transaction
     @Transactional(propagation = Propagation.MANDATORY)
     public void customerDeleted(String customerId) {
+        saveEvent("CustomerDeleted", customerId);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void passwordChanged(String customerId) {
+        saveEvent("PasswordChanged", customerId);
+    }
+
+    private void saveEvent(String eventType, String customerId) {
         String eventId = UUID.randomUUID().toString();
         Instant now = Instant.now();
-        CustomerEvent event = new CustomerEvent(eventId, "CustomerDeleted", now, customerId);
+        CustomerEvent event = new CustomerEvent(eventId, eventType, now, customerId);
 
-        outboxEventRepository.save(new OutboxEvent(eventId, "customer", customerId, event.getEventType(),
+        outboxEventRepository.save(new OutboxEvent(eventId, "customer", customerId, eventType,
                 avroSerializer.serialize(TOPIC, event), now, CurrentTrace.get()));
     }
 }

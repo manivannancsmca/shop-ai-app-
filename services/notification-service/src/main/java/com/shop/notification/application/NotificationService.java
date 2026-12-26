@@ -1,5 +1,6 @@
 package com.shop.notification.application;
 
+import com.shop.events.CustomerEvent;
 import com.shop.events.OrderEvent;
 import com.shop.events.PaymentEvent;
 import com.shop.notification.domain.Email;
@@ -84,6 +85,13 @@ public class NotificationService {
         saveMessage(event.getEventId(), event.getCustomerId(),
                 "We sent your money back for order KD-" + event.getOrderId(),
                 "The amount is " + money(event.getAmount(), event.getCurrency()) + ".");
+    }
+
+    /** The customer notices it if somebody else changed the password. */
+    @Transactional
+    public void passwordChanged(CustomerEvent event) {
+        saveMessage(event.getEventId(), event.getCustomerId(), "Your password was changed",
+                "Did you not do this? Then choose a new password with \"Forgot password\" on the sign-in page.");
     }
 
     /**

@@ -26,8 +26,9 @@ class AccountServiceTest {
     private final OrderClient orders = mock(OrderClient.class);
     private final CustomerEventService events = mock(CustomerEventService.class);
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4); // 4 = fast, only for tests
+    private final AuthService auth = mock(AuthService.class);
     private final AccountService service =
-            new AccountService(users, refreshTokens, resetTokens, encoder, orders, events);
+            new AccountService(users, refreshTokens, resetTokens, encoder, orders, events, auth);
 
     private final User ann = new User("ann@example.com", encoder.encode("correct-password"), "Ann", Role.CUSTOMER);
 
@@ -67,6 +68,42 @@ class AccountServiceTest {
 
         assertThrows(AccountBlockedException.class, () -> service.delete("ann", "correct-password"));
         nothingIsDeleted();
+    }
+
+    @Test
+    void changesTheName() {
+        service.changeName("ann", "  Ann Smith ");
+
+        assertEquals("Ann Smith", ann.getFullName());
+    }
+
+    @Test
+    void aNewPasswordEndsTheOldLinksAndStartsANewSession() {
+        LoginResult newLogin = new LoginResult("access", "refresh");
+        when(auth.startSession(ann)).thenReturn(newLogin);
+
+        assertEquals(newLogin, service.changePassword("ann", "correct-password", "a-new-password"));
+        verify(auth).changePassword(ann, "a-new-password");
+        verify(resetTokens).deleteByUser(ann);
+    }
+
+    @Test
+    void theOldPasswordMustBeRightAndTheNewOneDifferent() {
+        assertEquals("WRONG_PASSWORD", assertThrows(BusinessRuleException.class,
+                () -> service.changePassword("ann", "wrong-password", "a-new-password")).getCode());
+        assertEquals("SAME_PASSWORD", assertThrows(BusinessRuleException.class,
+                () -> service.changePassword("ann", "correct-password", "correct-password")).getCode());
+        verifyNoInteractions(auth);
+    }
+
+    @Test
+    void aBlockedCustomerCannotChangeAnything() {
+        ann.block("Too many refunds");
+
+        assertThrows(AccountBlockedException.class, () -> service.changeName("ann", "Bob"));
+        assertThrows(AccountBlockedException.class,
+                () -> service.changePassword("ann", "correct-password", "a-new-password"));
+        verifyNoInteractions(auth);
     }
 
     private BusinessRuleException failWith(String password) {

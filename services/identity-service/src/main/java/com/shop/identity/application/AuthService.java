@@ -26,15 +26,18 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final IdentityProperties properties;
+    private final CustomerEventService customerEventService;
     private final String hashForUnknownUser;
 
     public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
-                       PasswordEncoder passwordEncoder, TokenService tokenService, IdentityProperties properties) {
+                       PasswordEncoder passwordEncoder, TokenService tokenService, IdentityProperties properties,
+                       CustomerEventService customerEventService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
         this.properties = properties;
+        this.customerEventService = customerEventService;
         this.hashForUnknownUser = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -63,6 +66,12 @@ public class AuthService {
         if (user.isBlocked()) {
             throw new AccountBlockedException();
         }
+        return startSession(user);
+    }
+
+    /** The caller must check first who it is. */
+    @Transactional
+    public LoginResult startSession(User user) {
         return createTokens(user, UUID.randomUUID().toString());
     }
 
@@ -101,11 +110,17 @@ public class AuthService {
                 .ifPresent(stored -> refreshTokenRepository.deleteSession(stored.getSessionId()));
     }
 
-    /** Also ends every login of this user, because an old login may belong to a thief. */
+    /**
+     * Also ends every login of this user, because an old login may belong to a thief.
+     * The event sends an email. So the customer notices it if somebody else changed the password.
+     */
     @Transactional
     public void changePassword(User user, String newPassword) {
         user.changePassword(hashPassword(newPassword));
         refreshTokenRepository.deleteByUser(user);
+        if (user.getRole() == Role.CUSTOMER) {
+            customerEventService.passwordChanged(user.getId());
+        }
     }
 
     private String hashPassword(String password) {

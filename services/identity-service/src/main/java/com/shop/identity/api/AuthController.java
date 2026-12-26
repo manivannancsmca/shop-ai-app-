@@ -14,7 +14,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -72,12 +74,34 @@ public class AuthController {
         return deleteCookie();
     }
 
-    /** The only address here that needs a login, see SecurityConfig. POST, because a DELETE call should have no body. */
+    // The next four need the login of a customer, see SecurityConfig
+
+    @GetMapping("/account")
+    public AccountResponse account(@AuthenticationPrincipal Jwt login) {
+        return toResponse(accountService.get(login.getSubject()));
+    }
+
+    @PutMapping("/account")
+    public AccountResponse changeName(@AuthenticationPrincipal Jwt login, @Valid @RequestBody ChangeNameRequest request) {
+        return toResponse(accountService.changeName(login.getSubject(), request.fullName()));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<TokenResponse> changePassword(@AuthenticationPrincipal Jwt login,
+                                                        @Valid @RequestBody ChangePasswordRequest request) {
+        return answer(accountService.changePassword(login.getSubject(), request.currentPassword(), request.newPassword()));
+    }
+
+    /** POST, because a DELETE call should have no body. */
     @PostMapping("/delete-account")
     public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal Jwt login,
                                               @Valid @RequestBody DeleteAccountRequest request) {
         accountService.delete(login.getSubject(), request.password());
         return deleteCookie();
+    }
+
+    private AccountResponse toResponse(User customer) {
+        return new AccountResponse(customer.getEmail(), customer.getFullName());
     }
 
     private ResponseEntity<Void> deleteCookie() {

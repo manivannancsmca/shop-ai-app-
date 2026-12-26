@@ -2,10 +2,11 @@ package com.shop.notification.infrastructure;
 
 import com.shop.events.CustomerEvent;
 import com.shop.notification.application.CustomerDataService;
+import com.shop.notification.application.NotificationService;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/** A customer deleted the account: delete the emails, messages and questions. */
+/** Deletes the data of a customer who deleted the account, and sends an email about a new password. */
 @Component
 public class CustomerEventListener {
 
@@ -13,18 +14,24 @@ public class CustomerEventListener {
 
     private final AvroEventReader avroEventReader;
     private final CustomerDataService customerDataService;
+    private final NotificationService notificationService;
 
-    public CustomerEventListener(AvroEventReader avroEventReader, CustomerDataService customerDataService) {
+    public CustomerEventListener(AvroEventReader avroEventReader, CustomerDataService customerDataService,
+                                 NotificationService notificationService) {
         this.avroEventReader = avroEventReader;
         this.customerDataService = customerDataService;
+        this.notificationService = notificationService;
     }
 
-    /** Kafka can deliver an event twice. Deleting twice does no harm, so we do not remember the event. */
     @KafkaListener(topics = TOPIC)
     public void onCustomerEvent(byte[] message) {
         CustomerEvent event = (CustomerEvent) avroEventReader.read(TOPIC, message);
-        if (event.getEventType().equals("CustomerDeleted")) {
-            customerDataService.deletePersonalData(event.getCustomerId());
+        switch (event.getEventType()) {
+            case "CustomerDeleted" -> customerDataService.deletePersonalData(event.getCustomerId());
+            case "PasswordChanged" -> notificationService.passwordChanged(event);
+            default -> {
+                // a new kind of event that we do not know yet
+            }
         }
     }
 }

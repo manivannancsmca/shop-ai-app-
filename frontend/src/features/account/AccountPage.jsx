@@ -6,6 +6,7 @@ import { request } from "../../shared/httpClient.js";
 import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
+import { AccountDetails } from "./AccountDetails.jsx";
 import { DeleteAccount } from "./DeleteAccount.jsx";
 
 const LINKS = [
@@ -15,7 +16,7 @@ const LINKS = [
   { to: "/support", icon: "chat", text: "Ask our team" },
 ];
 
-/** The messages from notification-service, and the sign-out button. */
+/** The messages from notification-service, the details of the customer, and the sign-out button. */
 export function AccountPage() {
   const { signOut } = useAuth();
   const queryClient = useQueryClient();
@@ -64,6 +65,7 @@ export function AccountPage() {
           </li>
         ))}
       </ul>
+      <AccountDetails />
       <DeleteAccount />
     </>
   );

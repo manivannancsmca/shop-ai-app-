@@ -9,7 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** A customer deletes the own account. */
+/** What customers can do with their own account: see it, change the name or the password, and delete it. */
 @Service
 public class AccountService {
 
@@ -21,16 +21,45 @@ public class AccountService {
     private final PasswordEncoder passwordEncoder;
     private final OrderClient orderClient;
     private final CustomerEventService customerEventService;
+    private final AuthService authService;
 
     public AccountService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
                           PasswordResetTokenRepository passwordResetTokenRepository, PasswordEncoder passwordEncoder,
-                          OrderClient orderClient, CustomerEventService customerEventService) {
+                          OrderClient orderClient, CustomerEventService customerEventService,
+                          AuthService authService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.orderClient = orderClient;
         this.customerEventService = customerEventService;
+        this.authService = authService;
+    }
+
+    @Transactional(readOnly = true)
+    public User get(String customerId) {
+        return findCustomer(customerId);
+    }
+
+    /** Old orders keep the old name, because it was on the parcel. */
+    @Transactional
+    public User changeName(String customerId, String fullName) {
+        User customer = findCustomer(customerId);
+        customer.changeName(fullName.trim());
+        return customer;
+    }
+
+    /** Ends all logins, and gives this browser a new one. So the customer stays signed in here, but not a thief. */
+    @Transactional
+    public LoginResult changePassword(String customerId, String currentPassword, String newPassword) {
+        User customer = findCustomer(customerId);
+        checkPassword(customer, currentPassword);
+        if (currentPassword.equals(newPassword)) {
+            throw new BusinessRuleException("SAME_PASSWORD", "Please choose a password that is not the old one.");
+        }
+        authService.changePassword(customer, newPassword);
+        passwordResetTokenRepository.deleteByUser(customer); // an old link in an email must not work any more
+        return authService.startSession(customer);
     }
 
     /**
@@ -39,16 +68,8 @@ public class AccountService {
      */
     @Transactional
     public void delete(String customerId, String password) {
-        User customer = userRepository.findByIdAndRole(customerId, Role.CUSTOMER)
-                .orElseThrow(() -> new NotFoundException("This account does not exist any more."));
-        if (!passwordEncoder.matches(password, customer.getPasswordHash())) {
-            // Not 401. The website would think that the login has expired
-            throw new BusinessRuleException("WRONG_PASSWORD", "The password is wrong.");
-        }
-        // Otherwise a blocked customer could delete the account and register again
-        if (customer.isBlocked()) {
-            throw new AccountBlockedException();
-        }
+        User customer = findCustomer(customerId);
+        checkPassword(customer, password);
         if (orderClient.countUnfinished(customerId) > 0) {
             throw new BusinessRuleException("ORDERS_NOT_FINISHED",
                     "You have an order or a return that is not finished. Please wait until it is finished, or cancel the order.");
@@ -58,5 +79,22 @@ public class AccountService {
         userRepository.delete(customer);
         customerEventService.customerDeleted(customerId);
         log.info("Customer {} deleted the account", customerId);
+    }
+
+    /** The access token of a blocked customer still works for some minutes. It must not change anything here. */
+    private User findCustomer(String customerId) {
+        User customer = userRepository.findByIdAndRole(customerId, Role.CUSTOMER)
+                .orElseThrow(() -> new NotFoundException("This account does not exist any more."));
+        if (customer.isBlocked()) {
+            throw new AccountBlockedException();
+        }
+        return customer;
+    }
+
+    private void checkPassword(User customer, String password) {
+        if (!passwordEncoder.matches(password, customer.getPasswordHash())) {
+            // Not 401. The website would think that the login has expired
+            throw new BusinessRuleException("WRONG_PASSWORD", "The password is wrong.");
+        }
     }
 }

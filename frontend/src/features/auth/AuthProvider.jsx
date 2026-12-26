@@ -61,6 +61,12 @@ export function AuthProvider({ children }) {
     forgetLogin();
   }
 
+  /** All other logins of the customer end. This browser gets a new token, so it stays signed in. */
+  async function changePassword(currentPassword, newPassword) {
+    const { accessToken } = await request("POST", "/api/auth/change-password", { currentPassword, newPassword });
+    setAccessToken(accessToken);
+  }
+
   async function deleteAccount(password) {
     await request("POST", "/api/auth/delete-account", { password });
     forgetLogin();
@@ -75,6 +81,7 @@ export function AuthProvider({ children }) {
 
   /** The next person at this computer must not see the old orders. */
   function forgetPersonalData() {
+    queryClient.removeQueries({ queryKey: ["account"] });
     queryClient.removeQueries({ queryKey: ["orders"] });
     queryClient.removeQueries({ queryKey: ["notifications"] });
     queryClient.removeQueries({ queryKey: ["own-review"] });
@@ -89,6 +96,8 @@ export function AuthProvider({ children }) {
     return null; // only a short moment
   }
   // isSignedIn means: as a customer. An admin does not shop.
-  const auth = { isSignedIn: role === "CUSTOMER", isAdmin: role === "ADMIN", signIn, signOut, deleteAccount };
+  const auth = {
+    isSignedIn: role === "CUSTOMER", isAdmin: role === "ADMIN", signIn, signOut, changePassword, deleteAccount,
+  };
   return <AuthContext value={auth}>{children}</AuthContext>;
 }
