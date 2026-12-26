@@ -105,7 +105,6 @@
   & .order-list p { margin: 0; }
   & .summary-total { font-size: var(--text-lg); font-weight: var(--weight-bold); }
   & .summary-line > span { min-width: 0; overflow-wrap: anywhere; }
-  & .order-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
 
   /* Wishlist: the same cards as in the search, with a cross in the corner of the picture */
   & .wish-moved { margin: 0; }
@@ -133,6 +132,22 @@
   & .order-card-end { min-height: 2rem; }
   & .order-card-end strong { font-size: var(--text-lg); }
   & .order-card-end .button { position: relative; margin-left: auto; }
+
+  /* One order: the steps from left to right, then the items and the summary. Phones show the steps as a list */
+  & .order-steps { margin-bottom: var(--space-4); }
+  & .order-steps p { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+  & .order-steps .progress li:last-child { padding-bottom: 0; }
+  & .order-steps .progress .done::before { background: var(--primary) var(--check) center / 100%; }
+  & .order-steps .progress .stopped::before { border-color: var(--error); background: var(--error); }
+  & .pay-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); margin-bottom: var(--space-4); padding: var(--space-3) var(--space-5); }
+  & .pay-box p { margin: 0; }
+  & .pay-box .error-message { width: 100%; }
+  & .order-list.item-lines strong { overflow-wrap: anywhere; }
+  & .item-lines .product-line strong { text-align: left; }
+  & .item-lines .product-line { grid-template-columns: 4rem minmax(0, 1fr); }
+  & .item-lines li > :last-child { grid-column: -2; } /* the price is always in the last column */
+  & .summary > h2 + .summary-total { padding-top: 0; border-top: 0; }
+  & .order-returns section { margin: 0; }
 
   /* Account: who is signed in, the links, then the messages next to the details */
   & .account-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); background: linear-gradient(110deg, var(--leaf-light), var(--sea-light)); }
@@ -275,5 +290,15 @@
     & .category-list .picture { padding: var(--space-1); }
     & .home-products .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     & .address-fields { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+@media (min-width: 48.01rem) {
+  .shop {
+    & .order-steps .progress { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+    & .order-steps .progress li { margin: 0; padding: 1.9rem var(--space-3) 0 0; border-left: 0; }
+    & .order-steps .progress li::before { left: 0; z-index: 1; }
+    & .order-steps .progress li:not(:last-child)::after { content: ""; position: absolute; top: calc(0.625rem - 1.5px); left: 0; right: 0; height: 3px; background: var(--border-light); }
+    & .order-steps .progress .done:has(+ .done)::after { background: var(--primary); }
   }
 }

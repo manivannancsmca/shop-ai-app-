@@ -31,3 +31,12 @@ export function formatDate(date) {
 export function formatDateTime(date) {
   return new Date(date).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 }
+
+/**
+ * 754000 -> "12:34" (minutes and seconds)
+ * @param {number} milliseconds
+ */
+export function formatTimeLeft(milliseconds) {
+  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}

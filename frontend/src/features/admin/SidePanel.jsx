@@ -38,7 +38,7 @@ export function SidePanel({ label, isNarrow, isWide, onClosed, children }) {
 
   /** The browser lets us stop its own Escape only sometimes, and then the texts would be lost. So we do it ourselves. */
   function pressKey(event) {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && !event.target.closest("option, .calendar")) { // there, it closes only the list
       event.preventDefault();
       close();
     }

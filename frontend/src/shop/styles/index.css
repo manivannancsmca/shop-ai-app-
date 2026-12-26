@@ -1,6 +1,7 @@
-/* The look of the customer website. The admin area shares the first two files, and has its own admin.css. */
+/* The look of the customer website. The admin area shares the first three files, and has its own admin.css. */
 @import "./tokens.css";
 @import "./base.css";
+@import "./controls.css";
 @import "./layout.css";
 @import "./pages.css";
 @import "./color.css";

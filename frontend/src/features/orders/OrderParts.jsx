@@ -31,7 +31,7 @@ export function Progress({ order }) {
   return (
     <ol className="progress">
       {order.progress.map((step, index) => (
-        <li key={index} className="done">
+        <li key={index} className={step.status === "CANCELLED" ? "done stopped" : "done"}>
           <strong>{STATUS_TITLES[step.status]}</strong>
           <p className="quiet">
             {step.note} {formatDateTime(step.changedAt)}
@@ -48,7 +48,6 @@ export function Progress({ order }) {
 
 /** The items, the total and the address. */
 export function OrderItems({ order }) {
-  const { fullName, street, city, pinCode } = order.address;
   const photoIds = usePhotoIds(order.items.map((item) => item.productId));
   return (
     <div className="summary">
@@ -61,6 +60,16 @@ export function OrderItems({ order }) {
           <strong>{formatPrice(item.price * item.quantity, order.currency)}</strong>
         </div>
       ))}
+      <OrderTotal order={order} />
+    </div>
+  );
+}
+
+/** The coupon, the total and the address: the end of an order summary. */
+export function OrderTotal({ order }) {
+  const { fullName, street, city, pinCode } = order.address;
+  return (
+    <>
       {order.discount > 0 && (
         <p className="summary-line">
           <span>Coupon {order.couponCode}</span> <strong>-{formatPrice(order.discount, order.currency)}</strong>
@@ -72,6 +81,6 @@ export function OrderItems({ order }) {
       <h3>Deliver to</h3>
       {/* The address is empty after the customer deleted the account. */}
       <p>{street ? `${fullName}, ${street}, ${city} ${pinCode}` : fullName}</p>
-    </div>
+    </>
   );
 }

@@ -1,13 +1,19 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { formatDate, formatPrice } from "../../shared/formatters.js";
+import { formatDate, formatPrice, formatTimeLeft } from "../../shared/formatters.js";
+import { ProductLine } from "../../shared/ProductLine.jsx";
 import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { Button } from "../../shop/Button.jsx";
+import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
+import { usePhotoIds } from "../catalogue/catalogueHooks.js";
 import { useCancelOrder, useOrder, useStartPayment } from "./orderHooks.js";
-import { OrderItems, Progress } from "./OrderParts.jsx";
+import { OrderTotal, Progress } from "./OrderParts.jsx";
 import { Returns } from "./Returns.jsx";
 import { canBeCancelled, STATUS_TITLES } from "./statusTexts.js";
+
+const TIME_TO_PAY = 15 * 60 * 1000; // the same as order.payment-timeout in order-service
 
 export function OrderPage() {
   const { id } = useParams();
@@ -23,26 +29,37 @@ export function OrderPage() {
     <>
       <title>{`Order ${order.orderNumber} | Kadai`}</title>
       <Breadcrumb links={[{ to: "/", text: "Home" }, { to: "/orders", text: "Orders" }]} current={order.orderNumber} />
-      <div className="order-title">
-        {/* role="status": a screen reader says it when the status changes */}
-        <div role="status">
-          <h1>{STATUS_TITLES[order.status]}</h1>
+      <div className="cart-head">
+        <div>
+          {/* role="status": a screen reader says it when the status changes */}
+          <div role="status">
+            <h1>{STATUS_TITLES[order.status]}</h1>
+          </div>
+          <p className="quiet">
+            Order {order.orderNumber}, placed {formatDate(order.placedAt)}. We email you at each step.
+          </p>
         </div>
-        <Link to="/search">Continue shopping</Link>
+        <Link className="more-link" to="/search">
+          Continue shopping <Icon name="arrow" />
+        </Link>
       </div>
-      <p className="quiet">
-        Order {order.orderNumber}, placed {formatDate(order.placedAt)}. We email you at each step.
-      </p>
+      <PayBox order={order} />
+      <section className="card order-steps">
+        <h2 className="visually-hidden">Progress</h2>
+        <Progress order={order} />
+      </section>
       <div className="checkout-layout">
-        <section className="card">
-          <PayButton order={order} />
-          <h2>Progress</h2>
-          <Progress order={order} />
-          {order.status === "DELIVERED" && <Returns order={order} />}
-          {order.status === "DELIVERED" && <ReviewLinks order={order} />}
-        </section>
-        <aside>
-          <OrderItems order={order} />
+        <div>
+          <Items order={order} />
+          {order.status === "DELIVERED" && (
+            <div className="card order-returns">
+              <Returns order={order} />
+            </div>
+          )}
+        </div>
+        <aside className="summary">
+          <h2>Order summary</h2>
+          <OrderTotal order={order} />
           {canBeCancelled(order.status) && <CancelButton order={order} />}
         </aside>
       </div>
@@ -50,22 +67,34 @@ export function OrderPage() {
   );
 }
 
-function ReviewLinks({ order }) {
+function Items({ order }) {
+  const photoIds = usePhotoIds(order.items.map((item) => item.productId));
   return (
-    <>
-      <h2>Do you like it?</h2>
-      <ul>
+    <section>
+      <h2 className="visually-hidden">Items</h2>
+      <ul className="order-list item-lines">
         {order.items.map((item) => (
           <li key={item.productId}>
-            <Link to={`/products/${item.productId}#reviews`}>Review {item.name}</Link>
+            <ProductLine name={item.name} photoId={photoIds.get(item.productId)}>
+              <strong>{item.name}</strong>
+              <p className="quiet">
+                {item.quantity} × {formatPrice(item.price, order.currency)}
+              </p>
+            </ProductLine>
+            {order.status === "DELIVERED" && (
+              <Link to={`/products/${item.productId}#reviews`} aria-label={`Review ${item.name}`}>
+                Write a review
+              </Link>
+            )}
+            <strong>{formatPrice(item.price * item.quantity, order.currency)}</strong>
           </li>
         ))}
       </ul>
-    </>
+    </section>
   );
 }
 
-function PayButton({ order }) {
+function PayBox({ order }) {
   const startPayment = useStartPayment(order.id);
 
   if (order.status === "PLACED") {
@@ -75,13 +104,36 @@ function PayButton({ order }) {
     return null;
   }
   return (
-    <div className="notice">
-      <p>Please pay within 15 minutes after you placed the order. After that, we cancel it.</p>
-      <ErrorMessage error={startPayment.error} />
+    <div className="notice pay-box">
+      <TimeLeft until={new Date(order.placedAt).getTime() + TIME_TO_PAY} />
       <Button icon="card" onClick={() => startPayment.mutate()} disabled={startPayment.isPending}>
         Pay {formatPrice(order.total, order.currency)}
       </Button>
+      <ErrorMessage error={startPayment.error} />
     </div>
+  );
+}
+
+/** Counts the seconds until the server cancels the order. */
+function TimeLeft({ until }) {
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  if (now >= until) {
+    return <p>The time to pay is over. We cancel this order in a moment.</p>;
+  }
+  return (
+    <p>
+      {/* role="timer": a screen reader does not say every second */}
+      <span className="timer" role="timer">
+        Time left to pay <strong>{formatTimeLeft(until - now)}</strong>
+      </span>{" "}
+      After that, we cancel the order.
+    </p>
   );
 }
 

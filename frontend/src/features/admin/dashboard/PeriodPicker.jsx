@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import { Field } from "../../../shared/Field.jsx";
 import { Button } from "../../../shop/Button.jsx";
+import { DateInput } from "../DateInput.jsx";
 import { PERIOD_TITLES, today } from "./period.js";
 
 /** The chosen days are in the address, so the back button works. */
@@ -30,8 +31,8 @@ export function PeriodPicker({ period }) {
       </Field>
       {period.name === "OWN" && (
         <form key={period.from + period.to} onSubmit={chooseDays}>
-          <Field label="First day" name="from" type="date" defaultValue={period.from} max={today()} />
-          <Field label="Last day" name="to" type="date" defaultValue={period.to} max={today()} />
+          <Field label="First day" name="from" as={DateInput} defaultValue={period.from} max={today()} />
+          <Field label="Last day" name="to" as={DateInput} defaultValue={period.to} max={today()} />
           <Button variant="white">Show</Button>
         </form>
       )}

@@ -3,6 +3,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { useAdminChange, useCategories } from "./adminHooks.js";
 import { today } from "./dashboard/period.js";
+import { DateInput } from "./DateInput.jsx";
 import { markSaved, markUnsaved, PanelHead } from "./SidePanel.jsx";
 
 /** The form in the side panel. */
@@ -67,9 +68,9 @@ export function NewCoupon({ close, onCreated }) {
               defaultValue={0} error={fieldErrors.minimumTotal} />
             <Field label="How many orders can use it?" name="maxUses" type="number" min={1} max={1000000}
               error={fieldErrors.maxUses} />
-            <Field label="First day" name="firstDay" type="date" min={today()} defaultValue={today()}
+            <Field label="First day" name="firstDay" as={DateInput} min={today()} defaultValue={today()}
               error={fieldErrors.firstDay} />
-            <Field label="Last day" name="lastDay" type="date" min={today()} error={fieldErrors.lastDay} />
+            <Field label="Last day" name="lastDay" as={DateInput} min={today()} error={fieldErrors.lastDay} />
           </div>
         </div>
         <footer className="panel-foot">

@@ -1,0 +1,93 @@
+/*
+ * Checkbox, radio button, dropdown, date, slider, file, progress and scroll bar: one look for the shop and the admin area.
+ * They are still the normal elements of the browser, so the keyboard, screen readers and forms work as before.
+ * This file is loaded before the rules of the pages, so a page can still choose its own size.
+ */
+:root { scrollbar-color: #a9bab2 transparent; }
+* { scrollbar-width: thin; }
+
+.shop, .admin {
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231e7c2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+
+  /* Checkbox and radio button. A switch (role="switch") has its own look in admin.css */
+  & input:is([type="checkbox"], [type="radio"]):not([role="switch"]) { flex: none; appearance: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--border-input); border-radius: 6px; background: var(--surface) center / 100% no-repeat; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s; }
+  & input[type="radio"] { border-radius: 50%; }
+  & input:is([type="checkbox"], [type="radio"]):not([role="switch"]):hover:not(:disabled) { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); }
+  & input[type="checkbox"]:not([role="switch"]):checked { border-color: var(--primary); background-color: var(--primary); background-image: var(--check); }
+  & input[type="radio"]:checked { border: 0.38rem solid var(--primary); }
+  & input:is([type="checkbox"], [type="radio"]):disabled { opacity: 0.5; cursor: not-allowed; }
+  & .checkbox { cursor: pointer; }
+
+  /* Dropdown. The space for the arrow must stay, also where a page has its own padding */
+  & select { appearance: none; padding-inline-end: 2.2rem !important; background-image: var(--chevron); background-position: right 0.7rem center; background-size: 1rem; background-repeat: no-repeat; cursor: pointer; }
+  & select:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* Text fields */
+  & .field textarea { resize: vertical; }
+  & .field :is(input, textarea)::placeholder { color: var(--text-secondary); }
+  & input[type="file"] { padding: var(--space-2); border-style: dashed; cursor: pointer; }
+  & input[type="file"]::file-selector-button { margin-right: var(--space-3); padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--primary-light); color: var(--primary-dark); font: inherit; font-weight: var(--weight-bold); cursor: pointer; }
+
+  /* Slider. The picture of the round button is also the line: green on its left and grey on its right */
+  & input[type="range"] { --line-colors: linear-gradient(90deg, var(--primary) 50%, var(--border-light) 0) 0 1 / calc(50% - 3px) 100vw / 0 100vw; appearance: none; height: 1.4rem; overflow: hidden; border-radius: var(--radius-round); background: none; cursor: pointer; }
+  & input[type="range"]::-webkit-slider-thumb { appearance: none; width: 1.4rem; height: 1.4rem; border-radius: 50%; border-image: var(--line-colors); background: var(--surface); box-shadow: inset 0 0 0 0.35rem var(--primary); }
+  & input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 1.4rem; height: 1.4rem; border: 0; border-radius: 50%; border-image: var(--line-colors); background: var(--surface); box-shadow: inset 0 0 0 0.35rem var(--primary); }
+
+  /* Progress */
+  & progress { appearance: none; height: 0.5rem; overflow: hidden; border: 0; border-radius: var(--radius-round); background: var(--border-light); }
+  & progress::-webkit-progress-bar { background: var(--border-light); }
+  & progress::-webkit-progress-value { border-radius: var(--radius-round); background: var(--tone, var(--primary)); }
+  & progress::-moz-progress-bar { border-radius: var(--radius-round); background: var(--tone, var(--primary)); }
+
+  /* The rest of a time, for example until the customer must have paid */
+  & .timer { display: inline-flex; align-items: center; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+  & .timer strong { padding: var(--space-1) var(--space-3); border-radius: var(--radius-round); background: var(--surface); color: var(--accent-dark); font-size: var(--text-lg); }
+
+  /* Date. The browser draws the field, and DateInput.jsx the calendar */
+  & .date-input { position: relative; display: block; min-width: 9.5rem; }
+  & .date-button { display: none; position: absolute; inset: 1px 1px 1px auto; place-items: center; width: 2.4rem; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--primary); cursor: pointer; }
+  & .date-button:hover { background: var(--primary-light); }
+  & .calendar { position: fixed; inset: auto; width: 18.5rem; margin: var(--space-1) 0; padding: var(--space-3); border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--surface); color: var(--text); box-shadow: var(--shadow-md); position-area: bottom span-left; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; }
+  & .calendar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-2); }
+  & .calendar-head button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--primary); cursor: pointer; }
+  & .calendar-head button:hover:not(:disabled) { background: var(--primary-light); }
+  & .calendar-head button:disabled { color: var(--border-input); cursor: not-allowed; opacity: 0.5; }
+  & .calendar-head button:first-child .icon { rotate: 90deg; }
+  & .calendar-head button:last-child .icon { rotate: -90deg; }
+  & .calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: var(--text-sm); }
+  & .calendar-days span { padding: var(--space-1) 0; color: var(--text-secondary); font-size: var(--text-xs); font-weight: var(--weight-bold); }
+  & .calendar-days button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); font: inherit; cursor: pointer; }
+  & .calendar-days button:hover:not(:disabled) { background: var(--primary-light); }
+  & .calendar-days button:disabled { color: var(--border-input); cursor: not-allowed; opacity: 0.6; }
+  & .calendar-days button[aria-current] { box-shadow: inset 0 0 0 1.5px var(--primary); font-weight: var(--weight-bold); }
+  & .calendar-days button[aria-pressed="true"] { background: var(--primary); color: var(--text-on-dark); font-weight: var(--weight-bold); }
+}
+
+/* Our calendar, where a mouse is used and the browser can place it. Phones and other browsers keep their own */
+@media (pointer: fine) {
+  @supports selector(::-webkit-calendar-picker-indicator) and (position-area: bottom) {
+    :is(.shop, .admin) .date-button { display: grid; }
+    :is(.shop, .admin) .date-input input { padding-inline-end: 2.4rem !important; }
+    :is(.shop, .admin) .date-input input::-webkit-calendar-picker-indicator { display: none; }
+  }
+
+  /* The open list of a dropdown. Only new browsers can change it, the others show their own list */
+  @supports (appearance: base-select) {
+    :is(.shop, .admin) select, :is(.shop, .admin) select::picker(select) { appearance: base-select; }
+    :is(.shop, .admin) select { align-items: center; overflow: hidden; white-space: nowrap; }
+    :is(.shop, .admin) select::picker-icon { display: none; } /* we have our own arrow */
+    :is(.shop, .admin) select::picker(select) { max-height: 20rem; margin-block: 0.3rem; padding: 0.3rem; border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--surface); color: var(--text); box-shadow: var(--shadow-md); }
+    :is(.shop, .admin) option { min-height: 2.25rem; padding: 0.35rem 0.6rem; border-radius: var(--radius-sm); cursor: pointer; }
+    :is(.shop, .admin) option:is(:hover, :focus-visible) { background: var(--surface-mint); }
+    :is(.shop, .admin) option:focus-visible { outline-offset: -3px; box-shadow: none; }
+    :is(.shop, .admin) option:checked { background: var(--primary-light); color: var(--primary-dark); font-weight: var(--weight-bold); }
+    :is(.shop, .admin) option:disabled { color: var(--text-secondary); cursor: not-allowed; }
+    :is(.shop, .admin) option::checkmark { color: var(--primary); }
+  }
+}
+
+/* With the strong colours of Windows, the browser draws the controls itself. Then nothing is invisible */
+@media (forced-colors: active) {
+  :is(.shop, .admin) :is(input:is([type="checkbox"], [type="radio"], [type="range"]), select, progress) { appearance: auto !important; }
+}
