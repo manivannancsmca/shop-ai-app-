@@ -1,0 +1,14 @@
+{
+  "analysis": {
+    "tokenizer": {
+      "words": { "type": "pattern", "pattern": "[^\\p{L}\\p{M}\\p{N}]+" }
+    },
+    "filter": {
+      "starts": { "type": "edge_ngram", "min_gram": 1, "max_gram": 30 }
+    },
+    "analyzer": {
+      "whole_words": { "type": "custom", "tokenizer": "words", "filter": ["lowercase", "asciifolding"] },
+      "word_starts": { "type": "custom", "tokenizer": "words", "filter": ["lowercase", "asciifolding", "starts"] }
+    }
+  }
+}

@@ -1,6 +1,8 @@
 package com.shop.payment.domain;
 
+import com.shop.payment.application.SearchQueueListener;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -16,6 +18,7 @@ import java.util.UUID;
 
 /** The money for one returned product. One payment can have several refunds. */
 @Entity
+@EntityListeners(SearchQueueListener.class)
 @Table(name = "refunds")
 public class Refund {
 

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
-import { useAdminList } from "./adminHooks.js";
+import { usePayments } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
 import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
@@ -19,13 +19,9 @@ export function AdminPaymentsPage() {
   const { params, text, status, page, size, change, clear } = useListAddress();
   const customerId = params.get("customerId");
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/payments?status=${tab}`);
-  const filter = new URLSearchParams({ q: text, page, size });
-  if (status) filter.set("status", status);
-  if (customerId) filter.set("customerId", customerId);
+  const filter = { text, status, customerId, page, size };
   // A refund takes a few seconds, so we ask again until it is done
-  const { data, error, isPlaceholderData } = useAdminList("/api/admin/payments", filter, (list) =>
-    list.payments.some(isRefundOpen),
-  );
+  const { data, error, isPlaceholderData } = usePayments(filter, (list) => list.payments.some(isRefundOpen));
 
   return (
     <div className="list-page">
@@ -37,7 +33,7 @@ export function AdminPaymentsPage() {
             To send money back, cancel the order or receive the return. The refund then starts by itself.
           </p>
         </div>
-        <ListSearch name="Payments" placeholder="Order number or payment reference" text={text}
+        <ListSearch name="Payments" placeholder="Order, reference, name or email" text={text}
           onSearch={(q) => change({ q }, { replace: true })} />
         <PaymentFileButton />
       </div>
@@ -56,8 +52,17 @@ export function AdminPaymentsPage() {
         <p className="visually-hidden" role="status">
           {data && !isPlaceholderData && `${data.total} payments found`}
         </p>
+        {data?.similar && (
+          <p className="search-note">Nothing has exactly these words. These customers have a similar name or email.</p>
+        )}
+        {data?.simple && (
+          <p className="search-note">
+            The full search is not ready. For now, only an order number or the start of a reference works.
+          </p>
+        )}
         {data?.payments.length > 0 && (
-          <PaymentRows key={params.toString()} payments={data.payments} isOld={isPlaceholderData} />
+          <PaymentRows key={params.toString()} payments={data.payments} customers={data.customers}
+            isOld={isPlaceholderData} />
         )}
         {data?.payments.length === 0 && !isPlaceholderData && (
           <div className="list-message">
@@ -78,7 +83,9 @@ export function AdminPaymentsPage() {
   );
 }
 
-function PaymentRows({ payments, isOld }) {
+function PaymentRows({ payments, customers, isOld }) {
+  // Without a name: the account was deleted, or the full search is not ready
+  const customerOf = (payment) => customers.find((customer) => customer.id === payment.customerId);
   return (
     // tabIndex: the keyboard can scroll the list
     <div className="table-box row-list payment-list" tabIndex={0} role="group" aria-label="Payments" aria-busy={isOld}>
@@ -103,8 +110,9 @@ function PaymentRows({ payments, isOld }) {
               </td>
               <td>
                 <Link to={`/admin/customers/${payment.customerId}`} aria-label={`Customer of KD-${payment.orderId}`}>
-                  Customer
+                  {customerOf(payment)?.fullName ?? "Customer"}
                 </Link>
+                {customerOf(payment) && <p className="quiet">{customerOf(payment).email}</p>}
               </td>
               <td>{payment.startedAt ? formatDateTime(payment.startedAt) : "Not opened"}</td>
               <td className="number">{formatPrice(payment.amount, payment.currency)}</td>

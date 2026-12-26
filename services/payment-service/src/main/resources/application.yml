@@ -27,6 +27,9 @@ spring:
     clients:   # never wait forever for the provider
       connect-timeout: 1s
       read-timeout: 10s
+  elasticsearch:
+    uris: http://localhost:9200
+    connection-timeout: 1s   # see also ElasticsearchConfig
   kafka:
     bootstrap-servers: localhost:19092
     consumer:
@@ -42,11 +45,20 @@ payment:
   provider-url: http://localhost:8106/sandbox
   webhook-secret: ${PAYMENT_WEBHOOK_SECRET}   # comes from infra\.env
 
+# Has the names of the customers, for the search
+services:
+  identity:
+    url: http://localhost:9000
+    secret: ${PAYMENT_SERVICE_SECRET}   # comes from infra\.env
+
 # Where the Avro schemas are stored
 schema-registry:
   url: http://localhost:18081
 
 management:
+  health:
+    elasticsearch:
+      enabled: false   # without Elasticsearch, customers can still pay
   endpoint:
     health:
       probes:

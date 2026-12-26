@@ -72,6 +72,7 @@ class EmailChangeServiceTest {
         store(ann, Instant.now().plusSeconds(60));
 
         service.confirm("ann", "secret");
+        verify(events).customerChanged("ann"); // the search of the payments needs the new email
 
         assertEquals("new@example.com", ann.getEmail());
         verify(tokens).deleteByUser(ann);

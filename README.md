@@ -851,7 +851,7 @@ The admin can now find a customer, see the orders and payments, and block the ac
 |---|---|---|
 | **Customers** | `POST /api/admin/customers/search` | `identity-service` |
 | **One customer** | `GET /api/admin/customers/{id}`, and `GET /api/admin/orders?customerId=...` | `identity-service`, `order-service` |
-| **Payments** | `GET /api/admin/payments`, with a status, a customer or an order | `payment-service` |
+| **Payments** | `POST /api/admin/payments/search`. The page of one order uses `GET /api/admin/payments` | `payment-service` |
 
 Each service keeps only its own data, and the browser puts it together with the customer id. When `order-service` is down,
 the page of a customer still works, but it shows an error in place of the orders.
@@ -2240,6 +2240,56 @@ customer opens the product page --> GET /api/product-photos/extra?productId=1 --
 **Read the code in this order.** `ExtraPhotosBox.jsx`, `ExtraPhotoController` and `ExtraPhotoService` in `product-command-service`,
 then `ProductGallery.jsx`.
 
+## The search of the payments
+
+The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
+
+| The admin types | What the page shows |
+|---|---|
+| `KD-100` or `100` | all order numbers that start with it. The exact number comes first |
+| `4f1c2a7e` | the payment reference with this part |
+| `priya`, `pri` or `kumar priya` | the payments of this customer |
+| `priya.k@example.com` | the same, with the email |
+| `Pryia` | also the payments of Priya, with a note above the list |
+
+**How does it work?** MySQL still has the payments. Elasticsearch has a copy that is made for searching.
+
+```
+a payment or refund changes  ->  a row in "payment_search_queue", in the same transaction
+PaymentIndexJob, each second ->  reads the payments of these rows from MySQL, asks identity-service for the names,
+                                 saves the copies in Elasticsearch, and then deletes the rows
+the admin searches           ->  Elasticsearch says which payments, and MySQL gives their status and amount
+```
+
+- **No change is lost.** If Elasticsearch is down, the rows wait in the queue. This is the same idea as the outbox pattern.
+- **The names are not in Kafka.** Kafka keeps its messages, but a customer can delete the account. So the event `CustomerChanged` says only *who* changed,
+  and `payment-service` asks `identity-service` for the name. After the account is deleted, the name and email disappear from the search.
+- **We never guess a number.** KD-10012 and KD-10013 are both real orders. If we guessed, the admin could open the wrong payment.
+- **Customers can pay without Elasticsearch.** And the admin can still search: `PaymentSearchService` uses MySQL then. That finds an order number and the start of a
+  reference, but no names. The page says so.
+- **Why POST and not GET?** The text can be a name or an email. It must not be in the address of a call, because addresses are in the logs.
+- **The three sums come from the same search**, so they always fit to the list. They can be a second old. The file for the bookkeeping still comes from MySQL.
+
+**Is something wrong in the search?** Call `POST /api/admin/payments/search/rebuild` in Swagger. It copies all payments again, in the background. If you delete the index `payments`
+in Elasticsearch, it also comes back by itself.
+
+**How fast is it?** We tried it with 2 million payments and 200,000 customers on a normal computer. Before, everything came from MySQL:
+
+| | Before | Now |
+|---|---|---|
+| Tab **Paid**: the number of payments, and the sum | 4 seconds each | 0.1 seconds |
+| One letter | 7 to 10 seconds | 0.05 seconds |
+| A name, also with a typing mistake | not possible | 0.05 seconds |
+| The very last page of all payments | 5 seconds | still 5 to 8 seconds |
+
+A search shows the first 10,000 payments. For the last pages without a search, we still ask MySQL, because Elasticsearch does not go so far.
+Copying all 2 million payments the first time took 14 minutes. The shop works normally while it runs.
+
+**Before you start it the first time:** add the line `PAYMENT_SERVICE_SECRET=...` to `infra\.env`, with an own password. `payment-service` uses it to ask for the names.
+
+**Read the code in this order.** `SearchQueue`, `SearchQueueListener`, `PaymentIndexService` and `PaymentIndexJob` make the copy. `PaymentFinder` and `PaymentSearchService` search.
+`PaymentDocument` and `elasticsearch/payment-settings.json` say how the words are saved. On the website: `usePayments` in `adminHooks.js`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2513,7 +2563,7 @@ create the new ones yourself before step 3. These commands are safe to run again
     docker compose --project-directory infra exec mysql bash /docker-entrypoint-initdb.d/07-create-ai-governance-database.sh
 
 Also copy the lines that are missing in your `infra\.env` from `infra\.env.example`: `PAYMENT_WEBHOOK_SECRET`,
-`ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `ASSISTANT_SERVICE_SECRET`, `COMMERCE_MCP_SECRET`,
+`ORDER_SERVICE_SECRET`, `NOTIFICATION_SERVICE_SECRET`, `PAYMENT_SERVICE_SECRET`, `ASSISTANT_SERVICE_SECRET`, `COMMERCE_MCP_SECRET`,
 `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Run `scripts\register-connectors.cmd` once more after the applications have started.
 
 **Sign in with one click:** on your computer, the sign-in page has a box "Development logins" with one button for the
@@ -3039,6 +3089,14 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 3. Call `GET /api/orders/{id}` in `orders`. After a few seconds it is `CONFIRMED`.
 4. Cancel the order. It becomes `REFUND_PENDING`. A few seconds later it is `REFUNDED`.
 5. Try it again with a new order, and click **Payment fails**. The order becomes `CANCELLED`.
+
+## Try it: search a payment
+
+1. Open http://localhost:5173/admin/payments as admin, and type the beginning of the name of a customer who paid. The payments appear while you type.
+2. Type the name with a small mistake. You see the note "Nothing has exactly these words", and still the right customer.
+3. Type `KD-1`. You see all orders that start with it.
+4. Stop Elasticsearch: `docker stop shop-ai-elasticsearch-1`. Search an order number: it still works. Search a name: the page tells you that the full search is not ready.
+5. Start it again: `docker start shop-ai-elasticsearch-1`. After a minute, the names work again.
 
 ## Try it: cart and shipping
 

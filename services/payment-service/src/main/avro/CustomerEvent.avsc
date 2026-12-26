@@ -1,0 +1,12 @@
+{
+  "type": "record",
+  "name": "CustomerEvent",
+  "namespace": "com.shop.events",
+  "doc": "Tells others what happened to a customer. Never put the name, email or other personal data in an event, because Kafka keeps it. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string", "doc": "CustomerDeleted, CustomerChanged (a new name or email), PasswordChanged or EmailChangeRequested" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "customerId", "type": "string" }
+  ]
+}

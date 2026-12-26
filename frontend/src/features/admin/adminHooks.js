@@ -70,6 +70,30 @@ export function useOrders({ text, status, isStuck, delivery, page, size }) {
   });
 }
 
+/**
+ * One page of the payments, and the sums of all pages. POST, for the same reason as in useCustomers.
+ * @param {{text: string, status: string, customerId: string | null, page: number, size: number}} filter
+ * @param {(list: object) => boolean} isWaiting true: a refund will be done soon, so ask again every 2 seconds
+ */
+export function usePayments({ text, status, customerId, page, size }, isWaiting) {
+  return useQuery({
+    queryKey: ["admin", "list", "payments", text, status, customerId, page, size],
+    queryFn: () =>
+      request("POST", "/api/admin/payments/search", { text, status: status || null, customerId, page, size }),
+    placeholderData: keepPreviousData,
+    refetchInterval: (query) => (query.state.data && isWaiting(query.state.data) ? 2000 : false),
+  });
+}
+
+export function usePaymentSums({ text, status, customerId }, isRefundOpen) {
+  return useQuery({
+    queryKey: ["admin", "list", "payment-sums", text, status, customerId],
+    queryFn: () => request("POST", "/api/admin/payments/search/sums", { text, status: status || null, customerId }),
+    placeholderData: keepPreviousData,
+    refetchInterval: isRefundOpen ? 2000 : false,
+  });
+}
+
 export function useAdminOrder(id) {
   return useQuery({
     queryKey: ["admin", "order", id],

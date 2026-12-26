@@ -1,6 +1,8 @@
 package com.shop.payment.domain;
 
+import com.shop.payment.application.SearchQueueListener;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -14,6 +16,7 @@ import java.util.UUID;
 
 /** The payment of one order, and its rules. */
 @Entity
+@EntityListeners(SearchQueueListener.class)
 @Table(name = "payments")
 public class Payment {
 

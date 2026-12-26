@@ -33,6 +33,12 @@ public class CustomerEventService {
         saveEvent("CustomerDeleted", customerId);
     }
 
+    /** The name or the email changed. The new one is not in the event: who needs it, asks InternalUserController. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void customerChanged(String customerId) {
+        saveEvent("CustomerChanged", customerId);
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void passwordChanged(String customerId) {
         saveEvent("PasswordChanged", customerId);

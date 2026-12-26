@@ -28,7 +28,7 @@ public class AdminPaymentService {
     private static final ZoneId SHOP_TIME = ZoneId.of("Asia/Kolkata");
 
     /** The money of these payments arrived. Some of it can be back at the customer now. */
-    private static final List<PaymentStatus> MONEY_ARRIVED =
+    static final List<PaymentStatus> MONEY_ARRIVED =
             List.of(PaymentStatus.SUCCEEDED, PaymentStatus.REFUND_PENDING, PaymentStatus.REFUNDED);
 
     private final PaymentRepository paymentRepository;

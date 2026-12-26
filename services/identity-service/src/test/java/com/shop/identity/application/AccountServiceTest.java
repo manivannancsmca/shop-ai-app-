@@ -75,6 +75,7 @@ class AccountServiceTest {
     @Test
     void changesTheName() {
         service.changeName("ann", "  Ann Smith ");
+        verify(events).customerChanged("ann");
 
         assertEquals("Ann Smith", ann.getFullName());
     }

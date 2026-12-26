@@ -80,6 +80,7 @@ public class EmailChangeService {
         checkIsFree(stored.getNewEmail()); // somebody could have registered with it since then
 
         customer.changeEmail(stored.getNewEmail());
+        customerEventService.customerChanged(customerId);
         emailChangeTokenRepository.deleteByUser(customer);
         passwordResetTokenRepository.deleteByUser(customer); // these links are in the old mailbox
         return customer;

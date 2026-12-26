@@ -49,6 +49,7 @@ public class AccountService {
     public User changeName(String customerId, String fullName) {
         User customer = findCustomer(customerId);
         customer.changeName(fullName.trim());
+        customerEventService.customerChanged(customerId);
         return customer;
     }
 
