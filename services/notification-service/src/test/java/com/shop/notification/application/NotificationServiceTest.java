@@ -56,6 +56,7 @@ class NotificationServiceTest {
         verify(emails).save(saved.capture());
         assertEquals("You can send the product from order KD-10001 back", saved.getValue().getSubject());
         assertEquals("Write the return number R-5 on the box and give it to the courier. You do not pay for the parcel. "
+                + "If you have a tracking number, write it on the page of your order. "
                 + "When the product is here, we send you INR 60189.00 back.", saved.getValue().getText());
     }
 

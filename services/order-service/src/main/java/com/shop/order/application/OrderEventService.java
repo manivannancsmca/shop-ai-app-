@@ -58,7 +58,8 @@ public class OrderEventService {
                 orderReturn.getRefundAmount().setScale(4, RoundingMode.UNNECESSARY),
                 orderReturn.getCurrency(),
                 List.of(new OrderEventItem(orderReturn.getProductId(), orderReturn.getQuantity())),
-                orderReturn.getAnswer(), null, null, orderReturn.getId()));
+                orderReturn.getAnswer(), orderReturn.getCourier(), orderReturn.getTrackingNumber(),
+                orderReturn.getId()));
     }
 
     private void saveInOutbox(OrderEvent event) {

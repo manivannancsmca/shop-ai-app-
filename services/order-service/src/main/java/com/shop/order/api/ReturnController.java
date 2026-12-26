@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -40,6 +41,14 @@ public class ReturnController {
                                   @Valid @RequestBody RequestReturnRequest request) {
         return ReturnResponse.from(returnService.requestReturn(
                 login.getSubject(), orderId, request.productId(), request.quantity(), request.reason()));
+    }
+
+    /** PUT, because the customer can send it again to correct a wrong number. */
+    @PutMapping("/{returnId}/parcel")
+    public ReturnResponse markSent(@AuthenticationPrincipal Jwt login, @PathVariable Long orderId,
+                                   @PathVariable Long returnId, @Valid @RequestBody SendReturnRequest request) {
+        return ReturnResponse.from(returnService.markSent(
+                login.getSubject(), orderId, returnId, request.courier(), request.trackingNumber()));
     }
 
     @DeleteMapping("/{returnId}")

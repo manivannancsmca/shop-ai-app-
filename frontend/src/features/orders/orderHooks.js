@@ -52,6 +52,17 @@ export function useRequestReturn(orderId, onSuccess) {
   });
 }
 
+/** The customer gave the parcel to a courier, or corrects the number. */
+export function useSendReturn({ orderId, id }, onSuccess) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (parcel) => request("PUT", `/api/orders/${orderId}/returns/${id}/parcel`, parcel),
+    onSuccess,
+    // Also after an error: maybe the parcel arrived in the meantime
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["returns", orderId] }),
+  });
+}
+
 export function useCancelReturn(orderId) {
   const queryClient = useQueryClient();
   return useMutation({

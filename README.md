@@ -1947,6 +1947,33 @@ bread    coupon_applies = false     no discount
 **Read the code in this order.** `V10__add_coupon_category.sql`, `Coupon`, `OrderItem`, `QuoteService.previewCoupon` and
 `Order.getPaidPrice` in `order-service`, then `NewCoupon.jsx` and `CouponBox.jsx` on the website.
 
+## Phase 53: a tracking number for a return
+
+After a return was accepted, the admin could not see if a parcel was really coming. Now the customer clicks **I sent the parcel** on the order page.
+
+```
+website -- PUT /api/orders/{orderId}/returns/{returnId}/parcel --> order-service saves courier and tracking number,
+                                                                   and "ReturnSent" in its outbox
+```
+
+- **The status stays "Return accepted".** The number is voluntary: a parcel without one can arrive too. A new status would need
+  new rules for both ways, and the admin does the same next step: **Arrived, refund**.
+- **Why PUT?** The customer can send it again to correct a wrong number. The second request replaces the first one.
+- **With a number, the customer cannot cancel the return any more.** Before, somebody could cancel it while the parcel was on its
+  way, and then the admin found no return for it.
+- **The admin finds the number** on the page **Returns**, and can search for it when a parcel without a name arrives.
+- **`ReturnSent` is only for "Behind the scenes"** on the page of the order. The other services do not know this event type and ignore it.
+- **When a customer deletes the account**, we delete the number too. With it, the courier could find the name and the address.
+
+| What can go wrong | What happens |
+|---|---|
+| The return is not accepted yet, or the parcel already arrived | `409`, `WRONG_RETURN_STATUS` |
+| The customer cancels after writing the number | `409`, `PARCEL_ALREADY_SENT` |
+| The admin clicks at the same moment | One of the two has an old `version` and gets `409` |
+
+**Read the code in this order.** `V11__add_parcel_to_returns.sql`, `OrderReturn.markSent`, `ReturnService` and `ReturnController` in
+`order-service`, then `ReturnParcel.jsx` and `AdminReturnsPage.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2079,6 +2106,7 @@ Returns:
 - A customer can return a delivered product within 10 days (`order.return-period`). The document about returns must say the same.
 - One return for each product of an order, for one or more pieces. A refused return is final.
 - The money and the stock go back only after an admin says that the parcel arrived.
+- After the customer wrote a tracking number, they cannot cancel the return any more.
 - The customer gets the price from the order, minus their coupon. All refunds together are never more than the payment.
 
 Coupons:
@@ -2668,11 +2696,12 @@ You need a customer with a paid order, see "Try it: the website". Best is an ord
 3. In the admin area, **Dashboard** shows "Returns to decide". Open it and click **Accept**.
 4. Load the order page of the customer again. You see the return number for the parcel. It is also in the email,
    see http://localhost:18025.
-5. In the admin area, open **Returns** and click **Arrived, refund**. A few seconds later it is "Refunded".
-6. Open **Stock**: there is one piece more, and "Recent changes" shows "Customer return".
-7. Try it with another order, and click **Refuse**. The customer reads your reason, and nothing goes back.
-
-8. Ask for another return, and click **Cancel this return** on the order page. It disappears, and you can ask again. The admin sees it in
+5. Click **I sent the parcel**, and write a courier and a number. **Cancel this return** disappears. The admin sees the number
+   under **Returns**, and can search for it.
+6. In the admin area, open **Returns** and click **Arrived, refund**. A few seconds later it is "Refunded".
+7. Open **Stock**: there is one piece more, and "Recent changes" shows "Customer return".
+8. Try it with another order, and click **Refuse**. The customer reads your reason, and nothing goes back.
+9. Ask for another return, and click **Cancel this return** on the order page. It disappears, and you can ask again. The admin sees it in
    "Behind the scenes" on the page of the order.
 
 In Swagger, the returns are in `orders`. To test "too late", write `return-period: 1m` in the `application.yml` of
@@ -2845,8 +2874,8 @@ The checkout numbers start at 0 after a restart of the gateway. If you rename a 
 "Failed messages" shows the reason in the words of Java, so you need a developer to understand some of them. You cannot change a message, and you
 cannot send many of them with one click. An email that comes from a late message can be out of date, for example "Please pay within 15 minutes".
 
-Returns have no label to print and no tracking number. If a customer cancels a return and sends the parcel anyway, the admin finds
-no return with this number. The customer must ask again. All returned pieces go back into
+Returns have no label to print. We do not ask the courier where a parcel is: we only show the number. If a customer cancels a return
+and sends the parcel anyway, the admin finds no return with this number. The customer must ask again. All returned pieces go back into
 the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot
 be returned, for example fresh food: the admin decides. Ask Kadai knows the rules, but not the status of a return.
 It can be wrong if a question is not clear: "Who pays for the parcel?" got "You pay". With "return parcel" it was right.

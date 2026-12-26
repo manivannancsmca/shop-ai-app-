@@ -41,6 +41,10 @@ public class OrderReturn {
     /** Why the shop refused it. Empty in all other cases. */
     private String answer;
 
+    /** How the parcel comes back to us. Both are null until the customer tells us. */
+    private String courier;
+    private String trackingNumber;
+
     private Instant requestedAt;
     private Instant updatedAt;
 
@@ -84,10 +88,24 @@ public class OrderReturn {
         changeStatus(ReturnStatus.REFUSED);
     }
 
-    /** The customer keeps the product. After the parcel arrived it is too late. */
+    /** The status stays ACCEPTED. The customer can call this again to correct a wrong number. */
+    public void markSent(String courier, String trackingNumber) {
+        if (status != ReturnStatus.ACCEPTED) {
+            throw new BusinessRuleException("WRONG_RETURN_STATUS", "You can send the parcel only for an accepted return.");
+        }
+        this.courier = courier;
+        this.trackingNumber = trackingNumber;
+        this.updatedAt = Instant.now();
+    }
+
+    /** The customer keeps the product. When the parcel is on its way, it is too late. */
     public void checkCanBeCancelled() {
         if (status != ReturnStatus.REQUESTED && status != ReturnStatus.ACCEPTED) {
             throw new BusinessRuleException("WRONG_RETURN_STATUS", "This return can no longer be cancelled.");
+        }
+        if (trackingNumber != null) {
+            throw new BusinessRuleException("PARCEL_ALREADY_SENT",
+                    "You already sent the parcel, so this return can no longer be cancelled.");
         }
     }
 
@@ -160,6 +178,16 @@ public class OrderReturn {
         return answer;
     }
 
+    /** Null if the customer did not tell us. */
+    public String getCourier() {
+        return courier;
+    }
+
+    /** Null if the customer did not tell us. */
+    public String getTrackingNumber() {
+        return trackingNumber;
+    }
+
     public Instant getRequestedAt() {
         return requestedAt;
     }
@@ -172,8 +200,13 @@ public class OrderReturn {
         return version;
     }
 
-    /** The customer deleted the account. The reason is free text, so it can say anything about the customer. */
+    /**
+     * The customer deleted the account. The reason is free text, so it can say anything about the customer.
+     * With the tracking number, the courier could find the name and the address.
+     */
     public void removePersonalData() {
         reason = "Deleted";
+        courier = null;
+        trackingNumber = null;
     }
 }

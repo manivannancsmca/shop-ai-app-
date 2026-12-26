@@ -29,7 +29,7 @@ public class AdminReturnController {
         this.returnService = returnService;
     }
 
-    /** q = a return number, an order number, or words from the product name and the reason. */
+    /** q = a return number, an order number, or words from the product name, the reason and the tracking number. */
     @GetMapping
     public ReturnPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                    @RequestParam(required = false) ReturnStatus status,

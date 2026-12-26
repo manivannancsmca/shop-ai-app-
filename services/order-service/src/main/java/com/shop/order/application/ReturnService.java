@@ -67,11 +67,18 @@ public class ReturnService {
      */
     @Transactional
     public void cancelReturn(String customerId, Long orderId, Long returnId) {
-        OrderReturn orderReturn = returnRepository.findByIdAndOrderIdAndCustomerId(returnId, orderId, customerId)
-                .orElseThrow(() -> new NotFoundException("Return " + returnId + " was not found."));
+        OrderReturn orderReturn = findReturn(customerId, orderId, returnId);
         orderReturn.checkCanBeCancelled();
         orderEventService.saveReturnEvent("ReturnCancelled", orderReturn);
         returnRepository.delete(orderReturn);
+    }
+
+    /** The customer gave the parcel to a courier. The admin still has to say when it arrives. */
+    @Transactional
+    public OrderReturn markSent(String customerId, Long orderId, Long returnId, String courier, String trackingNumber) {
+        OrderReturn orderReturn = findReturn(customerId, orderId, returnId);
+        orderReturn.markSent(courier.strip(), trackingNumber.strip());
+        return saveWithEvent("ReturnSent", orderReturn);
     }
 
     @Transactional(readOnly = true)
@@ -128,6 +135,11 @@ public class ReturnService {
     private Order findOrder(String customerId, Long orderId) {
         return orderRepository.findByIdAndCustomerId(orderId, customerId)
                 .orElseThrow(() -> new NotFoundException("Order " + orderId + " was not found."));
+    }
+
+    private OrderReturn findReturn(String customerId, Long orderId, Long returnId) {
+        return returnRepository.findByIdAndOrderIdAndCustomerId(returnId, orderId, customerId)
+                .orElseThrow(() -> new NotFoundException("Return " + returnId + " was not found."));
     }
 
     private OrderReturn findForChange(Long id, Long version) {

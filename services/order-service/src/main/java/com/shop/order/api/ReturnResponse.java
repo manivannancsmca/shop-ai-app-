@@ -17,6 +17,8 @@ public record ReturnResponse(
         String reason,
         String status,
         String answer,
+        String courier,
+        String trackingNumber,
         Instant requestedAt,
         Instant updatedAt,
         Long version) {
@@ -34,6 +36,8 @@ public record ReturnResponse(
                 orderReturn.getReason(),
                 orderReturn.getStatus().name(),
                 orderReturn.getAnswer(),
+                orderReturn.getCourier(),
+                orderReturn.getTrackingNumber(),
                 orderReturn.getRequestedAt(),
                 orderReturn.getUpdatedAt(),
                 orderReturn.getVersion());

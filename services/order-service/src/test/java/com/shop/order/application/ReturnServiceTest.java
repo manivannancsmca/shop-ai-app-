@@ -79,6 +79,19 @@ class ReturnServiceTest {
     }
 
     @Test
+    void theParcelIsSavedWithoutSpacesAndTheOthersAreTold() {
+        order.markDelivered();
+        OrderReturn orderReturn = service.requestReturn("customer-1", 1L, 2L, 1, "Too slow");
+        orderReturn.accept();
+        when(returns.findByIdAndOrderIdAndCustomerId(5L, 1L, "customer-1")).thenReturn(Optional.of(orderReturn));
+
+        service.markSent("customer-1", 1L, 5L, "Blue Dart", " BD-7 ");
+
+        assertEquals("BD-7", orderReturn.getTrackingNumber());
+        verify(events).saveReturnEvent("ReturnSent", orderReturn);
+    }
+
+    @Test
     void onlyADeliveredProductCanBeReturned() {
         assertProblem("NOT_DELIVERED", 2L, 1);
     }

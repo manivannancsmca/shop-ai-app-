@@ -39,7 +39,7 @@ export function AdminReturnsPage() {
             Check the product when the parcel arrives. The refund starts at once, and the pieces can be sold again.
           </p>
         </div>
-        <ListSearch name="Returns" placeholder="Return number, order number, product or reason" text={text}
+        <ListSearch name="Returns" placeholder="Return, order or tracking number, product or reason" text={text}
           onSearch={(q) => change({ q }, { replace: true })} />
       </div>
       <section className="card list-box">
@@ -102,6 +102,7 @@ function ReturnRows({ returns, isOld }) {
               <td title={isOpen(orderReturn) ? undefined : listTexts(orderReturn)}>
                 {orderReturn.productName}, {orderReturn.quantity}
                 <p className="quiet reason">{orderReturn.reason}</p>
+                {orderReturn.trackingNumber && <p className="quiet reason">{parcelText(orderReturn)}</p>}
                 {orderReturn.answer && <p className="quiet reason">Our answer: {orderReturn.answer}</p>}
               </td>
               <td>{formatDateTime(orderReturn.updatedAt)}</td>
@@ -125,8 +126,18 @@ function isOpen({ status }) {
 }
 
 /** The mouse shows it, because the line of a finished return is cut. */
-function listTexts({ productName, quantity, reason, answer }) {
-  return [`${productName}, ${quantity}`, reason, answer && `Our answer: ${answer}`].filter(Boolean).join("\n");
+function listTexts(orderReturn) {
+  const { productName, quantity, reason, trackingNumber, answer } = orderReturn;
+  return [
+    `${productName}, ${quantity}`,
+    reason,
+    trackingNumber && parcelText(orderReturn),
+    answer && `Our answer: ${answer}`,
+  ].filter(Boolean).join("\n");
+}
+
+function parcelText({ courier, trackingNumber }) {
+  return `Parcel: ${courier}, ${trackingNumber}`;
 }
 
 /** A new return can be accepted, an accepted one can arrive. Both can be refused. */

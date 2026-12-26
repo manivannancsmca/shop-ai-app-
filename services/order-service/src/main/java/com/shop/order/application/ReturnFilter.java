@@ -21,7 +21,7 @@ final class ReturnFilter {
     }
 
     /**
-     * Every word must be in the product name or in the reason. A part of a word is enough.
+     * Every word must be in the product name, the reason or the tracking number. A part of a word is enough.
      * A word can also be the number of the return or of the order. An empty text finds every return.
      * @param status null means every status
      */
@@ -29,10 +29,13 @@ final class ReturnFilter {
         return (orderReturn, query, builder) -> {
             Expression<String> texts = builder.concat(
                     builder.concat(orderReturn.get("productName"), " "), orderReturn.get("reason"));
+            // In MySQL, a text plus NULL is NULL. So we use an empty text if there is no number
+            Expression<String> trackingNumber = builder.coalesce(orderReturn.get("trackingNumber"), "");
+            Expression<String> allTexts = builder.concat(builder.concat(texts, " "), trackingNumber);
             List<Predicate> rules = new ArrayList<>();
             for (String word : splitWords(text)) {
                 List<Predicate> places = new ArrayList<>();
-                places.add(builder.like(texts, "%" + escape(word) + "%", '!'));
+                places.add(builder.like(allTexts, "%" + escape(word) + "%", '!'));
                 Long returnId = findNumber(word, "R-");
                 if (returnId != null) {
                     places.add(builder.equal(orderReturn.get("id"), returnId));

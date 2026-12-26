@@ -4,6 +4,7 @@ import { Field } from "../../shared/Field.jsx";
 import { formatDate, formatPrice } from "../../shared/formatters.js";
 import { Button } from "../../shop/Button.jsx";
 import { useCancelReturn, useRequestReturn, useReturns } from "./orderHooks.js";
+import { ReturnParcel } from "./ReturnParcel.jsx";
 import { RETURN_TITLES } from "./statusTexts.js";
 
 /** The products of a delivered order that the customer sends back, and the form for a new return. */
@@ -43,10 +44,10 @@ export function Returns({ order }) {
 }
 
 function ReturnLine({ orderReturn }) {
-  const { status, returnNumber, answer } = orderReturn;
+  const { status, returnNumber, answer, trackingNumber } = orderReturn;
   const money = formatPrice(orderReturn.refundAmount, orderReturn.currency);
   const cancel = useCancelReturn(orderReturn.orderId);
-  const canBeCancelled = status === "REQUESTED" || status === "ACCEPTED";
+  const canBeCancelled = status === "REQUESTED" || (status === "ACCEPTED" && !trackingNumber);
 
   function askAndCancel() {
     if (window.confirm(`Cancel the return of ${orderReturn.productName}? Do this only if you keep the product.`)) {
@@ -61,12 +62,14 @@ function ReturnLine({ orderReturn }) {
         {orderReturn.productName}, {orderReturn.quantity}
       </p>
       {status === "REQUESTED" && <p className="quiet">Please keep the product until we answer by email.</p>}
-      {status === "ACCEPTED" && (
+      {status === "ACCEPTED" && !trackingNumber && (
         <p>
           Write <strong>{returnNumber}</strong> on the box and give it to the courier. You do not pay for the parcel.
           When it is here, we send you {money}.
         </p>
       )}
+      {status === "ACCEPTED" && <ReturnParcel orderReturn={orderReturn} />}
+      {status === "ACCEPTED" && trackingNumber && <p className="quiet">When it is here, we send you {money}.</p>}
       {status === "REFUND_PENDING" && <p>The product arrived. We are sending you {money}.</p>}
       {status === "REFUNDED" && <p>We sent you {money}.</p>}
       {status === "REFUSED" && <p className="review-text">{answer}</p>}

@@ -62,6 +62,29 @@ class OrderReturnTest {
         assertThrows(BusinessRuleException.class, orderReturn::checkCanBeCancelled);
     }
 
+    @Test
+    void theCustomerCanSendTheParcelAfterWeAccepted() {
+        assertThrows(BusinessRuleException.class, () -> orderReturn.markSent("Blue Dart", "BD-1"));
+
+        orderReturn.accept();
+        orderReturn.markSent("Blue Dart", "BD-1");
+        orderReturn.markSent("Blue Dart", "BD-2"); // the first number was wrong
+        assertEquals("BD-2", orderReturn.getTrackingNumber());
+        assertEquals(ReturnStatus.ACCEPTED, orderReturn.getStatus());
+
+        orderReturn.receive();
+        assertThrows(BusinessRuleException.class, () -> orderReturn.markSent("Blue Dart", "BD-3"));
+    }
+
+    @Test
+    void aSentParcelCannotBeCancelled() {
+        orderReturn.accept();
+        orderReturn.markSent("Blue Dart", "BD-1");
+
+        BusinessRuleException problem = assertThrows(BusinessRuleException.class, orderReturn::checkCanBeCancelled);
+        assertEquals("PARCEL_ALREADY_SENT", problem.getCode());
+    }
+
     private OrderReturn newReturn() {
         OrderItem item = new OrderItem(2L, "CHG-2001", "Pebble 65 W charger", new BigDecimal("2199"), 2, false);
         DeliveryAddress address = new DeliveryAddress("Test Customer", "9876543210", "1 Main Street", "Chennai", "600001");
