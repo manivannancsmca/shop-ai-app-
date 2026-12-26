@@ -3,6 +3,7 @@ package com.shop.notification.application;
 import com.shop.events.CustomerEvent;
 import com.shop.events.OrderEvent;
 import com.shop.events.PaymentEvent;
+import com.shop.events.WishlistEvent;
 import com.shop.notification.domain.Email;
 import com.shop.notification.domain.Notification;
 import com.shop.notification.domain.ProcessedEvent;
@@ -103,6 +104,14 @@ public class NotificationService {
     public void emailChangeRequested(CustomerEvent event) {
         saveMessage(event.getEventId(), event.getCustomerId(), "Somebody wants to change your email address",
                 "We sent a link to the new address. Did you not do this? Then change your password now, and the link stops working.");
+    }
+
+    @Transactional
+    public void priceDropped(WishlistEvent event) {
+        saveMessage(event.getEventId(), event.getCustomerId(), event.getProductName() + " is cheaper now",
+                "It costs " + money(event.getNewPrice(), event.getCurrency()) + " instead of "
+                        + money(event.getOldPrice(), event.getCurrency()) + ". You get this message because the product is on "
+                        + "your wishlist. If you do not want it, remove the product from the wishlist.");
     }
 
     /**

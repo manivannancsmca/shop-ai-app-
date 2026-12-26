@@ -26,7 +26,7 @@ spring:
       auto-offset-reset: earliest   # the first time, read all old events too
       # Avro is binary, so messages are bytes. AvroEventReader turns them into objects.
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
-    producer:   # only used to send broken messages to the dead-letter topic
+    producer:   # sends price drops, and broken messages to the dead-letter topic
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
 
 cart:   # Redis deletes a cart that was not changed for this time

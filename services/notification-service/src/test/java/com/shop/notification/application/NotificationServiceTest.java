@@ -2,6 +2,7 @@ package com.shop.notification.application;
 
 import com.shop.events.CustomerEvent;
 import com.shop.events.OrderEvent;
+import com.shop.events.WishlistEvent;
 import com.shop.notification.domain.Email;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -11,6 +12,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -23,6 +25,17 @@ class NotificationServiceTest {
     private final EmailRepository emails = mock(EmailRepository.class);
     private final ProcessedEventRepository processedEvents = mock(ProcessedEventRepository.class);
     private final NotificationService service = new NotificationService(notifications, emails, processedEvents);
+
+    @Test
+    void aLowerPriceShowsTheNewAndTheOldPrice() {
+        service.priceDropped(new WishlistEvent("event-9", "PriceDropped", Instant.now(), "customer-1", 1L, "Apples",
+                new BigDecimal("120.0000"), new BigDecimal("99.5000"), "INR"));
+
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emails).save(saved.capture());
+        assertEquals("Apples is cheaper now", saved.getValue().getSubject());
+        assertTrue(saved.getValue().getText().startsWith("It costs INR 99.50 instead of INR 120.00."));
+    }
 
     @Test
     void shippedOrderCreatesAMessageAndAnEmailWithTheTrackingNumber() {

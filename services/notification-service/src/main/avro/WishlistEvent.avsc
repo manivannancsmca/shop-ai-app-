@@ -1,0 +1,17 @@
+{
+  "type": "record",
+  "name": "WishlistEvent",
+  "namespace": "com.shop.events",
+  "doc": "Something happened to a product on the wishlist of a customer. Do not rename or remove a field. A new field must have a default value.",
+  "fields": [
+    { "name": "eventId", "type": "string" },
+    { "name": "eventType", "type": "string", "doc": "PriceDropped" },
+    { "name": "occurredAt", "type": { "type": "long", "logicalType": "timestamp-millis" } },
+    { "name": "customerId", "type": "string" },
+    { "name": "productId", "type": "long" },
+    { "name": "productName", "type": "string" },
+    { "name": "oldPrice", "type": { "type": "bytes", "logicalType": "decimal", "precision": 19, "scale": 4 } },
+    { "name": "newPrice", "type": { "type": "bytes", "logicalType": "decimal", "precision": 19, "scale": 4 } },
+    { "name": "currency", "type": "string" }
+  ]
+}

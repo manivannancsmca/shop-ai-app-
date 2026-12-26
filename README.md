@@ -1871,6 +1871,36 @@ Give the topic, as above. Without it, the old orders are read again too, and the
 **Read the code in this order.** `ProductCopy`, `ProductCopyService` and `ProductCopyRepository` in `cart-service`, then
 `CartProduct.jsx` on the website.
 
+## Phase 50: an email when a product on the wishlist gets cheaper
+
+```
+the admin lowers the price
+   |
+product-command-service -- PriceChanged, topic product.events.v1 ----> cart-service
+                                                                          |  its copy still has the old price: 120, now 99
+                                                                          |  who has this product on the wishlist?
+                                                                          v
+                        one PriceDropped for each customer, topic wishlist.events.v1
+                                                                          |
+                                                                          v
+                                       notification-service saves the message and the email
+```
+
+- **`cart-service` can see it alone.** It has the wishlists, and its product copy has the old price until the new one is saved.
+  `notification-service` knows no wishlists. It only writes the email.
+- **Send first, save last.** If `cart-service` crashes after sending, Kafka gives it the product event again. The copy still has
+  the old price, so it sends the rest. If we saved first, the price drop would be forgotten.
+- **But only one email.** The second sending has the same event id, because we make the id from the customer, the product and
+  its version. `notification-service` already knows this id and skips it.
+- **No outbox here.** The other services save an event in MySQL together with their change. `cart-service` has only Redis. For
+  this event, "send first, save last" and a fixed event id are enough.
+- **Only if it can be bought.** A product that is no longer sold sends nothing. The same price or a higher one sends nothing too.
+
+New for Kafka are the topics `wishlist.events.v1` and `wishlist.events.v1-dlt`. `scripts\start-infra.cmd` creates them, so run it once.
+
+**Read the code in this order.** `ProductCopyService`, `WishlistRepository.findCustomersWith` and `KafkaPriceDropSender` in
+`cart-service`, then `WishlistEventListener` and `NotificationService.priceDropped` in `notification-service`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2495,6 +2525,14 @@ You need two published products with stock, and a customer.
 
 In Swagger, the coupons are in `orders`, and the wishlist is in `cart`.
 
+## Try it: an email when a product gets cheaper
+
+1. As a customer, open a product and click **Add to wishlist**.
+2. As the admin, open **Products**, choose this product and lower its price.
+3. Open the pretend mailbox, http://localhost:18025. After some seconds there is an email with the new and the old price.
+4. The customer also finds it on the page http://localhost:5173/account.
+5. Make the price higher again: no email comes.
+
 ## Try it: a coupon with a fixed amount and a start day
 
 1. As the admin, open http://localhost:5173/admin/coupons and click **New coupon**. Write `MINUS200`, choose **Fixed amount**,
@@ -2763,8 +2801,8 @@ only product names: no categories, and no help with typing mistakes. There is on
 `product-query-service`, `synchronized` would not be enough.
 
 A coupon is for the whole order. There is no coupon for one category, and none for one customer.
-Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. The wishlist
-sends no email when a price goes down.
+Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin
+changes a price in small steps, the customer gets an email for each step. For many thousand wishlists, looking into all of them would be too slow.
 
 A product has only one photo, and the orders and Ask Kadai do not show it. The photos are in MySQL. This is simple
 and good for a small shop. A big shop puts them into a file storage and a CDN. If somebody sends a much too big file

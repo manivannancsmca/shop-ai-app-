@@ -52,6 +52,7 @@ function WishlistItems({ items }) {
   return (
     <>
       <ErrorMessage error={setQuantity.error ?? remove.error} />
+      <p className="quiet">We send you an email if one of these products gets cheaper.</p>
       <ul className="cart-items">
         {items.map((item) => (
           <li key={item.productId}>

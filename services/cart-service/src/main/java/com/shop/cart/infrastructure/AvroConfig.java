@@ -1,6 +1,7 @@
 package com.shop.cart.infrastructure;
 
 import io.confluent.kafka.serializers.KafkaAvroDeserializer;
+import io.confluent.kafka.serializers.KafkaAvroSerializer;
 import io.confluent.kafka.serializers.subject.TopicRecordNameStrategy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -10,6 +11,16 @@ import java.util.Map;
 
 @Configuration
 public class AvroConfig {
+
+    /** Turns an event into Avro bytes. The first time, it also saves our schema in Schema Registry. */
+    @Bean
+    public KafkaAvroSerializer avroSerializer(@Value("${schema-registry.url}") String url) {
+        KafkaAvroSerializer serializer = new KafkaAvroSerializer();
+        serializer.configure(Map.of(
+                "schema.registry.url", url,
+                "value.subject.name.strategy", TopicRecordNameStrategy.class.getName()), false);
+        return serializer;
+    }
 
     /**
      * Turns Avro bytes back into a Java object.

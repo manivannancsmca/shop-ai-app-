@@ -18,6 +18,9 @@ create_topic payment.events.v1 2592000000
 # A customer deleted the account
 create_topic customer.events.v1 2592000000
 
+# A product on a wishlist got cheaper
+create_topic wishlist.events.v1 2592000000
+
 # What the AI model did. ai-governance-service saves it in MySQL
 create_topic ai.usage.v1 2592000000
 
@@ -28,3 +31,4 @@ create_topic inventory.events.v1-dlt 2592000000
 create_topic payment.events.v1-dlt 2592000000
 create_topic ai.usage.v1-dlt 2592000000
 create_topic customer.events.v1-dlt 2592000000
+create_topic wishlist.events.v1-dlt 2592000000
