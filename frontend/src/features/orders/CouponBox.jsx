@@ -4,6 +4,7 @@ import { Field } from "../../shared/Field.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { Button } from "../../shop/Button.jsx";
 import { DeleteButton } from "../../shop/DeleteButton.jsx";
+import { Icon } from "../../shop/Icon.jsx";
 
 /**
  * The field for a coupon code. This is not a <form>, because it is inside the form of the checkout.
@@ -46,8 +47,9 @@ export function CouponBox({ coupon, onChange }) {
     <>
       <div className="coupon-field">
         <Field label="Coupon code" value={text} onChange={(event) => setText(event.target.value)} onKeyDown={handleKey}
-          maxLength={20} autoComplete="off" required={false} />
-        <Button type="button" variant="white" disabled={coupon.isFetching} onClick={apply}>
+          maxLength={20} autoComplete="off" required={false} placeholder="Enter your code" />
+        <Icon name="coupon" />
+        <Button type="button" disabled={coupon.isFetching} onClick={apply}>
           Apply
         </Button>
       </div>
