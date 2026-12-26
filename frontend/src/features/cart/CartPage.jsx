@@ -3,10 +3,13 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { ProductLine } from "../../shared/ProductLine.jsx";
 import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
+import { DeleteButton } from "../../shop/DeleteButton.jsx";
 import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
-import { useStock } from "../catalogue/catalogueHooks.js";
+import { SectionTitle } from "../../shop/SectionTitle.jsx";
+import { useProductSearch, useStock } from "../catalogue/catalogueHooks.js";
+import { ProductGrid } from "../catalogue/ProductGrid.jsx";
 import { StockText } from "../catalogue/StockText.jsx";
 import { CheckoutForm } from "../orders/CheckoutForm.jsx";
 import { useCart, useRemoveItem, useSetQuantity } from "./cartHooks.js";
@@ -36,7 +39,10 @@ export function CartPage() {
         )}
       </div>
       {cart.items.length === 0 ? (
-        <EmptyState icon="cart" text="Your cart is empty." to="/search" linkText="See all products" />
+        <>
+          <EmptyState icon="cart" text="Your cart is empty. Add something fresh!" to="/search" linkText="See all products" />
+          <Suggestions />
+        </>
       ) : (
         <CheckoutForm cart={cart}>
           <CartItems items={cart.items} />
@@ -53,7 +59,8 @@ function CartItems({ items }) {
   const isBusy = setQuantity.isPending || removeItem.isPending;
 
   return (
-    <>
+    <section className="cart-step">
+      <h2>Your products</h2>
       <ul className="cart-items">
         {items.map((item) => (
           <li key={item.productId}>
@@ -71,14 +78,32 @@ function CartItems({ items }) {
               <strong>{formatPrice(item.price * item.quantity)}</strong>
               {item.quantity > 1 && <p className="quiet">{formatPrice(item.price)} each</p>}
             </div>
-            <button type="button" className="cart-remove" aria-label={`Remove ${item.name}`} title="Remove" disabled={isBusy}
-              onClick={() => removeItem.mutate(item.productId)}>
-              <Icon name="close" />
-            </button>
+            <DeleteButton className="cart-remove" label={`Remove ${item.name}`} disabled={isBusy}
+              onClick={() => removeItem.mutate(item.productId)} />
           </li>
         ))}
       </ul>
       <ErrorMessage error={setQuantity.error ?? removeItem.error} />
-    </>
+    </section>
+  );
+}
+
+const SUGGESTIONS = 8; // one row, the same number as in .home-products in compact.css
+
+/** For an empty cart: some products that can be bought now. If they cannot be loaded, there is nothing. */
+function Suggestions() {
+  const { data } = useProductSearch(new URLSearchParams({ size: "40" })); // the same as on the start page, so it is often there already
+  const products = data?.products ?? [];
+  const stock = useStock(products.map((product) => product.id));
+  const inStock = products.filter((product) => stock?.get(product.id) > 0).slice(0, SUGGESTIONS);
+
+  if (inStock.length === 0) {
+    return null;
+  }
+  return (
+    <section className="home-products">
+      <SectionTitle title="In stock today" to="/search" linkText="See all products" />
+      <ProductGrid products={inStock} stock={stock} />
+    </section>
   );
 }

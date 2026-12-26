@@ -1,5 +1,5 @@
 /*
- * The cart page: one white panel with the products and the address, and the order summary next to it.
+ * The cart page. On the left the three steps (products, address, payment) in one panel, on the right the order summary.
  * This file is loaded last, so it only changes this page.
  */
 .shop {
@@ -9,69 +9,93 @@
   & .cart-pieces { padding: 0.15rem 0.7rem; border-radius: var(--radius-round); background: var(--primary-light); color: var(--primary-dark); font-size: var(--text-sm); font-weight: var(--weight-bold); }
 
   & .cart-title ~ .checkout-layout {
-    grid-template-columns: minmax(0, 1fr) 20rem;
-    gap: var(--space-4);
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    gap: var(--space-5);
 
-    & > div { overflow: hidden; border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
-    & > div > .error-message { margin: 0 var(--space-4) var(--space-3); }
+    & > div { counter-reset: step; padding: 0 var(--space-5); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+
+    /* A step has a number, and a line to the next step */
+    & .cart-step { counter-increment: step; position: relative; margin: 0; padding: var(--space-4) 0 var(--space-4) 2.75rem; border: 0; background: none; box-shadow: none; }
+    & .cart-step h2 { display: block; margin: 0 0 var(--space-2); font-size: var(--text-xl); line-height: 1.9rem; }
+    & .cart-step h2::before { content: counter(step); position: absolute; left: 0; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--gradient-brand); color: var(--text-on-dark); font-size: var(--text-sm); }
+    & .cart-step:not(:last-child)::after { content: ""; position: absolute; top: 3.2rem; bottom: -0.5rem; left: 0.9rem; width: 2px; border-radius: 2px; background: var(--primary-light); }
+    & .cart-step p { margin: 0; }
 
     /* The products */
-    & .cart-items { margin: 0; padding: var(--space-1) var(--space-4); border: 0; border-radius: 0; box-shadow: none; }
-    & .cart-items li { grid-template-columns: minmax(0, 1fr) auto 5.5rem 2.25rem; gap: var(--space-3); padding-block: var(--space-2); }
-    & .cart-items .product-line { grid-template-columns: 3.25rem minmax(0, 1fr); gap: var(--space-3); }
-    & .cart-items .product-line a { color: var(--text); }
+    & .cart-items { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; }
+    & .cart-items li { --tone-light: var(--leaf-light); grid-template-columns: minmax(0, 1fr) auto 5.5rem 2.25rem; gap: var(--space-4); padding-block: var(--space-3); }
+    & .cart-items li:nth-child(4n+2) { --tone-light: var(--sky-light); }
+    & .cart-items li:nth-child(4n+3) { --tone-light: var(--orange-light); }
+    & .cart-items li:nth-child(4n) { --tone-light: var(--grape-light); }
+    & .cart-items .product-line { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--space-4); }
+    & .cart-items .picture { border-radius: var(--radius-md); background: var(--tone-light); }
+    & .cart-items .product-line a { color: var(--text); font-size: var(--text-lg); }
     & .cart-items .product-line a:hover { color: var(--primary); }
-    & .cart-price strong { font-size: var(--text-md); }
+    & .cart-price strong { font-size: var(--text-lg); }
     & .cart-price p { font-size: var(--text-xs); }
-    & .cart-remove { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); cursor: pointer; }
-    & .cart-remove:hover:not(:disabled) { background: var(--error-light); color: var(--error); }
-    & .cart-remove:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* The address is the second part of the same panel */
-    & .address-card { padding: var(--space-3) var(--space-4) var(--space-2); border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: var(--surface-soft); box-shadow: none; }
-    & .address-card h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
+    /* - 1 + as round buttons */
+    & .quantity { gap: var(--space-1); padding: 0.2rem; border: 0; border-radius: var(--radius-round); background: var(--surface-mint); }
+    & .quantity button { display: grid; place-items: center; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-sm); line-height: 1; }
+    & .quantity button:hover:not(:disabled) { background: var(--primary); color: var(--text-on-dark); }
+    & .quantity button:disabled { box-shadow: none; background: none; }
+    & .quantity output { min-width: 1.75rem; font-weight: var(--weight-bold); }
+
+    /* Address and payment */
     & .address-card .field { margin-bottom: var(--space-2); }
-    & .address-card .field input { background-color: var(--surface); }
+    & .address-card .field input { background-color: var(--surface-soft); }
+    & .address-card .field input:focus { background-color: var(--surface); }
+    & .payment-note { display: flex; gap: var(--space-2); color: var(--text-secondary); }
+    & .payment-note .icon { flex: none; margin-top: 0.1rem; color: var(--primary); }
 
-    /* The order summary */
-    & > .summary { padding: var(--space-4); }
-    & .summary h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
+    /* The order summary: a coloured title, and a big total */
+    & > .summary { overflow: hidden; padding: 0 var(--space-4) var(--space-4); border: 1px solid var(--border-light); background: var(--surface); }
+    & .summary h2 { margin: 0 calc(-1 * var(--space-4)) var(--space-3); padding: var(--space-3) var(--space-4); background: var(--gradient-brand); color: var(--text-on-dark); font-size: var(--text-lg); }
     & .summary p { margin: 0 0 var(--space-2); }
     & .summary .field { margin-bottom: var(--space-2); }
+    & .summary .coupon-field { margin-bottom: var(--space-2); }
     & .summary .coupon-field .button { margin-bottom: var(--space-2); }
-    & .summary .summary-total { margin-bottom: var(--space-3); padding-top: var(--space-2); }
-    & .summary > .button { min-height: 2.75rem; }
-    & .summary-notes { gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-xs); line-height: 1.4; }
+    & .summary .summary-total { align-items: baseline; margin-bottom: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--border-input); font-size: var(--text-md); }
+    & .summary .summary-total strong { color: var(--primary-dark); font-size: 1.6rem; line-height: 1.2; }
+    & .summary > .button { min-height: 3rem; margin-bottom: var(--space-3); border-radius: var(--radius-round); font-size: var(--text-lg); }
+    & .summary > .quiet { margin: 0; font-size: var(--text-xs); line-height: 1.4; text-align: center; }
   }
 
   /* With nothing in the cart */
-  & .cart-title ~ .empty-state { padding-block: var(--space-6); }
+  & .cart-title ~ .empty-state { margin-bottom: var(--space-5); padding-block: var(--space-5); }
+  & .cart-title ~ .empty-state > .icon { width: 4rem; height: 4rem; padding: 0.9rem; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-sm); }
+  & .cart-title ~ .empty-state p { font-size: var(--text-lg); font-weight: var(--weight-medium); }
 }
 
-/* With a mouse, the - 1 + buttons can be lower. Fingers keep the big ones */
+/* With a mouse, the - 1 + buttons can be smaller. Fingers keep the big ones */
 @media (pointer: fine) and (width > 48rem) {
   .shop .cart-title ~ .checkout-layout {
-    & .quantity button { width: 2.1rem; height: 2.1rem; }
+    & .quantity button { width: 1.9rem; height: 1.9rem; }
     & .coupon-field .button { min-height: 2.5rem; }
   }
 }
 
 /* Tablets */
 @media (max-width: 62rem) {
-  .shop .cart-title ~ .checkout-layout { grid-template-columns: minmax(0, 1fr) 17rem; }
+  .shop .cart-title ~ .checkout-layout { grid-template-columns: minmax(0, 1fr) 17rem; gap: var(--space-4); }
 }
 
-/* Phones: the product and the x, and below them the quantity and the price */
+/* Phones: the product and the bin, and below them the quantity and the price */
 @media (max-width: 48rem) {
   .shop .cart-title ~ .checkout-layout {
     grid-template-columns: minmax(0, 1fr);
 
+    & > div { padding: 0 var(--space-4); }
     & > .summary { position: static; }
-    & .cart-items li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); padding-block: var(--space-3); }
+    & .cart-step { padding-left: 0; }
+    & .cart-step h2 { padding-left: 2.6rem; }
+    & .cart-step:not(:last-child)::after { inset: auto 0 0; width: auto; height: 1px; background: var(--border-light); }
+    & .cart-items li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); }
     & .cart-items li > :first-child { grid-area: 1 / 1; }
-    & .cart-items .quantity { grid-area: 2 / 1; margin-left: calc(3.25rem + var(--space-3)); }
+    & .cart-items .product-line { grid-template-columns: 4rem minmax(0, 1fr); gap: var(--space-3); }
+    & .cart-items .quantity { grid-area: 2 / 1; margin-left: calc(4rem + var(--space-3)); }
     & .cart-items .cart-price { grid-area: 2 / 2; }
-    & .cart-items .cart-remove { grid-area: 1 / 2; justify-self: end; margin-right: -0.8rem; width: 2.75rem; height: 2.75rem; }
+    & .cart-items .cart-remove { grid-area: 1 / 2; justify-self: end; margin-right: -0.8rem; }
     & .address-card .address-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-3); }
     & .address-card .address-fields > :nth-child(-n+3) { grid-column: 1 / -1; }
   }

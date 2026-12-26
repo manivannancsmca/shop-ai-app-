@@ -78,25 +78,32 @@ export function CheckoutForm({ cart, children }) {
     <form className="checkout-layout" onSubmit={submit}>
       <div>
         {children}
-        {isSignedIn && (
-          <section className="card address-card">
-            <h2>
-              <Icon name="truck" /> Delivery address
-            </h2>
+        <section className="cart-step address-card">
+          <h2>Delivery address</h2>
+          {isSignedIn ? (
             <div className="address-fields">
               <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} error={fieldError("fullName")} />
               <Field label="Mobile number" name="mobile" type="tel" autoComplete="tel-national" pattern="[0-9]{10}"
-                title="10 digits" error={fieldError("mobile")} />
+                title="10 digits" placeholder="10 digits" error={fieldError("mobile")} />
               <div className="wide">
                 <Field label="House, street and area" name="street" autoComplete="street-address" maxLength={300}
                   error={fieldError("street")} />
               </div>
               <Field label="City" name="city" autoComplete="address-level2" maxLength={100} error={fieldError("city")} />
               <Field label="PIN code" name="pinCode" inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}"
-                title="6 digits" error={fieldError("pinCode")} />
+                title="6 digits" placeholder="6 digits" error={fieldError("pinCode")} />
             </div>
-          </section>
-        )}
+          ) : (
+            <p className="quiet">Sign in first. Then you can enter your address here.</p>
+          )}
+        </section>
+        <section className="cart-step">
+          <h2>Payment</h2>
+          <p className="payment-note">
+            <Icon name="shield" /> You pay in the next step, on the payment provider's secure page. Kadai never sees
+            your card.
+          </p>
+        </section>
       </div>
       <aside className="summary">
         <h2>Order summary</h2>
@@ -120,16 +127,7 @@ export function CheckoutForm({ cart, children }) {
             Sign in to order
           </Button>
         )}
-        <ul className="summary-notes">
-          <li>
-            <Icon name="shield" /> You pay in the next step, on the payment provider's secure page. Kadai never sees
-            your card.
-          </li>
-          <li>
-            <Icon name="repeat" /> We check price and stock again when you place the order. Then you have 15
-            minutes to pay.
-          </li>
-        </ul>
+        <p className="quiet">We check price and stock again when you place the order. Then you have 15 minutes to pay.</p>
       </aside>
     </form>
   );
