@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { useAdminChange, useCategories } from "./adminHooks.js";
+import { limitDay } from "./calendar.js";
 import { today } from "./dashboard/period.js";
 import { DateInput } from "./DateInput.jsx";
 import { markSaved, markUnsaved, PanelHead } from "./SidePanel.jsx";
@@ -12,6 +13,7 @@ export function NewCoupon({ close, onCreated }) {
   const { data: categories, error: categoriesError } = useCategories();
   const fieldErrors = create.error?.fieldErrors ?? {};
   const [kind, setKind] = useState("percent");
+  const [firstDay, setFirstDay] = useState(today);
 
   function submit(event) {
     event.preventDefault();
@@ -69,8 +71,9 @@ export function NewCoupon({ close, onCreated }) {
             <Field label="How many orders can use it?" name="maxUses" type="number" min={1} max={1000000}
               error={fieldErrors.maxUses} />
             <Field label="First day" name="firstDay" as={DateInput} min={today()} defaultValue={today()}
-              error={fieldErrors.firstDay} />
-            <Field label="Last day" name="lastDay" as={DateInput} min={today()} error={fieldErrors.lastDay} />
+              onInput={(event) => setFirstDay(event.target.value)} error={fieldErrors.firstDay} />
+            <Field label="Last day" name="lastDay" as={DateInput} min={limitDay(firstDay, today())}
+              error={fieldErrors.lastDay} />
           </div>
         </div>
         <footer className="panel-foot">

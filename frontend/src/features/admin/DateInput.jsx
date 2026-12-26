@@ -9,6 +9,7 @@ const STEPS = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 /**
  * A normal date field with our own calendar: <Field as={DateInput} label="First day" name="from" />
  * The date can still be typed, and the form reads it as before.
+ * To know the date before the form is sent, use onInput. React does not call onChange for a day from the calendar.
  */
 export function DateInput({ min, max, ...inputProps }) {
   const input = useRef(null);
@@ -47,6 +48,8 @@ function Month({ day, chosen, min, max, onMove, onChoose }) {
   const withKeys = useRef(true); // the arrows for the month keep the focus, the keyboard moves it to the day
   const month = day.slice(0, 7);
   const isAllowed = (other) => limitDay(other, min, max) === other;
+  const isFirst = (other) => Boolean(min) && other <= min.slice(0, 7);
+  const isLast = (other) => Boolean(max) && other >= max.slice(0, 7);
 
   useEffect(() => {
     if (withKeys.current) {
@@ -57,6 +60,13 @@ function Month({ day, chosen, min, max, onMove, onChoose }) {
 
   function move(newDay) {
     onMove(limitDay(newDay, min, max));
+  }
+
+  function moveMonth(count) {
+    const newMonth = addMonths(month, count);
+    // This arrow is switched off now and would lose the focus, so the day gets it
+    withKeys.current = count < 0 ? isFirst(newMonth) : isLast(newMonth);
+    move(sameDayIn(newMonth, day));
   }
 
   function handleKey(event) {
@@ -72,15 +82,13 @@ function Month({ day, chosen, min, max, onMove, onChoose }) {
   return (
     <>
       <div className="calendar-head">
-        <button type="button" aria-label="Month before" disabled={Boolean(min) && month <= min.slice(0, 7)}
-          onClick={() => move(sameDayIn(addMonths(month, -1), day))}>
+        <button type="button" aria-label="Month before" disabled={isFirst(month)} onClick={() => moveMonth(-1)}>
           <Icon name="down" />
         </button>
         <strong role="status">
           {new Date(day).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}
         </strong>
-        <button type="button" aria-label="Next month" disabled={Boolean(max) && month >= max.slice(0, 7)}
-          onClick={() => move(sameDayIn(addMonths(month, 1), day))}>
+        <button type="button" aria-label="Next month" disabled={isLast(month)} onClick={() => moveMonth(1)}>
           <Icon name="down" />
         </button>
       </div>
