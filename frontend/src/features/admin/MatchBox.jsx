@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
+import { DeleteButton } from "../../shop/DeleteButton.jsx";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
 
 /** "Goes well with": the products that customers see together with this one. */
@@ -25,14 +26,13 @@ function Match({ match, path }) {
   const remove = useAdminChange("DELETE", `${path}/${match.id}`);
   return (
     <>
-      <p>
-        {match.name}
-        {match.status !== "PUBLISHED" && <span className="quiet"> (customers do not see it now)</span>}{" "}
-        <button type="button" className="link-button" aria-label={`Remove ${match.name}`} disabled={remove.isPending}
-          onClick={() => remove.mutate()}>
-          Remove
-        </button>
-      </p>
+      <div className="match-line">
+        <span>
+          {match.name}
+          {match.status !== "PUBLISHED" && <span className="quiet"> (customers do not see it now)</span>}
+        </span>
+        <DeleteButton label={`Remove ${match.name}`} disabled={remove.isPending} onClick={() => remove.mutate()} />
+      </div>
       <ErrorMessage error={remove.error} />
     </>
   );

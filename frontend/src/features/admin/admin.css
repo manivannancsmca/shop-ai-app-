@@ -215,6 +215,8 @@
   & .status-box > * { margin: 0; }
   & .status-box .button { width: auto; margin: 0; }
   & .status-box > .error-message { flex-basis: 100%; order: 1; }
+  & .match-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border-bottom: 1px solid var(--border-light); overflow-wrap: anywhere; }
+  & .match-line + form { margin-top: var(--space-4); }
   & .photo-box .picture { width: 9rem; margin-bottom: var(--space-3); padding: var(--space-2); }
   & .dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-4); }
   & .customer-cell { display: flex; align-items: center; gap: var(--space-3); }

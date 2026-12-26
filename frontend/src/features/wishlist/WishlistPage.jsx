@@ -4,6 +4,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
 import { Button } from "../../shop/Button.jsx";
+import { DeleteButton } from "../../shop/DeleteButton.jsx";
 import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
@@ -112,10 +113,7 @@ function WishlistCard({ item, stock, isBusy, onMove, onRemove }) {
       ) : (
         <div className="wish-gone">{content}</div>
       )}
-      <button className="wish-remove" aria-label={`Remove ${item.name}`} title="Remove" disabled={isBusy}
-        onClick={onRemove}>
-        <Icon name="close" />
-      </button>
+      <DeleteButton className="wish-remove" label={`Remove ${item.name}`} disabled={isBusy} onClick={onRemove} />
       <div className="product-card-action">
         <Button size="small" icon="cart" aria-label={`Move to cart: ${item.name}`}
           disabled={isBusy || !item.canBeBought || isOutOfStock} onClick={onMove}>

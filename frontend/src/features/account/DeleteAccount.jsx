@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Button } from "../../shop/Button.jsx";
+import { DeleteButton } from "../../shop/DeleteButton.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { PasswordField } from "../auth/PasswordField.jsx";
 
@@ -18,9 +19,7 @@ export function DeleteAccount() {
 
   if (!isOpen) {
     return (
-      <button className="link-button delete-link" onClick={() => setIsOpen(true)}>
-        Delete my account
-      </button>
+      <DeleteButton onClick={() => setIsOpen(true)}>Delete my account</DeleteButton>
     );
   }
   return (
@@ -32,7 +31,9 @@ export function DeleteAccount() {
         <PasswordField label="Your password" name="password" autoComplete="current-password" required />
         <ErrorMessage error={remove.error} />
         <div className="detail-buttons">
-          <Button variant="red" disabled={remove.isPending}>Delete for ever</Button>
+          <Button variant="delete" icon="trash" disabled={remove.isPending}>
+            Delete for ever
+          </Button>
           <Button type="button" variant="white" onClick={() => setIsOpen(false)}>
             Keep my account
           </Button>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { Button } from "../../shop/Button.jsx";
+import { DeleteButton } from "../../shop/DeleteButton.jsx";
 import { useDeleteReview, useOwnReview, useSaveReview } from "./reviewHooks.js";
 
 /** Writes a review, changes the old one or deletes it. Only for a customer who received the product. */
@@ -50,12 +51,14 @@ export function ReviewForm({ productId }) {
         defaultValue={ownReview.text ?? ""} error={fieldErrors.text} />
       <p className="quiet">Everybody can read it. We do not show your name, so please write no personal data.</p>
       <ErrorMessage error={saveReview.error ?? deleteReview.error} />
-      <Button disabled={saveReview.isPending}>{ownReview.rating ? "Save changes" : "Send review"}</Button>{" "}
-      {ownReview.status === "VISIBLE" && (
-        <button type="button" className="link-button" disabled={deleteReview.isPending} onClick={askAndDelete}>
-          Delete my review
-        </button>
-      )}
+      <div className="detail-buttons">
+        <Button disabled={saveReview.isPending}>{ownReview.rating ? "Save changes" : "Send review"}</Button>
+        {ownReview.status === "VISIBLE" && (
+          <DeleteButton disabled={deleteReview.isPending} onClick={askAndDelete}>
+            Delete my review
+          </DeleteButton>
+        )}
+      </div>
       <p role="status">{saveReview.isSuccess && "Thank you. Your review is saved."}</p>
     </form>
   );

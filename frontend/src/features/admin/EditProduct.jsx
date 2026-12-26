@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
+import { DeleteButton } from "../../shop/DeleteButton.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { useAdminProduct, useIsInSearch, useProductChange } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
@@ -129,9 +130,9 @@ function PhotoBox({ product }) {
       {isBusy && <p role="status">Saving...</p>}
       <Result change={remove.error ? remove : save} error={fileError} />
       {product.photoId && (
-        <button type="button" className="link-button" disabled={isBusy} onClick={() => remove.mutate()}>
+        <DeleteButton disabled={isBusy} onClick={() => remove.mutate()}>
           Remove photo
-        </button>
+        </DeleteButton>
       )}
     </div>
   );

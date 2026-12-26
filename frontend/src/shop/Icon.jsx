@@ -32,6 +32,8 @@ const PATHS = {
   shield: "M12 3l8 3v5.5c0 4.7-3.2 8-8 9.5-4.8-1.5-8-4.8-8-9.5V6zM8.5 12l2.5 2.5 4.5-5",
   signOut: "M14 4H5v16h9M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5",
   star: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z",
+  // The lid is an own path, so it can open (see .delete-button)
+  trash: ["M4.5 6.5h15M9.5 6.5V4h5v2.5", "M6.5 6.5l.9 13.5h9.2l.9-13.5M10.2 10.5v5.5M13.8 10.5v5.5"],
   truck: "M3 6h11v11H3zM14 10h4l3 3v4h-7M7 19.5v.01M17.5 19.5v.01",
   up: "M12 19V5M6 11l6-6 6 6",
   user: "M12 4a4 4 0 1 1 0 8a4 4 0 0 1 0-8M4.5 20c0-4 3.3-6 7.5-6s7.5 2 7.5 6",
@@ -42,7 +44,9 @@ export function Icon({ name }) {
   return (
     <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"
       strokeLinejoin="round" aria-hidden="true">
-      <path d={PATHS[name]} />
+      {[PATHS[name]].flat().map((path) => (
+        <path key={path} d={path} />
+      ))}
     </svg>
   );
 }

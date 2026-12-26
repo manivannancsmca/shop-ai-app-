@@ -3,6 +3,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { Button } from "../../shop/Button.jsx";
+import { DeleteButton } from "../../shop/DeleteButton.jsx";
 
 /**
  * The field for a coupon code. This is not a <form>, because it is inside the form of the checkout.
@@ -36,9 +37,7 @@ export function CouponBox({ coupon, onChange }) {
           <strong>-{formatPrice(coupon.data.discount)}</strong>
         </p>
         <p>
-          <button type="button" className="link-button" onClick={() => onChange(null)}>
-            Remove coupon
-          </button>
+          <DeleteButton onClick={() => onChange(null)}>Remove coupon</DeleteButton>
         </p>
       </>
     );
