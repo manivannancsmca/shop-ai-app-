@@ -112,7 +112,7 @@ public class ProductTools {
     /** Models make mistakes, so we check the values like the input of a user. */
     private List<Product> search(String searchWords, String category) {
         boolean hasWords = searchWords != null && !searchWords.isBlank();
-        String ourCategory = CATEGORIES.stream().filter(name -> name.equalsIgnoreCase(category)).findFirst().orElse(null);
+        String ourCategory = findCategory(category);
 
         if (ourCategory == null) {
             // No words and no category: this would find everything, and the model would think that it fits
@@ -124,6 +124,17 @@ public class ProductTools {
             products = find(null, ourCategory, priceLimit);
         }
         return products;
+    }
+
+    /** The model sometimes sends only the first word, or a strange sign after it: "Puja" means "Puja & Festival". */
+    private static String findCategory(String category) {
+        if (category == null) {
+            return null;
+        }
+        String clean = category.replaceAll("[^A-Za-z& ]", "").strip().toLowerCase();
+        return CATEGORIES.stream()
+                .filter(name -> name.equalsIgnoreCase(clean) || name.toLowerCase().startsWith(clean + " "))
+                .findFirst().orElse(null);
     }
 
     private List<Product> find(String text, String category, BigDecimal maxPrice) {

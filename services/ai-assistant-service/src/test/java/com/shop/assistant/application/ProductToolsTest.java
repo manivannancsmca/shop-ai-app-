@@ -51,6 +51,17 @@ class ProductToolsTest {
     }
 
     @Test
+    void theFirstWordOfACategoryIsEnough() {
+        when(client.findProducts(TOKEN, null, "Dairy & Eggs", null)).thenReturn(List.of(MILK));
+
+        ProductTools tools = new ProductTools(client, TOKEN, "Something for the morning?", List.of());
+
+        assertEquals(1, tools.findProducts("", "Dairy \u26f9").size());
+        assertEquals(0, tools.findProducts("", "Dairy machines").size());
+        assertEquals(0, tools.findProducts("", "\u26f9").size());
+    }
+
+    @Test
     void anEmptySearchFindsNothing() {
         when(client.findProducts(TOKEN, null, null, null)).thenReturn(List.of(BREAD, MILK));
 
