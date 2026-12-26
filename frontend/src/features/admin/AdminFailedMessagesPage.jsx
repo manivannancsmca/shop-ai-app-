@@ -1,82 +1,101 @@
-import { Link } from "react-router";
-import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { useState } from "react";
 import { formatDateTime } from "../../shared/formatters.js";
-import { useAdminChange, useAdminList } from "./adminHooks.js";
+import { useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
+import { FailedMessageDetails } from "./FailedMessageDetails.jsx";
 import { FAILED_TITLES, FAILED_TONES, findSubject } from "./failedTexts.js";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
+import { ListSearch } from "./ListSearch.jsx";
+import { SidePanel } from "./SidePanel.jsx";
+import { useWaitingTabs } from "./waitingTabs.jsx";
 
 const TABS = [["", "All"], ...Object.entries(FAILED_TITLES)];
 
-/** Messages between the services that one of them could not handle. */
+/**
+ * Messages between the services that one of them could not handle.
+ * On a big screen the page is as high as the window, and only the rows of the table scroll.
+ */
 export function AdminFailedMessagesPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size });
-  if (address.status) filter.set("status", address.status);
+  const { params, text, status, page, size, change } = address;
+  const filter = new URLSearchParams({ q: text, page, size });
+  if (status) filter.set("status", status);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/failed-messages", filter);
+  const tabs = useWaitingTabs(TABS, (tab) => `/admin/failed-messages?status=${tab}`);
+  const [chosen, setChosen] = useState(null);
+  const [done, setDone] = useState("");
 
-  return (
-    <>
-      <title>Failed messages | Kadai admin</title>
-      <h1>Failed messages</h1>
-      <p className="quiet">
-        A service tried each of these messages 5 times and then gave up. Find and repair the reason first, and then send the
-        message again. If it fails again, it comes back to this list.
-      </p>
-      <ListBox name="Failed messages" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        placeholder="Order, service or problem" list={data} emptyText="There are no failed messages here.">
-        <ul className="item-list" aria-busy={isPlaceholderData}>
-          {data?.messages.map((message) => (
-            <FailedMessage key={message.id} message={message} />
-          ))}
-        </ul>
-      </ListBox>
-    </>
-  );
-}
-
-function FailedMessage({ message }) {
-  const subject = findSubject(message);
-  return (
-    <li>
-      <div className="item-head">
-        <strong>{message.eventType}</strong>
-        <Badge tone={FAILED_TONES[message.status]}>{FAILED_TITLES[message.status]}</Badge>
-        <span className="quiet">{formatDateTime(message.failedAt)}</span>
-      </div>
-      <p>
-        {message.service} could not handle it. {subject && <Link to={subject.page}>{subject.text}</Link>}
-      </p>
-      <p className="problem">{message.problem}</p>
-      {message.status === "OPEN" && <Buttons message={message} />}
-    </li>
-  );
-}
-
-function Buttons({ message }) {
-  const path = `/api/admin/failed-messages/${message.id}`;
-  const retry = useAdminChange("POST", `${path}/retry`);
-  const ignore = useAdminChange("POST", `${path}/ignore`);
-  const isPending = retry.isPending || ignore.isPending;
-
-  function askAndIgnore() {
-    if (window.confirm("Ignore this message? Nobody will handle it, and you cannot send it again later.")) {
-      ignore.mutate();
-    }
+  function choose(message) {
+    setDone("");
+    setChosen(message);
   }
 
   return (
-    <>
-      <ErrorMessage error={retry.error ?? ignore.error} />
-      <div className="row-actions">
-        <button className="button button-small" disabled={isPending} onClick={() => retry.mutate()}>
-          Send again
-        </button>
-        <button className="button button-white button-small" disabled={isPending} onClick={askAndIgnore}>
-          Ignore
-        </button>
+    <div className="list-page">
+      <title>Failed messages | Kadai admin</title>
+      <div className="ai-head">
+        <div>
+          <h1>Failed messages</h1>
+          {!done && <p className="quiet ai-note">Click a message to read the problem, and to send it again.</p>}
+          <p className="ai-note saved-note" role="status">{done}</p>
+        </div>
+        <ListSearch name="Failed messages" placeholder="Order, service or problem" text={text}
+          onSearch={(q) => change({ q }, { replace: true })} />
       </div>
-    </>
+      <ListBox name="Failed messages" total={data?.total} isOld={isPlaceholderData} error={error} address={address}
+        tabs={tabs} list={data} emptyText="There are no failed messages here.">
+        <MessageRows key={params.toString()} messages={data?.messages} isOld={isPlaceholderData} onChoose={choose} />
+      </ListBox>
+      {chosen && (
+        <SidePanel label="Failed message" onClosed={() => setChosen(null)}>
+          {(close) => (
+            // Another admin can be faster, so we take the newest status from the list
+            <FailedMessageDetails message={data?.messages.find((message) => message.id === chosen.id) ?? chosen}
+              close={close} onDone={(result) => setDone(`${result}: ${chosen.eventType} for ${chosen.service}.`)} />
+          )}
+        </SidePanel>
+      )}
+    </div>
+  );
+}
+
+function MessageRows({ messages, isOld, onChoose }) {
+  return (
+    // tabIndex: the keyboard can scroll the list
+    <div className="table-box row-list failed-list" tabIndex={0} role="group" aria-label="Failed messages"
+      aria-busy={isOld}>
+      <table>
+        <thead>
+          <tr>
+            <th>Message</th>
+            <th>About</th>
+            <th>Service</th>
+            <th>Problem</th>
+            <th>Failed</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {messages.map((message) => (
+            // The button covers the row, so only a title on the row can show a text that is cut
+            <tr key={message.id} title={message.problem}>
+              <td>
+                <button className="link-button" onClick={() => onChoose(message)}>
+                  {message.eventType}
+                </button>
+              </td>
+              <td>{findSubject(message)?.text}</td>
+              <td>{message.service}</td>
+              <td>{message.problem}</td>
+              <td>{formatDateTime(message.failedAt)}</td>
+              <td>
+                <Badge tone={FAILED_TONES[message.status]}>{FAILED_TITLES[message.status]}</Badge>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

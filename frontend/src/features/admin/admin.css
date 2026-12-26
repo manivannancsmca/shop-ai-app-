@@ -113,7 +113,7 @@
   & .list-page .list-foot { padding: var(--space-2) var(--space-4); }
   & .list-page th { padding-block: var(--space-2); }
   & .list-page td { padding-block: 0.6rem; font-size: var(--text-sm); }
-  & :is(.stock-list, .question-list, .all-reviews, .alert-list) .link-button::after { content: ""; position: absolute; inset: 0; } /* a click anywhere in the row */
+  & :is(.stock-list, .question-list, .all-reviews, .alert-list, .failed-list) .link-button::after { content: ""; position: absolute; inset: 0; } /* a click anywhere in the row */
   & .return-list td:first-child { white-space: nowrap; }
   & .return-list td:first-child a::after { content: none; } /* this row has buttons, so only the link opens the order */
   & .dialog-buttons .button { width: auto; margin: 0; }
@@ -130,7 +130,7 @@
   & .side-panel.closing::backdrop { opacity: 0; transition: opacity 0.2s; }
   & .side-panel.narrow { width: min(29rem, 100%); }
   & .panel-foot .button { width: auto; margin: 0; }
-  & :is(.question-list, .all-reviews, .alert-list) .link-button { max-width: 100%; overflow: hidden; text-align: start; text-overflow: ellipsis; font-weight: var(--weight-bold); text-decoration: none; }
+  & :is(.question-list, .all-reviews, .alert-list, .failed-list) .link-button { max-width: 100%; overflow: hidden; text-align: start; text-overflow: ellipsis; font-weight: var(--weight-bold); text-decoration: none; }
   & .panel-body > .text-box { margin: 0 0 var(--space-4); }
   & .text-box p { margin: 0; }
   /* The text of a document gets all the free height */
@@ -558,6 +558,15 @@
     & td:nth-child(2) { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
 }
+/* Each failed message in one line. The problem gets the free space, and is cut */
+@media (width > 48rem) {
+  .admin .failed-list {
+    & table { min-width: 60rem; }
+    & :is(th, td) { padding-inline: var(--space-3); white-space: nowrap; }
+    & :is(th, td):first-child { padding-left: var(--space-4); }
+    & td:nth-child(4) { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  }
+}
 /* Each document in one line */
 @media (width > 48rem) {
   .admin .document-list {
@@ -732,7 +741,7 @@
     & .question-list tr { grid-template: "number status" "text text" "date date" / 1fr auto; align-items: center; }
     & .question-list td:nth-child(1) { grid-area: number; }
     & .question-list td:nth-child(2) { grid-area: text; }
-    & :is(.question-list, .alert-list) td:nth-child(2), & .all-reviews td:nth-child(3) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+    & :is(.question-list, .alert-list) td:nth-child(2), & .all-reviews td:nth-child(3), & .failed-list td:nth-child(4) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
     & .question-list td:nth-child(3) { grid-area: date; color: var(--text-secondary); font-size: var(--text-sm); }
     & .question-list td:nth-child(4) { grid-area: status; }
     & .stock-list td:nth-child(1) { grid-area: product; font-size: var(--text-md); }
@@ -768,6 +777,15 @@
     & .short-orders td:nth-child(3) { grid-area: total; font-weight: var(--weight-bold); }
     & .short-orders td:nth-child(4) { grid-area: status; }
     & .checkout-layout { grid-template-columns: minmax(0, 1fr); }
+    /* Message and status, order and service, problem, date */
+    & .failed-list tr { grid-template: "message status" "about about" "service service" "problem problem" "date date" / 1fr auto; }
+    & .failed-list td:nth-child(1) { grid-area: message; overflow-wrap: anywhere; }
+    & .failed-list td:nth-child(2) { grid-area: about; }
+    & .failed-list td:nth-child(2):empty { display: none; }
+    & .failed-list td:nth-child(3) { grid-area: service; }
+    & .failed-list td:nth-child(4) { grid-area: problem; }
+    & .failed-list td:nth-child(5) { grid-area: date; color: var(--text-secondary); font-size: var(--text-sm); }
+    & .failed-list td:nth-child(6) { grid-area: status; }
     /* Problem and status, text, start */
     & .alert-list tr { grid-template: "problem status" "text text" "started started" / 1fr auto; }
     & .alert-list td:nth-child(1) { grid-area: problem; }
