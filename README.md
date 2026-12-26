@@ -284,7 +284,7 @@ see *eventual consistency* on the screen.
 `payment-service` does the refund, exactly as when a customer cancels. We needed no new code for it.
 
 **Read the code in this order.** `app/router.jsx`, `AdminLayout.jsx`, `adminHooks.js`, `AdminOrdersPage.jsx`,
-`AdminOrderPage.jsx`, then `EditProductPage.jsx`. On the server: `ShippingService` and `AdminOrderController`.
+`AdminOrderPage.jsx`, then `EditProduct.jsx`. On the server: `ShippingService` and `AdminOrderController`.
 
 ## Phase 9: the AI assistant "Ask Kadai"
 
@@ -665,7 +665,7 @@ customer: the search answer has the photoId, and the browser loads /api/product-
 A phone often saves a photo on its side, with a note "please turn me". The browser reads this note in `shrinkPhoto.js`
 and turns the photo. The server does not know the note, so a photo that you send with Swagger can be on its side.
 
-**Read the code in this order.** `PhotoBox` in `EditProductPage.jsx`, `shrinkPhoto.js`, `ProductCommandController`,
+**Read the code in this order.** `PhotoBox` in `EditProduct.jsx`, `shrinkPhoto.js`, `ProductCommandController`,
 `ProductCommandService.changePhoto`, `PhotoCleaner`, `ProductPhotoController`, then `ProductPicture.jsx`.
 
 ## Phase 17: what the AI costs, and the off switch

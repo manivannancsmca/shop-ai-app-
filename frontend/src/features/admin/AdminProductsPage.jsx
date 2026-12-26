@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation, useOutlet } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
@@ -16,6 +16,7 @@ const TABS = [["", "All"], ...Object.entries(PRODUCT_STATUS_TITLES)];
 
 /** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminProductsPage() {
+  const panel = useOutlet(); // a product, or the form for a new one. See ProductPanel.jsx
   const { params, text, status, page, size, change, clear } = useListAddress();
   const filter = new URLSearchParams({ q: text, page, size });
   if (status) filter.set("status", status);
@@ -25,14 +26,14 @@ export function AdminProductsPage() {
 
   return (
     <div className="list-page">
-      <title>Products | Kadai admin</title>
+      {panel ?? <title>Products | Kadai admin</title>}
       <div className="ai-head">
         <h1>Products</h1>
         <ListSearch name="Products" placeholder="Name, model number, brand or category" text={text}
           onSearch={(q) => change({ q }, { replace: true })} />
-        <Link className="button" to="/admin/products/new">
+        <PanelLink className="button" id="new">
           Add product
-        </Link>
+        </PanelLink>
       </div>
       <section className="card list-box">
         <div className="list-tools only-tabs">
@@ -64,6 +65,12 @@ export function AdminProductsPage() {
   );
 }
 
+/** Opens the panel. The search, the tab and the page of the list stay in the address, and the list does not move. */
+function PanelLink({ id, ...props }) {
+  const { search } = useLocation();
+  return <Link to={{ pathname: `/admin/products/${id}`, search }} state={{ fromList: true }} preventScrollReset {...props} />;
+}
+
 function ProductRows({ products, isOld }) {
   // Products and stock come from two services, so we put them together here
   const ids = products.map((product) => product.id).join(",");
@@ -93,7 +100,7 @@ function ProductRows({ products, isOld }) {
                   <div className="product-cell">
                     <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
                     <div>
-                      <Link to={`/admin/products/${product.id}`}>{product.name}</Link>
+                      <PanelLink id={product.id}>{product.name}</PanelLink>
                       <p className="quiet">{product.sku}</p>
                     </div>
                   </div>

@@ -1,42 +1,46 @@
 import { useState } from "react";
-import { useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
-import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { useAdminProduct, useIsInSearch, useProductChange } from "./adminHooks.js";
+import { Badge } from "./Badge.jsx";
 import { DetailsFields, readDetails } from "./DetailsFields.jsx";
 import { MatchBox } from "./MatchBox.jsx";
-import { PRODUCT_STATUS_TITLES } from "./productTexts.js";
+import { PRODUCT_STATUS_TITLES, PRODUCT_STATUS_TONES } from "./productTexts.js";
 import { shrinkPhoto } from "./shrinkPhoto.js";
+import { markSaved, markUnsaved, PanelHead } from "./SidePanel.jsx";
 
 /**
  * Details, price and status are three separate changes on the server, so there are three small forms.
  * Each one sends the version of the product. If another admin was faster, the server refuses our change.
  */
-export function EditProductPage() {
-  const { id } = useParams();
+export function EditProduct({ id, close }) {
   const { data: product, error } = useAdminProduct(id);
 
-  if (!product) {
-    return error ? <ErrorMessage error={error} /> : <Loading />;
-  }
   return (
     <>
-      <title>{`${product.name} | Kadai admin`}</title>
-      <Breadcrumb links={[{ to: "/admin/products", text: "Products" }]} current={product.sku} />
-      <h1>{product.name}</h1>
-      {/* A retired product cannot be changed */}
-      <fieldset className="checkout-layout" disabled={product.status === "RETIRED"}>
-        <DetailsForm product={product} />
-        <aside>
-          <StatusBox product={product} />
-          <PhotoBox product={product} />
-          <PriceForm product={product} />
-          <MatchBox product={product} />
-        </aside>
-      </fieldset>
+      <title>{`${product?.name ?? "Product"} | Kadai admin`}</title>
+      <PanelHead title={product?.name ?? "Product"} close={close}>
+        {product && (
+          <p className="quiet">
+            {product.sku} <Badge tone={PRODUCT_STATUS_TONES[product.status]}>{PRODUCT_STATUS_TITLES[product.status]}</Badge>
+          </p>
+        )}
+      </PanelHead>
+      <div className="panel-body">
+        {!product && (error ? <ErrorMessage error={error} /> : <Loading />)}
+        {product && (
+          // A retired product cannot be changed
+          <fieldset className="product-edit" disabled={product.status === "RETIRED"}>
+            <StatusBox product={product} />
+            <PhotoBox product={product} />
+            <PriceForm product={product} />
+            <DetailsForm product={product} />
+            <MatchBox product={product} />
+          </fieldset>
+        )}
+      </div>
     </>
   );
 }
@@ -47,8 +51,10 @@ function DetailsForm({ product }) {
 
   function submit(event) {
     event.preventDefault();
+    const form = event.target;
     try {
-      save.mutate({ version: product.version, ...readDetails(new FormData(event.target)) });
+      const details = readDetails(new FormData(form));
+      save.mutate({ version: product.version, ...details }, { onSuccess: () => markSaved(form) });
       setTextError(null);
     } catch (error) {
       setTextError(error); // a wrong line in the specifications
@@ -56,9 +62,11 @@ function DetailsForm({ product }) {
   }
 
   return (
-    <form className="card" onSubmit={submit}>
-      <h2>Details</h2>
-      <DetailsFields product={product} errors={save.error?.fieldErrors} />
+    <form className="panel-box product-details" onSubmit={submit} onInput={markUnsaved}>
+      <h3>Details</h3>
+      <div className="panel-fields">
+        <DetailsFields product={product} errors={save.error?.fieldErrors} />
+      </div>
       <Result change={save} error={textError} />
       <button className="button" disabled={save.isPending}>
         Save details
@@ -72,12 +80,14 @@ function PriceForm({ product }) {
 
   function submit(event) {
     event.preventDefault();
-    save.mutate({ version: product.version, price: Number(new FormData(event.target).get("price")) });
+    const form = event.target;
+    const price = Number(new FormData(form).get("price"));
+    save.mutate({ version: product.version, price }, { onSuccess: () => markSaved(form) });
   }
 
   return (
-    <form className="summary" onSubmit={submit}>
-      <h2>Price</h2>
+    <form className="panel-box" onSubmit={submit} onInput={markUnsaved}>
+      <h3>Price</h3>
       <Field label="Price in rupees, tax included" name="price" type="number" min="0.01" step="0.01"
         defaultValue={product.price} error={save.error?.fieldErrors?.price} />
       <Result change={save} />
@@ -110,8 +120,8 @@ function PhotoBox({ product }) {
   }
 
   return (
-    <div className="summary">
-      <h2>Photo</h2>
+    <div className="panel-box photo-box">
+      <h3>Photo</h3>
       <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
       {!product.photoId && <p className="quiet">There is no photo yet, so customers see this drawing.</p>}
       <Field label={product.photoId ? "Choose another photo" : "Choose a photo"} type="file"
@@ -138,8 +148,7 @@ function StatusBox({ product }) {
   }
 
   return (
-    <div className="summary">
-      <h2>{PRODUCT_STATUS_TITLES[product.status]}</h2>
+    <div className="panel-box status-box">
       {product.status === "DRAFT" && (
         <>
           <p>Customers cannot see it yet. Save your changes before you publish.</p>

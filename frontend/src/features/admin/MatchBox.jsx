@@ -8,8 +8,8 @@ export function MatchBox({ product }) {
   const path = `/api/admin/products/${product.id}/matches`;
   const { data: matches, error } = useAdminList(path);
   return (
-    <div className="summary">
-      <h2>Goes well with</h2>
+    <div className="panel-box match-box">
+      <h3>Goes well with</h3>
       <p className="quiet">Customers see these on the product page, and Ask Kadai recommends them. It counts for both products.</p>
       <ErrorMessage error={error} />
       {matches?.length === 0 && <p>No products yet.</p>}
