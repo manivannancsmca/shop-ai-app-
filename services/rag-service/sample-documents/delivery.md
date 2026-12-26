@@ -13,7 +13,10 @@ When the parcel leaves our warehouse, you get an email with the name of the cour
 The courier tries to deliver 3 times. After that the parcel comes back to us, and we refund the full amount.
 
 ## Change the address
-You cannot change the address after you placed the order. Cancel the order before it is shipped, and order again with the right address.
+You cannot change the address after you placed the order. If you gave us the wrong address, cancel the order before it is shipped, and order again with the right address.
+
+## Parcel at the wrong address
+If the courier delivered your parcel to the wrong address, or you cannot find it, tell our team on the page "Ask our team". Write your order number. We ask the courier where the parcel is, and you get the answer by email.
 
 ## Other countries
 We deliver only inside India.
