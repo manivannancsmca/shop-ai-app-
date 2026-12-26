@@ -1974,6 +1974,33 @@ website -- PUT /api/orders/{orderId}/returns/{returnId}/parcel --> order-service
 **Read the code in this order.** `V11__add_parcel_to_returns.sql`, `OrderReturn.markSent`, `ReturnService` and `ReturnController` in
 `order-service`, then `ReturnParcel.jsx` and `AdminReturnsPage.jsx` on the website.
 
+## Phase 54: send many failed messages again
+
+If MySQL of one service is down for ten minutes, there can be 80 failed messages with the same reason. Until now, the admin had to
+click 80 times. Now the tab **Needs you** has the button **Send all 80 again**.
+
+```
+website -- POST /api/admin/failed-messages/retry?q=inventory --> ManyMessagesService
+                                                                     |  for each open message of the search, the oldest first
+                                                                     v
+                                                       FailedMessageService.retry (the same as for one message)
+```
+
+- **It uses your search.** Search for `inventory-service`, and the button sends only the messages of this service.
+- **The oldest first.** The services should get "order placed" before "order cancelled".
+- **Every message has its own transaction.** One big transaction would forget all of them if the last one fails, although Kafka already has the others.
+- **Why is `ManyMessagesService` a class of its own?** `@Transactional` works only if the call comes from another class.
+- **Not more than 100 with one click.** Then the page says how many are left.
+
+| What can go wrong | What happens |
+|---|---|
+| Another admin sends or ignores one of them at the same moment | We skip this one and continue |
+| Kafka stops in the middle | An error. The messages before that are sent, the others still need you |
+| The reason is not repaired yet | They fail again, and come back as new messages |
+
+**Read the code in this order.** `AdminFailedMessageController`, `ManyMessagesService` and `ManyMessagesServiceTest` in `notification-service`, then
+`RetryAllButton.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2149,6 +2176,7 @@ Alerts:
 Failed messages:
 
 - An admin can send a failed message again, or ignore it. Both work only once, and "ignore" cannot be undone.
+- "Send all again" sends the open messages of the search, the oldest first, not more than 100 with one click.
 - If it fails again, it is a new failed message. All of them are deleted after 30 days.
 
 Login:
@@ -2506,7 +2534,9 @@ We send a message that is not a real event. No service can read it.
 2. As the admin, open http://localhost:5173/admin/failed-messages. Five services read this topic, so there are five new messages.
 3. Open http://localhost:18025. After one minute, the email "Messages between the services failed" is there.
 4. Click **Send again** at one of them. It fails again in all five services, so five new messages come.
-5. This message can never work. So click **Ignore** at all of them. After one minute, the alert at http://localhost:5173/admin/alerts is "Solved".
+5. Click the tab **Needs you**. There is the button **Send all 9 again**, and a search for `inventory-service` changes it to 2. Do not click
+   it here: nobody can repair this message, and each one would come back five times.
+6. This message can never work. So click **Ignore** at all of them. After one minute, the alert at http://localhost:5173/admin/alerts is "Solved".
 
 With Swagger: choose `notifications`, then `/api/admin/failed-messages` with an admin token.
 
@@ -2872,7 +2902,8 @@ nothing ends its alert. If the payment arrives a moment before the cancellation,
 The checkout numbers start at 0 after a restart of the gateway. If you rename a consumer group in Kafka, delete the old one: nobody reads its messages, so the alert never ends.
 
 "Failed messages" shows the reason in the words of Java, so you need a developer to understand some of them. You cannot change a message, and you
-cannot send many of them with one click. An email that comes from a late message can be out of date, for example "Please pay within 15 minutes".
+cannot ignore many of them with one click. "Send all again" does not know if the reason is repaired. If five services could not handle a
+message, it is five times in the list and goes out five times: that is safe, but if it fails again, there are 25. An email that comes from a late message can be out of date, for example "Please pay within 15 minutes".
 
 Returns have no label to print. We do not ask the courier where a parcel is: we only show the number. If a customer cancels a return
 and sends the parcel anyway, the admin finds no return with this number. The customer must ask again. All returned pieces go back into

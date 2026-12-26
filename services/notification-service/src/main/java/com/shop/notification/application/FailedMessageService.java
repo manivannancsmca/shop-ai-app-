@@ -37,6 +37,13 @@ public class FailedMessageService {
                 PageRequest.of(page, size, Sort.by("id").descending()));
     }
 
+    /** The order is important: the services must get "placed" before "cancelled". */
+    @Transactional(readOnly = true)
+    public Page<FailedMessage> listOldestFirst(String text, FailedMessageStatus status, int size) {
+        return failedMessageRepository.findAll(AdminFilter.failedMessages(text, status),
+                PageRequest.of(0, size, Sort.by("id")));
+    }
+
     /**
      * Sends the message to its old topic, so every service of this topic gets it once more.
      * This is safe: a service that already handled the event knows its id or its version, and skips it.

@@ -7,6 +7,7 @@ import { FAILED_TITLES, FAILED_TONES, findSubject } from "./failedTexts.js";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
+import { RetryAllButton } from "./RetryAllButton.jsx";
 import { SidePanel } from "./SidePanel.jsx";
 import { useWaitingTabs } from "./waitingTabs.jsx";
 
@@ -25,9 +26,11 @@ export function AdminFailedMessagesPage() {
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/failed-messages?status=${tab}`);
   const [chosen, setChosen] = useState(null);
   const [done, setDone] = useState("");
+  const [retryError, setRetryError] = useState(null); // of "Send all again"
 
   function choose(message) {
     setDone("");
+    setRetryError(null);
     setChosen(message);
   }
 
@@ -42,8 +45,12 @@ export function AdminFailedMessagesPage() {
         </div>
         <ListSearch name="Failed messages" placeholder="Order, service or problem" text={text}
           onSearch={(q) => change({ q }, { replace: true })} />
+        {/* Only in this tab: here the total is the number of the open messages */}
+        {status === "OPEN" && data?.total > 0 && (
+          <RetryAllButton text={text} total={data.total} isOld={isPlaceholderData} onDone={setDone} onError={setRetryError} />
+        )}
       </div>
-      <ListBox name="Failed messages" total={data?.total} isOld={isPlaceholderData} error={error} address={address}
+      <ListBox name="Failed messages" total={data?.total} isOld={isPlaceholderData} error={retryError ?? error} address={address}
         tabs={tabs} list={data} emptyText="There are no failed messages here.">
         <MessageRows key={params.toString()} messages={data?.messages} isOld={isPlaceholderData} onChoose={choose} />
       </ListBox>

@@ -1,6 +1,8 @@
 package com.shop.notification.api;
 
 import com.shop.notification.application.FailedMessageService;
+import com.shop.notification.application.ManyMessagesResult;
+import com.shop.notification.application.ManyMessagesService;
 import com.shop.notification.domain.FailedMessageStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -20,9 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminFailedMessageController {
 
     private final FailedMessageService failedMessageService;
+    private final ManyMessagesService manyMessagesService;
 
-    public AdminFailedMessageController(FailedMessageService failedMessageService) {
+    public AdminFailedMessageController(FailedMessageService failedMessageService, ManyMessagesService manyMessagesService) {
         this.failedMessageService = failedMessageService;
+        this.manyMessagesService = manyMessagesService;
     }
 
     /** q: words of the message, or an order number. */
@@ -32,6 +36,13 @@ public class AdminFailedMessageController {
                                           @RequestParam(defaultValue = "0") @Min(0) int page,
                                           @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return FailedMessagePageResponse.from(failedMessageService.list(q, status, page, size));
+    }
+
+    /** Sends all open messages of this search again, the oldest first. Not more than 100 with one call. */
+    @PostMapping("/retry")
+    public ManyMessagesResult retryAll(@AuthenticationPrincipal Jwt login,
+                                       @RequestParam(defaultValue = "") @Size(max = 200) String q) {
+        return manyMessagesService.retryAll(q, login.getSubject());
     }
 
     @PostMapping("/{id}/retry")
