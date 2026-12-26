@@ -39,9 +39,12 @@ export function RegisterPage() {
         minLength={10} maxLength={72} error={fieldErrors.password} />
       <ErrorMessage error={register.error} />
       <Button disabled={register.isPending}>Create account</Button>
-      <Link to="/sign-in" state={location.state}>
-        I already have an account
-      </Link>
+      <p className="auth-switch">
+        Do you have an account?{" "}
+        <Link to="/sign-in" state={location.state}>
+          Sign in
+        </Link>
+      </p>
     </AuthForm>
   );
 }

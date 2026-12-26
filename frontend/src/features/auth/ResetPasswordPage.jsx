@@ -30,7 +30,9 @@ export function ResetPasswordPage() {
         minLength={10} maxLength={72} />
       <ErrorMessage error={reset.error} />
       <Button disabled={reset.isPending}>Save password</Button>
-      <Link to="/forgot-password">Ask for a new link</Link>
+      <p className="auth-switch">
+        Does the link not work? <Link to="/forgot-password">Ask for a new link</Link>
+      </p>
     </AuthForm>
   );
 }

@@ -30,14 +30,17 @@ export function SignInPage() {
         <p>{location.state?.message ?? "Welcome back."}</p>
         <Field label="Email" name="email" type="email" autoComplete="email" />
         <PasswordField name="password" autoComplete="current-password" />
+        <p className="forgot-link">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
         <ErrorMessage error={login.error} />
         <Button disabled={login.isPending}>Sign in</Button>
-        <div className="form-links">
+        <p className="auth-switch">
+          New at Kadai?{" "}
           <Link to="/register" state={location.state}>
             Create an account
           </Link>
-          <Link to="/forgot-password">Forgot password?</Link>
-        </div>
+        </p>
       </AuthForm>
       {__DEV_LOGINS__ && <DevLogins />}
     </>

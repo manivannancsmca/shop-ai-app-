@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { request } from "../../shared/httpClient.js";
@@ -28,6 +29,9 @@ export function ForgotPasswordPage() {
           <Button disabled={sendLink.isPending}>Send link</Button>
         </>
       )}
+      <p className="auth-switch">
+        <Link to="/sign-in">Back to sign in</Link>
+      </p>
     </AuthForm>
   );
 }
