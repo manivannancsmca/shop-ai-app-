@@ -221,12 +221,15 @@
   & .auth-wall { display: grid; grid-template: repeat(4, minmax(7.75rem, 1fr)) / repeat(3, 1fr); }
   & .auth-wall > * { display: grid; place-items: center; min-width: 0; padding: var(--space-3); }
   & .auth-wall .picture { width: 100%; padding: 0; border: 0; background: none; }
-  & .auth-bag { grid-area: 1 / 1 / 3 / 3; background: var(--sun-light); }
-  & .auth-bag svg { width: 100%; }
+  & .auth-picture { grid-area: 1 / 1 / 3 / 3; background: var(--sun-light); }
+  & .auth-picture svg { width: 100%; }
   & .auth-text { grid-area: 3 / 2 / 5 / 4; align-content: end; justify-items: start; background: var(--primary-dark); color: var(--text-on-dark); }
   & .auth-wall .auth-text { padding: var(--space-5); }
   & .auth-text h2 { margin: 0 0 var(--space-2); font-size: 2rem; line-height: 1.1; text-wrap: balance; }
   & .auth-text p { margin: 0; color: var(--text-on-dark-secondary); }
+  & .auth-text ul { display: grid; gap: var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+  & .auth-text li { display: flex; align-items: center; gap: var(--space-3); }
+  & .auth-text .icon { color: var(--highlight); }
   & .small-form { align-self: center; width: 100%; max-width: 27rem; margin: 0 auto; padding: var(--space-6); }
   & .small-form h1 { margin-bottom: var(--space-1); font-size: 2rem; }
   & .small-form h1 + p { margin-bottom: var(--space-6); color: var(--text-secondary); }
@@ -237,12 +240,22 @@
   /* The link is on the line of the label, but the Tab key comes to it after the password */
   & .password-row { position: relative; }
   & .password-row > a { position: absolute; top: 0; right: 0; font-size: var(--text-sm); }
-  & .auth-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; margin-bottom: var(--space-4); border-radius: 50%; background: var(--primary-light); color: var(--primary); }
-  & .auth-icon .icon { width: 1.6rem; height: 1.6rem; }
   & .small-form h1 + p { overflow-wrap: anywhere; }
-  & .auth-steps { display: grid; gap: var(--space-3); margin: 0 0 var(--space-4); padding: 0; list-style: none; counter-reset: step; }
-  & .auth-steps li { display: flex; align-items: center; gap: var(--space-3); counter-increment: step; }
-  & .auth-steps li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--primary-light); color: var(--primary-dark); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+  /* The steps to a new password: a tick for a finished step, and a line to the step before */
+  & .reset-steps { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 var(--space-6); padding: 0; list-style: none; counter-reset: step; color: var(--text-secondary); font-size: var(--text-xs); text-align: center; }
+  & .reset-steps li { position: relative; display: grid; justify-items: center; gap: var(--space-2); counter-increment: step; }
+  & .reset-steps li::before { content: counter(step); display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 2px solid var(--border-light); border-radius: 50%; font-weight: var(--weight-bold); }
+  & .reset-steps li + li::after { content: ""; position: absolute; top: calc(0.95rem - 1px); right: calc(50% + 1.4rem); width: calc(100% - 2.8rem); height: 2px; background: var(--border-light); }
+  & .reset-steps [aria-current] { color: var(--text); font-weight: var(--weight-bold); }
+  & .reset-steps [aria-current]::before { border-color: var(--primary); background: var(--primary); color: var(--text-on-dark); }
+  & .reset-steps .done::before { content: "\2713"; border-color: var(--primary-light); background: var(--primary-light); color: var(--primary-dark); }
+  & .reset-steps .done + li::after { background: var(--primary); }
+  & .small-form .button-white:disabled { opacity: 1; background: var(--surface-soft); color: var(--text-secondary); } /* its text counts down, so everybody must read it */
+  & .sent-help { color: var(--text-secondary); font-size: var(--text-sm); }
+  & .small-form [role="status"]:empty { display: none; }
+  & .small-form [role="status"] { color: var(--primary-dark); font-weight: var(--weight-medium); }
+  /* A tick next to the label, after the customer has filled in the field correctly. A screen reader skips it */
+  & .checked-fields .field:has(input:user-valid:not([aria-invalid="true"])) label::after { content: " \2713" / ""; color: var(--primary); }
   & .new-password { margin-bottom: var(--space-3); }
   & .new-password .password-field { margin-bottom: var(--space-2); }
   & .new-password progress { display: block; width: 100%; height: 0.3rem; }
@@ -383,7 +396,7 @@
     & .product-grid { grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr)); gap: var(--space-3); }
     & .auth { margin: 0 0 var(--space-4); }
     & .auth-wall { grid-template: 4.5rem / repeat(4, 1fr); } /* only a strip of tiles, so the form is on the first screen */
-    & .auth-bag, & .auth-text { display: none; }
+    & .auth-picture, & .auth-text { display: none; }
     & .auth-wall > .auth-tile { padding: var(--space-2); }
     & .auth-tile svg { height: 3.5rem; }
     & .small-form { padding: var(--space-5); }

@@ -3,9 +3,10 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { request } from "../../shared/httpClient.js";
 import { Button } from "../../shop/Button.jsx";
-import { Icon } from "../../shop/Icon.jsx";
 import { AuthForm } from "./AuthForm.jsx";
 import { NewPasswordField } from "./NewPasswordField.jsx";
+import { ResetSteps } from "./ResetSteps.jsx";
+import { ShoppingNote } from "./ShoppingNote.jsx";
 
 /** The link in the "forgot password" email opens this page. */
 export function ResetPasswordPage() {
@@ -24,11 +25,10 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthForm onSubmit={submit}>
+    <AuthForm picture={<ShoppingNote />} title="Almost done"
+      text="Your orders and your wishlist are safe." onSubmit={submit}>
       <title>New password | Kadai</title>
-      <span className="auth-icon">
-        <Icon name="lock" />
-      </span>
+      <ResetSteps current={3} />
       <h1>Choose a new password</h1>
       <p>After that you sign in with it.</p>
       <NewPasswordField label="New password" name="password" error={reset.error?.fieldErrors?.newPassword} />

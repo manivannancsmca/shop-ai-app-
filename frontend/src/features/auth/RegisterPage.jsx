@@ -8,6 +8,12 @@ import { AuthForm } from "./AuthForm.jsx";
 import { useAuth } from "./AuthProvider.jsx";
 import { NewPasswordField } from "./NewPasswordField.jsx";
 
+const REASONS = [
+  { icon: "box", text: "See where your order is" },
+  { icon: "heart", text: "Keep the products you like" },
+  { icon: "chat", text: "Ask Kadai about your orders" },
+];
+
 export function RegisterPage() {
   const { isSignedIn, signIn } = useAuth();
   const location = useLocation();
@@ -15,12 +21,17 @@ export function RegisterPage() {
   const register = useMutation({
     mutationFn: async ({ fullName, email, password }) => {
       await request("POST", "/api/auth/register", { fullName, email, password });
-      await signIn(email, password);
+      // The account exists now. If only the sign-in fails, this is no error of the form (see below)
+      await signIn(email, password).catch(() => {});
     },
   });
 
   if (isSignedIn) {
     return <Navigate to={location.state?.from ?? "/"} replace />;
+  }
+  if (register.isSuccess) {
+    const message = "Your account is ready. Please sign in.";
+    return <Navigate to="/sign-in" state={{ ...location.state, message }} replace />;
   }
 
   function submit(event) {
@@ -29,26 +40,20 @@ export function RegisterPage() {
   }
 
   const fieldErrors = register.error?.fieldErrors ?? {};
+  const isEmailUsed = register.error?.code === "EMAIL_ALREADY_USED";
   return (
-    <AuthForm onSubmit={submit}>
+    <AuthForm title="One account for all your shopping" reasons={REASONS} onSubmit={submit}>
       <title>Create an account | Kadai</title>
       <h1>Create an account</h1>
       <p>You need only a name, an email and a password.</p>
-      <Field label="Full name" name="fullName" autoComplete="name" maxLength={100}
-        placeholder="For example: Priya Sharma" error={fieldErrors.fullName} />
-      <Field label="Email" name="email" type="email" autoComplete="email" maxLength={200}
-        placeholder="We write you about your orders" error={fieldErrors.email} />
+      <div className="checked-fields">
+        <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} error={fieldErrors.fullName} />
+        <Field label="Email" name="email" type="email" autoComplete="email" maxLength={200}
+          hint="We write you about your orders."
+          error={isEmailUsed ? <EmailUsed email={register.variables.email} /> : fieldErrors.email} />
+      </div>
       <NewPasswordField name="password" error={fieldErrors.password} />
-      <ErrorMessage error={register.error} />
-      {register.error?.code === "EMAIL_ALREADY_USED" && (
-        <p>
-          Is it your account?{" "}
-          <Link to="/sign-in" state={location.state}>
-            Sign in
-          </Link>{" "}
-          or <Link to="/forgot-password">choose a new password</Link>.
-        </p>
-      )}
+      {!isEmailUsed && <ErrorMessage error={register.error} />}
       <Button disabled={register.isPending}>{register.isPending ? "One moment..." : "Create account"}</Button>
       <p className="auth-switch">
         Do you have an account?{" "}
@@ -57,5 +62,24 @@ export function RegisterPage() {
         </Link>
       </p>
     </AuthForm>
+  );
+}
+
+/** The error is next to the email, with the two ways that help. role="alert" makes a screen reader say it. */
+function EmailUsed({ email }) {
+  const location = useLocation();
+  const state = { ...location.state, email }; // so nobody has to write it again
+  return (
+    <span role="alert">
+      This email has an account already.{" "}
+      <Link to="/sign-in" state={state}>
+        Sign in
+      </Link>{" "}
+      or{" "}
+      <Link to="/forgot-password" state={state}>
+        choose a new password
+      </Link>
+      .
+    </span>
   );
 }

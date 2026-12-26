@@ -1,4 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
@@ -11,6 +12,7 @@ import { PasswordField } from "./PasswordField.jsx";
 export function SignInPage() {
   const { isSignedIn, signIn } = useAuth();
   const location = useLocation();
+  const [email, setEmail] = useState(location.state?.email ?? ""); // the other pages take it along
   const login = useMutation({ mutationFn: (form) => signIn(form.get("email"), form.get("password")) });
 
   if (isSignedIn) {
@@ -24,14 +26,18 @@ export function SignInPage() {
 
   return (
     <>
-      <AuthForm onSubmit={submit}>
+      <AuthForm title="Good food starts here" text="One account for your orders, your wishlist and Ask Kadai."
+        onSubmit={submit}>
         <title>Sign in | Kadai</title>
         <h1>Sign in</h1>
         <p>{location.state?.message ?? "Welcome back to Kadai."}</p>
-        <Field label="Email" name="email" type="email" autoComplete="email" />
+        <Field label="Email" name="email" type="email" autoComplete="email" value={email}
+          onChange={(event) => setEmail(event.target.value)} />
         <div className="password-row">
           <PasswordField name="password" autoComplete="current-password" />
-          <Link to="/forgot-password">Forgot password?</Link>
+          <Link to="/forgot-password" state={{ ...location.state, email }}>
+            Forgot password?
+          </Link>
         </div>
         <ErrorMessage error={login.error} />
         <Button disabled={login.isPending}>{login.isPending ? "One moment..." : "Sign in"}</Button>
