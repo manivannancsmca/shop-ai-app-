@@ -129,6 +129,14 @@
   & .side-panel.closing { animation: panel-out 0.2s ease-in forwards; animation-duration: 0.2s !important; }
   & .side-panel.closing::backdrop { opacity: 0; transition: opacity 0.2s; }
   & .side-panel.narrow { width: min(29rem, 100%); }
+  & .customer-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  & .customer-panel > * { margin: 0; }
+  & .customer-panel .button-red { width: auto; margin: 0; }
+  & .customer-panel .section-title { margin: 0 0 var(--space-3); }
+  & .customer-panel .section-title h2 { margin: 0; font-size: var(--text-md); }
+  & .customer-panel .table-box { margin: 0; box-shadow: none; }
+  & .customer-panel :is(th, td) { padding-block: var(--space-2); font-size: var(--text-sm); }
+  & .customer-panel .list-foot { padding: var(--space-3) 0 0; border: 0; }
   & .stock-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4); }
   & .stock-numbers > div { display: flex; flex-direction: column; justify-content: space-between; padding: var(--space-3); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface); }
   & .stock-numbers .after { border-color: transparent; background: var(--primary-light); }
@@ -212,10 +220,8 @@
   & .checkout-layout .card { margin-bottom: var(--space-5); }
   & .checkout-layout .card > .list-foot { margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5)); }
   & .checkout-layout .card .table-box { margin-bottom: 0; box-shadow: none; }
-  & .order-title, & .person-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); }
-  & .order-title h1, & .person-title :is(h1, p) { margin: 0; }
-  & .person-title { flex-wrap: nowrap; }
-  & .person-title .avatar { flex: none; width: 3.5rem; height: 3.5rem; font-size: var(--text-xl); }
+  & .order-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); }
+  & .order-title h1 { margin: 0; }
 
   /* Boxes side by side, if there is space */
   & .two-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); align-items: start; gap: var(--space-4); margin-top: var(--space-4); }
@@ -502,6 +508,20 @@
     & .product-cell > div:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     & .picture { width: 2.25rem; padding: 0.15rem; border-radius: var(--radius-sm); }
   }
+}
+/* Each customer in one line */
+@media (width > 48rem) {
+  .admin .customer-list {
+    & td { padding-block: 0.4rem; white-space: nowrap; }
+    & .avatar { width: 2rem; height: 2rem; font-size: var(--text-sm); }
+    & td:nth-child(-n+2) { width: 35%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    & .customer-cell a { overflow: hidden; text-overflow: ellipsis; }
+    & .reason { display: inline-block; max-width: 14rem; margin: 0 0 0 var(--space-2); vertical-align: middle; }
+  }
+}
+@media (width > 48rem) {
+  .admin .customer-panel td { white-space: nowrap; }
+  .admin .customer-panel td p { display: inline; margin-left: var(--space-2); }
 }
 /* Each product of the stock in one line */
 @media (width > 48rem) {

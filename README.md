@@ -880,7 +880,7 @@ admin blocks  ->  users.blocked_at is set          ->  no new login: "Your accou
 "refund" button here, the order and the payment could say different things.
 
 **Read the code in this order.** `V3__add_blocking.sql`, `User`, `CustomerService`, `AuthService.login` and `AuthService.refresh`,
-then `AdminPaymentController` and `AdminPaymentResponse`. On the website: `AdminCustomerPage.jsx` and `AdminPaymentsPage.jsx`.
+then `AdminPaymentController` and `AdminPaymentResponse`. On the website: `CustomerPanel.jsx` and `AdminPaymentsPage.jsx`.
 
 ## Phase 22: AI safety
 

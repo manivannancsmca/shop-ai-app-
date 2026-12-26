@@ -1,4 +1,4 @@
-import { Link, useLocation, useOutlet } from "react-router";
+import { useOutlet } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
@@ -10,6 +10,7 @@ import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
 import { ProductStock } from "./ProductStock.jsx";
 import { PRODUCT_STATUS_TITLES, PRODUCT_STATUS_TONES } from "./productTexts.js";
+import { PanelLink } from "./RoutePanel.jsx";
 import { useWaitingTabs } from "./waitingTabs.jsx";
 
 const TABS = [["", "All"], ...Object.entries(PRODUCT_STATUS_TITLES)];
@@ -31,7 +32,7 @@ export function AdminProductsPage() {
         <h1>Products</h1>
         <ListSearch name="Products" placeholder="Name, model number, brand or category" text={text}
           onSearch={(q) => change({ q }, { replace: true })} />
-        <PanelLink className="button" id="new">
+        <PanelLink className="button" to="/admin/products/new">
           Add product
         </PanelLink>
       </div>
@@ -65,12 +66,6 @@ export function AdminProductsPage() {
   );
 }
 
-/** Opens the panel. The search, the tab and the page of the list stay in the address, and the list does not move. */
-function PanelLink({ id, ...props }) {
-  const { search } = useLocation();
-  return <Link to={{ pathname: `/admin/products/${id}`, search }} state={{ fromList: true }} preventScrollReset {...props} />;
-}
-
 function ProductRows({ products, isOld }) {
   // Products and stock come from two services, so we put them together here
   const ids = products.map((product) => product.id).join(",");
@@ -100,7 +95,7 @@ function ProductRows({ products, isOld }) {
                   <div className="product-cell">
                     <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
                     <div>
-                      <PanelLink id={product.id}>{product.name}</PanelLink>
+                      <PanelLink to={`/admin/products/${product.id}`}>{product.name}</PanelLink>
                       <p className="quiet">{product.sku}</p>
                     </div>
                   </div>
