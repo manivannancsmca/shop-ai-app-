@@ -6,6 +6,7 @@ import { request } from "../../shared/httpClient.js";
 import { Button } from "../../shop/Button.jsx";
 import { AuthForm } from "./AuthForm.jsx";
 import { useAuth } from "./AuthProvider.jsx";
+import { BackToLastPage } from "./BackToLastPage.jsx";
 import { NewPasswordField } from "./NewPasswordField.jsx";
 
 const REASONS = [
@@ -27,7 +28,7 @@ export function RegisterPage() {
   });
 
   if (isSignedIn) {
-    return <Navigate to={location.state?.from ?? "/"} replace />;
+    return <BackToLastPage />;
   }
   if (register.isSuccess) {
     const message = "Your account is ready. Please sign in.";

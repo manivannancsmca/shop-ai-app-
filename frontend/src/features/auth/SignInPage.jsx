@@ -1,11 +1,12 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, Navigate, useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { Button } from "../../shop/Button.jsx";
 import { AuthForm } from "./AuthForm.jsx";
 import { useAuth } from "./AuthProvider.jsx";
+import { BackToLastPage } from "./BackToLastPage.jsx";
 import { DevLogins } from "./DevLogins.jsx";
 import { PasswordField } from "./PasswordField.jsx";
 
@@ -16,7 +17,7 @@ export function SignInPage() {
   const login = useMutation({ mutationFn: (form) => signIn(form.get("email"), form.get("password")) });
 
   if (isSignedIn) {
-    return <Navigate to={location.state?.from ?? "/"} replace />;
+    return <BackToLastPage />;
   }
 
   function submit(event) {
