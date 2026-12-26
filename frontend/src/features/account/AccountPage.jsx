@@ -16,25 +16,28 @@ const LINKS = [
   { to: "/support", icon: "chat", title: "Ask our team", text: "Questions and answers" },
 ];
 
-/** Who is signed in, the links to the other personal pages, the messages, and the details of the customer. */
+/** Three columns: who is signed in with the links to the other personal pages, the messages, and the details. */
 export function AccountPage() {
   return (
     <>
       <title>Account | Kadai</title>
       <AccountHead />
-      <ul className="account-links">
-        {LINKS.map(({ to, icon, title, text }) => (
-          <li key={to}>
-            <Link className="card" to={to}>
-              <Icon name={icon} />
-              <span>
-                {title} <small>{text}</small>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
       <div className="account-layout">
+        <div className="card account-side">
+          <Profile />
+          <ul className="account-links">
+            {LINKS.map(({ to, icon, title, text }) => (
+              <li key={to}>
+                <Link to={to}>
+                  <Icon name={icon} />
+                  <span>
+                    {title} <small>{text}</small>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
         <Messages />
         <div>
           <AccountDetails />
@@ -47,29 +50,37 @@ export function AccountPage() {
 
 function AccountHead() {
   const { signOut } = useAuth();
-  const { data: account } = useAccount();
   const logout = useMutation({ mutationFn: signOut });
 
   return (
     <>
-      <div className="account-head">
-        <span className="account-picture" aria-hidden="true">
-          {account ? firstLetters(account.fullName) : <Icon name="user" />}
-        </span>
-        <div className="account-name">
+      <div className="cart-head">
+        <div>
           <h1>Your account</h1>
-          {account && (
-            <p>
-              <strong>{account.fullName}</strong> <span>{account.email}</span>
-            </p>
-          )}
+          <p className="quiet">Your messages and your details.</p>
         </div>
-        <Button variant="white" icon="signOut" onClick={() => logout.mutate()} disabled={logout.isPending}>
+        <Button variant="white" size="small" icon="signOut" onClick={() => logout.mutate()} disabled={logout.isPending}>
           Sign out
         </Button>
       </div>
       <ErrorMessage error={logout.error} />
     </>
+  );
+}
+
+function Profile() {
+  const { data: account } = useAccount();
+  return (
+    <div className="account-profile">
+      <span className="account-picture" aria-hidden="true">
+        {account ? firstLetters(account.fullName) : <Icon name="user" />}
+      </span>
+      {account && (
+        <p>
+          <strong>{account.fullName}</strong> <span>{account.email}</span>
+        </p>
+      )}
+    </div>
   );
 }
 

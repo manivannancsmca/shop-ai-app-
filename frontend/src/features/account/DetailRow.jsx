@@ -11,8 +11,8 @@ export function DetailRow({ icon, label, value, buttonText, isOpen, onOpen, chil
         <p>{value}</p>
       </div>
       {!isOpen && (
-        <Button type="button" variant="white" size="small" onClick={onOpen}>
-          {buttonText}
+        <Button type="button" variant="white" size="small" aria-label={buttonText} onClick={onOpen}>
+          Change
         </Button>
       )}
       <div className="detail-more">{children}</div>

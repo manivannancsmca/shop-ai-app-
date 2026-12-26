@@ -13,6 +13,7 @@ const FIRST_MESSAGES = 5; // the others come after a click, so the page stays sh
 export function Messages() {
   const queryClient = useQueryClient();
   const [showAll, setShowAll] = useState(false);
+  const [wantsNew, setWantsNew] = useState(false);
   const { data, error } = useQuery({
     queryKey: ["notifications"],
     queryFn: () => request("GET", "/api/notifications?size=50"),
@@ -21,13 +22,26 @@ export function Messages() {
     mutationFn: (id) => request("POST", `/api/notifications/${id}/read`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
   });
-  const messages = data?.notifications ?? [];
+  const allMessages = data?.notifications ?? [];
+  const newMessages = allMessages.filter((message) => !message.read);
+  const onlyNew = wantsNew && newMessages.length > 0; // after the last new message, all messages come back
+  const messages = onlyNew ? newMessages : allMessages;
 
   return (
-    <section className="card">
+    <section className="card messages">
       <div className="messages-head">
         <h2>Messages</h2>
         {data?.unread > 0 && <span className="badge badge-success">{data.unread} new</span>}
+        {newMessages.length > 0 && (
+          <div className="message-filter" role="group" aria-label="Which messages">
+            <button type="button" aria-pressed={!onlyNew} onClick={() => setWantsNew(false)}>
+              All
+            </button>
+            <button type="button" aria-pressed={onlyNew} onClick={() => setWantsNew(true)}>
+              New
+            </button>
+          </div>
+        )}
       </div>
       <ErrorMessage error={error ?? markRead.error} />
       {!data && !error && <Loading />}
@@ -35,7 +49,9 @@ export function Messages() {
       <ul className="message-list">
         {messages.slice(0, showAll ? undefined : FIRST_MESSAGES).map((message) => (
           <li key={message.id} className={message.read ? "" : "unread"}>
-            <h3>{message.title}</h3>
+            <h3>
+              {message.title} {!message.read && <span className="visually-hidden">(new)</span>}
+            </h3>
             <p className="review-text">{message.text}</p>
             <div className="message-end">
               <p className="quiet">{formatDateTime(message.createdAt)}</p>
