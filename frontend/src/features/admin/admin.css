@@ -100,6 +100,12 @@
   & .row-list td:first-child a::after { content: ""; position: absolute; inset: 0; } /* a click anywhere in the row opens it */
   & .order-list td:first-child { white-space: nowrap; }
   & .order-list .products { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A list page: the search is next to the title, and the rows are low */
+  & .list-page .ai-head .list-search { flex: 1; max-width: 36rem; height: 2.75rem; margin: 0 0 0 auto; background: var(--surface); }
+  & .list-page .list-tools { padding: var(--space-2) var(--space-4) 0; }
+  & .list-page .list-foot { padding: var(--space-2) var(--space-4); }
+  & .list-page th { padding-block: var(--space-2); }
+  & .list-page td { padding-block: 0.6rem; font-size: var(--text-sm); }
   & .stock-list .link-button::after { content: ""; position: absolute; inset: 0; } /* a click anywhere in the row */
   & .return-list td:first-child { white-space: nowrap; }
   & .return-list td:first-child a::after { content: none; } /* this row has buttons, so only the link opens the order */
@@ -248,8 +254,8 @@
   & .card > .table-box { margin-bottom: 0; margin-inline: calc(-1 * var(--space-5)); border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
 
   /* AI safety */
-  & .safety { display: flex; flex-direction: column; gap: var(--space-3); }
-  & .safety > * { margin: 0; }
+  & :is(.safety, .list-page) { display: flex; flex-direction: column; gap: var(--space-3); }
+  & :is(.safety, .list-page) > * { margin: 0; }
   & .safety nav.segments { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; }
   & .safety .segments a { flex: none; padding: var(--space-1) var(--space-3); border-radius: 7px; color: var(--text-secondary); font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1.6; text-decoration: none; }
   & .safety .segments a:hover { color: var(--primary-dark); }
@@ -282,7 +288,7 @@
   & .item-row > :is(.button, .row-actions) { margin-top: var(--space-2); }
   & .safety .item-head { margin-bottom: var(--space-1); }
   & .safety .row-list table { min-width: 42rem; }
-  & .safety .row-list thead th { position: sticky; top: 0; z-index: 1; }
+  & :is(.safety, .list-page) .row-list thead th { position: sticky; top: 0; z-index: 1; }
   & .trace { max-width: 12rem; color: var(--text-secondary); font-size: var(--text-xs); overflow-wrap: anywhere; }
 
   /* The answer of the search */
@@ -400,7 +406,7 @@
   .admin .details-box tbody tr { height: 2.45rem; }
 }
 
-/* AI safety on a big screen: the page is as high as the window, and only the list scrolls */
+/* AI safety and the lists on a big screen: the page is as high as the window, and only the list scrolls */
 @media (width > 80rem) {
   .admin {
     & .safety-layout.with-side { grid-template-columns: minmax(0, 1fr) 19rem; }
@@ -414,13 +420,28 @@
 }
 @media (width > 80rem) and (height > 40rem) {
   .admin {
-    & .safety { height: calc(100vh - var(--bar-height) - var(--space-5) - var(--space-6)); }
+    & :is(.safety, .list-page) { height: calc(100vh - var(--bar-height) - var(--space-5) - var(--space-6)); }
     & .safety-layout { flex: 1; grid-template-rows: minmax(0, 1fr); min-height: 0; }
     & .safety-side { max-height: 100%; overflow-y: auto; scrollbar-width: thin; }
-    & .safety .list-box { display: flex; flex-direction: column; min-height: 0; }
-    & .safety .list-box > * { flex: none; }
-    & .safety .list-box > :is(.item-list, .table-box) { flex: 0 1 auto; min-height: 0; overflow: auto; }
+    & :is(.safety, .list-page) .list-box { display: flex; flex-direction: column; min-height: 0; }
+    & :is(.safety, .list-page) .list-box > * { flex: none; }
+    & :is(.safety, .list-page) .list-box > :is(.item-list, .table-box) { flex: 0 1 auto; min-height: 0; overflow: auto; }
   }
+}
+
+/* Each order in one line. A phone shows cards, see below */
+@media (width > 48rem) {
+  .admin .order-list {
+    & td p { display: inline; }
+    & table { min-width: 62rem; }
+    & td { white-space: nowrap; }
+    & td:nth-child(2) { width: 40%; max-width: 0; overflow: hidden; text-overflow: ellipsis; } /* it gets the free space */
+    & .products { display: inline-block; max-width: 11rem; vertical-align: bottom; }
+    & td p.quiet { margin-left: var(--space-1); }
+  }
+}
+@media (width > 90rem) {
+  .admin .order-list .products { max-width: 22rem; }
 }
 
 /* Sales report on a big screen: only the two tables scroll */
@@ -508,6 +529,7 @@
     & .list-box { padding: 0; }
     & .safety .row-list table { min-width: 0; }
     & .list-tools { padding: var(--space-3) var(--space-4) 0; }
+    & .list-page .ai-head .list-search { flex-basis: 100%; }
     & .list-foot { justify-content: center; }
     /* A phone shows each row as a small card */
     & .row-list :is(table, tbody) { display: block; min-width: 0; }

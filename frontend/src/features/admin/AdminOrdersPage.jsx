@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { formatDateTime, formatPrice } from "../../shared/formatters.js";
+import { formatDateTime, formatNumber, formatPrice } from "../../shared/formatters.js";
 import { StatusBadge } from "../orders/StatusBadge.jsx";
 import { STATUS_TITLES } from "../orders/statusTexts.js";
 import { useOrders } from "./adminHooks.js";
@@ -8,15 +8,24 @@ import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
+import { useWaitingWork } from "./waitingWork.js";
 
 const STUCK = "STUCK"; // not a status: the order waits too long for another service
 const TABS = [["", "All"], [STUCK, "Stuck"], ...Object.entries(STATUS_TITLES)];
 
+/** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminOrdersPage() {
   const navigate = useNavigate();
   const { params, text, status, page, size, change, clear } = useListAddress();
   const isStuck = params.has("stuck");
   const { data, error, isPlaceholderData } = useOrders({ text, status, isStuck, page, size });
+
+  // The bell has already loaded how many orders wait, so this is no extra call
+  const waiting = new Map(useWaitingWork().map(({ link, total }) => [link, total]));
+  const tabs = TABS.map(([tab, title]) => {
+    const total = waiting.get(tab === STUCK ? "/admin/orders?stuck=true" : `/admin/orders?status=${tab}`);
+    return [tab, total > 0 ? <TabTitle title={title} total={total} /> : title];
+  });
 
   function chooseTab(tab) {
     // The stuck orders have no search: there should be only a few
@@ -31,20 +40,22 @@ export function AdminOrdersPage() {
   }
 
   return (
-    <>
+    <div className="list-page">
       <title>Orders | Kadai admin</title>
-      <h1>Orders</h1>
+      <div className="ai-head">
+        <h1>Orders</h1>
+        <ListSearch name="Orders" placeholder="Order number, customer, mobile, city, product or tracking number"
+          text={text} onEnter={openOrder} onSearch={(q) => change({ q, stuck: "" }, { replace: true })} />
+      </div>
       <section className="card list-box">
-        <div className="list-tools">
-          <ListSearch name="Orders" placeholder="Order number, customer, mobile, city, product or tracking number"
-            text={text} onEnter={openOrder} onSearch={(q) => change({ q, stuck: "" }, { replace: true })} />
-          <ListTabs tabs={TABS} chosen={isStuck ? STUCK : status} onChoose={chooseTab} />
+        <div className="list-tools only-tabs">
+          <ListTabs tabs={tabs} chosen={isStuck ? STUCK : status} onChoose={chooseTab} />
         </div>
         <ErrorMessage error={error} />
         <p className="visually-hidden" role="status">
           {data && !isPlaceholderData && `${data.total}${data.hasMore ? " or more" : ""} orders found`}
         </p>
-        {data?.orders.length > 0 && <OrderRows orders={data.orders} isOld={isPlaceholderData} />}
+        {data?.orders.length > 0 && <OrderRows key={params.toString()} orders={data.orders} isOld={isPlaceholderData} />}
         {data?.orders.length === 0 && !isPlaceholderData && (
           <div className="list-message">
             <p>{text ? `We found no orders for "${text}".` : "There are no orders here."}</p>
@@ -60,13 +71,22 @@ export function AdminOrdersPage() {
         )}
       </section>
       {data?.hasMore && <p className="quiet">The search shows the newest {data.total} orders. Write one more word to find older ones.</p>}
+    </div>
+  );
+}
+
+function TabTitle({ title, total }) {
+  return (
+    <>
+      {title} <span className="menu-count">{formatNumber(total)}</span>
     </>
   );
 }
 
 function OrderRows({ orders, isOld }) {
   return (
-    <div className="table-box row-list order-list" aria-busy={isOld}>
+    // tabIndex: the keyboard can scroll the list
+    <div className="table-box row-list order-list" tabIndex={0} role="group" aria-label="Orders" aria-busy={isOld}>
       <table>
         <thead>
           <tr>
@@ -84,12 +104,14 @@ function OrderRows({ orders, isOld }) {
               <td>
                 <Link to={`/admin/orders/${order.id}`}>{order.orderNumber}</Link>
               </td>
-              <td>
+              <td title={`${order.address.fullName}, ${order.address.city}`}>
                 {order.address.fullName}
                 <p className="quiet">{order.address.city}</p>
               </td>
               <td>
-                <p className="products">{order.items.map((item) => item.name).join(", ")}</p>
+                <p className="products" title={order.items.map((item) => item.name).join(", ")}>
+                  {order.items.map((item) => item.name).join(", ")}
+                </p>
                 <p className="quiet">{countPieces(order.items)}</p>
               </td>
               <td>{formatDateTime(order.placedAt)}</td>
