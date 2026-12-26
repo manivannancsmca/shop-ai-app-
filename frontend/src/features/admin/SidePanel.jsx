@@ -5,10 +5,11 @@ import { Icon } from "../../shop/Icon.jsx";
  * A window that slides in from the right, over the page. <dialog> is a part of HTML: the browser keeps the focus inside.
  * Escape, the cross and a click next to the panel close it. With unsaved texts, we ask first.
  * The field with "data-focus" gets the focus, otherwise the cross.
- * @param {{label: string, isNarrow?: boolean, onClosed: () => void, children: (close: () => void) => any}} props
+ * @param {{label: string, isNarrow?: boolean, isWide?: boolean, onClosed: () => void,
+ *   children: (close: () => void) => any}} props
  *   onClosed: called after the panel has moved out of the window
  */
-export function SidePanel({ label, isNarrow, onClosed, children }) {
+export function SidePanel({ label, isNarrow, isWide, onClosed, children }) {
   const dialog = useRef(null);
   const [isClosing, setIsClosing] = useState(false);
 
@@ -51,7 +52,7 @@ export function SidePanel({ label, isNarrow, onClosed, children }) {
     }
   }
 
-  const className = `side-panel${isNarrow ? " narrow" : ""}${isClosing ? " closing" : ""}`;
+  const className = `side-panel${isNarrow ? " narrow" : ""}${isWide ? " wide" : ""}${isClosing ? " closing" : ""}`;
   return (
     <dialog ref={dialog} className={className} aria-label={label} onCancel={cancel} onClose={onClosed}
       onKeyDown={pressKey} onPointerDown={(event) => event.target === dialog.current && close()}>

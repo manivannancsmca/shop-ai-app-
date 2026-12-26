@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router";
+import { useNavigate, useOutlet } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
 import { StatusBadge } from "../orders/StatusBadge.jsx";
@@ -8,6 +8,7 @@ import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
+import { PanelLink } from "./RoutePanel.jsx";
 import { useWaitingTabs } from "./waitingTabs.jsx";
 
 const STUCK = "STUCK"; // not a status: the order waits too long for another service
@@ -15,6 +16,7 @@ const TABS = [["", "All"], [STUCK, "Stuck"], ...Object.entries(STATUS_TITLES)];
 
 /** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminOrdersPage() {
+  const panel = useOutlet(); // one order, see AdminOrderPage.jsx
   const navigate = useNavigate();
   const { params, text, status, page, size, change, clear } = useListAddress();
   const isStuck = params.has("stuck");
@@ -36,7 +38,7 @@ export function AdminOrdersPage() {
 
   return (
     <div className="list-page">
-      <title>Orders | Kadai admin</title>
+      {panel ?? <title>Orders | Kadai admin</title>}
       <div className="ai-head">
         <h1>Orders</h1>
         <ListSearch name="Orders" placeholder="Order number, customer, mobile, city, product or tracking number"
@@ -90,7 +92,7 @@ function OrderRows({ orders, isOld }) {
             // The link covers the row, so only a title on the row can show the texts that are cut
             <tr key={order.id} title={`${order.address.fullName}, ${order.address.city}\n${listProducts(order.items)}`}>
               <td>
-                <Link to={`/admin/orders/${order.id}`}>{order.orderNumber}</Link>
+                <PanelLink to={`/admin/orders/${order.id}`}>{order.orderNumber}</PanelLink>
               </td>
               <td>
                 {order.address.fullName}

@@ -73,7 +73,6 @@
   & fieldset { min-width: 0; margin-inline: 0; padding: 0; border: 0; }
   & .admin-form { max-width: 44rem; padding: var(--space-5); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface); }
   & .summary { border: 1px solid var(--border-light); background: var(--surface); }
-  & section > .summary { margin-bottom: var(--space-5); }
   & .plain-list { padding-left: 1.2rem; list-style: disc; }
 
   /* The order list: search and tabs, the table, and the pages, in one box */
@@ -129,6 +128,34 @@
   & .side-panel.closing { animation: panel-out 0.2s ease-in forwards; animation-duration: 0.2s !important; }
   & .side-panel.closing::backdrop { opacity: 0; transition: opacity 0.2s; }
   & .side-panel.narrow { width: min(29rem, 100%); }
+  & .side-panel.wide { width: min(66rem, 100%); }
+  /* One order: what to do, items and events on the left, history and customer on the right */
+  & .order-state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); margin-top: var(--space-1); font-size: var(--text-sm); }
+  & .order-panel { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; gap: var(--space-4); font-size: var(--text-sm); }
+  & .order-panel > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+  & .order-panel section { margin: 0; }
+  & .order-panel .summary { padding: var(--space-4); border: 1px solid var(--border-light); background: var(--surface); box-shadow: var(--shadow-sm); }
+  & .order-panel :is(h2, h3) { margin: 0 0 var(--space-3); font-size: var(--text-md); }
+  & .order-panel .section-title { margin-bottom: var(--space-3); }
+  & .order-panel .section-title h2 { margin: 0; }
+  & .order-panel .summary h3 { margin: var(--space-3) 0 var(--space-1); }
+  & .order-panel .summary > :last-child { margin-bottom: 0; }
+  & .order-panel .order-item { margin-bottom: var(--space-2); }
+  & .order-panel .product-line { grid-template-columns: 2.75rem minmax(0, 1fr); }
+  & .order-panel .summary-total { margin-bottom: 0; padding-top: var(--space-3); border-color: var(--border-light); font-size: var(--text-md); }
+  & .order-panel .progress li { padding-bottom: var(--space-3); }
+  & .order-panel .progress li:last-child { padding-bottom: 0; }
+  & .order-panel .progress p { margin: 0; }
+  & .order-panel .notice { margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); }
+  & .order-panel .table-box { margin: 0; box-shadow: none; }
+  & .order-panel :is(th, td) { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
+  & .order-panel td p { margin: 0; font-size: var(--text-xs); }
+  & .panel-foot .button-red:has(+ .button) { margin-right: auto; } /* far from the other button */
+  & .panel-head .badge-success { background: var(--surface); } /* the head is also light green */
+  & .panel-box.next-step { border-color: var(--primary); background: var(--primary-light); }
+  & .ship-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-4); }
+  & .next-step-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+  & .next-step-line p { margin: 0; }
   & .panel-foot .button { width: auto; margin: 0; }
   & :is(.question-list, .all-reviews, .alert-list, .failed-list) .link-button { max-width: 100%; overflow: hidden; text-align: start; text-overflow: ellipsis; font-weight: var(--weight-bold); text-decoration: none; }
   & .panel-body > .text-box { margin: 0 0 var(--space-4); }
@@ -228,13 +255,6 @@
   & .our-answer { max-width: 50rem; margin: 0; padding: var(--space-3) var(--space-4); border-left: 4px solid var(--primary); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--surface-mint); }
   & .our-answer p { margin: 0; }
 
-  /* One order, one customer, one product */
-  & .checkout-layout { grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--space-5); margin-top: var(--space-4); }
-  & .checkout-layout .card { margin-bottom: var(--space-5); }
-  & .checkout-layout .card > .list-foot { margin: 0 calc(-1 * var(--space-5)) calc(-1 * var(--space-5)); }
-  & .checkout-layout .card .table-box { margin-bottom: 0; box-shadow: none; }
-  & .order-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); }
-  & .order-title h1 { margin: 0; }
 
   /* Boxes side by side, if there is space */
   & .two-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); align-items: start; gap: var(--space-4); margin-top: var(--space-4); }
@@ -776,7 +796,11 @@
     & .short-orders td:nth-child(2) { grid-area: placed; font-size: var(--text-sm); }
     & .short-orders td:nth-child(3) { grid-area: total; font-weight: var(--weight-bold); }
     & .short-orders td:nth-child(4) { grid-area: status; }
-    & .checkout-layout { grid-template-columns: minmax(0, 1fr); }
+    /* One order: all boxes below each other, the events are the last */
+    & .order-panel, & .ship-fields { grid-template-columns: minmax(0, 1fr); }
+    & .order-panel > div { display: contents; }
+    & .order-panel .saga-box { order: 1; }
+    & .panel-foot :is(.button-red:has(+ .button), .button-red + .button) { padding-inline: var(--space-3); }
     /* Message and status, order and service, problem, date */
     & .failed-list tr { grid-template: "message status" "about about" "service service" "problem problem" "date date" / 1fr auto; }
     & .failed-list td:nth-child(1) { grid-area: message; overflow-wrap: anywhere; }
@@ -854,7 +878,6 @@
     & .product-list td:nth-child(4)::before { content: "Available "; font-weight: 400; }
     & .product-list td:nth-child(5)::before { content: "Reserved "; }
     & .card > .table-box { margin-inline: calc(-1 * var(--space-4)); }
-    & .checkout-layout .card > .list-foot { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); }
   }
 }
 

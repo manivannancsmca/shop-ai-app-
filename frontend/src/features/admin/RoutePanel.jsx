@@ -3,9 +3,9 @@ import { SidePanel } from "./SidePanel.jsx";
 
 /**
  * A side panel with its own address, over the page of a list. So other pages can link to it.
- * @param {{label: string, list: string, children: (close: () => void) => any}} props list: the address of the list
+ * @param {{label: string, list: string, isWide?: boolean, children: (close: () => void) => any}} props list: the address of the list
  */
-export function RoutePanel({ label, list, children }) {
+export function RoutePanel({ label, list, isWide, children }) {
   const navigate = useNavigate();
   const { search, state } = useLocation();
 
@@ -15,7 +15,7 @@ export function RoutePanel({ label, list, children }) {
   }
 
   return (
-    <SidePanel label={label} onClosed={showList}>
+    <SidePanel label={label} isWide={isWide} onClosed={showList}>
       {children}
     </SidePanel>
   );

@@ -9,7 +9,7 @@ export function SagaHistory({ orderId }) {
 
   return (
     <>
-      <h2>Behind the scenes</h2>
+      <h3>Behind the scenes</h3>
       <ErrorMessage error={error} />
       {saga?.waitingFor && (
         <p className="notice">

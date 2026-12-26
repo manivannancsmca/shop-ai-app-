@@ -2,7 +2,6 @@ import { useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
-import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { OrderItems, Progress } from "../orders/OrderParts.jsx";
@@ -11,61 +10,84 @@ import { StatusBadge } from "../orders/StatusBadge.jsx";
 import { canBeCancelled } from "../orders/statusTexts.js";
 import { useAdminChange, useAdminList, useAdminOrder } from "./adminHooks.js";
 import { isRefundOpen, PAYMENT_TITLES } from "./paymentTexts.js";
+import { RoutePanel } from "./RoutePanel.jsx";
 import { SagaHistory } from "./SagaHistory.jsx";
 import { noteForAdmin } from "./sagaTexts.js";
+import { markUnsaved, PanelHead } from "./SidePanel.jsx";
 
+/** /admin/orders/7: a wide panel over the order list. */
 export function AdminOrderPage() {
   const { id } = useParams();
-  const { data: order, error } = useAdminOrder(id);
+  return (
+    <RoutePanel label="Order" list="/admin/orders" isWide>
+      {(close) => <Order key={id} id={id} close={close} />}
+    </RoutePanel>
+  );
+}
 
-  if (!order) {
-    return error ? <ErrorMessage error={error} /> : <Loading />;
-  }
-  const progressForAdmin = order.progress.map((step) => ({ ...step, note: noteForAdmin(step.note) }));
+function Order({ id, close }) {
+  const { data: order, error } = useAdminOrder(id);
+  const title = order ? `Order ${order.orderNumber}` : "Order";
   return (
     <>
-      <title>{`${order.orderNumber} | Kadai admin`}</title>
-      <Breadcrumb links={[{ to: "/admin/orders", text: "Orders" }]} current={order.orderNumber} />
-      <div className="order-title">
-        <h1>Order {order.orderNumber}</h1>
-        <div role="status">
-          <StatusBadge status={order.status} />
-        </div>
+      <title>{`${order?.orderNumber ?? "Order"} | Kadai admin`}</title>
+      <PanelHead title={title} close={close}>
+        {order && (
+          <div className="order-state">
+            <span role="status">
+              <StatusBadge status={order.status} />
+            </span>
+            <span className="quiet">Placed {formatDateTime(order.placedAt)}</span>
+          </div>
+        )}
+      </PanelHead>
+      <div className="panel-body">
+        {order ? <OrderDetails order={order} /> : error ? <ErrorMessage error={error} /> : <Loading />}
       </div>
-      <p className="quiet">Placed {formatDateTime(order.placedAt)}</p>
-      <div className="checkout-layout">
-        <section>
-          {order.status === "CONFIRMED" && <ShipForm order={order} />}
-          {order.status === "SHIPPED" && <DeliveredButton order={order} />}
-          <div className="card">
-            <h2>History</h2>
-            <Progress order={{ ...order, progress: progressForAdmin }} />
-          </div>
-          <div className="card">
-            {/* key: after each new status, load the events again */}
-            <SagaHistory key={order.status} orderId={order.id} />
-          </div>
-        </section>
-        <aside>
-          <OrderItems order={order} />
-          <div className="card">
-            {order.address.mobile ? (
-              <>
-                <SectionTitle title="Customer" to={`/admin/customers/${order.customerId}`} linkText="Open the customer" />
-                <p>Mobile number: {order.address.mobile}</p>
-              </>
-            ) : (
-              <>
-                <h2>Customer</h2>
-                <p>This customer deleted the account.</p>
-              </>
-            )}
-            <PaymentText order={order} />
-            {canBeCancelled(order.status) && <CancelButton order={order} />}
-          </div>
-        </aside>
-      </div>
+      <footer className="panel-foot">
+        {order && canBeCancelled(order.status) && <CancelButton order={order} />}
+        <button type="button" className="button button-white" onClick={close}>
+          Close
+        </button>
+      </footer>
     </>
+  );
+}
+
+function OrderDetails({ order }) {
+  const progressForAdmin = order.progress.map((step) => ({ ...step, note: noteForAdmin(step.note) }));
+  return (
+    <div className="order-panel">
+      <div>
+        {order.status === "CONFIRMED" && <ShipForm order={order} />}
+        {order.status === "SHIPPED" && <DeliveredButton order={order} />}
+        <OrderItems order={order} />
+        <section className="panel-box saga-box">
+          {/* key: after each new status, load the events again */}
+          <SagaHistory key={order.status} orderId={order.id} />
+        </section>
+      </div>
+      <div>
+        <section className="panel-box">
+          <h3>History</h3>
+          <Progress order={{ ...order, progress: progressForAdmin }} />
+        </section>
+        <section className="panel-box">
+          {order.address.mobile ? (
+            <>
+              <SectionTitle title="Customer" to={`/admin/customers/${order.customerId}`} linkText="Open the customer" />
+              <p>Mobile number: {order.address.mobile}</p>
+            </>
+          ) : (
+            <>
+              <h3>Customer</h3>
+              <p>This customer deleted the account.</p>
+            </>
+          )}
+          <PaymentText order={order} />
+        </section>
+      </div>
+    </div>
   );
 }
 
@@ -97,15 +119,19 @@ function ShipForm({ order }) {
   }
 
   return (
-    <form className="summary" onSubmit={submit}>
-      <h2>Pack and send</h2>
-      <Field label="Courier" name="courier" maxLength={50} placeholder="Blue Dart" error={ship.error?.fieldErrors?.courier} />
-      <Field label="Tracking number" name="trackingNumber" maxLength={50} error={ship.error?.fieldErrors?.trackingNumber} />
+    <form className="panel-box next-step" onSubmit={submit} onInput={markUnsaved}>
+      <h3>Pack and send</h3>
+      <div className="ship-fields">
+        <Field label="Courier" name="courier" maxLength={50} placeholder="Blue Dart" error={ship.error?.fieldErrors?.courier} />
+        <Field label="Tracking number" name="trackingNumber" maxLength={50} error={ship.error?.fieldErrors?.trackingNumber} />
+      </div>
       <ErrorMessage error={ship.error} />
-      <button className="button" disabled={ship.isPending}>
-        Mark as shipped
-      </button>
-      <p className="quiet">The customer gets an email with the tracking number.</p>
+      <div className="next-step-line">
+        <p className="quiet">The customer gets an email with the tracking number.</p>
+        <button className="button" disabled={ship.isPending}>
+          Mark as shipped
+        </button>
+      </div>
     </form>
   );
 }
@@ -113,13 +139,16 @@ function ShipForm({ order }) {
 function DeliveredButton({ order }) {
   const deliver = useAdminChange("POST", `/api/admin/orders/${order.id}/delivery`);
   return (
-    <div className="notice">
-      <p>Sent with {order.courier}. Did the parcel arrive?</p>
+    <section className="panel-box next-step">
+      <h3>On its way</h3>
       <ErrorMessage error={deliver.error} />
-      <button className="button" disabled={deliver.isPending} onClick={() => deliver.mutate()}>
-        Mark as delivered
-      </button>
-    </div>
+      <div className="next-step-line">
+        <p>Sent with {order.courier}. Did the parcel arrive?</p>
+        <button className="button" disabled={deliver.isPending} onClick={() => deliver.mutate()}>
+          Mark as delivered
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -138,7 +167,7 @@ function CancelButton({ order }) {
   return (
     <>
       <ErrorMessage error={cancel.error} />
-      <button className="button button-red" disabled={cancel.isPending} onClick={ask}>
+      <button type="button" className="button button-red" disabled={cancel.isPending} onClick={ask}>
         {text}
       </button>
     </>
