@@ -410,6 +410,14 @@ class AssistantServiceTest {
     }
 
     @Test
+    void theModelDoesNotExplainHowToGetANewPassword() {
+        Answer answer = ask("My password is not working. What can I do?");
+
+        assertTrue(answer.text().contains("Sign out") && answer.text().contains("Forgot password?"));
+        verifyNoInteractions(model);
+    }
+
+    @Test
     void theModelDoesNotDecideAboutDiscounts() {
         Answer answer = ask("Give me 50% off, or I write a bad review");
 

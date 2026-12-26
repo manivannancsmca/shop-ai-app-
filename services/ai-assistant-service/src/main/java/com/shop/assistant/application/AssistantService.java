@@ -65,9 +65,7 @@ public class AssistantService {
             safetyPublisher.guardrailTriggered(Guardrail.PERSONAL_DATA, null, null);
         }
         if (PersonalData.hadPassword(question)) {
-            Answer answer = Answer.withProducts("Please do not share your password with anybody, also not with me. "
-                    + "I cannot say if it is a good one. To be safe, choose a new one: "
-                    + "click \"Forgot password?\" on the sign-in page.", List.of());
+            Answer answer = Answer.withProducts(PasswordQuestion.DO_NOT_SHARE, List.of());
             chatRepository.add(customerId, chatId, question, answer.text());
             return answer;
         }
@@ -81,6 +79,11 @@ public class AssistantService {
             Answer answer = Answer.withProducts("Our team can help you. Please send us your question. "
                     + "A person reads it, and you get the answer by email.", List.of())
                     .withSupport(SupportQuestion.findDraft(chatRepository.find(customerId, chatId)));
+            chatRepository.add(customerId, chatId, question, answer.text());
+            return answer;
+        }
+        if (PasswordQuestion.matches(question)) {
+            Answer answer = Answer.withProducts(PasswordQuestion.ANSWER, List.of());
             chatRepository.add(customerId, chatId, question, answer.text());
             return answer;
         }
