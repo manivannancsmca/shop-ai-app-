@@ -1,5 +1,6 @@
 import { Small } from "../shared/productDrawings.jsx";
 import { Icon } from "../shop/Icon.jsx";
+import { Logo } from "../shop/Logo.jsx";
 
 const MAX_LINKS = 4; // one row on a computer, two on a phone
 
@@ -34,6 +35,17 @@ export function ErrorCard({ title, text, picture, links, as: LinkTag, children }
         </ul>
       </nav>
     </>
+  );
+}
+
+/** For the pages without a Layout: only the logo, and it works without any data. */
+export function ErrorHead() {
+  return (
+    <header className="error-head">
+      <div className="bar">
+        <Logo />
+      </div>
+    </header>
   );
 }
 

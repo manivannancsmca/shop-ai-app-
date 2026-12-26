@@ -119,8 +119,8 @@
 }
 
 /* Without the Layout around it, this page needs its own space */
-.shop.not-found { width: 100%; max-width: var(--page-width); min-height: 0; margin: 0 auto; }
-body > #root > .shop.not-found { padding: var(--space-6) var(--space-5); }
+/* AdminNotFoundPage: a part of the admin area with the design of the shop */
+.shop.not-found { min-height: 0; background: none; }
 
 /* The card and the links of ErrorPage and NotFoundPage */
 .shop {

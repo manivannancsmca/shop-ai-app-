@@ -18,7 +18,7 @@ import { SupportPage } from "../features/support/SupportPage.jsx";
 import { WishlistPage } from "../features/wishlist/WishlistPage.jsx";
 import { ErrorPage } from "./ErrorPage.jsx";
 import { Layout } from "./Layout.jsx";
-import { NotFoundPage } from "./NotFoundPage.jsx";
+import { AdminNotFoundPage, NotFoundPage } from "./NotFoundPage.jsx";
 
 // The admin code is a separate file. The browser loads it only when somebody opens an admin page.
 function adminPage(name) {
@@ -110,6 +110,7 @@ export const router = createBrowserRouter([
         lazy: adminPage("AdminDocumentsPage"),
         children: [{ path: ":id", lazy: adminPage("DocumentPanel") }], // also "new": a panel over the list
       },
+      { path: "*", element: <AdminNotFoundPage /> },
     ],
   },
 ]);
