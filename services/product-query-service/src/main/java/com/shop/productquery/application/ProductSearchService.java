@@ -1,5 +1,6 @@
 package com.shop.productquery.application;
 
+import co.elastic.clients.elasticsearch._types.aggregations.AggregationBuilders;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Operator;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
@@ -9,6 +10,7 @@ import com.shop.productquery.domain.ProductDocument;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.elasticsearch.client.elc.ElasticsearchAggregations;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
@@ -32,6 +34,7 @@ public class ProductSearchService {
     // "mouse" or "Marlin One" is clear, words are enough. "Something for a student" needs the meaning.
     private static final int WORDS_OF_A_QUESTION = 3;
     private static final int MAX_SIMILAR_PRODUCTS = 5;
+    private static final int MAX_BRANDS = 100;
     // Elasticsearch adds the points of both searches. The points for the meaning are between 0 and 1,
     // the points for words are often above 10. So we make the meaning stronger.
     private static final float MEANING_BOOST = 20;
@@ -90,7 +93,19 @@ public class ProductSearchService {
         return text.split("\\s+").length >= WORDS_OF_A_QUESTION;
     }
 
+    /** The brands of all products that this search finds, not only of one page. Elasticsearch counts them for us. */
+    public List<String> findBrands(String text, String category) {
+        ProductSearchResult result = search(text, category, null, null, SortOption.BEST_MATCH, 0, 1);
+        ElasticsearchAggregations aggregations = (ElasticsearchAggregations) result.hits().getAggregations();
+        return aggregations.get("brands").aggregation().getAggregate().sterms().buckets().array().stream()
+                .map(bucket -> bucket.key().stringValue())
+                .sorted()
+                .toList();
+    }
+
     private SearchHits<ProductDocument> find(NativeQueryBuilder query, PageRequest pageRequest) {
+        // For findBrands. The other searches do not need it, but it costs almost nothing
+        query.withAggregation("brands", AggregationBuilders.terms(t -> t.field("brand").size(MAX_BRANDS)));
         return elasticsearch.search(query.withPageable(pageRequest).build(), ProductDocument.class);
     }
 

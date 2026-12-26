@@ -8,7 +8,7 @@ import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { Pagination } from "../../shop/Pagination.jsx";
 import { SectionTitle } from "../../shop/SectionTitle.jsx";
-import { useProductSearch, useStock } from "./catalogueHooks.js";
+import { useBrands, useProductSearch, useStock } from "./catalogueHooks.js";
 import { CATEGORY_LOOKS, MAIN_CATEGORIES } from "./categories.js";
 import { CategoryHero } from "./CategoryHero.jsx";
 import { CategoryList } from "./CategoryList.jsx";
@@ -193,13 +193,4 @@ function Filters({ q, category, params, setFilter }) {
       </div>
     </aside>
   );
-}
-
-/** The brands of the first 100 results, without looking at the other filters. */
-function useBrands(q, category) {
-  const params = new URLSearchParams({ size: "100" });
-  if (q) params.set("q", q);
-  if (category) params.set("category", category);
-  const { data } = useProductSearch(params);
-  return [...new Set((data?.products ?? []).map((product) => product.brand))].sort();
 }

@@ -54,6 +54,13 @@ class CatalogueServiceTest {
     }
 
     @Test
+    void theBrandsAlsoComeFromMySql() {
+        when(search.findBrands(null, "Bakery")).thenThrow(new DataAccessResourceFailureException("Connection refused"));
+
+        assertEquals(List.of("Other", "Oven House"), service.findBrands(null, "Bakery")); // each brand only once
+    }
+
+    @Test
     void afterAnErrorItDoesNotAskElasticsearchAgainAtOnce() {
         service.search(null, "Bakery", null, null, SortOption.BEST_MATCH, 0, 20);
         service.search(null, "Bakery", null, null, SortOption.BEST_MATCH, 0, 20);

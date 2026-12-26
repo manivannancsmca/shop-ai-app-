@@ -14,6 +14,18 @@ export function useProductSearch(params) {
   });
 }
 
+/** The brands of all results, without looking at the other filters. An empty list until we know them. */
+export function useBrands(q, category) {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (category) params.set("category", category);
+  const { data } = useQuery({
+    queryKey: ["products", "brands", q, category],
+    queryFn: () => request("GET", `/api/search/brands?${params}`),
+  });
+  return data ?? [];
+}
+
 /**
  * Product names, categories and brands for the search box. If this does not work, there are only no suggestions.
  * @param {string} typed what the customer has typed until now

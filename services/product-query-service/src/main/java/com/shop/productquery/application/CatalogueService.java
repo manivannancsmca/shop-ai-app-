@@ -51,6 +51,12 @@ public class CatalogueService {
                 () -> searchBackup(text, category, brands, maxPrice, sort, page, size));
     }
 
+    public List<String> findBrands(String text, String category) {
+        return searchOrBackup(
+                () -> searchService.findBrands(text, category),
+                () -> backupClient.find(text, category).stream().map(BackupProduct::brand).distinct().sorted().toList());
+    }
+
     /** Suggestions are only a small help, so without Elasticsearch there are none. */
     public List<Suggestion> suggest(String text) {
         return searchOrBackup(() -> suggestionService.suggest(text), List::of);

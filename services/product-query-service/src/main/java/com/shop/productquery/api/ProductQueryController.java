@@ -30,6 +30,13 @@ public class ProductQueryController {
         return ProductResponse.from(catalogueService.getProduct(id));
     }
 
+    /** For the brand filter next to the results. */
+    @GetMapping("/api/search/brands")
+    public List<String> findBrands(@RequestParam(required = false) String q,
+                                   @RequestParam(required = false) String category) {
+        return catalogueService.findBrands(q, category);
+    }
+
     // Elasticsearch returns only the first 10,000 results, so page * size must stay below that
     @GetMapping("/api/search/products")
     public SearchResponse search(@RequestParam(required = false) String q,
