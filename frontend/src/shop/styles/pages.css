@@ -272,6 +272,12 @@
   & .small-form .field input { min-height: 3.1rem; background-color: var(--surface-soft); }
   & .small-form .field input:focus { border-color: var(--primary); background-color: var(--surface); }
   & .small-form .button { min-height: 3.1rem; margin: var(--space-2) 0 0; font-size: var(--text-lg); }
+  & .new-password { margin-bottom: var(--space-3); }
+  & .new-password .password-field { margin-bottom: var(--space-2); }
+  & .new-password progress { display: block; width: 100%; height: 0.3rem; }
+  & .new-password .too-short { --tone: var(--orange); }
+  & .new-password > p { margin: var(--space-1) 0 0; font-size: var(--text-sm); }
+  & .new-password .password-good { color: var(--primary-dark); font-weight: var(--weight-medium); }
   & .forgot-link { margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: var(--text-sm); text-align: right; }
   & .auth-switch { margin: var(--space-5) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--border-light); text-align: center; }
   & .auth-switch a { font-weight: var(--weight-bold); }

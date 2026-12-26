@@ -6,7 +6,7 @@ import { request } from "../../shared/httpClient.js";
 import { Button } from "../../shop/Button.jsx";
 import { AuthForm } from "./AuthForm.jsx";
 import { useAuth } from "./AuthProvider.jsx";
-import { PasswordField } from "./PasswordField.jsx";
+import { NewPasswordField } from "./NewPasswordField.jsx";
 
 export function RegisterPage() {
   const { isSignedIn, signIn } = useAuth();
@@ -33,12 +33,23 @@ export function RegisterPage() {
     <AuthForm onSubmit={submit}>
       <title>Create an account | Kadai</title>
       <h1>Create an account</h1>
-      <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} error={fieldErrors.fullName} />
-      <Field label="Email" name="email" type="email" autoComplete="email" error={fieldErrors.email} />
-      <PasswordField label="Password (10 characters or more)" name="password" autoComplete="new-password"
-        minLength={10} maxLength={72} error={fieldErrors.password} />
+      <p>You need only a name, an email and a password.</p>
+      <Field label="Full name" name="fullName" autoComplete="name" maxLength={100}
+        placeholder="For example: Priya Sharma" error={fieldErrors.fullName} />
+      <Field label="Email" name="email" type="email" autoComplete="email" maxLength={200}
+        placeholder="We write you about your orders" error={fieldErrors.email} />
+      <NewPasswordField name="password" error={fieldErrors.password} />
       <ErrorMessage error={register.error} />
-      <Button disabled={register.isPending}>Create account</Button>
+      {register.error?.code === "EMAIL_ALREADY_USED" && (
+        <p>
+          Is it your account?{" "}
+          <Link to="/sign-in" state={location.state}>
+            Sign in
+          </Link>{" "}
+          or <Link to="/forgot-password">choose a new password</Link>.
+        </p>
+      )}
+      <Button disabled={register.isPending}>{register.isPending ? "One moment..." : "Create account"}</Button>
       <p className="auth-switch">
         Do you have an account?{" "}
         <Link to="/sign-in" state={location.state}>
