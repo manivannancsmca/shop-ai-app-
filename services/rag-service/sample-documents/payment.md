@@ -6,6 +6,9 @@ Please pay within 15 minutes after you placed the order. We keep the products fo
 ## Ways to pay
 You can pay with a debit card, a credit card, UPI or net banking. We do not offer cash on delivery and we do not offer monthly payments.
 
+## Coupons
+Enter your coupon code at the checkout and click "Apply". You can use one coupon for each order, and each coupon only once. A code does not work if it has a typing mistake, is too old or used up, or if your order is too small for it. If you cancel the order, you can use the coupon again while it is valid. If you return a product, you get back what you paid, so the price with the discount.
+
 ## Cancel an order
 You can cancel an order on its page until we ship it. After it was shipped you cannot cancel it, but you can return the product.
 
