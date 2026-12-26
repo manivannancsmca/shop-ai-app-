@@ -107,7 +107,7 @@
   & .order-list td:first-child { white-space: nowrap; }
   & .order-list .products { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* A list page: the search is next to the title, and the rows are low */
-  & .list-page .ai-head .list-search { flex: 1; max-width: 36rem; height: 2.75rem; margin: 0 0 0 auto; }
+  & .list-page .ai-head .list-search { flex: 1; min-width: 12rem; max-width: 36rem; height: 2.75rem; margin: 0 0 0 auto; }
   & .list-page .list-tools { padding: var(--space-2) var(--space-4) 0; }
   & .list-page .list-tabs button { padding-inline: var(--space-2); }
   & .list-page .list-foot { padding: var(--space-2) var(--space-4); }
@@ -142,6 +142,7 @@
   & .document-fields > :nth-child(3) { display: flex; flex-direction: column; }
   & .document-fields textarea { flex: 1; }
   & .document-form .status-box > p:first-child { flex: 1 1 11rem; }
+  & .coupon-fields > .field:not(:first-child) { grid-column: auto; }
   & .customer-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   & .customer-panel > * { margin: 0; }
   & .customer-panel .button-red { width: auto; margin: 0; }
@@ -558,6 +559,15 @@
     & td:first-child { width: 80%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
 }
+/* Each coupon in one line */
+@media (width > 48rem) {
+  .admin .coupon-list {
+    & :is(th, td) { padding-inline: var(--space-3); white-space: nowrap; }
+    & :is(th, td):first-child { padding-left: var(--space-4); }
+    & progress { display: inline-block; width: 4rem; margin: 0 0 0 var(--space-2); vertical-align: middle; }
+    & .error-row td { white-space: normal; }
+  }
+}
 /* Each product of the stock in one line */
 @media (width > 48rem) {
   .admin .stock-list {
@@ -760,7 +770,8 @@
     /* Code and status, discount and minimum, used and last day, button */
     & .coupon-list tr { grid-template: "code status" "discount minimum" "used day" "action action" / 1fr auto; }
     & .coupon-list td { font-size: var(--text-sm); text-align: start; }
-    & .coupon-list td:nth-child(1) { grid-area: code; font-size: var(--text-md); }
+    & .coupon-list td:nth-child(1) { grid-area: code; font-size: var(--text-md); overflow-wrap: anywhere; }
+    & .coupon-list .error-row { display: block; }
     & .coupon-list td:nth-child(2) { grid-area: discount; }
     & .coupon-list td:nth-child(3) { grid-area: minimum; }
     & .coupon-list td:nth-child(4) { grid-area: used; }
