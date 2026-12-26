@@ -6,6 +6,7 @@ import { request } from "../../shared/httpClient.js";
 import { Button } from "../../shop/Button.jsx";
 import { PasswordField } from "../auth/PasswordField.jsx";
 import { DetailRow } from "./DetailRow.jsx";
+import { EmailText } from "./EmailText.jsx";
 
 /** The email changes later, when the customer opens the link that we send to the new address. */
 export function ChangeEmail({ email }) {
@@ -21,7 +22,8 @@ export function ChangeEmail({ email }) {
   }
 
   return (
-    <DetailRow icon="mail" label="Email" value={email} buttonText="Change email" isOpen={isOpen} onOpen={() => setIsOpen(true)}>
+    <DetailRow icon="mail" label="Email" value={<EmailText email={email} />} buttonText="Change email" isOpen={isOpen}
+      onOpen={() => setIsOpen(true)}>
       {!isOpen && change.isSuccess && (
         <p role="status">
           We sent a link to {change.variables.newEmail}. Open it in this browser within 30 minutes. Until then, your old email stays.

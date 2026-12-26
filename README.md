@@ -2425,8 +2425,8 @@ With Swagger: choose `identity` and call `POST /api/auth/delete-account` with th
 ## Try it: change the name and the password
 
 1. Log in as a customer in two browsers, for example in a normal window of Chrome and one of Edge.
-2. In the first one, open "Account" and click **Change name**. Load the page again: the new name is still there.
-3. Click **Change password**. Try a wrong old password first. Then enter the right one. You stay signed in.
+2. In the first one, open "Account" and click **Change** next to your name. Load the page again: the new name is still there.
+3. Click **Change** next to the password. Try a wrong old password first. Then enter the right one. You stay signed in.
 4. In the second browser, load the page again. You are signed out.
 5. Open http://localhost:18025. There is an email "Your password was changed". The same message is on the page "Account".
 
@@ -2434,7 +2434,7 @@ With Swagger: choose `identity` and call `GET /api/auth/account`, `PUT /api/auth
 
 ## Try it: change the email address
 
-1. Log in as a customer, open "Account" and click **Change email**. Enter a new address and your password.
+1. Log in as a customer, open "Account" and click **Change** next to the email. Enter a new address and your password.
 2. Open http://localhost:18025. The new address has an email with a link, and the old address has a warning.
 3. Open "Account" again: the old address is still there.
 4. Open the link in the same browser and click **Use the new address**.

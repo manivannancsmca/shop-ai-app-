@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { request } from "../../shared/httpClient.js";
@@ -14,6 +14,8 @@ export function Messages() {
   const queryClient = useQueryClient();
   const [showAll, setShowAll] = useState(false);
   const [wantsNew, setWantsNew] = useState(false);
+  const section = useRef(null);
+  const clickedButton = useRef(null); // the place of the "Mark as read" button in the list, 0 is the first
   const { data, error } = useQuery({
     queryKey: ["notifications"],
     queryFn: () => request("GET", "/api/notifications?size=50"),
@@ -27,10 +29,26 @@ export function Messages() {
   const onlyNew = wantsNew && newMessages.length > 0; // after the last new message, all messages come back
   const messages = onlyNew ? newMessages : allMessages;
 
+  const readButtons = () => [...section.current.querySelectorAll(".link-button")];
+
+  function mark(event, id) {
+    clickedButton.current = readButtons().indexOf(event.currentTarget);
+    markRead.mutate(id);
+  }
+
+  // The clicked button disappears. Without this, the keyboard would start again at the top of the page
+  useEffect(() => {
+    if (clickedButton.current === null || document.activeElement !== document.body) return;
+    const buttons = readButtons();
+    const next = buttons[clickedButton.current] ?? buttons.at(-1) ?? section.current.querySelector("h2");
+    next.focus();
+    clickedButton.current = null;
+  }, [data]);
+
   return (
-    <section className="card messages">
+    <section ref={section} className="card messages">
       <div className="messages-head">
-        <h2>Messages</h2>
+        <h2 tabIndex={-1}>Messages</h2>
         {data?.unread > 0 && <span className="badge badge-success">{data.unread} new</span>}
         {newMessages.length > 0 && (
           <div className="message-filter" role="group" aria-label="Which messages">
@@ -56,7 +74,8 @@ export function Messages() {
             <div className="message-end">
               <p className="quiet">{formatDateTime(message.createdAt)}</p>
               {!message.read && (
-                <button className="link-button" aria-label={`Mark as read: ${message.title}`} onClick={() => markRead.mutate(message.id)}>
+                <button className="link-button" aria-label={`Mark as read: ${message.title}`}
+                  onClick={(event) => mark(event, message.id)}>
                   Mark as read
                 </button>
               )}

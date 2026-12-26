@@ -7,6 +7,7 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 import { AccountDetails } from "./AccountDetails.jsx";
 import { useAccount } from "./accountHooks.js";
 import { DeleteAccount } from "./DeleteAccount.jsx";
+import { EmailText } from "./EmailText.jsx";
 import { Messages } from "./Messages.jsx";
 
 const LINKS = [
@@ -77,7 +78,7 @@ function Profile() {
       </span>
       {account && (
         <p>
-          <strong>{account.fullName}</strong> <span>{account.email}</span>
+          <strong>{account.fullName}</strong> <span><EmailText email={account.email} /></span>
         </p>
       )}
     </div>
