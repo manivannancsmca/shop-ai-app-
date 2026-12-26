@@ -24,41 +24,54 @@ export function Reviews({ productId }) {
   }, [hash, isLoaded]);
 
   return (
-    <section id="reviews" className="card" ref={section}>
-      <h2>Reviews</h2>
-      {error && !data && <p>We cannot show the reviews now. Please try again later.</p>}
-      {data?.total === 0 && <p>There are no reviews yet.</p>}
-      <div className="reviews-layout">
-        <div>
-          {data?.total > 0 && (
-            <p className="review-average">
-              <strong>{data.averageRating}</strong>
-              <span>
-                <Stars rating={data.averageRating} />
-                <span className="quiet">{data.total === 1 ? "1 review" : `${data.total} reviews`}</span>
-              </span>
-            </p>
-          )}
-          {isSignedIn && <ReviewForm productId={productId} />}
-        </div>
+    <section id="reviews" ref={section}>
+      <div className="reviews-head">
+        <h2>Reviews</h2>
         {data?.total > 0 && (
-          <div>
-            <ul className="review-list">
-              {data.reviews.map((review) => (
-                <li key={review.id}>
-                  <div className="review-head">
-                    <Stars rating={review.rating} />
-                    <span className="quiet">Verified buyer, {formatDate(review.updatedAt)}</span>
-                  </div>
-                  <p className="review-text">{review.text}</p>
-                </li>
-              ))}
-            </ul>
-            <Pagination label="Pages of reviews" page={data.page} size={data.size} total={data.total} onChange={setPage}
-              previousText="Newer" nextText="Older" />
-          </div>
+          <p>
+            <strong>{data.averageRating}</strong> <Stars rating={data.averageRating} />{" "}
+            <span className="quiet">{data.total === 1 ? "1 review" : `${data.total} reviews`}</span>
+          </p>
         )}
       </div>
+      {error && !data && <p>We cannot show the reviews now. Please try again later.</p>}
+      {data?.total === 0 && <p>There are no reviews yet.</p>}
+      {isSignedIn && <ReviewForm productId={productId} />}
+      {data?.total > 0 && (
+        <>
+          <ul className="review-list">
+            {data.reviews.map((review) => (
+              <li key={review.id}>
+                <div className="review-head">
+                  <Stars rating={review.rating} />
+                  <span className="quiet">Verified buyer, {formatDate(review.updatedAt)}</span>
+                </div>
+                <ReviewText text={review.text} />
+              </li>
+            ))}
+          </ul>
+          <Pagination label="Pages of reviews" page={data.page} size={data.size} total={data.total} onChange={setPage}
+            previousText="Newer" nextText="Older" />
+        </>
+      )}
     </section>
+  );
+}
+
+const SHORT_LENGTH = 180;
+
+/** A review can have 2000 characters. We show the start of a long one, so the page stays short. */
+function ReviewText({ text }) {
+  const [isOpen, setIsOpen] = useState(false);
+  if (!text || text.length <= SHORT_LENGTH + 40) { // a button for only a few more words is no help
+    return <p className="review-text">{text}</p>;
+  }
+  return (
+    <p className="review-text">
+      {isOpen ? text : `${text.slice(0, SHORT_LENGTH).trimEnd()}…`}{" "}
+      <button type="button" className="link-button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+        {isOpen ? "Show less" : "Read more"}
+      </button>
+    </p>
   );
 }

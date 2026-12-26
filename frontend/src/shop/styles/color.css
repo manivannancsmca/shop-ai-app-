@@ -58,7 +58,6 @@
   & .product-card .picture { background: var(--tone-light); }
   & .product-card:hover { border-color: var(--tone); translate: 0 -3px; }
   & .product-card .price { color: var(--primary-dark); }
-  & .product-layout > .picture { border-color: transparent; background: radial-gradient(circle at 80% 15%, var(--sun-light), transparent 55%), var(--leaf-light); }
   & :is(.cart-product, .product-line) .picture { background: var(--sun-light); }
   & .stars { color: var(--accent-dark); }
 

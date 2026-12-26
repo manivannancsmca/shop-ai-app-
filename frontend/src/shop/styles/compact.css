@@ -54,10 +54,6 @@
   & .search-layout .product-card-action { padding-block: var(--space-1); }
 
   /* The other pages */
-  & .product-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  & .product-layout > .picture { padding: var(--space-5); }
-  & .product-layout > .picture :is(svg, img) { max-height: 16rem; }
-  & .big-price { font-size: 1.6rem; }
   & .cart-items li, & .order-list li { padding-block: var(--space-3); }
   & .cart-items .product-line { grid-template-columns: 4rem minmax(0, 1fr); }
   & .progress li { padding-bottom: 1rem; }
@@ -88,10 +84,9 @@
 }
 @media (max-width: 48rem) {
   .shop {
-    & .search-layout, & .product-layout { grid-template-columns: minmax(0, 1fr); }
+    & .search-layout { grid-template-columns: minmax(0, 1fr); }
     & .product-grid, & .search-layout .product-grid { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
     & .promo { grid-template-columns: 1fr minmax(0, 6rem); }
-    & .product-layout > .picture :is(svg, img) { max-height: 13rem; }
   }
 }
 @media (max-width: 40rem) {

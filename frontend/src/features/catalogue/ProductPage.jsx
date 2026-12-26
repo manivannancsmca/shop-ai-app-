@@ -8,7 +8,6 @@ import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
-import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { useAddToCart } from "../cart/cartHooks.js";
 import { useRatings } from "../reviews/reviewHooks.js";
 import { Reviews } from "../reviews/Reviews.jsx";
@@ -16,7 +15,7 @@ import { Stars } from "../reviews/Stars.jsx";
 import { countStep } from "../visits/visits.js";
 import { WishlistButton } from "../wishlist/WishlistButton.jsx";
 import { useMatches, useProduct, useStock } from "./catalogueHooks.js";
-import { categoryLink } from "./categories.js";
+import { CATEGORY_LOOKS, categoryLink } from "./categories.js";
 import { ProductGrid } from "./ProductGrid.jsx";
 import { StockText } from "./StockText.jsx";
 
@@ -36,55 +35,67 @@ export function ProductPage() {
   if (!product) {
     return <Loading />;
   }
+  // Each category has its own colour, the same as on the page of the category
+  const tone = CATEGORY_LOOKS[product.category]?.tone ?? "leaf";
   return (
-    <>
+    <div className={`product-page tone-${tone}`}>
       <title>{`${product.name} | Kadai`}</title>
       <Breadcrumb links={[{ to: "/", text: "Home" }, { to: categoryLink(product.category), text: product.category }]}
         current={product.name} />
-      <div className="product-layout">
+      <div className="product-stage">
         <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
-        <div className="product-title">
+        <div className="product-text">
           <h1>{product.name}</h1>
           <RatingLink productId={product.id} />
           <p>{product.description}</p>
+          <Facts product={product} />
         </div>
-        <section className="card buy-box" aria-label="Buy">
-          <p>
-            <span className="big-price">{formatPrice(product.price, product.currency)}</span>{" "}
-            <span className="quiet">Tax included</span>
-          </p>
+        <section className="buy-box" aria-label="Buy">
           <AddToCart key={product.id} product={product} />
-          <WishlistButton key={`wishlist-${product.id}`} productId={product.id} />
-          <ul className="summary-notes">
-            <li>
-              <Icon name="truck" /> Free delivery on every order
-            </li>
-            <li>
-              <Icon name="shield" /> You pay on the secure page of the payment provider
-            </li>
-          </ul>
-        </section>
-        <section className="product-facts">
-          <h2>Details</h2>
-          <dl>
-            {Object.entries(product.attributes).map(([name, value]) => (
-              <Fact key={name} name={name} value={value} />
-            ))}
-            <Fact name="Item number" value={product.sku} />
-          </dl>
+          <div className="buy-notes">
+            <WishlistButton key={`wishlist-${product.id}`} productId={product.id} />
+            <ul>
+              <li>
+                <Icon name="truck" /> Free delivery on every order
+              </li>
+              <li>
+                <Icon name="shield" /> Secure payment
+              </li>
+            </ul>
+          </div>
         </section>
       </div>
-      <GoesWellWith productId={product.id} />
-      <Reviews key={product.id} productId={product.id} />
-    </>
+      <div className="product-more">
+        <GoesWellWith productId={product.id} />
+        <Reviews key={product.id} productId={product.id} />
+      </div>
+    </div>
   );
 }
 
-function Fact({ name, value }) {
+function Facts({ product }) {
+  return (
+    <dl className="product-facts">
+      {product.brand && (
+        <Fact name="Brand">
+          <Link to={`/search?brand=${encodeURIComponent(product.brand)}`}>{product.brand}</Link>
+        </Fact>
+      )}
+      {Object.entries(product.attributes).map(([name, value]) => (
+        <Fact key={name} name={name}>
+          {value}
+        </Fact>
+      ))}
+      <Fact name="Item number">{product.sku}</Fact>
+    </dl>
+  );
+}
+
+function Fact({ name, children }) {
   return (
     <div>
       <dt>{name}</dt>
-      <dd>{value}</dd>
+      <dd>{children}</dd>
     </div>
   );
 }
@@ -110,13 +121,14 @@ function GoesWellWith({ productId }) {
     return null;
   }
   return (
-    <section className="home-products">
-      <SectionTitle title="Goes well with" />
+    <section className="product-matches">
+      <h2>Goes well with</h2>
       <ProductGrid products={matches} stock={stock} />
     </section>
   );
 }
 
+/** The price and the button. On phones, this is a bar at the bottom of the screen, so the customer can always buy. */
 function AddToCart({ product }) {
   const [quantity, setQuantity] = useState(1);
   const stock = useStock([product.id]);
@@ -124,14 +136,17 @@ function AddToCart({ product }) {
   const isOutOfStock = stock && !stock.get(product.id);
 
   return (
-    <>
-      <StockText stock={stock} productId={product.id} />
-      <div className="add-to-cart">
-        <QuantityPicker name={product.name} quantity={quantity} onChange={setQuantity} />
-        <Button icon="cart" onClick={() => add(quantity)} disabled={!canAdd || isOutOfStock}>
-          Add to cart
-        </Button>
+    <div className="buy-bar">
+      <div className="buy-price">
+        <p>
+          <strong>{formatPrice(product.price, product.currency)}</strong> <span className="quiet">Tax included</span>
+        </p>
+        <StockText stock={stock} productId={product.id} />
       </div>
+      <QuantityPicker name={product.name} quantity={quantity} onChange={setQuantity} />
+      <Button icon="cart" onClick={() => add(quantity)} disabled={!canAdd || isOutOfStock}>
+        Add to cart
+      </Button>
       <ErrorMessage error={error} />
       <p role="status">
         {inCart > 0 && (
@@ -140,6 +155,6 @@ function AddToCart({ product }) {
           </>
         )}
       </p>
-    </>
+    </div>
   );
 }
