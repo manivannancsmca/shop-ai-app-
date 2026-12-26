@@ -26,6 +26,16 @@
   /* Text fields */
   & .field textarea { resize: vertical; }
   & .field :is(input, textarea)::placeholder { color: var(--text-secondary); }
+
+  /* The active field: a green border with a soft ring, like the search box. A field with an error stays red.
+     The line that we cannot see (transparent) is for the strong colours of Windows: there it gets a colour */
+  & :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select):focus-visible {
+    border-color: var(--primary);
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px var(--primary-light);
+  }
+  & .field [aria-invalid="true"]:focus-visible { border-color: var(--error); box-shadow: 0 0 0 1px var(--error), 0 0 0 4px var(--error-light); }
+
   & input[type="file"] { padding: var(--space-2); border-style: dashed; cursor: pointer; }
   & input[type="file"]::file-selector-button { margin-right: var(--space-3); padding: var(--space-1) var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--primary-light); color: var(--primary-dark); font: inherit; font-weight: var(--weight-bold); cursor: pointer; }
 
