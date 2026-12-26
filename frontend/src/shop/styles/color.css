@@ -1,0 +1,75 @@
+/*
+ * The colours of the pages. Only colours, corners and small effects: no sizes and no places, so nothing moves.
+ * This file is loaded last. Without it, the website is calmer but works the same.
+ *
+ * A "family" is a pair: --tone for icons and texts, --tone-light for the area behind. A list gives each entry another family.
+ */
+.shop, .admin {
+  --radius-sm: 9px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+
+  & .button:not(:disabled) { transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, translate 0.15s; }
+  & .button:hover:not(:disabled) { box-shadow: 0 6px 16px rgb(5 52 32 / 0.18); translate: 0 -1px; }
+  & .button:active:not(:disabled) { box-shadow: none; translate: 0 0; }
+
+  & .badge { background: var(--sky-light); color: var(--sky); }
+  & .badge-success { background: var(--leaf-light); color: var(--primary-dark); }
+  & .badge-warning { background: var(--sun-light); color: #744b00; }
+  & .badge-error { background: var(--berry-light); color: #9d174d; }
+  & .notice { background: var(--sun-light); }
+  & .empty-state { background: linear-gradient(120deg, var(--leaf-light), var(--sun-light)); }
+}
+
+/* The families for lists. The order is the same everywhere */
+.shop :is(.category-list, .trust-list, .account-links, .help-list, .product-grid, .error-links) > *,
+.admin :is(.ai-stats, .funnel, .stock-numbers) > * { --tone: var(--leaf); --tone-light: var(--leaf-light); }
+.shop :is(.category-list, .trust-list, .account-links, .help-list, .product-grid, .error-links) > :nth-child(6n+2),
+.admin :is(.ai-stats, .funnel, .stock-numbers) > :nth-child(6n+2) { --tone: var(--sky); --tone-light: var(--sky-light); }
+.shop :is(.category-list, .trust-list, .account-links, .help-list, .product-grid, .error-links) > :nth-child(6n+3),
+.admin :is(.ai-stats, .funnel, .stock-numbers) > :nth-child(6n+3) { --tone: var(--orange); --tone-light: var(--orange-light); }
+.shop :is(.category-list, .trust-list, .account-links, .help-list, .product-grid, .error-links) > :nth-child(6n+4),
+.admin :is(.ai-stats, .funnel, .stock-numbers) > :nth-child(6n+4) { --tone: var(--grape); --tone-light: var(--grape-light); }
+.shop :is(.category-list, .trust-list, .account-links, .help-list, .product-grid, .error-links) > :nth-child(6n+5) { --tone: var(--sun); --tone-light: var(--sun-light); }
+.shop :is(.category-list, .trust-list, .account-links, .help-list, .product-grid, .error-links) > :nth-child(6n) { --tone: var(--berry); --tone-light: var(--berry-light); }
+
+.shop {
+  /* Header and footer */
+  & .topbar { background: var(--gradient-brand); }
+  & .header { position: relative; }
+  & .header::after { content: ""; display: block; height: 3px; background: var(--gradient-line); }
+  & .category-bar { background: var(--surface); }
+  & .category-bar .ask-link { background: var(--surface); box-shadow: var(--space-5) 0 0 var(--surface); }
+  & .footer { background: linear-gradient(135deg, #053420, #0a4a3f 60%, #1d3a6b); }
+  & .footer::before { content: ""; display: block; height: 4px; background: var(--gradient-line); }
+
+  /* Start page */
+  & .hero .hero-badge { background: linear-gradient(135deg, var(--accent-dark), var(--berry)); box-shadow: var(--shadow-md); }
+  & .hero-points li { padding: var(--space-1) var(--space-3); border-radius: var(--radius-round); background: rgb(255 255 255 / 0.75); }
+  & .category-list .picture { border-color: transparent; background: var(--tone-light); transition: border-color 0.15s, scale 0.2s; }
+  & .category-list a:hover { color: var(--tone); }
+  & .category-list a:hover .picture { border-color: var(--tone); background: var(--tone-light); scale: 1.05; }
+  & .promo-peach h2 { color: #8f3405; }
+  & .trust-list li { background: var(--tone-light); }
+  & .trust-list .icon { color: var(--tone); }
+
+  /* Products */
+  & .product-card { transition: box-shadow 0.15s, border-color 0.15s, translate 0.15s; }
+  & .product-card .picture { background: var(--tone-light); }
+  & .product-card:hover { border-color: var(--tone); translate: 0 -3px; }
+  & .product-card .price { color: var(--primary-dark); }
+  & .product-layout > .picture { border-color: transparent; background: radial-gradient(circle at 80% 15%, var(--sun-light), transparent 55%), var(--leaf-light); }
+  & :is(.cart-product, .product-line) .picture { background: var(--sun-light); }
+  & .stars { color: var(--accent-dark); }
+
+  /* Boxes */
+  & .summary { background: linear-gradient(160deg, var(--leaf-light), var(--sea-light)); }
+  & .account-links .card, & .help-list .card { transition: border-color 0.15s, box-shadow 0.15s; }
+  & :is(.account-links, .help-list) a:hover { border-color: var(--tone); color: var(--tone); box-shadow: var(--shadow-md); }
+  & :is(.account-links, .help-list) a > .icon:first-child { box-sizing: content-box; padding: var(--space-2); border-radius: var(--radius-md); background: var(--tone-light); color: var(--tone); }
+  & .error-links .icon { color: var(--tone); }
+
+  /* Ask Kadai */
+  & .chat-question { background: linear-gradient(120deg, var(--sky), var(--grape)); }
+  & .chat-answer { background: var(--leaf-light); }
+}

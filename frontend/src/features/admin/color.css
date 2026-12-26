@@ -1,0 +1,65 @@
+/*
+ * The colours of the admin area. Only colours and small effects, no sizes and no places: these are in admin.css.
+ * The colour families (--tone) come from shop/styles/color.css.
+ */
+.admin {
+  background: linear-gradient(180deg, #eef7f3 0, #f5f6fb 28rem);
+
+  /* The menu: dark green, and each group has its own colour */
+  & .admin-menu { border-right: 0; background: linear-gradient(175deg, #06402a 0%, #053420 45%, #0a2d4a 100%); color: var(--text-on-dark); scrollbar-color: rgb(255 255 255 / 0.3) transparent; }
+  & .admin-menu .logo { --primary: #8fd673; --primary-bright: #b9e88a; --accent: #ff8a4a; color: var(--text-on-dark); }
+  & .admin-menu .logo small, & .admin-menu h2 { color: var(--text-on-dark-secondary); }
+  & .admin-menu nav > div { --menu-icon: #ffcf4a; }
+  & .admin-menu nav > div:nth-child(2) { --menu-icon: #8fd673; }
+  & .admin-menu nav > div:nth-child(3) { --menu-icon: #8cc8ff; }
+  & .admin-menu a { color: #e6f2ec; transition: background-color 0.15s; }
+  & .admin-menu a .icon { color: var(--menu-icon); }
+  & .admin-menu a:hover { background: rgb(255 255 255 / 0.1); }
+  & .admin-menu a.active { background: linear-gradient(100deg, #1e7c2e, #0b7268); color: var(--text-on-dark); box-shadow: 0 4px 12px rgb(0 0 0 / 0.25); }
+  & .admin-menu a.active .icon { color: var(--text-on-dark); }
+
+  /* The bar at the top */
+  & .admin-bar { border-bottom: 0; box-shadow: 0 1px 0 var(--border-light), var(--shadow-sm); }
+  & .avatar { background: linear-gradient(135deg, var(--accent-dark), var(--berry)); }
+
+  /* The big numbers: each card has its own colour */
+  & .ai-stats > .card { border-color: transparent; background: linear-gradient(140deg, var(--tone-light), var(--surface) 85%); }
+  & .ai-stats h2 { color: var(--text); }
+  & .ai-stats h2 .icon { box-sizing: content-box; margin: -0.2rem 0 0.1rem; padding: 0.3rem; border-radius: 9px; background: var(--tone); color: var(--text-on-dark); }
+  & .ai-stats progress { accent-color: var(--tone); }
+  & .sparkline polyline { stroke: var(--tone, var(--primary)); }
+  & .sparkline polygon { fill: var(--tone, var(--primary)); opacity: 0.18; }
+  & .revenue-chart .area { opacity: 0.16; }
+  & .funnel-icon { background: var(--tone-light); color: var(--tone); }
+  & .stock-numbers > div:not(.after) { border-color: transparent; background: var(--tone-light); }
+  & .bar-line { background: var(--sky-light); }
+  & .bar-line span { background: linear-gradient(90deg, #1e7c2e, #2a78d6); }
+  & .work-open { background: var(--sun-light); }
+  & .work-open .icon { color: var(--accent-dark); }
+  & .work-open strong { background: var(--accent-dark); color: var(--text-on-dark); }
+
+  /* Tables, lists and panels */
+  & thead th { background: #e6f3ee; color: #2c4a3d; }
+  & .row-list tbody tr:hover, & tbody tr:hover { background: #f0f8ff; }
+  & .segments { background: #dfeeea; }
+  & .product-cell .picture { background: var(--leaf-light); }
+  & tbody tr:nth-child(4n+2) .product-cell .picture { background: var(--sun-light); }
+  & tbody tr:nth-child(4n+3) .product-cell .picture { background: var(--orange-light); }
+  & tbody tr:nth-child(4n) .product-cell .picture { background: var(--sky-light); }
+  & .customer-cell .avatar { background: var(--sky-light); color: var(--sky); }
+  & tbody tr:nth-child(4n+2) .customer-cell .avatar { background: var(--berry-light); color: var(--berry); }
+  & tbody tr:nth-child(4n+3) .customer-cell .avatar { background: var(--sun-light); color: var(--sun); }
+  & tbody tr:nth-child(4n) .customer-cell .avatar { background: var(--grape-light); color: var(--grape); }
+  & .panel-head { border-bottom: 0; background: linear-gradient(100deg, var(--leaf-light), var(--sky-light)); }
+  & .panel-head .clear-button { background: var(--surface); }
+  & .our-answer { background: var(--leaf-light); }
+}
+
+/* The small menu, see .menu-closed in admin.css */
+@media (width > 64rem) {
+  .admin.menu-closed {
+    & .admin-menu a:hover { color: var(--text-on-dark); }
+    & .admin-menu a.active, & .admin-menu a.active:hover { background: linear-gradient(135deg, #1e7c2e, #0b7268); }
+    & .admin-menu h2 { background: rgb(255 255 255 / 0.2); }
+  }
+}

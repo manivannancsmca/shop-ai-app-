@@ -68,10 +68,28 @@
   --page-width: 78rem;
 
   /* Banners */
-  --gradient-hero: linear-gradient(100deg, #f3f9e8 0%, #e4f3d2 55%, #c5e3a3 100%);
-  --gradient-green: linear-gradient(100deg, #14602a, #2b8a3a);
-  --gradient-orange: linear-gradient(100deg, #b84308, #d4540d);
-  --gradient-peach: linear-gradient(100deg, #ffe6d5, #fed2b5);
+  --gradient-hero: radial-gradient(circle at 88% 15%, #ffe27a 0%, transparent 38%), radial-gradient(circle at 60% 110%, #ffc9a3 0%, transparent 42%), linear-gradient(100deg, #eefadf 0%, #d9f2c4 60%, #c4eab2 100%);
+  --gradient-green: linear-gradient(100deg, #14602a, #0f7d62);
+  --gradient-orange: linear-gradient(100deg, #b84308, #b01e5b);
+  --gradient-peach: linear-gradient(100deg, #ffe9b0, #ffc7a6);
+
+  /* Colour families, for color.css: a strong colour (also for text) and a light one behind it */
+  --leaf: #1e7c2e;
+  --leaf-light: #e5f6d8;
+  --sun: #8a5a00;
+  --sun-light: #ffefb8;
+  --orange: #a83c06;
+  --orange-light: #ffe0cc;
+  --berry: #b01e5b;
+  --berry-light: #ffdfea;
+  --grape: #6a3fc0;
+  --grape-light: #ebe2ff;
+  --sky: #1c62b8;
+  --sky-light: #dcebff;
+  --sea: #0b7268;
+  --sea-light: #d0f3ec;
+  --gradient-brand: linear-gradient(110deg, #14602a 0%, #1b7a3c 50%, #0b7268 100%);
+  --gradient-line: linear-gradient(90deg, #4ea63f, #f4bc1f, #ea5e11, #d6336c, #7a4fd0, #2a78d6);
 
   /* styles.css uses these names. With new values here, its shared classes get the new colours too */
   --green: var(--primary);
