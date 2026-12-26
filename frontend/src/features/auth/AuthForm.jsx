@@ -1,45 +1,35 @@
-import { Icon } from "../../shop/Icon.jsx";
+import { GroceryBag } from "../../shared/GroceryBag.jsx";
+import { ProductPicture } from "../../shared/ProductPicture.jsx";
 
-const REASONS = [
-  { icon: "box", title: "Your orders", text: "See where they are" },
-  { icon: "heart", title: "Your wishlist", text: "Keep the products you like" },
-  { icon: "chat", title: "Ask Kadai", text: "Get answers about products and orders" },
+// Food that is not in the bag. The drawings and colours are the same as on the product cards. The colours are in tokens.css
+const TILES = [
+  { name: "yogurt", color: "sky" },
+  { name: "egg", color: "leaf" },
+  { name: "cheese", color: "berry" },
+  { name: "bread", color: "orange" },
 ];
 
 /** The box of the pages for signing in, registering and passwords. "children" is the form. */
 export function AuthForm({ onSubmit, children }) {
   return (
     <div className="auth">
-      <aside className="auth-side" aria-label="Your account">
-        <Leaves />
-        <h2>Good food starts here</h2>
-        <p>One Kadai account for all your shopping.</p>
-        <ul>
-          {REASONS.map(({ icon, title, text }) => (
-            <li key={icon}>
-              <Icon name={icon} />
-              <div>
-                <strong>{title}</strong>
-                <p>{text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </aside>
+      <div className="auth-wall">
+        <div className="auth-bag">
+          <GroceryBag />
+        </div>
+        {TILES.map(({ name, color }) => (
+          <div key={name} className="auth-tile" style={{ background: `var(--${color}-light)` }}>
+            <ProductPicture name={name} />
+          </div>
+        ))}
+        <div className="auth-text">
+          <h2>Good food starts here</h2>
+          <p>One account for your orders, your wishlist and Ask Kadai.</p>
+        </div>
+      </div>
       <form className="small-form" onSubmit={onSubmit}>
         {children}
       </form>
     </div>
-  );
-}
-
-/** The leaves of our logo, big and pale. Only a decoration. */
-function Leaves() {
-  return (
-    <svg className="auth-leaves" viewBox="0 0 40 40" aria-hidden="true">
-      <path d="M19 36C19 22 12 14 3 12c0 12 5 20 16 24z" />
-      <path d="M21 36c0-16 5-26 16-30 1 15-4 26-16 30z" />
-      <circle cx="17" cy="8" r="4" />
-    </svg>
   );
 }

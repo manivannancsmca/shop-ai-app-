@@ -27,14 +27,14 @@ export function SignInPage() {
       <AuthForm onSubmit={submit}>
         <title>Sign in | Kadai</title>
         <h1>Sign in</h1>
-        <p>{location.state?.message ?? "Welcome back."}</p>
+        <p>{location.state?.message ?? "Welcome back to Kadai."}</p>
         <Field label="Email" name="email" type="email" autoComplete="email" />
-        <PasswordField name="password" autoComplete="current-password" />
-        <p className="forgot-link">
+        <div className="password-row">
+          <PasswordField name="password" autoComplete="current-password" />
           <Link to="/forgot-password">Forgot password?</Link>
-        </p>
+        </div>
         <ErrorMessage error={login.error} />
-        <Button disabled={login.isPending}>Sign in</Button>
+        <Button disabled={login.isPending}>{login.isPending ? "One moment..." : "Sign in"}</Button>
         <p className="auth-switch">
           New at Kadai?{" "}
           <Link to="/register" state={location.state}>
