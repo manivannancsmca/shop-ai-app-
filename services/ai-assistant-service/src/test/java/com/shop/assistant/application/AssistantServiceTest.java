@@ -87,6 +87,25 @@ class AssistantServiceTest {
     }
 
     @Test
+    void withoutTheDocumentsItInventsNoRule() {
+        when(documents.search(any())).thenThrow(new ServiceUnavailableException("No answer", null));
+
+        Answer answer = ask("How long does the delivery take?");
+
+        assertTrue(answer.text().startsWith("I cannot look into our help documents at the moment."));
+        assertEquals("How long does the delivery take?", answer.supportDraft());
+        verifyNoInteractions(model);
+    }
+
+    @Test
+    void withoutTheDocumentsItStillFindsProducts() {
+        when(documents.search(any())).thenThrow(new ServiceUnavailableException("No answer", null));
+        modelAnswers("The Arulon Book 14 fits best.");
+
+        assertEquals(List.of(LAPTOP), ask("quiet laptop").products());
+    }
+
+    @Test
     void anAnswerWithAWrongPriceIsNotShown() {
         modelAnswers("The Arulon Book 14 costs only ₹39,990!");
 

@@ -191,7 +191,15 @@ public class AssistantService {
                 return Answer.withProducts(prices, asked);
             }
         }
-        FoundRules rules = knowledgeService.findRules(question, oldMessages);
+        FoundRules rules;
+        try {
+            rules = knowledgeService.findRules(question, oldMessages);
+        } catch (ServiceUnavailableException exception) {
+            if (knowledgeService.isAboutRules(question, oldMessages) && !productFinder.asksForOurProduct(customer, question)) {
+                return rulesNotAvailable(question); // without the documents, the model would invent a rule
+            }
+            rules = new FoundRules(question, "", List.of()); // products still work without the documents
+        }
         if (!rules.evidence().isEmpty() && !productFinder.asksForOurProduct(customer, question)) {
             Answer answer = answerFromRules(customer.id(), rules, listener);
             if (answer != null) {
@@ -286,6 +294,12 @@ public class AssistantService {
             return weHaveThem(asked);
         }
         return Answer.withProducts("These products could fit. Please check the details on the product page.", found);
+    }
+
+    /** The page Help reads the documents from MySQL, so it works without the search. */
+    private Answer rulesNotAvailable(String question) {
+        return Answer.withSources("I cannot look into our help documents at the moment. "
+                + "Please read our rules on the page Help, or ask me again in a few minutes.", List.of()).withSupport(question);
     }
 
     /** With the two best parts of our documents, if we found some. */

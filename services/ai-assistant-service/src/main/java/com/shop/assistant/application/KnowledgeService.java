@@ -2,8 +2,12 @@ package com.shop.assistant.application;
 
 import com.shop.assistant.domain.ChatMessage;
 import com.shop.assistant.domain.Evidence;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -15,6 +19,9 @@ import java.util.stream.Collectors;
 @Service
 public class KnowledgeService {
 
+    private static final Logger log = LoggerFactory.getLogger(KnowledgeService.class);
+    private static final Duration PAUSE = Duration.ofSeconds(30);
+
     /** "And how long do I have?" or "Is it covered?" make no sense without the questions before. */
     private static final Pattern NEEDS_LAST_QUESTIONS =
             Pattern.compile("^and\\b|\\b(it|that|this|them)\\b", Pattern.CASE_INSENSITIVE);
@@ -23,29 +30,38 @@ public class KnowledgeService {
     private static final Pattern PRICE_OR_STOCK =
             Pattern.compile("\\b(price|much|cheaper|stock|available)\\b", Pattern.CASE_INSENSITIVE);
 
+    /** We need this only when we cannot search. Normally the search finds out if a question is about our rules. */
+    private static final Pattern RULE_WORDS = Pattern.compile(
+            "\\b(return|refund|money back|exchange|warrant|guarantee|repair|broken|damaged|deliver|ship|parcel"
+                    + "|pay|upi|cash|cancel|coupon|invoice)", Pattern.CASE_INSENSITIVE);
+
     private static final Pattern HOW_TO = Pattern.compile("^how (?:can|do|should) i (\\w+)", Pattern.CASE_INSENSITIVE);
 
     private static final int SHORT_QUESTION = 8; // words
 
     private final KnowledgeClient knowledgeClient;
+    private volatile Instant pauseUntil = Instant.MIN; // volatile: all threads see the new value at once
 
     public KnowledgeService(KnowledgeClient knowledgeClient) {
         this.knowledgeClient = knowledgeClient;
     }
 
-    /** The evidence is empty if our documents say nothing about it. Then it is a question about products. */
+    /**
+     * The evidence is empty if our documents say nothing about it. Then it is a question about products.
+     * Throws ServiceUnavailableException if we cannot search.
+     */
     public FoundRules findRules(String question, List<ChatMessage> oldMessages) {
         ReturnQuestion returnQuestion = ReturnQuestion.find(question);
         if (returnQuestion != null) {
             List<Evidence> rule = returnQuestion.keepRule(
-                    knowledgeClient.search(returnQuestion.addWordsTo(question)));
+                    search(returnQuestion.addWordsTo(question)));
             if (!rule.isEmpty()) {
                 return new FoundRules(question, "", rule);
             }
         }
         if (!oldMessages.isEmpty() && isFollowUp(question)) {
             String earlierQuestions = getLastQuestions(oldMessages);
-            List<Evidence> evidence = knowledgeClient.search(earlierQuestions + " " + question);
+            List<Evidence> evidence = search(earlierQuestions + " " + question);
             if (!evidence.isEmpty()) {
                 return new FoundRules(question, earlierQuestions, evidence);
             }
@@ -53,7 +69,29 @@ public class KnowledgeService {
         if (!oldMessages.isEmpty() && isPriceOfLastProduct(question)) {
             return new FoundRules(question, "", List.of());
         }
-        return new FoundRules(question, "", keepNamedSection(question, knowledgeClient.search(question)));
+        return new FoundRules(question, "", keepNamedSection(question, search(question)));
+    }
+
+    /** After an error we do not search for some time. Otherwise each customer would wait for the same error. */
+    private List<Evidence> search(String question) {
+        if (Instant.now().isBefore(pauseUntil)) {
+            throw new ServiceUnavailableException("We do not search our help documents for a moment.", null);
+        }
+        try {
+            return knowledgeClient.search(question);
+        } catch (ServiceUnavailableException exception) {
+            pauseUntil = Instant.now().plus(PAUSE);
+            log.warn("No help documents for {} seconds. Are rag-service and Elasticsearch running?",
+                    PAUSE.toSeconds(), exception);
+            throw exception;
+        }
+    }
+
+    /** For "And how long does it take?" we also look at the questions before. Here a long question can be a follow-up too. */
+    public boolean isAboutRules(String question, List<ChatMessage> oldMessages) {
+        boolean isFollowUp = NEEDS_LAST_QUESTIONS.matcher(question).find() && !PRICE_OR_STOCK.matcher(question).find();
+        String text = isFollowUp ? getLastQuestions(oldMessages) + " " + question : question;
+        return RULE_WORDS.matcher(text).find();
     }
 
     /**

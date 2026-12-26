@@ -1,9 +1,8 @@
 package com.shop.assistant.infrastructure;
 
 import com.shop.assistant.application.KnowledgeClient;
+import com.shop.assistant.application.ServiceUnavailableException;
 import com.shop.assistant.domain.Evidence;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -16,8 +15,6 @@ import java.util.List;
 
 @Component
 public class HttpKnowledgeClient implements KnowledgeClient {
-
-    private static final Logger log = LoggerFactory.getLogger(HttpKnowledgeClient.class);
 
     private final RestClient restClient;
 
@@ -35,9 +32,7 @@ public class HttpKnowledgeClient implements KnowledgeClient {
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() { });
         } catch (RestClientException exception) {
-            // Questions about products still work without the documents
-            log.warn("We cannot search the documents: {}", exception.getMessage());
-            return List.of();
+            throw new ServiceUnavailableException("We cannot search our help documents now.", exception);
         }
     }
 }

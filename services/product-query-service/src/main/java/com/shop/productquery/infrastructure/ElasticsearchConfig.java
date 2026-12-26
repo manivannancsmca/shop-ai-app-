@@ -9,7 +9,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Normally the Elasticsearch client waits for an answer without a limit. If Elasticsearch hangs,
- * the customer would wait too. After 5 seconds we stop, and CatalogueService uses the list from MySQL.
+ * the customer would wait too. After 3 seconds we stop, and CatalogueService uses the list from MySQL.
+ * It must be less than the 4 seconds that commerce-mcp-server waits for us, or Ask Kadai gets an error.
  * application.yml has no setting for this. "socket-timeout" does not stop a request that waits for its answer.
  */
 @Configuration
@@ -22,6 +23,6 @@ public class ElasticsearchConfig implements Rest5ClientBuilderCustomizer {
 
     @Override
     public void customize(RequestConfig.Builder request) {
-        request.setResponseTimeout(5, TimeUnit.SECONDS);
+        request.setResponseTimeout(3, TimeUnit.SECONDS);
     }
 }

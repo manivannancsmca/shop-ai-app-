@@ -1638,7 +1638,7 @@ again, so the normal search comes back by itself. This is a circuit breaker, the
 **No product is lost.** If an admin changes a product while Elasticsearch is down, the event waits in Kafka. `product-query-service` tries it every 5 seconds until Elasticsearch is back.
 The list from MySQL already has the new price. For all other errors it still gives up after 5 tries (phase 27), because then the message itself is the problem (`KafkaErrorConfig`).
 
-**Elasticsearch can also hang.** It runs, but does not answer. Without a limit the customer would wait too. So we stop after 5 seconds (`ElasticsearchConfig`). Only the first customer
+**Elasticsearch can also hang.** It runs, but does not answer. Without a limit the customer would wait too. So we stop after 3 seconds (`ElasticsearchConfig`). Only the first customer
 waits so long, the others get the list from MySQL at once.
 
 **The admin gets an alert**, because `product-query-service` says that it is not ready without Elasticsearch (see phase 28).
@@ -1752,6 +1752,36 @@ The warning goes over Kafka, like in phase 43.
 
 **Read the code in this order.** `EmailChangeController`, `EmailChangeService` and `EmailChangeToken` in `identity-service`. Then `InternalEmailController` in `notification-service`.
 On the website: `ChangeEmail.jsx`, `ConfirmEmailPage.jsx` and `RequireLogin.jsx`.
+
+## Phase 45: Ask Kadai without the help documents
+
+Ask Kadai answers questions about delivery, returns and payment only from our help documents. `rag-service` finds the right part of them in Elasticsearch. What if this search does not work?
+
+```
+"How long does the delivery take?"
+   ai-assistant-service --> rag-service --> Elasticsearch
+                                 |            no answer after 5 seconds
+                                 v
+                           503 "we cannot search now"
+                                 |
+      about our rules?   yes --> "I cannot look into our help documents at the moment ..."
+                         no  --> the question is about products. This still works
+```
+
+**"I found nothing" and "I cannot search" are not the same.** Before this phase, both were an empty list. So Kadai asked the model without any document, and a model without facts invents some.
+Now `KnowledgeClient` throws a `ServiceUnavailableException`, and Kadai says openly what is wrong.
+
+**How do we know that a question is about our rules?** Normally the search decides it. Without the search we look for words such as "return", "deliver" and "pay" (`KnowledgeService`). This is simple and
+not always right, but it is only for these few minutes.
+
+**Why does the customer not wait every time?** After an error we do not search for 30 seconds, the same circuit breaker as in phase 40. So only the first customer waits 5 seconds.
+
+**Who waits for whom?** For a product question, `ai-assistant-service` waits for `commerce-mcp-server` (8 seconds), this one for `product-query-service` (4 seconds), and this one for
+Elasticsearch. Before, the last limit was 5 seconds: `commerce-mcp-server` gave up before the list from MySQL could come. Now it is 3. The inner limit must always be the shorter one.
+
+**What still works?** Questions about products, with the list from MySQL. The page Help, because it reads the documents from MySQL. A question to our team too: the answer has a button for it.
+
+**Read the code in this order.** `ElasticsearchConfig` in `rag-service`. Then `HttpKnowledgeClient`, `KnowledgeService` and `AssistantService` in `ai-assistant-service`.
 
 ## The patterns, and the problem each one solves
 
@@ -2205,6 +2235,14 @@ You can run the same on your computer. Close the window of a service first, then
 
 With Swagger: choose `products` and call `/api/search/products`. The answer has `"limited": true` while Elasticsearch is down.
 
+## Try it: Ask Kadai without the help documents
+
+1. Log in as a customer, open "Ask Kadai" and ask "How long does the delivery take?". You get an answer from our documents.
+2. Let Elasticsearch hang: `docker compose --project-directory infra pause elasticsearch`
+3. Click "New chat" and ask again. After about 5 seconds, Kadai says that it cannot look into the help documents. Ask a second time: now the answer comes at once.
+4. Open http://localhost:5173/help. The page still shows all documents.
+5. Let it go on: `docker compose --project-directory infra unpause elasticsearch`. After 30 seconds, Kadai knows the rules again.
+
 ## Try it: delete an account
 
 1. Register a new customer at http://localhost:5173/register in a private window. Place an order, but do not pay.
@@ -2553,7 +2591,7 @@ A deleted account is still in old backups, until you delete them. An access toke
 The file with the token keys is not encrypted. In production, a key store should keep them. All services must be new before the first change of the key: an older `identity-service` cannot read the file with two keys.
 
 Without Elasticsearch, a customer sees at most 100 products in each category or search. Without `product-command-service` too, there is no product list.
-Ask Kadai cannot read our documents then, so it cannot answer questions about delivery, returns or the warranty.
+Ask Kadai cannot read our documents then, so it only says this, and sends the customer to the page Help. It looks for words like "pay" to see that a question is about our rules, so it misses some questions.
 
 GitHub only tests. It does not start the shop, does not test in a browser and does not install a new version anywhere.
 

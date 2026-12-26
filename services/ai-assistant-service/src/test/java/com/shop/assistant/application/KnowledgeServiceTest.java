@@ -7,8 +7,12 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -46,6 +50,25 @@ class KnowledgeServiceTest {
 
         verify(client).search("I need headphones");
         verifyNoMoreInteractions(client);
+    }
+
+    @Test
+    void afterAnErrorItDoesNotSearchAgainForSomeTime() {
+        when(client.search(anyString())).thenThrow(new ServiceUnavailableException("No answer", null));
+
+        assertThrows(ServiceUnavailableException.class, () -> service.findRules("Is delivery free?", List.of()));
+        assertThrows(ServiceUnavailableException.class, () -> service.findRules("Can I pay with UPI?", List.of()));
+        verify(client, times(1)).search(anyString());
+    }
+
+    @Test
+    void knowsQuestionsAboutRulesWithoutTheSearch() {
+        List<ChatMessage> old = List.of(new ChatMessage(true, "Is delivery free?"));
+
+        assertTrue(service.isAboutRules("Can I pay with UPI?", List.of()));
+        assertTrue(service.isAboutRules("And how long does it take?", old));
+        assertTrue(service.isAboutRules("And how long does it take to a small village?", old));
+        assertFalse(service.isAboutRules("Which milk is good for coffee?", old));
     }
 
     /** Without this, "How much is it?" found the price of gift wrapping. */
