@@ -3,6 +3,7 @@ import { formatDateTime } from "../../shared/formatters.js";
 import { useAdminList } from "./adminHooks.js";
 import { AlertDetails } from "./AlertDetails.jsx";
 import { AlertStatus } from "./AlertStatus.jsx";
+import { BackupNote } from "./BackupNote.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
@@ -31,6 +32,7 @@ export function AdminAlertsPage() {
         <div>
           <h1>Alerts</h1>
           <p className="quiet ai-note">The shop looks for problems every minute, and sends you an email about them.</p>
+          <BackupNote />
         </div>
         <ListSearch name="Alerts" placeholder="Words from the problem" text={text}
           onSearch={(q) => change({ q }, { replace: true })} />

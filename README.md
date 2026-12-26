@@ -2066,7 +2066,7 @@ scripts\backup-shop.cmd --> backups\shop-<date>.tar.gz <-- how old is the newest
   somebody deleted the task in Windows. Then it cannot send an error. The missing file always tells the truth.
 - **Only good backups count.** The script gives a file its real name after it has read it again. `new.part` and `before-restore-...` do not count.
 - **After a start, we wait one hour.** The computer was off at night, so the newest backup is old. That is no problem.
-- **No backup at all? No alert.** Then you do not use backups on this computer. The alert starts to work with your first backup.
+- **No backup at all? No alert.** Then you do not use backups on this computer. The page **Alerts** says it, see phase 59.
 
 You make backups only by hand? Then write a longer time for `backup-too-old` in the `application.yml` of `notification-service`.
 
@@ -2089,6 +2089,20 @@ everybody would see it. But it is their text, and it can have personal data. So 
 
 **Read the code in this order.** `Review.deleteText` and `ReviewService.deleteOwnReview` in `product-command-service`, then `ReviewForm.jsx` and
 `ReviewDetails.jsx` on the website.
+
+## Phase 59: is there a backup at all?
+
+The alert of phase 57 needs a first backup. If nobody ever made one, it says nothing. So the page **Alerts** in the admin area now has one more line:
+
+- "The last backup of the shop is from 26 Dec 2026, 22:10", or
+- in red: "There is no backup of the shop. If the disk breaks, all orders are lost."
+
+**Why is this no alert with an email?** On your own computer, many people try the shop without a backup. An email about it every day would only
+teach you to ignore the emails.
+
+**Why a new address, and not a new field in the list of the alerts?** The list has pages and a search. The backup has nothing to do with them.
+
+**Read the code in this order.** `AdminAlertController.getBackup` in `notification-service`, then `BackupNote.jsx` on the website.
 
 ## The patterns, and the problem each one solves
 
@@ -2499,7 +2513,7 @@ You do not want to wait 4 hours. So change the `application.yml` of `notificatio
 
 1. As a customer, send a question at http://localhost:5173/support. Wait two minutes.
 2. Open http://localhost:18025. The admin got the email "Customers wait for an answer", with a link.
-3. As the admin, open http://localhost:5173/admin/alerts. The alert is "Still there". Wait some minutes: no second email comes.
+3. As the admin, open http://localhost:5173/admin/alerts. The page also says from when the last backup is. The alert is "Still there". Wait some minutes: no second email comes.
 4. Answer the question. After one minute the alert is "Solved".
 5. For the AI money, open http://localhost:5173/admin/ai, and write `10` for the money of one day and `1000` for both prices. Ask Kadai questions about
    products, until the page shows 50% or more. The email comes after one minute. Then write your old values again: `500`, `0` and `0`.
@@ -2950,7 +2964,7 @@ Ask Kadai cannot read our documents then, so it only says this, and sends the cu
 GitHub only tests. It does not start the shop, does not test in a browser and does not install a new version anywhere.
 
 A restore brings the shop back to one moment. Orders and payments after the backup are gone, but a real payment provider still has the money, so compare the two lists after
-a restore. If a backup fails, the email comes after one hour. If you never made one, nobody warns you. The alert knows only that the file is there, so still try a restore sometimes.
+a restore. If a backup fails, the email comes after one hour. If you never made one, only the page **Alerts** says it. The alert knows only that the file is there, so still try a restore sometimes.
 
 All applications accept calls only from this computer, and without HTTPS. Emails go only
 to the pretend mailbox. The payment provider is only pretend: before

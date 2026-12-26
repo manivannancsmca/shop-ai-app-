@@ -53,7 +53,7 @@ public class BackupCheck {
     }
 
     /** Null if there is none. */
-    private Instant findNewestBackup() {
+    public Instant findNewestBackup() {
         File[] backups = folder.listFiles((dir, name) -> name.startsWith("shop-") && name.endsWith(".tar.gz"));
         if (backups == null) {
             return null; // there is no such folder
