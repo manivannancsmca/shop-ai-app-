@@ -55,6 +55,6 @@ class WishlistServiceTest {
     }
 
     private static ProductCopy product(Long id, String status) {
-        return new ProductCopy(id, "SKU-" + id, "Product " + id, new BigDecimal("1000"), "INR", status, 1);
+        return new ProductCopy(id, "SKU-" + id, "Product " + id, new BigDecimal("1000"), "INR", status, 1, null);
     }
 }

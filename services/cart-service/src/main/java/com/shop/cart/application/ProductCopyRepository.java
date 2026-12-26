@@ -23,6 +23,7 @@ public class ProductCopyRepository {
         if (fields.isEmpty()) {
             return Optional.empty();
         }
+        String photoId = fields.get("photoId"); // null in copies from before phase 49
         return Optional.of(new ProductCopy(
                 productId,
                 fields.get("sku"),
@@ -30,9 +31,11 @@ public class ProductCopyRepository {
                 new BigDecimal(fields.get("price")),
                 fields.get("currency"),
                 fields.get("status"),
-                Long.parseLong(fields.get("version"))));
+                Long.parseLong(fields.get("version")),
+                photoId == null || photoId.isEmpty() ? null : photoId));
     }
 
+    /** Redis cannot save null. Without a photo we save an empty text, and it also replaces an old photo id. */
     public void save(ProductCopy product) {
         redis.opsForHash().putAll("product:" + product.id(), Map.of(
                 "sku", product.sku(),
@@ -40,6 +43,7 @@ public class ProductCopyRepository {
                 "price", product.price().toPlainString(),
                 "currency", product.currency(),
                 "status", product.status(),
-                "version", String.valueOf(product.version())));
+                "version", String.valueOf(product.version()),
+                "photoId", product.photoId() == null ? "" : product.photoId()));
     }
 }

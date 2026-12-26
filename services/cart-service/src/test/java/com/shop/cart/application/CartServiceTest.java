@@ -43,6 +43,7 @@ class CartServiceTest {
         Cart cart = service.getCart("customer:ann");
 
         assertEquals(2, cart.items().size());
+        assertEquals("photo-1", cart.items().getFirst().photoId());
         assertEquals(new BigDecimal("115980"), cart.getTotal()); // 2 * 57990
     }
 
@@ -88,6 +89,6 @@ class CartServiceTest {
     }
 
     private ProductCopy product(Long id, String price, String status) {
-        return new ProductCopy(id, "SKU-" + id, "Product " + id, new BigDecimal(price), "INR", status, 1);
+        return new ProductCopy(id, "SKU-" + id, "Product " + id, new BigDecimal(price), "INR", status, 1, "photo-" + id);
     }
 }

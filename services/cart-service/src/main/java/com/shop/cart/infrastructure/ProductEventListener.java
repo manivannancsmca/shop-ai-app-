@@ -5,7 +5,7 @@ import com.shop.events.ProductEvent;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/** A product changed: update the name and price that the cart shows. */
+/** A product changed: update the name, price and photo that the cart shows. */
 @Component
 public class ProductEventListener {
 

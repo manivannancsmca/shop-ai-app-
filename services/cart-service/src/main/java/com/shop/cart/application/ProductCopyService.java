@@ -14,15 +14,19 @@ public class ProductCopyService {
         this.productCopyRepository = productCopyRepository;
     }
 
-    /** Kafka can deliver an event twice, so we skip a version that is not newer than ours. */
+    /**
+     * Kafka can deliver old events again, so we skip a version that is older than ours. The same version is fine:
+     * so we can read all events again when our copy gets a new field.
+     */
     public void apply(ProductEvent event) {
         boolean isOld = productCopyRepository.find(event.getProductId())
-                .filter(existing -> existing.version() >= event.getVersion())
+                .filter(existing -> existing.version() > event.getVersion())
                 .isPresent();
         if (isOld) {
             return;
         }
         productCopyRepository.save(new ProductCopy(event.getProductId(), event.getSku(), event.getName(),
-                event.getPrice(), event.getCurrency(), event.getStatus(), event.getVersion()));
+                event.getPrice(), event.getCurrency(), event.getStatus(), event.getVersion(),
+                event.getPhotoId()));
     }
 }

@@ -49,7 +49,7 @@ public class CartService {
             if (product.isPresent()) {
                 ProductCopy found = product.get();
                 items.add(new CartItem(found.id(), found.sku(), found.name(), found.price(),
-                        entry.getValue(), found.canBeBought()));
+                        entry.getValue(), found.canBeBought(), found.photoId()));
             }
         }
         return new Cart(items);

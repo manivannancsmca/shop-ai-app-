@@ -5,6 +5,7 @@ import { Button } from "../../shop/Button.jsx";
 import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { useCart, useSetQuantity } from "../cart/cartHooks.js";
+import { CartProduct } from "../cart/CartProduct.jsx";
 import { useStock } from "../catalogue/catalogueHooks.js";
 import { StockText } from "../catalogue/StockText.jsx";
 import { countStep } from "../visits/visits.js";
@@ -54,7 +55,7 @@ function WishlistItems({ items }) {
       <ul className="cart-items">
         {items.map((item) => (
           <li key={item.productId}>
-            <div>
+            <CartProduct item={item}>
               {item.canBeBought ? (
                 <>
                   <Link to={`/products/${item.productId}`}>{item.name}</Link>
@@ -70,7 +71,7 @@ function WishlistItems({ items }) {
                 onClick={() => remove.mutate(item.productId)}>
                 Remove
               </button>
-            </div>
+            </CartProduct>
             <Button variant="white" size="small" icon="cart" aria-label={`Move to cart: ${item.name}`}
               disabled={isBusy || !item.canBeBought || (stock && !stock.get(item.productId))}
               onClick={() => moveToCart(item.productId)}>

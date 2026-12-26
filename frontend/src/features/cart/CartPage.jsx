@@ -7,6 +7,7 @@ import { Loading } from "../../shop/Loading.jsx";
 import { useStock } from "../catalogue/catalogueHooks.js";
 import { StockText } from "../catalogue/StockText.jsx";
 import { CheckoutForm } from "../orders/CheckoutForm.jsx";
+import { CartProduct } from "./CartProduct.jsx";
 import { useCart, useRemoveItem, useSetQuantity } from "./cartHooks.js";
 
 export function CartPage() {
@@ -44,7 +45,7 @@ function CartItems({ items }) {
       <ul className="cart-items">
         {items.map((item) => (
           <li key={item.productId}>
-            <div>
+            <CartProduct item={item}>
               <Link to={`/products/${item.productId}`}>{item.name}</Link>
               {item.canBeBought ? (
                 <StockText stock={stock} productId={item.productId} />
@@ -55,7 +56,7 @@ function CartItems({ items }) {
                 onClick={() => removeItem.mutate(item.productId)}>
                 Remove
               </button>
-            </div>
+            </CartProduct>
             <QuantityPicker name={item.name} quantity={item.quantity} disabled={isBusy || !item.canBeBought}
               onChange={(quantity) => setQuantity.mutate({ productId: item.productId, quantity })} />
             <strong>{formatPrice(item.price * item.quantity)}</strong>

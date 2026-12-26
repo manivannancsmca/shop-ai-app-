@@ -1842,6 +1842,35 @@ coupon for a festival some days earlier.
 **Read the code in this order.** `V9__add_coupon_amount_and_first_day.sql`, `Coupon` and `CreateCouponRequest` in
 `order-service`, then `AdminCouponsPage.jsx` and `CouponBox.jsx` on the website.
 
+## Phase 49: product photos in the cart and the wishlist
+
+Before, the cart and the wishlist showed only names. Now the customer sees the photo, or the drawing if there is no photo.
+
+```
+product.events.v1 (has the photoId since phase 16)
+   |
+cart-service saves it in its copy: Redis, key product:1, field photoId
+   |
+GET /api/cart and GET /api/wishlist send the photoId --> the browser loads /api/product-photos/{photoId}
+```
+
+- **No new call.** `cart-service` already had a copy of each product. The copy only gets one more field.
+- **Old copies have no photo id.** The events are still in Kafka, because we keep this topic forever. So `cart-service` can
+  read them again. For this, `ProductCopyService` now accepts an event with the same version, and skips only an older one.
+- **A removed photo.** Redis cannot save `null`, so we save an empty text. If we left the field out, the old id would stay.
+
+If you had products before this phase, do this once:
+
+1. Stop only `cart-service`. Kafka changes the place of a reader only while nobody is reading.
+2. Read the product events from the start (one line):
+   `docker exec shop-ai-kafka-1 kafka-consumer-groups --bootstrap-server kafka:29092 --group cart-service --topic product.events.v1 --reset-offsets --to-earliest --execute`
+3. Start `cart-service` again: `scripts\run-service.cmd cart-service`.
+
+Give the topic, as above. Without it, the old orders are read again too, and their products leave the carts.
+
+**Read the code in this order.** `ProductCopy`, `ProductCopyService` and `ProductCopyRepository` in `cart-service`, then
+`CartProduct.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2173,6 +2202,7 @@ With Swagger: choose `orders`, then `GET /api/admin/orders/{id}/saga` and `GET /
 4. Rename a text file to `test.jpg` and choose it. You get an error, and the old photo stays.
 5. Choose another photo. Right-click both photos and compare the addresses: the id is new.
 6. Click **Remove photo**. The customer sees the drawing again.
+7. Put the product into the cart and into the wishlist: both pages show the photo. Change it in the admin area, and load the cart again.
 
 With Swagger: choose `products-admin` and call `PUT /api/admin/products/{id}/photo`.
 
@@ -2734,9 +2764,9 @@ only product names: no categories, and no help with typing mistakes. There is on
 
 A coupon is for the whole order. There is no coupon for one category, and none for one customer.
 Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. The wishlist
-sends no email when a price goes down, and it has no photos.
+sends no email when a price goes down.
 
-A product has only one photo, and the cart, the orders and Ask Kadai do not show it. The photos are in MySQL. This is simple
+A product has only one photo, and the orders and Ask Kadai do not show it. The photos are in MySQL. This is simple
 and good for a small shop. A big shop puts them into a file storage and a CDN. If somebody sends a much too big file
 without the website, for example with Swagger, the answer is `413`, but its text can be missing.
 
