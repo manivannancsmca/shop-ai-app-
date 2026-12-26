@@ -18,7 +18,7 @@ export function SellerTable({ sellers }) {
     return <p className="quiet">Nothing was sold in this time.</p>;
   }
   return (
-    <div className="scroll-table">
+    <div className="scroll-table" tabIndex={0} role="group" aria-label="Best sellers">
       <table className="best-sellers">
         <thead>
           <tr>

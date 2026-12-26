@@ -324,14 +324,22 @@
   & .details-box .funnel-result { margin-top: var(--space-4); padding-top: var(--space-3); }
 
   /* Dashboard and sales report: the cards */
-  & .dashboard { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); transition: opacity 0.15s; }
-  & .dashboard[aria-busy="true"] { opacity: 0.55; }
-  & .dashboard > section { position: relative; margin: 0; }
-  & .dashboard > .wide { grid-column: span 2; }
+  & .report-page { display: flex; flex-direction: column; }
+  & .report { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); transition: opacity 0.15s; }
+  & .report[aria-busy="true"] { opacity: 0.55; }
+  & .report > section { min-width: 0; margin: 0; padding: var(--space-4); }
+  & .report .section-title { margin-bottom: var(--space-3); }
+  & .report .ai-card-head h2 { margin-right: auto; }
+  & .report .ai-card-head select { min-height: 2.5rem; padding: 0 var(--space-3); font-size: var(--text-sm); }
+  & .report :is(th, td) { padding-block: var(--space-2); font-size: var(--text-sm); }
+  & .report tfoot :is(th, td) { position: sticky; bottom: 0; border: 0; background: linear-gradient(var(--border-light) 2px, var(--surface) 2px); }
+  & .report .best-sellers .picture { width: 2.4rem; }
+  & .report .bars li { padding: var(--space-1) 0; }
+  & .report .funnel-result { margin-top: var(--space-3); padding-top: var(--space-3); }
+  & #how-we-count { inset-block-start: calc(var(--bar-height) + 6.2rem); width: 24rem; }
+  & #how-we-count li { margin-bottom: var(--space-2); font-size: var(--text-sm); }
   & .period-picker, & .period-picker form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
   & .period-picker .field { margin: 0; }
-  & .card-tools { position: absolute; top: var(--space-4); right: var(--space-5); display: flex; align-items: center; gap: var(--space-2); }
-  & .card-tools select { min-height: 2.5rem; padding: 0 var(--space-3); font-size: var(--text-sm); }
 
   & .stat-change { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 1.5rem; font-size: var(--text-xs); white-space: nowrap; }
   & .funnel-icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--radius-md); background: var(--primary-light); color: var(--primary-dark); font-size: 1.15rem; }
@@ -415,6 +423,19 @@
   }
 }
 
+/* Sales report on a big screen: only the two tables scroll */
+@media (width > 80rem) {
+  .admin .report { grid-template-columns: minmax(0, 1fr) 24rem; }
+}
+@media (width > 80rem) and (height > 40rem) {
+  .admin {
+    & .report-page { height: calc(100vh - var(--bar-height) - var(--space-5) - var(--space-6)); }
+    & .report { flex: 1; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+    & .report > section { display: flex; flex-direction: column; min-height: 0; }
+    & .report .scroll-table { min-height: 0; max-height: none; }
+  }
+}
+
 /* Computers: the menu can be small, with only the icons. Then the page gets the space */
 @media (width > 64rem) {
   .admin {
@@ -466,15 +487,12 @@
     & .admin-bar { padding-inline: var(--space-4); }
     & .admin-content { padding-inline: var(--space-4); }
     & .bar-menu { right: var(--space-4); }
-    & .dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     & .ai-layout { grid-template-columns: minmax(0, 1fr); }
   }
 }
 
 @media (max-width: 48rem) {
   .admin {
-    & .dashboard { grid-template-columns: minmax(0, 1fr); }
-    & .dashboard > .wide { grid-column: auto; }
     & .user-name, & .user-button > .icon { display: none; }
     & .admin-bar { gap: var(--space-2); }
     & .admin-search > .icon, & .admin-search kbd, & .search-button span { display: none; }
@@ -482,6 +500,8 @@
     & .search-button .icon { display: block; }
     & .details-box { height: auto; }
     & .details-box .row-list table { min-width: 0; }
+    & .report :is(th, td) { padding-inline: var(--space-1); }
+    & #how-we-count { inset-block-start: calc(var(--bar-height) + 8.2rem); }
     & .sales-card .number-row { order: 1; width: 100%; margin: 0; }
     & .number-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     & .card { padding: var(--space-4); }
@@ -606,7 +626,6 @@
     & .product-list td:nth-child(5)::before { content: "Reserved "; }
     & .card > .table-box { margin-inline: calc(-1 * var(--space-4)); }
     & .checkout-layout .card > .list-foot { margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); }
-    & .card-tools { position: static; margin-bottom: var(--space-3); }
   }
 }
 

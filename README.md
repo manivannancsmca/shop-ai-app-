@@ -2047,7 +2047,7 @@ With Swagger: choose `products-admin`, then `GET /api/product-matches`. It needs
 1. Open http://localhost:5173/?utm_medium=email in a private window. Open a product and add it to the cart.
 2. As the admin, open http://localhost:5173/admin. In **From visit to sale** and **Traffic sources**, you see the visit from an email.
 3. Point at the line of **Sales revenue** to read one day, or click it and use the arrow keys. Choose **Weekly**.
-4. Choose another **Period**, then click **Open sales report** and **Download for Excel**.
+4. Choose another **Period**, then click **Sales report** and **Download for Excel**.
 5. Write `KD-` and the number of an order in the search box at the top. Then try a part of a product name.
 
 ## Try it: customers and payments

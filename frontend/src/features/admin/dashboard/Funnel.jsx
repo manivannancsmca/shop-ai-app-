@@ -14,7 +14,7 @@ const STEPS = [
 /** How many visitors reach each step on the way to a sale. */
 export function Funnel({ report }) {
   return (
-    <section className="card wide">
+    <section className="card">
       <SectionTitle title="From visit to sale" />
       <FunnelSteps report={report} />
     </section>

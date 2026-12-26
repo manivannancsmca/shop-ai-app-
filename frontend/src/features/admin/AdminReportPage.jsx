@@ -4,7 +4,6 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatNumber, formatPrice } from "../../shared/formatters.js";
 import { Button } from "../../shop/Button.jsx";
 import { Loading } from "../../shop/Loading.jsx";
-import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { useSalesReport } from "./adminHooks.js";
 import { BestSellers } from "./dashboard/BestSellers.jsx";
 import { Funnel } from "./dashboard/Funnel.jsx";
@@ -15,34 +14,34 @@ import { SourceBars } from "./dashboard/SourceBars.jsx";
 import { StepPicker } from "./dashboard/StepPicker.jsx";
 import { formatDays } from "./dashboard/texts.js";
 
-/** All numbers of the dashboard as tables, and a file for Excel. */
+/** All numbers of the dashboard as tables, and a file for Excel. On a big screen only the tables scroll. */
 export function AdminReportPage() {
   const [params] = useSearchParams();
   const period = readPeriod(params, today());
   const { data: report, error, isPlaceholderData } = useSalesReport(period);
 
   return (
-    <>
+    <div className="report-page">
       <title>Sales report | Kadai admin</title>
-      <div className="section-title">
+      <div className="ai-head dash-head">
         <div>
           <h1>Sales report</h1>
-          <p className="quiet">{formatDays(period.from, period.to)}</p>
+          <p className="quiet ai-note">{formatDays(period.from, period.to)}</p>
         </div>
         <PeriodPicker period={period} />
+        <HowWeCount />
       </div>
       <ErrorMessage error={error} />
       {!report && !error && <Loading />}
       {report && (
-        <div className="dashboard" aria-busy={isPlaceholderData}>
+        <div className="report" aria-busy={isPlaceholderData}>
           <SalesTable report={report} />
           <BestSellers sellers={report.bestSellers} />
-          <SourceBars sources={report.sources} />
           <Funnel report={report} />
+          <SourceBars sources={report.sources} />
         </div>
       )}
-      <HowWeCount />
-    </>
+    </div>
   );
 }
 
@@ -61,15 +60,15 @@ function SalesTable({ report }) {
   }
 
   return (
-    <section className="card wide">
-      <SectionTitle title="Sales" />
-      <div className="card-tools">
+    <section className="card">
+      <div className="ai-card-head">
+        <h2>Sales</h2>
         <StepPicker step={step} onChange={setStep} />
         <Button variant="white" size="small" icon="download" onClick={download}>
           Download for Excel
         </Button>
       </div>
-      <div className="scroll-table">
+      <div className="scroll-table" key={step} tabIndex={0} role="group" aria-label="Sales">
         <table>
           <thead>
             <tr>
@@ -104,16 +103,22 @@ function SalesTable({ report }) {
   );
 }
 
+/** A button that opens a small window. "popover" is a part of HTML, see AdminLayout. */
 function HowWeCount() {
   return (
-    <section className="card">
-      <h2>How we count</h2>
-      <ul className="plain-list">
-        <li>Orders are all orders, also the ones that were cancelled or not paid.</li>
-        <li>Revenue counts only paid orders. A cancelled order does not count. A returned product is not subtracted.</li>
-        <li>The revenue of a product is its price before a coupon.</li>
-        <li>We count a visitor once for each browser tab, without any personal data. So these numbers are not exact.</li>
-      </ul>
-    </section>
+    <>
+      <Button type="button" variant="white" size="small" icon="question" popoverTarget="how-we-count">
+        How we count
+      </Button>
+      <div id="how-we-count" className="bar-menu" popover="auto">
+        <h2>How we count</h2>
+        <ul className="plain-list">
+          <li>Orders are all orders, also the ones that were cancelled or not paid.</li>
+          <li>Revenue counts only paid orders. A cancelled order does not count. A returned product is not subtracted.</li>
+          <li>The revenue of a product is its price before a coupon.</li>
+          <li>We count a visitor once for each browser tab, without any personal data. So these numbers are not exact.</li>
+        </ul>
+      </div>
+    </>
   );
 }
