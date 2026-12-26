@@ -1222,6 +1222,7 @@ GET /api/admin/orders?from=2026-12-01&to=2026-12-31&sort=total&desc=true
   the order of the time. So there you can only choose between the newest and the oldest first.
 - The payments are sorted and filtered in Elasticsearch, see "The search of the payments". So this also works together with a name, and the
   three sums belong to the same days. If Elasticsearch is down, MySQL does it, only without names.
+  One small difference: payments that nobody opened come last in Elasticsearch, but first in MySQL when the oldest day is on top.
 - The search for orders stops after 1,000 orders. With another order, it sorts these newest 1,000.
 - With days, the page of the failed messages hides the buttons that send or ignore all messages. They would also change messages of other days.
 
@@ -2344,7 +2345,9 @@ the admin searches           ->  Elasticsearch says which payments, and MySQL gi
 in Elasticsearch, it also comes back by itself.
 
 **A new field in `PaymentDocument`?** An index does not get new fields for its old payments. So give it a new name: `payments` became `payments-v2`. At the
-next start all payments are copied again, and until then the search uses MySQL. The old index is not used any more, and you can delete it.
+next start all payments are copied again, and until then the search uses MySQL. **Then delete the old index.** It has names and emails, and nobody updates it any
+more, so the name of a deleted account would stay there. For the index `payments`: `curl -X DELETE http://localhost:9200/payments`. An error 404 is fine, then you
+never had it.
 
 **How fast is it?** We tried it with 2 million payments and 200,000 customers on a normal computer. Before, everything came from MySQL:
 
