@@ -68,6 +68,7 @@ export function ListBox({ name, total, isOld, error, address, tabs, tabName = "s
             <div className={isFiltered ? "list-found" : "visually-hidden"}>
               <p role="status">
                 {total !== undefined && !isOld && `${formatNumber(total)}${list?.hasMore ? " or more" : ""} found`}
+                {!isOld && list?.correctedText && ` for "${list.correctedText}"`}
               </p>
               {isFiltered && (
                 <button className="link-button" onClick={clear}>

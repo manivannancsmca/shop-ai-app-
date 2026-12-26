@@ -120,6 +120,12 @@ function FoundCard({ title, list, text, answer: { data, error, isPlaceholderData
       </header>
       <ErrorMessage error={error} />
       {!data && !error && <Loading />}
+      {data?.correctedText && (
+        <p className="quiet found-corrected">
+          Nothing has these words. This is what we found for{" "}
+          <Link to={`/admin/search?q=${encodeURIComponent(data.correctedText)}`}>{data.correctedText}</Link>.
+        </p>
+      )}
       {data?.total === 0 && <p className="quiet found-nothing">We found no {name}.</p>}
       {data?.total > 0 && (
         // tabIndex: the keyboard can scroll the list. key: a new search starts at the top

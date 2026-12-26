@@ -17,6 +17,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     List<Product> findByIdInAndStatusNotAndPhotoIdIsNotNull(List<Long> ids, ProductStatus status);
 
+    /** The words that an admin can search for. */
+    @Query("select concat(product.name, ' ', product.brand, ' ', product.category.name) from Product product")
+    List<String> findAllNames();
+
     /** Null means: do not use this filter. */
     @Query("""
             select product from Product product

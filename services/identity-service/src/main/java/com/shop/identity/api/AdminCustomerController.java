@@ -1,9 +1,9 @@
 package com.shop.identity.api;
 
+import com.shop.identity.application.CorrectedPage;
 import com.shop.identity.application.CustomerService;
 import com.shop.identity.domain.User;
 import jakarta.validation.Valid;
-import org.springframework.data.domain.Page;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,10 +32,11 @@ public class AdminCustomerController {
      */
     @PostMapping("/search")
     public CustomerPageResponse search(@Valid @RequestBody SearchCustomersRequest request) {
-        Page<User> result = customerService.search(
+        CorrectedPage<User> result = customerService.search(
                 request.text(), request.onlyBlocked(), request.options(), request.page(), request.size());
-        List<CustomerResponse> customers = result.getContent().stream().map(CustomerResponse::from).toList();
-        return new CustomerPageResponse(customers, request.page(), request.size(), result.getTotalElements());
+        List<CustomerResponse> customers = result.page().getContent().stream().map(CustomerResponse::from).toList();
+        return new CustomerPageResponse(customers, request.page(), request.size(),
+                result.page().getTotalElements(), result.correctedText());
     }
 
     @GetMapping("/{id}")

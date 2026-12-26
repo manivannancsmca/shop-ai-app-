@@ -1,9 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Icon } from "../../shop/Icon.jsx";
+import { SuggestInput } from "../../shop/SuggestInput.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
+import { useAdminSuggestions } from "./useAdminSuggestions.js";
 import { useWaitingWork } from "./waitingWork.js";
 
 export function AdminTopBar() {
@@ -19,14 +21,21 @@ export function AdminTopBar() {
   );
 }
 
-/** "KD-12" opens the order. Every other text searches products and customers. Ctrl+K jumps into the box. */
 function SearchBox() {
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const [params] = useSearchParams();
-  const input = useRef(null);
   // Other pages also use ?q=, for their own filter
   const currentText = pathname === "/admin/search" ? (params.get("q") ?? "") : "";
+  // "key" makes a new form when the search changes, so it always shows the current search
+  return <SearchForm key={currentText} searchedText={currentText} />;
+}
+
+/** "KD-12" opens the order. Every other text searches products and customers. Ctrl+K jumps into the box. */
+function SearchForm({ searchedText }) {
+  const navigate = useNavigate();
+  const [text, setText] = useState(searchedText);
+  const suggestions = useAdminSuggestions(text);
+  const input = useRef(null);
 
   useEffect(() => {
     function focusSearch(event) {
@@ -39,24 +48,29 @@ function SearchBox() {
     return () => window.removeEventListener("keydown", focusSearch);
   }, []);
 
-  function search(event) {
-    event.preventDefault();
-    const text = new FormData(event.target).get("q").trim();
-    if (!text) {
-      return; // only spaces
+  function search(searchText) {
+    const orderNumber = searchText.match(/^kd-(\d+)$/i);
+    if (orderNumber) {
+      setText("");
+      navigate(`/admin/orders/${orderNumber[1]}`);
+    } else if (searchText) {
+      setText(searchText);
+      navigate(`/admin/search?q=${encodeURIComponent(searchText)}`);
     }
-    const orderNumber = text.match(/^kd-(\d+)$/i);
-    navigate(orderNumber ? `/admin/orders/${orderNumber[1]}` : `/admin/search?q=${encodeURIComponent(text)}`);
-    event.target.reset();
   }
 
-  // "key" makes a new input when the search changes, so it always shows the current search
+  function submit(event) {
+    event.preventDefault();
+    search(new FormData(event.target).get("q").trim());
+  }
+
   return (
-    <form className="admin-search" role="search" onSubmit={search}>
+    <form className="admin-search" role="search" onSubmit={submit}>
       <Icon name="search" />
-      <input key={currentText} ref={input} type="search" name="q" defaultValue={currentText}
+      <SuggestInput ref={input} text={text} onTextChange={setText} suggestions={suggestions}
+        onChoose={(suggestion) => search(suggestion.text)}
         aria-label="Search products, customers or an order number" aria-keyshortcuts="Control+K Meta+K"
-        placeholder="Search products, customers or an order like KD-12" maxLength={200} autoComplete="off" required />
+        placeholder="Search products, customers or an order like KD-12" maxLength={200} required />
       <kbd aria-hidden="true">Ctrl K</kbd>
       <button className="search-button" aria-label="Search">
         <Icon name="search" />

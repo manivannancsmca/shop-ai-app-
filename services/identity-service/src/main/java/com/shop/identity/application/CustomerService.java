@@ -5,17 +5,25 @@ import com.shop.identity.domain.Role;
 import com.shop.identity.domain.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 /** What an admin can do with customers: find, block and unblock them. Admins are not in this list. */
 @Service
 public class CustomerService {
 
     private static final Logger log = LoggerFactory.getLogger(CustomerService.class);
+    // Looking for a typing mistake must stay fast, also with very many customers
+    private static final int MAX_NAMES = 50_000;
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -25,12 +33,41 @@ public class CustomerService {
         this.refreshTokenRepository = refreshTokenRepository;
     }
 
-    /** Usually the newest account comes first. For the text, see CustomerFilter. */
-    public Page<User> search(String text, boolean onlyBlocked, ListOptions options, int page, int size) {
+    /**
+     * Usually the newest account comes first. For the text, see CustomerFilter.
+     * If nobody has this name, maybe there is a typing mistake. Then we search again with the closest names.
+     */
+    public CorrectedPage<User> search(String text, boolean onlyBlocked, ListOptions options, int page, int size) {
         Sort newestFirst = Sort.by("createdAt").descending().and(Sort.by("id"));
         Sort sort = options.toSort(newestFirst, "id", "fullName", "email", "createdAt");
-        return userRepository.findAll(CustomerFilter.of(text, onlyBlocked).and(options.onTheseDays("createdAt")),
-                PageRequest.of(page, size, sort));
+        PageRequest pageRequest = PageRequest.of(page, size, sort);
+        Specification<User> days = options.onTheseDays("createdAt");
+
+        Page<User> customers = userRepository.findAll(CustomerFilter.of(text, onlyBlocked).and(days), pageRequest);
+        if (customers.getTotalElements() > 0) {
+            return new CorrectedPage<>(customers, null);
+        }
+        String closestText = correctTypingMistakes(text);
+        Page<User> closest = userRepository.findAll(CustomerFilter.of(closestText, onlyBlocked).and(days), pageRequest);
+        return closest.getTotalElements() > 0
+                ? new CorrectedPage<>(closest, closestText)
+                : new CorrectedPage<>(customers, null);
+    }
+
+    /** "pirya sharma" becomes "priya sharma". A word that is in a name or an email, or that is close to nothing, stays. */
+    private String correctTypingMistakes(String text) {
+        List<String> words = new ArrayList<>(CustomerFilter.splitWords(text));
+        List<String> rightWords = words.stream()
+                .filter(word -> userRepository.exists(CustomerFilter.of(word, false)))
+                .toList();
+        words.replaceAll(word -> rightWords.contains(word) ? word : findClosestName(word, rightWords).orElse(word));
+        return String.join(" ", words);
+    }
+
+    private Optional<String> findClosestName(String word, List<String> rightWords) {
+        String firstLetter = word.substring(0, 1);
+        List<String> names = userRepository.findNamesWith(Role.CUSTOMER, firstLetter, Limit.of(MAX_NAMES));
+        return ClosestWord.find(word, names, rightWords);
     }
 
     public User getCustomer(String id) {

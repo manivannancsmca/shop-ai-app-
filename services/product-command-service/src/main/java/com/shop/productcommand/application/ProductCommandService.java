@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -129,14 +130,41 @@ public class ProductCommandService {
         return product;
     }
 
-    /** For the admin product list, see ProductFilter. A null status means all products. */
+    /**
+     * For the admin product list, see ProductFilter. A null status means all products.
+     * If nothing has these words, maybe there is a typing mistake. Then we search again with the closest words.
+     */
     @Transactional(readOnly = true)
-    public Page<Product> listProducts(String text, ProductStatus status, ListOptions options, int page, int size) {
+    public CorrectedPage<Product> listProducts(String text, ProductStatus status, ListOptions options, int page, int size) {
         Sort sort = options.toSort(Sort.by("id").descending(), "id", "name", "category.name", "price", "status");
         PageRequest pageRequest = PageRequest.of(page, size, sort);
         Page<Product> products = productRepository.findAll(ProductFilter.of(text, status), pageRequest);
+        String correctedText = null;
+        if (products.getTotalElements() == 0) {
+            String closestText = correctTypingMistakes(text);
+            Page<Product> closest = productRepository.findAll(ProductFilter.of(closestText, status), pageRequest);
+            if (closest.getTotalElements() > 0) {
+                products = closest;
+                correctedText = closestText;
+            }
+        }
         products.forEach(product -> product.getAttributes().size());
-        return products;
+        return new CorrectedPage<>(products, correctedText);
+    }
+
+    /** "fresh tomatto" becomes "fresh tomatoes". A word that is in a product, or that is close to nothing, stays. */
+    private String correctTypingMistakes(String text) {
+        List<String> words = new ArrayList<>(ProductFilter.splitWords(text));
+        List<String> rightWords = words.stream()
+                .filter(word -> productRepository.exists(ProductFilter.of(word, null)))
+                .toList();
+        if (rightWords.size() < words.size()) {
+            List<String> names = productRepository.findAllNames();
+            words.replaceAll(word -> rightWords.contains(word)
+                    ? word
+                    : ClosestWord.find(word, names, rightWords).orElse(word));
+        }
+        return String.join(" ", words);
     }
 
     public List<Category> listCategories() {

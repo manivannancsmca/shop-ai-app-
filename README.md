@@ -781,8 +781,8 @@ EmbeddingJob, every 5 seconds  <--> Ollama                best products first
 - **Honest answer.** When no product has the words, the answer has `onlySimilar: true`, and the website says
   "No product has these words. Maybe one of these is what you mean".
 - **Filters and pages** work as before, because Elasticsearch does everything in one query.
-- **Suggestions.** While you type, the website asks for up to 5 names. It waits until you stop for 200 milliseconds. The list
-  is a normal `<datalist>`, so the browser does the keys, the mouse and the screen reader.
+- **Suggestions.** While you type, the website asks for names. It waits until you stop for 200 milliseconds. See
+  "Suggestions while you type" in phase 32.
 - **"Ask Kadai"** uses the same search, so it finds more too.
 
 | What can go wrong | What happens |
@@ -1458,6 +1458,41 @@ missing. Try it: http://localhost:5173/search?q=choclate
 save the old products again. This needs no Kafka and no new vectors of the AI model.
 
 **Read the code in this order.** `ProductDocument`, `byWords` in `ProductSearchService`, and `NewFieldJob`.
+
+### Suggestions while you type
+
+The search box suggests product names, categories and brands, also for a word with a typing mistake:
+
+```
+you type "ban"      --> has something exactly these letters?  yes --> Fresh Bananas
+you type "bananna"  --> has something exactly these letters?  no
+                    --> is something close to these letters?  yes --> Fresh Bananas
+```
+
+**Why two steps?** If we always allow mistakes, "ban" also finds "bar". So a right word never gets wrong suggestions.
+
+**How does Elasticsearch find "tomatt"?** This word is wrong and not finished. The field `name.typing` has the type `search_as_you_type`. It
+saves all beginnings of each word: `t`, `to`, `tom`, `toma`, `tomat`... And "tomatt" is close to `tomat`. From 3 letters on, one mistake is allowed, from
+5 letters on two. The first letter must be right. A result with less than 60% of the best points is not shown: "panner" is close to "Paneer", but also a little to "Toilet Paper".
+
+**The page of the results** helps too. "ban" finds the bananas first, and "dairy" finds all products of this category. After a typing mistake, it asks "Did you mean ...?".
+
+**In the admin area,** the box at the top suggests products and customers, and "KD-12" opens the order. These lists are in MySQL, and MySQL cannot search for
+typing mistakes. So if a search finds nothing, `ClosestWord` compares the word with all names and we search again with the closest one. The answer says it in
+`correctedText`, and the page shows it. A model number, an email and an order number must be exact, because with one other digit it is something else.
+
+| Measured | Rows | Time for one search |
+|---|---|---|
+| Suggestions in the shop | 50,000 products | about 30 ms |
+| Admin: products with a typing mistake | 10,000 products | about 110 ms |
+| Admin: customers with a typing mistake | 100,000 customers | about 200 to 300 ms |
+
+**Only published products** are in the suggestions of the shop. Nobody can find out the name of a new product before it is in the shop.
+
+**One input for both.** `SuggestInput.jsx` is the list for the shop and the admin area: arrow keys, Enter, Escape, mouse and touch. It is not a `<datalist>`
+any more, because the browser hides all suggestions that do not have the typed letters. So it can never show a corrected word.
+
+**Read the code in this order.** `SuggestionService`, `SuggestInput.jsx`, `DidYouMean.jsx`, `listProducts` in `ProductCommandService`, and `ClosestWord`.
 
 ## Phase 33: a person checks some answers
 
@@ -2934,6 +2969,8 @@ You need Ollama (`scripts\start-ai.cmd`) and some published products with good d
 publish a product, it has its vector.
 
 1. Open http://localhost:5173 and type the first letters of a product in the search box. Choose a name with the arrow keys.
+   Then try typing mistakes: `bananna`, `choclate`, `mlik`. Write `tomatto` and press Enter: the page asks "Did you mean Fresh Tomatoes?".
+   As the admin, do the same in the box at the top, also with the name of a customer.
 2. Search for something that is not in the text of your product. For example: `something for my breakfast`.
 3. Search for one other word, for example `lemonade`. You may see the note about similar products.
 4. The plain JSON: http://localhost:8088/api/search/products?q=something%20for%20my%20breakfast and
@@ -3272,8 +3309,9 @@ It can be wrong if a question is not clear: "Who pays for the parcel?" got "You 
 
 The search by meaning works for English, and it needs good descriptions. It always has some wrong products at the end of the
 list, because "nearest" does not mean "right". After each change of a product, for example its price, it is found only by words
-for some seconds. If you change the embedding model, delete the index `products` and read all events again. The suggestions are
-only product names: no categories, and no help with typing mistakes. There is one instance of each service. With two of
+for some seconds. If you change the embedding model, delete the index `products` and read all events again. The suggestions
+do not know what other customers search for, and they do not find a word with a wrong first letter. In the admin area, only products and customers
+are found with a typing mistake. There is one instance of each service. With two of
 `product-query-service`, `synchronized` would not be enough.
 
 A coupon is for all products or for one category. There is none for two categories. It saves the name of the

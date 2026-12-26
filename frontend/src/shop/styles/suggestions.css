@@ -1,0 +1,23 @@
+/* The list under the search box, in the shop and in the admin area. See SuggestInput.jsx */
+.shop, .admin {
+  & :is(.search-box, .admin-search) { position: relative; }
+
+  & .suggestions { position: absolute; inset: calc(100% + var(--space-2)) 0 auto; z-index: 5; max-height: min(26rem, 60vh); margin: 0; padding: var(--space-2); overflow-y: auto; border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md); list-style: none; }
+  & .suggestions[hidden] { display: none; }
+  & .suggestions li { display: flex; align-items: center; gap: var(--space-3); min-height: 2.75rem; margin: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); color: var(--text); font-size: var(--text-md); cursor: pointer; }
+  & .suggestions li:hover { background: var(--surface-soft); }
+  & .suggestions li[aria-selected="true"] { background: var(--primary-light); }
+  & .suggestions .icon { flex: none; color: var(--text-secondary); }
+  & .suggestions span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  & .suggestions b { font-weight: var(--weight-heavy); }
+  & .suggestions small { flex: none; color: var(--text-secondary); font-size: var(--text-xs); }
+
+  & .did-you-mean { margin: 0 0 var(--space-4); font-size: var(--text-lg); }
+  & .did-you-mean a { font-weight: var(--weight-bold); }
+  & .found-corrected { margin: 0; padding: var(--space-3) var(--space-4) 0; }
+}
+
+/* On a phone, the search box of the admin area is narrow. So its list is as wide as the page */
+@media (max-width: 48rem) {
+  .admin .suggestions { position: fixed; inset: calc(var(--bar-height) + var(--space-1)) var(--space-3) auto; }
+}

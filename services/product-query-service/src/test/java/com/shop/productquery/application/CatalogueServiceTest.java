@@ -23,8 +23,9 @@ import static org.mockito.Mockito.when;
 class CatalogueServiceTest {
 
     private final ProductSearchService search = mock(ProductSearchService.class);
+    private final SuggestionService suggestions = mock(SuggestionService.class);
     private final BackupProductClient backup = mock(BackupProductClient.class);
-    private final CatalogueService service = new CatalogueService(search, backup);
+    private final CatalogueService service = new CatalogueService(search, suggestions, backup);
 
     @BeforeEach
     void elasticsearchIsDown() {

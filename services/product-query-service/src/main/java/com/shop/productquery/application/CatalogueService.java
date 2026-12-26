@@ -27,11 +27,14 @@ public class CatalogueService {
     private static final Duration PAUSE = Duration.ofSeconds(30);
 
     private final ProductSearchService searchService;
+    private final SuggestionService suggestionService;
     private final BackupProductClient backupClient;
     private volatile Instant pauseUntil = Instant.MIN; // volatile: all threads see the new value at once
 
-    public CatalogueService(ProductSearchService searchService, BackupProductClient backupClient) {
+    public CatalogueService(ProductSearchService searchService, SuggestionService suggestionService,
+                            BackupProductClient backupClient) {
         this.searchService = searchService;
+        this.suggestionService = suggestionService;
         this.backupClient = backupClient;
     }
 
@@ -49,8 +52,8 @@ public class CatalogueService {
     }
 
     /** Suggestions are only a small help, so without Elasticsearch there are none. */
-    public List<String> suggest(String text) {
-        return searchOrBackup(() -> searchService.suggest(text), List::of);
+    public List<Suggestion> suggest(String text) {
+        return searchOrBackup(() -> suggestionService.suggest(text), List::of);
     }
 
     private <T> T searchOrBackup(Supplier<T> search, Supplier<T> backup) {

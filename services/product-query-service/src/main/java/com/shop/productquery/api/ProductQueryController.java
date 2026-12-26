@@ -3,6 +3,7 @@ package com.shop.productquery.api;
 import com.shop.productquery.application.CataloguePage;
 import com.shop.productquery.application.CatalogueService;
 import com.shop.productquery.application.SortOption;
+import com.shop.productquery.application.Suggestion;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -44,9 +45,9 @@ public class ProductQueryController {
         return new SearchResponse(products, page, size, result.total(), result.onlySimilar(), result.limited());
     }
 
-    /** Names for the search box, while the customer is typing. */
+    /** Product names, categories and brands for the search box, while the customer is typing. */
     @GetMapping("/api/search/suggestions")
-    public List<String> suggest(@RequestParam @Size(max = 100) String q) {
+    public List<Suggestion> suggest(@RequestParam @Size(max = 100) String q) {
         return catalogueService.suggest(q);
     }
 }

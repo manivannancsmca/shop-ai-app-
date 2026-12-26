@@ -22,6 +22,8 @@ import java.util.Map;
  * name.words = the name again, but with full words. The "english" analyzer makes "chocol" from "chocolate", and
  * "choclat" from "choclate". These two are too different, so it could not find this typing mistake.
  *
+ * name.typing, brand.typing, category.typing = also with all beginnings of the words, for SuggestionService.
+ *
  * embedding is the meaning of the product as a list of 768 numbers. Products with a similar meaning have similar numbers.
  * FLAT = compare with every product. This is exact, and fast enough for some thousand products.
  *
@@ -33,11 +35,17 @@ public record ProductDocument(
         @Field(type = FieldType.Long) Long productVersion,
         @Field(type = FieldType.Keyword) String sku,
         @MultiField(mainField = @Field(type = FieldType.Text, analyzer = "english"),
-                otherFields = @InnerField(suffix = "words", type = FieldType.Text, analyzer = "standard"))
+                otherFields = {
+                        @InnerField(suffix = "words", type = FieldType.Text, analyzer = "standard"),
+                        @InnerField(suffix = "typing", type = FieldType.Search_As_You_Type)})
         String name,
         @Field(type = FieldType.Text, analyzer = "english") String description,
-        @Field(type = FieldType.Keyword) String brand,
-        @Field(type = FieldType.Keyword) String category,
+        @MultiField(mainField = @Field(type = FieldType.Keyword),
+                otherFields = @InnerField(suffix = "typing", type = FieldType.Search_As_You_Type))
+        String brand,
+        @MultiField(mainField = @Field(type = FieldType.Keyword),
+                otherFields = @InnerField(suffix = "typing", type = FieldType.Search_As_You_Type))
+        String category,
         @Field(type = FieldType.Scaled_Float, scalingFactor = 100) BigDecimal price,
         @Field(type = FieldType.Keyword) String currency,
         @Field(type = FieldType.Keyword) String status,

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { request } from "../../shared/httpClient.js";
+import { useDelayed } from "../../shared/useDelayed.js";
 
 /**
  * @param {URLSearchParams} params for example q=milk&sort=PRICE_LOW_TO_HIGH
@@ -15,8 +15,9 @@ export function useProductSearch(params) {
 }
 
 /**
- * Product names for the search box. If this does not work, there are only no suggestions.
+ * Product names, categories and brands for the search box. If this does not work, there are only no suggestions.
  * @param {string} typed what the customer has typed until now
+ * @returns {{type: "PRODUCT" | "CATEGORY" | "BRAND", text: string, corrected: boolean}[]} corrected: for a typing mistake
  */
 export function useSuggestions(typed) {
   const text = useDelayed(typed.trim());
@@ -29,16 +30,6 @@ export function useSuggestions(typed) {
     retry: false,
   });
   return text.length >= 2 ? (data ?? []) : [];
-}
-
-/** The value, but only after it did not change for 200 milliseconds. So we do not ask the server for every letter. */
-function useDelayed(value) {
-  const [delayed, setDelayed] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDelayed(value), 200);
-    return () => clearTimeout(timer);
-  }, [value]);
-  return delayed;
 }
 
 export function useProduct(id) {

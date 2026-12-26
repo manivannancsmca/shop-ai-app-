@@ -4,6 +4,7 @@ import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Operator;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch._types.query_dsl.QueryBuilders;
+import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
 import com.shop.productquery.domain.ProductDocument;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -27,7 +28,6 @@ import java.util.List;
 public class ProductSearchService {
 
     private static final String PUBLISHED = "PUBLISHED";
-    private static final int MAX_SUGGESTIONS = 5;
 
     // "mouse" or "Marlin One" is clear, words are enough. "Something for a student" needs the meaning.
     private static final int WORDS_OF_A_QUESTION = 3;
@@ -86,18 +86,6 @@ public class ProductSearchService {
         return new ProductSearchResult(byBoth, foundNothing && byBoth.getTotalHits() > 0);
     }
 
-    /** Product names for the search box. The last word can be incomplete: "marlin fl" finds "Marlin Flex 13". */
-    public List<String> suggest(String text) {
-        NativeQueryBuilder query = NativeQuery.builder()
-                .withQuery(q -> q.bool(b -> b
-                        .filter(f -> f.term(t -> t.field("status").value(PUBLISHED)))
-                        .must(m -> m.matchBoolPrefix(p -> p.field("name").query(text).operator(Operator.And)))));
-        return find(query, PageRequest.of(0, MAX_SUGGESTIONS)).stream()
-                .map(hit -> hit.getContent().name())
-                .distinct()
-                .toList();
-    }
-
     static boolean isQuestion(String text) {
         return text.split("\\s+").length >= WORDS_OF_A_QUESTION;
     }
@@ -139,6 +127,14 @@ public class ProductSearchService {
                         .fuzziness("AUTO"))) // allows small typing mistakes
                 // "choclate": only words with 6 letters or more may have a mistake. Otherwise "do" would find "Go"
                 .should(s -> s.match(m -> m.field("name.words").query(text).fuzziness("AUTO:6,20")))
+                // "ban": a word that is not finished finds bananas first, and only then "bar" as a typing mistake.
+                // "dairy": the name of a category or a brand finds its products
+                .should(s -> s.multiMatch(m -> m
+                        .query(text)
+                        .type(TextQueryType.BoolPrefix)
+                        .fields("name.typing", "category.typing", "brand.typing")
+                        .operator(Operator.And)
+                        .boost(10f)))
                 .should(s -> s.term(t -> t.field("sku").value(text).caseInsensitive(true).boost(20f)))
                 .should(s -> s.term(t -> t.field("brand").value(text).caseInsensitive(true).boost(5f)))
                 .minimumShouldMatch("1")));

@@ -12,6 +12,7 @@ import { useProductSearch, useStock } from "./catalogueHooks.js";
 import { CATEGORY_LOOKS } from "./categories.js";
 import { CategoryHero } from "./CategoryHero.jsx";
 import { CategoryList } from "./CategoryList.jsx";
+import { DidYouMean } from "./DidYouMean.jsx";
 import { ProductGrid } from "./ProductGrid.jsx";
 
 const PAGE_SIZE = 24; // full rows with 8, 6, 4, 3 or 2 products
@@ -85,6 +86,7 @@ export function SearchPage() {
             Our search has a problem at the moment, so you see a simple list. Search with one exact word, for example milk, or choose a category.
           </p>
         )}
+        {q && data && <DidYouMean key={q} text={q} />}
         {data?.onlySimilar && <p className="notice">No product has these words. Maybe one of these is what you mean:</p>}
         {data?.total === 0 && <EmptyState icon="search" text="We found nothing. Try other words or fewer filters." />}
         <div className="search-results" aria-busy={isPlaceholderData}>
