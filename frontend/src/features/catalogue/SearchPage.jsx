@@ -7,7 +7,11 @@ import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { Pagination } from "../../shop/Pagination.jsx";
+import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { useProductSearch, useStock } from "./catalogueHooks.js";
+import { CATEGORY_LOOKS } from "./categories.js";
+import { CategoryHero } from "./CategoryHero.jsx";
+import { CategoryList } from "./CategoryList.jsx";
 import { ProductGrid } from "./ProductGrid.jsx";
 
 const PAGE_SIZE = 24; // full rows with 8, 6, 4, 3 or 2 products
@@ -49,14 +53,17 @@ export function SearchPage() {
   }
 
   const title = q || category || "All products";
+  // Only a category without search words has its own look. Undefined for all other searches
+  const look = q ? undefined : CATEGORY_LOOKS[category];
   return (
-    <div className="search-layout">
+    <div className={look ? `search-layout category-page tone-${look.tone}` : "search-layout"}>
       <title>{`${title} | Kadai`}</title>
+      {look && <CategoryHero category={category} />}
       <Filters key={`${q}|${category}`} q={q} category={category} params={params} setFilter={setFilter} />
       <section>
         <div className="section-title">
           <div>
-            <h1>{title}</h1>
+            {!look && <h1>{title}</h1>}
             <p className="quiet" role="status">
               {data && `${data.total} ${data.total === 1 ? "product" : "products"}`}
             </p>
@@ -85,6 +92,12 @@ export function SearchPage() {
         </div>
         {data && <Pagination page={page} size={PAGE_SIZE} total={data.total} onChange={goToPage} />}
       </section>
+      {look && (data || error) && (
+        <section>
+          <SectionTitle title="Other categories" to="/search" linkText="All products" />
+          <CategoryList without={category} />
+        </section>
+      )}
     </div>
   );
 }
