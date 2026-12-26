@@ -1,21 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { Field } from "../../shared/Field.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
-import { useAdminChange, useAdminList } from "./adminHooks.js";
-import { Badge } from "./Badge.jsx";
+import { useAdminList } from "./adminHooks.js";
+import { ChangeStock } from "./ChangeStock.jsx";
 import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
-
-const REASONS = { NEW_DELIVERY: "New delivery", COUNT_CORRECTION: "Count correction", DAMAGED: "Damaged" };
-
-/** The server sets this reason, so it is not in the form. */
-const ALL_REASONS = { ...REASONS, CUSTOMER_RETURN: "Customer return" };
+import { SidePanel } from "./SidePanel.jsx";
+import { StockLevel } from "./StockLevel.jsx";
+import { ALL_REASONS } from "./stockTexts.js";
+import { useWaitingTabs } from "./waitingTabs.jsx";
 
 const TABS = [["", "All"], ["true", "Low or out of stock"]];
 
+/** On a big screen the page is as high as the window. Only the table and the recent changes scroll. */
 export function AdminStockPage() {
   const { params, text, page, size, change, clear } = useListAddress();
   const low = params.get("low") === "true" ? "true" : "";
@@ -24,6 +23,7 @@ export function AdminStockPage() {
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/stock", filter);
   const [chosen, setChosen] = useState(null);
   const [saved, setSaved] = useState("");
+  const tabs = useWaitingTabs(TABS, (tab) => `/admin/stock?low=${tab}`);
 
   function choose(item) {
     setSaved("");
@@ -31,51 +31,65 @@ export function AdminStockPage() {
   }
 
   return (
-    <>
+    <div className="list-page">
       <title>Stock | Kadai admin</title>
-      <h1>Stock</h1>
-      <p className="quiet">Reserved items belong to orders that are not shipped yet.</p>
-      <p role="status">{saved}</p>
-      <section className="card list-box">
-        <div className="list-tools">
-          <ListSearch name="Stock" placeholder="Name or model number" text={text}
-            onSearch={(q) => change({ q }, { replace: true })} />
-          <ListTabs tabs={TABS} chosen={low} onChoose={(tab) => change({ low: tab })} />
+      <div className="ai-head">
+        <div>
+          <h1>Stock</h1>
+          {!saved && <p className="quiet ai-note">Reserved items belong to orders that are not shipped yet.</p>}
+          <p className="ai-note saved-note" role="status">{saved}</p>
         </div>
-        <ErrorMessage error={error} />
-        <p className="visually-hidden" role="status">
-          {data && !isPlaceholderData && `${data.total} products found`}
-        </p>
-        {data?.stock.length > 0 && <StockRows stock={data.stock} isOld={isPlaceholderData} onChoose={choose} />}
-        {data?.stock.length === 0 && !isPlaceholderData && (
-          <div className="list-message">
-            <p>{text ? `We found no products for "${text}".` : "There are no products here."}</p>
-            {(text || low || params.has("page")) && (
-              <button className="button button-white" onClick={clear}>
-                Show all products
-              </button>
+        <ListSearch name="Stock" placeholder="Name or model number" text={text}
+          onSearch={(q) => change({ q }, { replace: true })} />
+      </div>
+      <div className="safety-layout with-side">
+        <div className="safety-main">
+          <section className="card list-box">
+            <div className="list-tools only-tabs">
+              <ListTabs tabs={tabs} chosen={low} onChoose={(tab) => change({ low: tab })} />
+            </div>
+            <ErrorMessage error={error} />
+            <p className="visually-hidden" role="status">
+              {data && !isPlaceholderData && `${data.total} products found`}
+            </p>
+            {data?.stock.length > 0 && (
+              <StockRows key={params.toString()} stock={data.stock} isOld={isPlaceholderData} onChoose={choose} />
             )}
-          </div>
-        )}
-        {data?.stock.length > 0 && (
-          <PageNumbers list={data} onPage={(number) => change({ page: number })}
-            onSize={(rows) => change({ size: rows })} />
-        )}
-      </section>
-      <RecentChanges />
-      {/* The number can change while the window is open, so we take the newest one from the list */}
+            {data?.stock.length === 0 && !isPlaceholderData && (
+              <div className="list-message">
+                <p>{text ? `We found no products for "${text}".` : "There are no products here."}</p>
+                {(text || low || params.has("page")) && (
+                  <button className="button button-white" onClick={clear}>
+                    Show all products
+                  </button>
+                )}
+              </div>
+            )}
+            {data?.stock.length > 0 && (
+              <PageNumbers list={data} onPage={(number) => change({ page: number })}
+                onSize={(rows) => change({ size: rows })} />
+            )}
+          </section>
+        </div>
+        <RecentChanges />
+      </div>
       {chosen && (
-        <ChangeWindow item={data?.stock.find((item) => item.productId === chosen.productId) ?? chosen}
-          onClose={() => setChosen(null)}
-          onSaved={(number) => setSaved(`Saved: ${chosen.name}, ${number > 0 ? "+" : ""}${number}.`)} />
+        <SidePanel label="Change stock" isNarrow onClosed={() => setChosen(null)}>
+          {(close) => (
+            // The number can change while the panel is open, so we take the newest one from the list
+            <ChangeStock item={data?.stock.find((item) => item.productId === chosen.productId) ?? chosen} close={close}
+              onSaved={(number) => setSaved(`Saved: ${chosen.name}, ${number > 0 ? "+" : ""}${number}.`)} />
+          )}
+        </SidePanel>
       )}
-    </>
+    </div>
   );
 }
 
 function StockRows({ stock, isOld, onChoose }) {
   return (
-    <div className="table-box row-list stock-list" aria-busy={isOld}>
+    // tabIndex: the keyboard can scroll the list
+    <div className="table-box row-list stock-list" tabIndex={0} role="group" aria-label="Stock" aria-busy={isOld}>
       <table>
         <thead>
           <tr>
@@ -88,7 +102,8 @@ function StockRows({ stock, isOld, onChoose }) {
         </thead>
         <tbody>
           {stock.map((item) => (
-            <tr key={item.productId}>
+            // The button covers the row, so only a title on the row can show a name that is cut
+            <tr key={item.productId} title={`${item.name}\n${item.sku}`}>
               <td>
                 <strong>{item.name}</strong>
                 <p className="quiet">{item.sku}</p>
@@ -111,69 +126,11 @@ function StockRows({ stock, isOld, onChoose }) {
   );
 }
 
-function StockLevel({ available }) {
-  if (available === 0) return <Badge tone="error">Out of stock</Badge>;
-  // The same number as LOW_STOCK in StockService.java
-  if (available < 5) return <Badge tone="warning">Low</Badge>;
-  return <Badge tone="success">In stock</Badge>;
-}
-
-/** <dialog> is a part of HTML. The browser keeps the focus inside, and Escape closes it. */
-function ChangeWindow({ item, onClose, onSaved }) {
-  const dialog = useRef(null);
-  const [number, setNumber] = useState(""); // a text, because the admin can be in the middle of typing "-2"
-  const change = Number(number);
-  const save = useAdminChange("POST", `/api/admin/stock/${item.productId}/adjustments`, () => {
-    onSaved(change);
-    dialog.current.close();
-  });
-
-  useEffect(() => {
-    if (!dialog.current.open) dialog.current.showModal();
-  }, []);
-
-  function submit(event) {
-    event.preventDefault();
-    save.mutate({ change, reason: new FormData(event.target).get("reason") });
-  }
-
-  return (
-    <dialog ref={dialog} aria-labelledby="change-title" onClose={onClose}>
-      <form onSubmit={submit}>
-        <h2 id="change-title">{item.name}</h2>
-        <p className="quiet">
-          {item.available} available, {item.reserved} reserved
-        </p>
-        <Field label="Add items, or remove with a minus" type="number" step="1" min={-item.available} max="100000"
-          placeholder="10 or -2" value={number} onChange={(event) => setNumber(event.target.value)} autoFocus />
-        <Field as="select" label="Reason" name="reason">
-          {Object.entries(REASONS).map(([reason, title]) => (
-            <option key={reason} value={reason}>
-              {title}
-            </option>
-          ))}
-        </Field>
-        <p>
-          Available after this change: <strong>{item.available + change}</strong>
-        </p>
-        <ErrorMessage error={save.error} />
-        <div className="dialog-buttons">
-          <button type="button" className="button button-white" onClick={() => dialog.current.close()}>
-            Cancel
-          </button>
-          <button className="button" disabled={save.isPending || change === 0}>
-            Save change
-          </button>
-        </div>
-      </form>
-    </dialog>
-  );
-}
-
 function RecentChanges() {
   const { data, error } = useAdminList("/api/admin/stock/movements");
   return (
-    <section className="card">
+    // tabIndex: the keyboard can scroll the changes
+    <section className="safety-side card stock-changes" tabIndex={0} aria-label="Recent changes">
       <h2>Recent changes</h2>
       <ErrorMessage error={error} />
       {data?.length === 0 && <p>There are no changes yet.</p>}

@@ -128,6 +128,18 @@
   & .side-panel::backdrop { animation: backdrop-in 0.3s ease-out; }
   & .side-panel.closing { animation: panel-out 0.2s ease-in forwards; animation-duration: 0.2s !important; }
   & .side-panel.closing::backdrop { opacity: 0; transition: opacity 0.2s; }
+  & .side-panel.narrow { width: min(29rem, 100%); }
+  & .stock-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4); }
+  & .stock-numbers > div { display: flex; flex-direction: column; justify-content: space-between; padding: var(--space-3); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface); }
+  & .stock-numbers .after { border-color: transparent; background: var(--primary-light); }
+  & .stock-numbers dt { color: var(--text-secondary); font-size: var(--text-xs); }
+  & .stock-numbers dd { margin: 0; font-size: 1.5rem; font-weight: var(--weight-bold); line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  & .saved-note { color: var(--primary-dark); font-weight: var(--weight-bold); }
+  & .stock-changes { align-self: start; padding: var(--space-4); }
+  & .stock-changes h2 { font-size: var(--text-md); }
+  & .stock-changes .message-list { border: 0; border-radius: 0; }
+  & .stock-changes .message-list li { padding: var(--space-2) 0; font-size: var(--text-sm); }
+  & .stock-changes .quiet { font-size: var(--text-xs); }
   & .panel, & .panel-form { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   & .panel-form { flex: 1; }
   & .panel-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border-light); background: var(--surface); }
@@ -489,6 +501,15 @@
     & td:first-child { width: 50%; max-width: 0; } /* this column gets the free space, and cuts long names */
     & .product-cell > div:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     & .picture { width: 2.25rem; padding: 0.15rem; border-radius: var(--radius-sm); }
+  }
+}
+/* Each product of the stock in one line */
+@media (width > 48rem) {
+  .admin .stock-list {
+    & table { min-width: 40rem; }
+    & td { white-space: nowrap; }
+    & td p { display: inline; margin-left: var(--space-2); }
+    & td:first-child { width: 60%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
 }
 /* An open return shows the whole reason, a finished one is one line */
