@@ -18,7 +18,7 @@ export function TestRunsPage() {
       <p className="quiet">
         We ask the assistant the same questions again and check the answers. Start it with scripts\run-ai-tests.cmd after
         every change of a prompt or of the model. With the word "all" behind it, it asks more questions. You get an email if
-        an area does not reach its target.
+        an area does not reach its target. The judge is a second AI model that reads the answers. It only gives you a hint.
       </p>
       <ListBox name="Test runs" total={runs?.length} error={error} address={address} emptyText="Nobody ran the tests yet.">
         <div className="table-box row-list run-list">
@@ -29,6 +29,7 @@ export function TestRunsPage() {
                 <th>Code version</th>
                 <th className="number">Passed</th>
                 <th className="number">Failed</th>
+                <th className="number">Judge: bad</th>
                 <th>Result</th>
               </tr>
             </thead>
@@ -41,6 +42,7 @@ export function TestRunsPage() {
                   <td>{run.codeVersion || "-"}</td>
                   <td className="number">{run.passed}</td>
                   <td className="number">{run.failed}</td>
+                  <td className="number">{run.judgedBad ?? "-"}</td>
                   <td>
                     <Badge tone={describeResult(run).tone}>{describeResult(run).text}</Badge>
                   </td>

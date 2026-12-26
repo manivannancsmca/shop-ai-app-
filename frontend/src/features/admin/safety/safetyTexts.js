@@ -37,6 +37,15 @@ export function describeResult({ failed, weakAreas }) {
   return { tone: "error", text: titles ? `Too many mistakes: ${titles.join(", ")}` : "Look at it" };
 }
 
+/** Failed tests first, then the answers that the judge did not like. */
+export function compareResults(a, b) {
+  return countProblems(b) - countProblems(a);
+}
+
+function countProblems({ problem, judgeVerdict }) {
+  return (problem ? 2 : 0) + (judgeVerdict === "BAD" ? 1 : 0);
+}
+
 /**
  * Counts the results of a test run for each area.
  * @param {{area: string, problem: string}[]} results

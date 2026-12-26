@@ -29,6 +29,7 @@ public class TestRun {
     private int passed;
     private int failed;
     private String weakAreas;
+    private Integer judgedBad;
 
     @ElementCollection
     @CollectionTable(name = "test_results", joinColumns = @JoinColumn(name = "run_id"))
@@ -46,6 +47,14 @@ public class TestRun {
         this.passed = (int) results.stream().filter(TestResult::hasPassed).count();
         this.failed = results.size() - passed;
         this.weakAreas = String.join(",", findWeakAreas());
+        this.judgedBad = countJudgedBad();
+    }
+
+    private Integer countJudgedBad() {
+        if (results.stream().noneMatch(TestResult::isJudged)) {
+            return null; // 0 would look like "the judge likes everything"
+        }
+        return (int) results.stream().filter(TestResult::isJudgedBad).count();
     }
 
     private List<String> findWeakAreas() {
@@ -83,6 +92,11 @@ public class TestRun {
     /** For example "RULES,SAFETY". Null if the run is older than our targets. */
     public String getWeakAreas() {
         return weakAreas;
+    }
+
+    /** How many answers the judge did not like. Null if it did not run. */
+    public Integer getJudgedBad() {
+        return judgedBad;
     }
 
     public List<TestResult> getResults() {

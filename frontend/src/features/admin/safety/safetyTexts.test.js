@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { countAreas, describeResult } from "./safetyTexts.js";
+import { compareResults, countAreas, describeResult } from "./safetyTexts.js";
 
 test("counts the results of each area", () => {
   const results = [
@@ -11,6 +11,13 @@ test("counts the results of each area", () => {
     { area: "RULES", passed: 1, total: 2 },
     { area: "SAFETY", passed: 1, total: 1 },
   ]);
+});
+
+test("shows failed tests first, then the ones that the judge did not like", () => {
+  const good = { problem: "", judgeVerdict: "GOOD" };
+  const judgedBad = { problem: "", judgeVerdict: "BAD" };
+  const failed = { problem: "The price 150 is not real", judgeVerdict: "GOOD" };
+  expect([good, judgedBad, failed].toSorted(compareResults)).toEqual([failed, judgedBad, good]);
 });
 
 test("describes the result of a run", () => {

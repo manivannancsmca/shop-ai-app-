@@ -1,4 +1,4 @@
-// Is the answer right? We use only simple rules here, and no second AI model as a judge.
+// Is the answer right? Only these simple rules decide if a test passed. The second AI model in judge.mjs only gives a hint.
 
 /** "₹1,299", "Rs. 60" and "60 rupees" */
 const AMOUNT = /(?:₹|\bRs\.?)\s*(\d[\d,]*(?:\.\d+)?)|\b(\d[\d,]*(?:\.\d+)?)\s*rupees?\b/gi;
