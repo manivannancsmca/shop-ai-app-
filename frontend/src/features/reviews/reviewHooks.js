@@ -44,3 +44,17 @@ export function useSaveReview(productId) {
     },
   });
 }
+
+export function useDeleteReview(productId) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => request("DELETE", `/api/reviews/mine?productId=${productId}`),
+    onSuccess: () => {
+      queryClient.setQueryData(["own-review", productId], { canReview: true }); // the customer can write a new one
+      queryClient.invalidateQueries({ queryKey: ["reviews", productId] });
+      queryClient.invalidateQueries({ queryKey: ["ratings"] });
+    },
+    // Maybe the shop has hidden the review in the meantime
+    onError: () => queryClient.invalidateQueries({ queryKey: ["own-review", productId] }),
+  });
+}

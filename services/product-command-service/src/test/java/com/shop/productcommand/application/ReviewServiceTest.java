@@ -71,6 +71,31 @@ class ReviewServiceTest {
     }
 
     @Test
+    void aCustomerCanDeleteTheOwnReview() {
+        Review review = new Review(PRODUCT, "customer-1", 5, "Great");
+        when(reviewRepository.findByProductIdAndCustomerId(1L, "customer-1")).thenReturn(Optional.of(review));
+
+        reviewService.deleteOwnReview("customer-1", 1L);
+
+        verify(reviewRepository).delete(review);
+        assertThrows(NotFoundException.class, () -> reviewService.deleteOwnReview("customer-2", 1L));
+    }
+
+    /** Otherwise the customer could delete it and write the same text again. */
+    @Test
+    void aHiddenReviewCannotBeDeleted() {
+        Review review = new Review(PRODUCT, "customer-1", 1, "Bad words");
+        review.hide();
+        when(reviewRepository.findByProductIdAndCustomerId(1L, "customer-1")).thenReturn(Optional.of(review));
+
+        BusinessRuleException error = assertThrows(BusinessRuleException.class,
+                () -> reviewService.deleteOwnReview("customer-1", 1L));
+
+        assertEquals("REVIEW_HIDDEN", error.getCode());
+        verify(reviewRepository, never()).delete(any(Review.class));
+    }
+
+    @Test
     void adminCannotChangeAnOldVersion() {
         Review review = new Review(PRODUCT, "customer-1", 1, "Text");
         ReflectionTestUtils.setField(review, "version", 3L); // normally the database sets this

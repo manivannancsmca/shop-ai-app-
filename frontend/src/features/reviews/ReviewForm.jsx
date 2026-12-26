@@ -1,12 +1,15 @@
+import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { Button } from "../../shop/Button.jsx";
-import { useOwnReview, useSaveReview } from "./reviewHooks.js";
+import { useDeleteReview, useOwnReview, useSaveReview } from "./reviewHooks.js";
 
-/** Writes a review, or changes the old one. Only for a customer who received the product. */
+/** Writes a review, changes the old one or deletes it. Only for a customer who received the product. */
 export function ReviewForm({ productId }) {
   const { data: ownReview } = useOwnReview(productId);
   const saveReview = useSaveReview(productId);
+  const deleteReview = useDeleteReview(productId);
+  const [formNumber, setFormNumber] = useState(1); // a new number makes a new, empty form
 
   if (!ownReview) {
     return null; // still loading, or the reviews do not work now
@@ -21,9 +24,16 @@ export function ReviewForm({ productId }) {
     saveReview.mutate({ rating: Number(form.get("rating")), text: form.get("text") });
   }
 
+  function askAndDelete() {
+    if (window.confirm("Delete your review? You cannot undo this.")) {
+      saveReview.reset(); // so "Your review is saved" disappears
+      deleteReview.mutate(undefined, { onSuccess: () => setFormNumber(formNumber + 1) });
+    }
+  }
+
   const fieldErrors = saveReview.error?.fieldErrors ?? {};
   return (
-    <form className="review-form" onSubmit={save}>
+    <form key={formNumber} className="review-form" onSubmit={save}>
       <h3>{ownReview.rating ? "Your review" : "Write a review"}</h3>
       {ownReview.status === "HIDDEN" && (
         <p className="notice">The shop has hidden your review. Other customers cannot see it.</p>
@@ -39,8 +49,13 @@ export function ReviewForm({ productId }) {
       <Field as="textarea" label="What do you think about it?" name="text" rows={4} maxLength={2000}
         defaultValue={ownReview.text ?? ""} error={fieldErrors.text} />
       <p className="quiet">Everybody can read it. We do not show your name, so please write no personal data.</p>
-      <ErrorMessage error={saveReview.error} />
-      <Button disabled={saveReview.isPending}>{ownReview.rating ? "Save changes" : "Send review"}</Button>
+      <ErrorMessage error={saveReview.error ?? deleteReview.error} />
+      <Button disabled={saveReview.isPending}>{ownReview.rating ? "Save changes" : "Send review"}</Button>{" "}
+      {ownReview.status === "VISIBLE" && (
+        <button type="button" className="link-button" disabled={deleteReview.isPending} onClick={askAndDelete}>
+          Delete my review
+        </button>
+      )}
       <p role="status">{saveReview.isSuccess && "Thank you. Your review is saved."}</p>
     </form>
   );

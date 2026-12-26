@@ -82,6 +82,19 @@ public class ReviewService {
         return review;
     }
 
+    /** After this the customer can write a new one. That is why a hidden review stays: a copy of it would be visible. */
+    @Transactional
+    public void deleteOwnReview(String customerId, Long productId) {
+        Review review = findOwnReview(customerId, productId)
+                .orElseThrow(() -> new NotFoundException("You have no review for product " + productId + "."));
+        if (review.getStatus() == ReviewStatus.HIDDEN) {
+            throw new BusinessRuleException("REVIEW_HIDDEN",
+                    "The shop has hidden this review, so you cannot delete it. Other customers cannot see it.");
+        }
+        reviewFinder.updateReview(review.getId(), new byte[0]); // no text, so its words leave the search too
+        reviewRepository.delete(review);
+    }
+
     public Optional<Review> findOwnReview(String customerId, Long productId) {
         return reviewRepository.findByProductIdAndCustomerId(productId, customerId);
     }

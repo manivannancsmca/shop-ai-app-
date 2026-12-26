@@ -1806,6 +1806,18 @@ Nothing gets lost: "Behind the scenes" on the admin page of the order still show
 
 **Read the code in this order.** `ReturnController`, `ReturnService` and `OrderReturn` in `order-service`, then `NotificationService`. On the website: `Returns.jsx`.
 
+## Phase 47: a customer deletes a review
+
+The product page has the link **Delete my review** below the form. The review disappears, and the stars of the product change at once, because `product-command-service` counts the
+reviews in each request.
+
+- **Only the own review.** The address is `DELETE /api/reviews/mine?productId=1`. It has no review id, and the customer id comes from the token. So nobody can delete the review of another person.
+- **A hidden review stays.** If the shop has hidden a review, the customer could delete it and send the same text again. Then everybody would see it. So this is not possible (`REVIEW_HIDDEN`).
+- **No event.** The reviews are only in `product-command-service`. Ask Kadai asks it for the reviews each time, so there is no copy that we must delete.
+- **After the deletion** the customer can write a new review, because `verified_purchases` still knows that the product arrived.
+
+**Read the code in this order.** `ReviewController` and `ReviewService` in `product-command-service`, then `ReviewForm.jsx` and `reviewHooks.js` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2439,6 +2451,7 @@ You need a customer with a paid order, see "Try it: the website".
 5. In the admin area, open **Reviews** and click **Hide**. Load the product page again: the review is gone.
    The customer who wrote it sees a note.
 6. Change the review as the customer. It stays hidden, until the admin clicks **Show**.
+7. After that, click **Delete my review** as the customer. The review is gone, the stars change, and the form is empty again.
 
 To see the plain JSON: http://localhost:8088/api/reviews?productId=1. In Swagger, the reviews are in `products-admin`.
 
@@ -2653,7 +2666,7 @@ English. We cannot find names in a text, so a name can stay there until the text
 Help documents are only text: no PDF files and no pictures. Nobody checks them for secret or personal data, so read them
 before you publish. The search works for English. The search in a knowledge graph is not built yet.
 
-Reviews show the text "Verified buyer" and no name. They have no photos, and a customer cannot delete a review. The search
+Reviews show the text "Verified buyer" and no name. They have no photos, and a customer cannot delete a review that the shop has hidden. The search
 cannot sort by stars. Ask Kadai reads only the 10 newest reviews of a product, and its filter knows only English.
 
 The saga history starts with phase 24, so older orders have no events there. It shows only the events between the services, not the emails and
