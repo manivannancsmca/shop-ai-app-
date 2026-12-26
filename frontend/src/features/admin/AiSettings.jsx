@@ -9,17 +9,20 @@ const SWITCHES = {
   buyingOn: "It can prepare an order",
 };
 
-const NUMBERS = {
-  tokensPerCustomer: { label: "Tokens for each customer and day", min: 1000, max: 10000000, step: 1 },
-  moneyPerDay: { label: "Money for one day in rupees, all customers together", min: 1, max: 1000000, step: 0.01 },
-  inputPrice: { label: "Price for reading 1 million tokens, in rupees", min: 0, max: 1000000, step: 0.01 },
-  outputPrice: { label: "Price for writing 1 million tokens, in rupees", min: 0, max: 1000000, step: 0.01 },
+const LIMITS = {
+  tokensPerCustomer: { label: "Tokens per customer", min: 1000, max: 10000000, step: 1 },
+  moneyPerDay: { label: "Money in ₹, in total", min: 1, max: 1000000, step: 0.01 },
+};
+
+const PRICES = {
+  inputPrice: { label: "Reading, in ₹", min: 0, max: 1000000, step: 0.01 },
+  outputPrice: { label: "Writing, in ₹", min: 0, max: 1000000, step: 0.01 },
 };
 
 export function AiSettings() {
   const { data, error } = useAiSettings();
   return (
-    <section>
+    <section className="card ai-settings">
       <h2>Settings</h2>
       <ErrorMessage error={error} />
       {data && <SettingsForm settings={data} />}
@@ -38,7 +41,7 @@ function SettingsForm({ settings }) {
     for (const name of Object.keys(SWITCHES)) {
       change[name] = form.has(name); // the browser does not send a checkbox that is off
     }
-    for (const name of Object.keys(NUMBERS)) {
+    for (const name of Object.keys({ ...LIMITS, ...PRICES })) {
       change[name] = Number(form.get(name));
     }
     save.mutate(change);
@@ -46,7 +49,7 @@ function SettingsForm({ settings }) {
 
   return (
     // After a new input, the text "Saved" is not true any more
-    <form className="admin-form" onSubmit={submit} onChange={() => save.reset()}>
+    <form onSubmit={submit} onChange={() => save.reset()}>
       <div className="switches">
         {Object.entries(SWITCHES).map(([name, title]) => (
           <label key={name}>
@@ -55,13 +58,9 @@ function SettingsForm({ settings }) {
           </label>
         ))}
       </div>
-      <div className="address-fields">
-        {Object.entries(NUMBERS).map(([name, { label, ...limits }]) => (
-          <Field key={name} type="number" name={name} label={label} defaultValue={settings[name]} {...limits}
-            error={save.error?.fieldErrors?.[name]} />
-        ))}
-      </div>
-      <p className="quiet">
+      <NumberFields title="Limits for one day" fields={LIMITS} settings={settings} errors={save.error?.fieldErrors} />
+      <NumberFields title="Price for 1 million tokens" fields={PRICES} settings={settings} errors={save.error?.fieldErrors} />
+      <p className="quiet ai-note">
         Our model runs on our own computer, so the prices are 0. With a paid model, copy the prices from its price list. A new
         price counts only for new answers.
       </p>
@@ -78,5 +77,19 @@ function SettingsForm({ settings }) {
         Save settings
       </button>
     </form>
+  );
+}
+
+function NumberFields({ title, fields, settings, errors }) {
+  return (
+    <fieldset>
+      <legend>{title}</legend>
+      <div className="ai-fields">
+        {Object.entries(fields).map(([name, { label, ...limits }]) => (
+          <Field key={name} type="number" name={name} label={label} defaultValue={settings[name]} {...limits}
+            error={errors?.[name]} />
+        ))}
+      </div>
+    </fieldset>
   );
 }

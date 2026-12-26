@@ -165,9 +165,61 @@
   & .two-cards > * { margin: 0; }
 
   /* AI assistant */
-  & .money-today strong { font-size: 1.75rem; }
-  & .money-today progress { width: 100%; height: 0.75rem; }
-  & .money-today > .notice, & .money-today > .error-message { margin: var(--space-4) 0 0; }
+  & .ai-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
+  & .ai-head h1 { margin: 0; }
+  & .ai-head .segments { margin-left: auto; }
+  & .segments { max-width: 100%; padding: 3px; border-radius: var(--radius-md); background: var(--surface-mint); }
+  & .segments .list-tabs { margin: 0; }
+  & .segments .list-tabs button { padding: var(--space-1) var(--space-3); border: 0; border-radius: 7px; line-height: 1.6; }
+  & .segments .list-tabs [aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow-sm); }
+  & .ai-warning { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); }
+  & .ai-layout { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; gap: var(--space-4); }
+  & .ai-layout .card { margin: 0; padding: var(--space-4); }
+  & .ai-usage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); transition: opacity 0.15s; }
+  & .ai-usage[aria-busy="true"] { opacity: 0.55; }
+  & .ai-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+  & .ai-stats h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-1); color: var(--text-secondary); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+  & .ai-stats .icon { color: var(--primary); }
+  & .ai-stats strong { font-size: 1.5rem; line-height: 1.3; }
+  & .ai-stats p { margin: 0; font-size: var(--text-xs); }
+  & .ai-stats progress { display: block; width: 100%; height: 0.4rem; margin: var(--space-1) 0; }
+  & .ai-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-3); }
+  & .ai-card-head h2 { margin: 0; }
+  & .ai-note { margin: 0; font-size: var(--text-xs); }
+
+  /* The chart: the lines are behind, the columns are above them. Both have the same height */
+  & .ai-chart { --plot: 7.5rem; position: relative; margin-left: 3rem; padding: 0.5rem 0 1.6rem; }
+  & .ai-chart-lines { position: absolute; inset: 0.5rem 0 auto; display: flex; flex-direction: column; justify-content: space-between; height: var(--plot); }
+  & .ai-chart-lines span { position: relative; height: 0; border-top: 1px solid var(--border-light); color: var(--text-secondary); font-size: 0.75rem; line-height: 0; text-indent: -3rem; font-variant-numeric: tabular-nums; }
+  & .ai-columns { position: relative; display: flex; height: var(--plot); }
+  & .ai-column { position: relative; flex: 1; display: flex; align-items: end; justify-content: center; padding: 0 1px; }
+  & .ai-column.selected { background: rgb(5 52 32 / 0.06); }
+  & .ai-column-bar { width: 100%; max-width: 1.5rem; border-radius: 4px 4px 0 0; background: var(--primary); }
+  & .ai-column-day { position: absolute; top: calc(100% + 0.3rem); left: 50%; translate: -50% 0; color: var(--text-secondary); font-size: 0.75rem; white-space: nowrap; }
+  & .ai-chart .chart-tip { z-index: 1; }
+
+  & .ai-table-card { overflow: hidden; }
+  & .card.ai-table-card > .table-box { max-height: 15rem; margin: 0 calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); }
+  & .ai-table-card :is(th, td) { padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
+  & .ai-table-card thead th { z-index: 1; }
+  & .ai-table-card :is(th, td):first-child { padding-left: var(--space-4); }
+  & .ai-table-card :is(th, td):last-child { padding-right: var(--space-4); }
+  & .ai-name { white-space: nowrap; }
+  & .ai-id { overflow-wrap: anywhere; }
+  & .ai-share { display: grid; grid-template-columns: minmax(3rem, 5rem) 2.5rem; align-items: center; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+
+  & .ai-settings > h2 { margin: 0; }
+  & .ai-settings .switches { margin-bottom: var(--space-3); }
+  & .ai-settings .switches label { padding: var(--space-2) 0; font-size: var(--text-sm); }
+  & .ai-settings legend { margin-bottom: var(--space-1); padding: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); }
+  & .ai-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
+  & .ai-fields .field { margin: 0; }
+  & .ai-fields .error-text { font-size: var(--text-xs); }
+  & .ai-fields label { margin: 0 0 var(--space-1); color: var(--text-secondary); font-size: var(--text-xs); font-weight: 400; }
+  & .ai-fields input { min-height: 2.5rem; padding: var(--space-1) var(--space-3); }
+  & .ai-settings form > :is(.button, .error-message, p) { margin: var(--space-3) 0 0; }
+  & .ai-settings form > .ai-note { margin: 0; }
+  & .ai-settings form > .button { width: 100%; }
   & .switches { margin-bottom: var(--space-5); }
   & .switches label { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: 1px solid var(--border-light); font-weight: var(--weight-medium); cursor: pointer; }
   & .switches input { flex: none; appearance: none; width: 2.75rem; height: 1.5rem; margin: 0; padding: 3px; border-radius: var(--radius-round); background: var(--border-input); cursor: pointer; transition: background-color 0.15s; }
@@ -190,7 +242,6 @@
   & tfoot :is(th, td) { border-top: 2px solid var(--border-light); border-bottom: 0; color: var(--text); font-weight: var(--weight-bold); }
   & th.number, & .number { text-align: right; font-variant-numeric: tabular-nums; }
   & .badge { white-space: nowrap; }
-  & .usage-table { margin-bottom: var(--space-5); }
   & .low { color: var(--error); font-weight: var(--weight-bold); }
   & .scroll-table td:not(:first-child), & .days { white-space: nowrap; }
   & .card > .table-box { margin-bottom: 0; margin-inline: calc(-1 * var(--space-5)); border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
@@ -291,7 +342,7 @@
 
 @media (max-width: 80rem) {
   .admin {
-    & .tiles, & .stat-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .tiles, & .stat-cards, & .ai-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 }
 
@@ -347,6 +398,7 @@
     & .admin-content { padding-inline: var(--space-4); }
     & .bar-menu { right: var(--space-4); }
     & .dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .ai-layout { grid-template-columns: minmax(0, 1fr); }
   }
 }
 
