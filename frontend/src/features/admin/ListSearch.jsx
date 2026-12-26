@@ -9,6 +9,7 @@ import { Icon } from "../../shop/Icon.jsx";
  */
 export function ListSearch({ name, placeholder, text, onSearch, onEnter }) {
   const timer = useRef(null);
+  const input = useRef(null);
   const [typed, setTyped] = useState(text);
   const [lastText, setLastText] = useState(text);
 
@@ -26,6 +27,13 @@ export function ListSearch({ name, placeholder, text, onSearch, onEnter }) {
     timer.current = setTimeout(() => onSearch(value.trim()), 250);
   }
 
+  function clear() {
+    clearTimeout(timer.current);
+    setTyped("");
+    onSearch("");
+    input.current.focus(); // the button goes away
+  }
+
   function submit(event) {
     event.preventDefault();
     clearTimeout(timer.current);
@@ -37,8 +45,13 @@ export function ListSearch({ name, placeholder, text, onSearch, onEnter }) {
   return (
     <form className="list-search" role="search" aria-label={name} onSubmit={submit}>
       <Icon name="search" />
-      <input type="search" value={typed} onChange={type} maxLength={100} autoComplete="off"
+      <input ref={input} type="search" value={typed} onChange={type} maxLength={100} autoComplete="off"
         aria-label={`Search ${name.toLowerCase()}`} placeholder={placeholder} />
+      {typed && (
+        <button type="button" className="clear-button" aria-label="Clear the search" onClick={clear}>
+          <Icon name="close" />
+        </button>
+      )}
     </form>
   );
 }

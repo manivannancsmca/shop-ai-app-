@@ -79,9 +79,15 @@
   /* The order list: search and tabs, the table, and the pages, in one box */
   & .list-box { padding: 0; overflow: hidden; }
   & .list-tools { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-5) 0; border-bottom: 1px solid var(--border-light); }
-  & .list-search { display: flex; align-items: center; gap: var(--space-3); height: 2.9rem; padding: 0 var(--space-4); border: 1px solid var(--border-input); border-radius: var(--radius-md); background: var(--surface-soft); color: var(--text-secondary); }
+  /* The search of a list: a round white box with a green circle for the icon */
+  & .list-search { display: flex; align-items: center; gap: var(--space-3); height: 2.9rem; padding: 0 0.4rem; border: 1px solid var(--border-input); border-radius: var(--radius-round); background: var(--surface); box-shadow: var(--shadow-sm); color: var(--text-secondary); transition: border-color 0.15s, box-shadow 0.15s; }
   & .list-search:hover { border-color: var(--primary); }
-  & .list-search:focus-within { border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 4px var(--primary-light); }
+  & .list-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); }
+  & .list-search > .icon { flex: none; box-sizing: border-box; width: 2rem; height: 2rem; padding: 0.45rem; border-radius: 50%; background: var(--primary-light); color: var(--primary-dark); transition: background 0.15s, color 0.15s; }
+  & .list-search:focus-within > .icon { background: var(--primary); color: var(--text-on-dark); }
+  & .list-search input::-webkit-search-cancel-button { display: none; } /* we have our own button */
+  & .clear-button { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); font-size: 1.05rem; cursor: pointer; }
+  & .clear-button:hover { background: var(--primary-light); color: var(--primary-dark); }
   & .list-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: var(--text); text-overflow: ellipsis; }
   & .list-search input:focus-visible { outline: none; box-shadow: none; } /* the box around it shows the focus */
   & .list-tabs { display: flex; gap: var(--space-1); margin-inline: calc(-1 * var(--space-2)); overflow-x: auto; scrollbar-width: none; }
@@ -101,7 +107,7 @@
   & .order-list td:first-child { white-space: nowrap; }
   & .order-list .products { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* A list page: the search is next to the title, and the rows are low */
-  & .list-page .ai-head .list-search { flex: 1; max-width: 36rem; height: 2.75rem; margin: 0 0 0 auto; background: var(--surface); }
+  & .list-page .ai-head .list-search { flex: 1; max-width: 36rem; height: 2.75rem; margin: 0 0 0 auto; }
   & .list-page .list-tools { padding: var(--space-2) var(--space-4) 0; }
   & .list-page .list-tabs button { padding-inline: var(--space-2); }
   & .list-page .list-foot { padding: var(--space-2) var(--space-4); }
@@ -442,6 +448,17 @@
   }
   .admin .order-list .products { display: inline-block; max-width: 11rem; vertical-align: bottom; }
 }
+/* Each product in one line, with a small picture */
+@media (width > 48rem) {
+  .admin .product-list {
+    & table { min-width: 62rem; }
+    & td { padding-block: 0.35rem; white-space: nowrap; }
+    & td p { display: inline; margin-left: var(--space-1); }
+    & td:first-child { width: 50%; max-width: 0; } /* this column gets the free space, and cuts long names */
+    & .product-cell > div:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    & .picture { width: 2.25rem; padding: 0.15rem; border-radius: var(--radius-sm); }
+  }
+}
 /* An open return shows the whole reason, a finished one is one line */
 @media (width > 48rem) {
   .admin .return-list {
@@ -548,7 +565,8 @@
     & .list-box { padding: 0; }
     & .safety .row-list table { min-width: 0; }
     & .list-tools { padding: var(--space-3) var(--space-4) 0; }
-    & .list-page .ai-head .list-search { flex-basis: 100%; }
+    & .list-page .ai-head .list-search { order: 1; flex-basis: 100%; }
+    & .list-page .ai-head > .button { margin-left: auto; }
     & .list-foot { justify-content: center; }
     /* A phone shows each row as a small card */
     & .row-list :is(table, tbody) { display: block; min-width: 0; }

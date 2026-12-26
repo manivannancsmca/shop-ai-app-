@@ -10,35 +10,41 @@ import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
 import { ProductStock } from "./ProductStock.jsx";
 import { PRODUCT_STATUS_TITLES, PRODUCT_STATUS_TONES } from "./productTexts.js";
+import { useWaitingTabs } from "./waitingTabs.jsx";
 
 const TABS = [["", "All"], ...Object.entries(PRODUCT_STATUS_TITLES)];
 
+/** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminProductsPage() {
   const { params, text, status, page, size, change, clear } = useListAddress();
   const filter = new URLSearchParams({ q: text, page, size });
   if (status) filter.set("status", status);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/products", filter);
 
+  const tabs = useWaitingTabs(TABS, (tab) => `/admin/products?status=${tab}`);
+
   return (
-    <>
+    <div className="list-page">
       <title>Products | Kadai admin</title>
-      <div className="section-title">
+      <div className="ai-head">
         <h1>Products</h1>
+        <ListSearch name="Products" placeholder="Name, model number, brand or category" text={text}
+          onSearch={(q) => change({ q }, { replace: true })} />
         <Link className="button" to="/admin/products/new">
           Add product
         </Link>
       </div>
       <section className="card list-box">
-        <div className="list-tools">
-          <ListSearch name="Products" placeholder="Name, model number, brand or category" text={text}
-            onSearch={(q) => change({ q }, { replace: true })} />
-          <ListTabs tabs={TABS} chosen={status} onChoose={(tab) => change({ status: tab })} />
+        <div className="list-tools only-tabs">
+          <ListTabs tabs={tabs} chosen={status} onChoose={(tab) => change({ status: tab })} />
         </div>
         <ErrorMessage error={error} />
         <p className="visually-hidden" role="status">
           {data && !isPlaceholderData && `${data.total} products found`}
         </p>
-        {data?.products.length > 0 && <ProductRows products={data.products} isOld={isPlaceholderData} />}
+        {data?.products.length > 0 && (
+          <ProductRows key={params.toString()} products={data.products} isOld={isPlaceholderData} />
+        )}
         {data?.products.length === 0 && !isPlaceholderData && (
           <div className="list-message">
             <p>{text ? `We found no products for "${text}".` : "There are no products here."}</p>
@@ -54,7 +60,7 @@ export function AdminProductsPage() {
             onSize={(rows) => change({ size: rows })} />
         )}
       </section>
-    </>
+    </div>
   );
 }
 
@@ -66,7 +72,8 @@ function ProductRows({ products, isOld }) {
   return (
     <>
       <ErrorMessage error={error} />
-      <div className="table-box row-list product-list" aria-busy={isOld}>
+      {/* tabIndex: the keyboard can scroll the list */}
+      <div className="table-box row-list product-list" tabIndex={0} role="group" aria-label="Products" aria-busy={isOld}>
         <table>
           <thead>
             <tr>
@@ -80,7 +87,8 @@ function ProductRows({ products, isOld }) {
           </thead>
           <tbody>
             {products.map((product) => (
-              <tr key={product.id}>
+              // The link covers the row, so only a title on the row can show the texts that are cut
+              <tr key={product.id} title={`${product.name}\n${product.sku}, ${product.brand}`}>
                 <td>
                   <div className="product-cell">
                     <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
