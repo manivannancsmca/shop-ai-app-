@@ -65,6 +65,11 @@ export function SearchPage() {
         </div>
         <ErrorMessage error={error} />
         {!data && !error && <Loading />}
+        {data?.limited && (
+          <p className="notice">
+            Our search has a problem at the moment, so you see a simple list. Search with one exact word, for example milk, or choose a category.
+          </p>
+        )}
         {data?.onlySimilar && <p className="notice">No product has these words. Maybe one of these is what you mean:</p>}
         {data?.total === 0 && <EmptyState icon="search" text="We found nothing. Try other words or fewer filters." />}
         <ProductGrid products={data?.products ?? []} stock={stock} />

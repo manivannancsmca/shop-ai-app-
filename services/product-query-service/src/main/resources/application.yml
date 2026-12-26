@@ -7,8 +7,9 @@ spring:
     name: product-query-service
   elasticsearch:
     uris: http://localhost:9200
+    connection-timeout: 1s   # see also ElasticsearchConfig
   http:
-    clients:   # for Ollama. A customer should not wait long, because the search by words works without it
+    clients:   # for Ollama and product-command-service. A customer should not wait long
       connect-timeout: 500ms
       read-timeout: 2s
   ai:
@@ -29,6 +30,11 @@ spring:
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
     producer:   # only used to send broken messages to the dead-letter topic
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+
+# Has the product list from MySQL. We ask it only when Elasticsearch is down
+services:
+  product:
+    url: http://localhost:8101
 
 # Where the Avro schemas are stored
 schema-registry:

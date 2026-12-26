@@ -1,0 +1,95 @@
+package com.shop.productquery.application;
+
+import com.shop.productquery.domain.ProductDocument;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * Asks Elasticsearch first. If it does not answer, we use the simple list from MySQL.
+ * A customer can still find milk and buy it, only the search is not so clever.
+ *
+ * After an error we do not ask Elasticsearch for 30 seconds, so not every customer has to wait
+ * for the same error. TextEmbedder does the same for the AI model.
+ */
+@Service
+public class CatalogueService {
+
+    private static final Logger log = LoggerFactory.getLogger(CatalogueService.class);
+    private static final Duration PAUSE = Duration.ofSeconds(30);
+
+    private final ProductSearchService searchService;
+    private final BackupProductClient backupClient;
+    private volatile Instant pauseUntil = Instant.MIN; // volatile: all threads see the new value at once
+
+    public CatalogueService(ProductSearchService searchService, BackupProductClient backupClient) {
+        this.searchService = searchService;
+        this.backupClient = backupClient;
+    }
+
+    public ProductDocument getProduct(Long id) {
+        return searchOrBackup(
+                () -> searchService.getProduct(id),
+                () -> backupClient.get(id).toDocument());
+    }
+
+    public CataloguePage search(String text, String category, List<String> brands,
+                                BigDecimal maxPrice, SortOption sort, int page, int size) {
+        return searchOrBackup(
+                () -> toPage(searchService.search(text, category, brands, maxPrice, sort, page, size)),
+                () -> searchBackup(text, category, brands, maxPrice, sort, page, size));
+    }
+
+    /** Suggestions are only a small help, so without Elasticsearch there are none. */
+    public List<String> suggest(String text) {
+        return searchOrBackup(() -> searchService.suggest(text), List::of);
+    }
+
+    private <T> T searchOrBackup(Supplier<T> search, Supplier<T> backup) {
+        if (Instant.now().isBefore(pauseUntil)) {
+            return backup.get();
+        }
+        try {
+            return search.get();
+        } catch (DataAccessException exception) {
+            pauseUntil = Instant.now().plus(PAUSE);
+            log.warn("No search for {} seconds, we use the list from MySQL. Is Elasticsearch running? Problem: {}",
+                    PAUSE.toSeconds(), exception.getMessage());
+            return backup.get();
+        }
+    }
+
+    private CataloguePage toPage(ProductSearchResult result) {
+        List<ProductDocument> products = result.hits().stream().map(hit -> hit.getContent()).toList();
+        return new CataloguePage(products, result.hits().getTotalHits(), result.onlySimilar(), false);
+    }
+
+    /** The list is short, so we can do the other filters and the pages here. */
+    private CataloguePage searchBackup(String text, String category, List<String> brands,
+                                       BigDecimal maxPrice, SortOption sort, int page, int size) {
+        List<ProductDocument> found = backupClient.find(text, category).stream()
+                .map(BackupProduct::toDocument)
+                .filter(product -> brands == null || brands.isEmpty() || brands.contains(product.brand()))
+                .filter(product -> maxPrice == null || product.price().compareTo(maxPrice) <= 0)
+                .sorted(toComparator(sort))
+                .toList();
+        List<ProductDocument> onePage = found.stream().skip((long) page * size).limit(size).toList();
+        return new CataloguePage(onePage, found.size(), false, true);
+    }
+
+    private Comparator<ProductDocument> toComparator(SortOption sort) {
+        return switch (sort) {
+            case BEST_MATCH -> Comparator.comparing(ProductDocument::name);
+            case PRICE_LOW_TO_HIGH -> Comparator.comparing(ProductDocument::price);
+            case PRICE_HIGH_TO_LOW -> Comparator.comparing(ProductDocument::price).reversed();
+        };
+    }
+}

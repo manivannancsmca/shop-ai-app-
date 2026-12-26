@@ -1617,6 +1617,35 @@ the running shop has a problem. `scripts/check-schemas.mjs` finds it. If a new s
 
 **Read the code in this order.** `.github/workflows/tests.yml`, then `scripts/check-schemas.mjs`.
 
+## Phase 40: the shop works without Elasticsearch
+
+Elasticsearch finds products, but it is not where they are stored. That is MySQL. So if Elasticsearch stops, customers should still see products and buy them.
+
+```
+website --> product-query-service --> Elasticsearch          the normal way
+                    |
+                    `-- no answer --> product-command-service --> MySQL: at most 100 products, sorted by name
+```
+
+**What still works?** The start page, the categories, the filters, the product page, the cart and the checkout. The search finds only names that have exactly the letters of the customer:
+"milk" works, "mlik" does not. There are no suggestions in the search box. The page says this openly, so the customer does not think that we sell only a few things.
+
+**Why does the customer not wait every time?** After an error, `CatalogueService` does not ask Elasticsearch for 30 seconds. It takes the list from MySQL at once. Then it tries
+again, so the normal search comes back by itself. This is a circuit breaker, the same idea as in `TextEmbedder`.
+
+**Why not always MySQL?** It cannot forgive typing mistakes and does not understand the meaning. And if every search went to MySQL, orders and searches would slow each other down.
+
+**No product is lost.** If an admin changes a product while Elasticsearch is down, the event waits in Kafka. `product-query-service` tries it every 5 seconds until Elasticsearch is back.
+The list from MySQL already has the new price. For all other errors it still gives up after 5 tries (phase 27), because then the message itself is the problem (`KafkaErrorConfig`).
+
+**Elasticsearch can also hang.** It runs, but does not answer. Without a limit the customer would wait too. So we stop after 5 seconds (`ElasticsearchConfig`). Only the first customer
+waits so long, the others get the list from MySQL at once.
+
+**The admin gets an alert**, because `product-query-service` says that it is not ready without Elasticsearch (see phase 28).
+
+**Read the code in this order.** `CatalogueService`, `CataloguePage`, `HttpBackupProductClient`, `ElasticsearchConfig` and `KafkaErrorConfig` in `product-query-service`. Then `PublishedProductController` and
+`PublishedProductService` in `product-command-service`. On the website: `SearchPage.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2057,6 +2086,18 @@ Do this every three months. A backup that nobody has tried is only a hope.
 
 You can run the same on your computer. Close the window of a service first, then run `mvnw.cmd test` in its folder. In `frontend`: `npm test`. In the project folder: `node scripts\check-schemas.mjs`.
 
+## Try it: the shop without Elasticsearch
+
+1. Open http://localhost:5173/search in a private window. You see all products.
+2. Stop Elasticsearch: `docker compose --project-directory infra stop elasticsearch`
+3. Load the page again. You see the products and the text "Our search has a problem at the moment".
+4. Search for `milk`: it works. Search for `mlik`: it finds nothing. Choose a category and a brand: both work.
+5. Open a product, put it into the cart and place an order. This does not need Elasticsearch.
+6. As the admin, change the price of a product. The page of this product shows the new price.
+7. Start it again: `docker compose --project-directory infra start elasticsearch`. After about one minute, load the page again. The text is gone, and `mlik` finds milk.
+
+With Swagger: choose `products` and call `/api/search/products`. The answer has `"limited": true` while Elasticsearch is down.
+
 ## Try it: an application stops
 
 1. Close the window of `payment-service`. Wait 4 minutes.
@@ -2350,10 +2391,14 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | The windows say `Failed to export` | Grafana stopped. Start it with `scripts\start-monitoring.cmd`, or start the applications again without it |
 | A service starts a second time after you changed `run-service.cmd` | Windows reads this file while it runs. Close all application windows before you change it or get a new version |
 | The shop hangs, and a backup was stopped in the middle | Run `docker compose --project-directory infra unpause` |
+| The search page says "Our search has a problem at the moment" | Is Elasticsearch running? Run `scripts\start-infra.cmd` |
 | Everything is very slow | Other Docker projects may be using the computer. Check with `docker stats` |
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
 ## Not ready yet
+
+Without Elasticsearch, a customer sees at most 100 products in each category or search. Without `product-command-service` too, there is no product list.
+Ask Kadai cannot read our documents then, so it cannot answer questions about delivery, returns or the warranty.
 
 GitHub only tests. It does not start the shop, does not test in a browser and does not install a new version anywhere.
 

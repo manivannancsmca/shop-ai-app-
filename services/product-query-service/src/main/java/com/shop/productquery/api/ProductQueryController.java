@@ -1,7 +1,7 @@
 package com.shop.productquery.api;
 
-import com.shop.productquery.application.ProductSearchResult;
-import com.shop.productquery.application.ProductSearchService;
+import com.shop.productquery.application.CataloguePage;
+import com.shop.productquery.application.CatalogueService;
 import com.shop.productquery.application.SortOption;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -18,15 +18,15 @@ import java.util.List;
 @RestController
 public class ProductQueryController {
 
-    private final ProductSearchService productSearchService;
+    private final CatalogueService catalogueService;
 
-    public ProductQueryController(ProductSearchService productSearchService) {
-        this.productSearchService = productSearchService;
+    public ProductQueryController(CatalogueService catalogueService) {
+        this.catalogueService = catalogueService;
     }
 
     @GetMapping("/api/products/{id}")
     public ProductResponse getProduct(@PathVariable Long id) {
-        return ProductResponse.from(productSearchService.getProduct(id));
+        return ProductResponse.from(catalogueService.getProduct(id));
     }
 
     // Elasticsearch returns only the first 10,000 results, so page * size must stay below that
@@ -38,18 +38,15 @@ public class ProductQueryController {
                                  @RequestParam(defaultValue = "BEST_MATCH") SortOption sort,
                                  @RequestParam(defaultValue = "0") @Min(0) @Max(99) int page,
                                  @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        ProductSearchResult result =
-                productSearchService.search(q, category, brand, maxPrice, sort, page, size);
+        CataloguePage result = catalogueService.search(q, category, brand, maxPrice, sort, page, size);
 
-        List<ProductResponse> products = result.hits().stream()
-                .map(hit -> ProductResponse.from(hit.getContent()))
-                .toList();
-        return new SearchResponse(products, page, size, result.hits().getTotalHits(), result.onlySimilar());
+        List<ProductResponse> products = result.products().stream().map(ProductResponse::from).toList();
+        return new SearchResponse(products, page, size, result.total(), result.onlySimilar(), result.limited());
     }
 
     /** Names for the search box, while the customer is typing. */
     @GetMapping("/api/search/suggestions")
     public List<String> suggest(@RequestParam @Size(max = 100) String q) {
-        return productSearchService.suggest(q);
+        return catalogueService.suggest(q);
     }
 }

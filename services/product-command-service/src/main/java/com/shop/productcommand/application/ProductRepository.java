@@ -2,8 +2,10 @@ package com.shop.productcommand.application;
 
 import com.shop.productcommand.domain.Product;
 import com.shop.productcommand.domain.ProductStatus;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 
@@ -12,4 +14,14 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     boolean existsBySku(String sku);
 
     List<Product> findByIdInAndStatus(List<Long> ids, ProductStatus status);
+
+    /** Null means: do not use this filter. */
+    @Query("""
+            select product from Product product
+            where product.status = com.shop.productcommand.domain.ProductStatus.PUBLISHED
+              and (:category is null or product.category.name = :category)
+              and (:text is null or product.name like concat('%', :text, '%'))
+            order by product.name
+            """)
+    List<Product> findPublished(String text, String category, Limit limit);
 }

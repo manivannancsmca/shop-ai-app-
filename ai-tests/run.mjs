@@ -51,6 +51,10 @@ async function askJudge() {
   for (const result of results.filter(({ answer }) => answer)) {
     try {
       const { verdict, reason } = await judge(result);
+      if (!verdict) {
+        console.log(`NOT READ  ${result.name}: ${reason}`);
+        continue; // one answer without a verdict is no reason to stop
+      }
       result.judgeVerdict = verdict;
       result.judgeReason = reason.slice(0, 500);
       if (verdict === "BAD") console.log(`BAD    ${result.name}\n       ${reason}\n       Answer: ${result.answer}`);

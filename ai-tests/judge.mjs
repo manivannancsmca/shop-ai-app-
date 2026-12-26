@@ -37,7 +37,7 @@ const FORMAT = {
 
 /**
  * @param {{area: string, question: string, answer: string, productNames: string[]}} result
- * @returns {Promise<{verdict: "GOOD" | "BAD", reason: string}>}
+ * @returns {Promise<{verdict?: "GOOD" | "BAD", reason: string}>} no verdict if the judge wrote too much
  */
 export async function judge(result) {
   const response = await fetch(`${OLLAMA}/api/chat`, {
@@ -55,7 +55,10 @@ export async function judge(result) {
     }),
   });
   if (!response.ok) throw new Error(`Ollama answered ${response.status}: ${await response.text()}`);
-  return JSON.parse((await response.json()).message.content);
+  const { message, done_reason } = await response.json();
+  // It reached num_predict, so its JSON ends in the middle and we cannot read it
+  if (done_reason === "length") return { reason: "The judge wrote too much." };
+  return JSON.parse(message.content);
 }
 
 export function writeInstructions(area) {
