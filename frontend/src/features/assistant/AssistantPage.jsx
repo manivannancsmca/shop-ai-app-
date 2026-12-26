@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Button } from "../../shop/Button.jsx";
@@ -13,6 +13,14 @@ import { useAsk, useChat, useNewChat, useUsage } from "./assistantHooks.js";
 import { SpeechRecognition } from "./voice.js";
 import { VoiceButton } from "./VoiceButton.jsx";
 
+/** For an empty chat. A click sends the question. */
+const EXAMPLES = [
+  { icon: "search", text: "What can I cook for a quick breakfast?" },
+  { icon: "star", text: "What do customers say about your basmati rice?" },
+  { icon: "box", text: "Where is my last order?" },
+  { icon: "return", text: "How can I return a product?" },
+];
+
 export function AssistantPage() {
   const { data: chat } = useChat();
   return chat ? <Chat key={chat.id} chat={chat} /> : null;
@@ -25,30 +33,43 @@ function Chat({ chat }) {
   // From the chat and not from "ask", so it is still true when the customer opens a product and comes back
   const isWorking = chat.current !== undefined;
 
-  function send(event) {
-    event.preventDefault();
+  function send(text, onSuccess) {
     // The Enter key works even if there is no Send button.
     // And while "New chat" is working, a question would go to the old chat and disappear.
     if (isWorking || newChat.isPending) return;
-    const form = event.target;
-    // After an error the text stays there, so the customer can send it again
-    ask.mutate(new FormData(form).get("text"), { onSuccess: () => form.reset() });
+    ask.mutate(text, { onSuccess });
   }
 
+  function submit(event) {
+    event.preventDefault();
+    const form = event.target;
+    // After an error the text stays there, so the customer can send it again
+    send(new FormData(form).get("text"), () => form.reset());
+  }
+
+  function startAgain() {
+    newChat.mutate();
+    window.scrollTo(0, 0); // the empty chat is short, and its examples are at the top
+  }
+
+  const isOff = usage?.assistantOn === false;
+  const isEmpty = chat.messages.length === 0 && !isWorking;
   return (
-    <>
+    <div className="chat-page">
       <title>Ask Kadai | Kadai</title>
-      <div className="section-title">
-        <h1>Ask Kadai</h1>
-        <button className="link-button" disabled={isWorking || newChat.isPending} onClick={() => newChat.mutate()}>
-          New chat
-        </button>
+      <div className="cart-head">
+        <div>
+          <h1>Ask Kadai</h1>
+          <p className="quiet">Questions about products, reviews, your orders, delivery, returns or payment.</p>
+        </div>
+        {!isEmpty && (
+          <Button variant="white" size="small" icon="chat" disabled={isWorking || newChat.isPending}
+            onClick={startAgain}>
+            New chat
+          </Button>
+        )}
       </div>
-      <p className="quiet">
-        Ask about our products, what customers say about them, your orders, delivery, returns, warranty or payment in your own words. If you like a
-        product, write "I want to buy it". Kadai is an AI and can make mistakes. The product cards, the orders and the
-        texts from our help pages are always right.
-      </p>
+      {isEmpty && !isOff && <Welcome onAsk={send} isLocked={newChat.isPending} />}
       {/* role="log": a screen reader reads new messages */}
       <div role="log" className="chat">
         {chat.messages.map(({ question, answer, stoppedText }, index) =>
@@ -60,18 +81,43 @@ function Chat({ chat }) {
         )}
         {isWorking && <CurrentMessage question={chat.current.question} text={chat.current.text} />}
       </div>
-      {usage?.assistantOn === false ? (
+      {isOff ? (
         <p className="notice">
-          Ask Kadai is switched off at the moment. You can still <Link to="/search">search the products</Link> or <AskTeamLink>ask our team</AskTeamLink>.
+          Ask Kadai is switched off at the moment. You can still <Link to="/search">search the products</Link> or{" "}
+          <AskTeamLink>ask our team</AskTeamLink>.
         </p>
       ) : (
-        <>
+        <div className="chat-dock">
           <AssistantError error={ask.error ?? newChat.error} />
-          <QuestionForm onSubmit={send} onStop={chat.current?.stop} isLocked={newChat.isPending} />
-        </>
+          <QuestionForm onSubmit={submit} onStop={chat.current?.stop} isLocked={newChat.isPending} />
+        </div>
       )}
-      {usage && <Usage usage={usage} />}
-    </>
+      <div className="chat-notes">
+        <p>
+          Kadai is an AI and can make mistakes. The product cards, the orders and the texts from our help pages are
+          always right.
+        </p>
+        {usage && <Usage usage={usage} />}
+      </div>
+    </div>
+  );
+}
+
+function Welcome({ onAsk, isLocked }) {
+  return (
+    <section className="chat-welcome">
+      <h2>How can I help you?</h2>
+      <p>Ask in your own words, or start with one of these. If you like a product, write "I want to buy it".</p>
+      <ul>
+        {EXAMPLES.map(({ icon, text }) => (
+          <li key={text}>
+            <button type="button" disabled={isLocked} onClick={() => onAsk(text)}>
+              <Icon name={icon} /> {text}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -82,10 +128,15 @@ function QuestionForm({ onSubmit, onStop, isLocked }) {
 
   return (
     <form className="chat-form" onSubmit={onSubmit}>
-      <label htmlFor="question">Your message</label>
+      <label htmlFor="question" className="visually-hidden">
+        Your message
+      </label>
       <div className="search-box">
         <input ref={input} id="question" name="text" maxLength={500} required autoComplete="off"
-          readOnly={Boolean(onStop) || isLocked} />
+          placeholder="Write your question" readOnly={Boolean(onStop) || isLocked} />
+        {SpeechRecognition && !onStop && (
+          <VoiceButton disabled={isLocked} onError={setVoiceError} onText={(text) => (input.current.value = text)} />
+        )}
         {onStop ? (
           <Button type="button" onClick={onStop}>
             Stop
@@ -96,42 +147,59 @@ function QuestionForm({ onSubmit, onStop, isLocked }) {
           </Button>
         )}
       </div>
-      {SpeechRecognition && !onStop && (
-        <>
-          <p>
-            <VoiceButton disabled={isLocked} onError={setVoiceError} onText={(text) => (input.current.value = text)} />
-          </p>
-          {voiceError && <p role="alert">{voiceError}</p>}
-          <p className="quiet">
-            If you click "Speak", your browser may send your voice to its maker (for example Google or Microsoft) to turn
-            it into text. We get only the text.
-          </p>
-        </>
+      {voiceError && <p role="alert">{voiceError}</p>}
+      {SpeechRecognition && (
+        <p className="voice-note">
+          If you click "Speak", your browser may send your voice to its maker (for example Google or Microsoft) to turn
+          it into text. We get only the text.
+        </p>
       )}
     </form>
   );
 }
 
+/** The question on the right, and what Kadai says on the left. */
+function ChatTurn({ question, children, ...props }) {
+  return (
+    <article className="chat-turn" {...props}>
+      <p className="chat-question">{question}</p>
+      <div className="chat-reply">
+        <span className="chat-face">
+          <Icon name="chat" />
+        </span>
+        <div>{children}</div>
+      </div>
+    </article>
+  );
+}
+
 /** aria-busy: a screen reader waits for the complete answer, and does not start again with each sentence. */
 function CurrentMessage({ question, text }) {
+  const place = useRef(null);
+
+  // The new question goes to the top of the window, so there is space for the answer below it
+  useEffect(() => {
+    place.current.scrollIntoView(); // no "return": new browsers give back a Promise, and React would call it
+  }, []);
+
   return (
-    <div aria-busy="true">
-      <p className="chat-question">{question}</p>
-      {text && <p className="chat-answer">{text}</p>}
-      <p className="quiet">
-        {text ? "Kadai is writing..." : "Looking at our shop and help pages. This can take up to a minute..."}
-      </p>
+    <div ref={place} className="chat-current">
+      <ChatTurn question={question} aria-busy="true">
+        {text && <p className="chat-answer">{text}</p>}
+        <p className="quiet chat-working">
+          {text ? "Kadai is writing..." : "Looking at our shop and help pages. This can take up to a minute..."}
+        </p>
+      </ChatTurn>
     </div>
   );
 }
 
 function StoppedMessage({ question, text }) {
   return (
-    <>
-      <p className="chat-question">{question}</p>
+    <ChatTurn question={question}>
       {text && <p className="chat-answer">{text}</p>}
       <p className="quiet">You stopped this answer.</p>
-    </>
+    </ChatTurn>
   );
 }
 
@@ -139,8 +207,7 @@ function StoppedMessage({ question, text }) {
 function Message({ chatId, question, answer }) {
   const stock = new Map(answer.products.map((product) => [product.id, product.available]));
   return (
-    <>
-      <p className="chat-question">{question}</p>
+    <ChatTurn question={question}>
       <p className="chat-answer">{answer.text}</p>
       {answer.products.length > 0 && <ProductGrid products={answer.products} stock={stock} />}
       {answer.reviews.length > 0 && <CustomerReviews reviews={answer.reviews} />}
@@ -149,7 +216,7 @@ function Message({ chatId, question, answer }) {
       {answer.sources.length > 0 && <Sources sources={answer.sources} />}
       <AnswerRating chatId={chatId} answer={answer} />
       <SupportOffer question={question} answer={answer} />
-    </>
+    </ChatTurn>
   );
 }
 
@@ -221,7 +288,7 @@ function AssistantError({ error }) {
 
 function Usage({ usage }) {
   return (
-    <p className="quiet">
+    <p>
       <label>
         Used today: {usage.usedPercent}% <progress max="100" value={usage.usedPercent} />
       </label>{" "}
