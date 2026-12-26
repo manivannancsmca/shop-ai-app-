@@ -197,7 +197,8 @@ public class AssistantService {
         if (asksIfAllowed) {
             return answerWithFullRule(text, rules);
         }
-        return Answer.withSources(text.strip(), toSources(knowledgeService.findSources(text, rules.evidence())));
+        List<Evidence> sources = knowledgeService.findSources(text, rules.evidence());
+        return Answer.withSources(knowledgeService.addOtherCase(text.strip(), sources), toSources(sources));
     }
 
     /** "Can I return it?" The model found the rule. The customer gets its full text, with all conditions. */

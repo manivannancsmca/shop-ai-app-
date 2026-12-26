@@ -55,4 +55,19 @@ class KnowledgeServiceTest {
         assertEquals(List.of(), service.findRules("Is it in stock?", old).evidence());
         verifyNoInteractions(client);
     }
+
+    @Test
+    void addsTheTimeForAllOtherPlaces() {
+        List<Evidence> sources = List.of(new Evidence(1L, 1, "Delivery", "Delivery time",
+                "We pack an order within 1 working day. Big cities get the parcel in 2 to 4 working days. "
+                        + "All other places get it in 4 to 7 working days."));
+
+        assertEquals("Big cities get it in 2 to 4 days. All other places get it in 4 to 7 working days.",
+                service.addOtherCase("Big cities get it in 2 to 4 days.", sources));
+        // These answers need nothing more
+        for (String answer : List.of("A village gets it in 4 to 7 days.", "We pack it within 1 working day.",
+                "2 to 4 days in big cities, and 4 to 7 days in all other places.")) {
+            assertEquals(answer, service.addOtherCase(answer, sources));
+        }
+    }
 }

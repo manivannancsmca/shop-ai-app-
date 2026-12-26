@@ -80,6 +80,32 @@ public class KnowledgeService {
                 .toList();
     }
 
+    /**
+     * Our text says "Big cities get it in 2 to 4 days. All other places get it in 4 to 7 days."
+     * The model often writes only the first sentence. Then we add the second one.
+     */
+    public String addOtherCase(String answer, List<Evidence> sources) {
+        for (Evidence source : sources) {
+            String[] sentences = source.text().split("(?<=[.!?])\\s+");
+            for (int i = 1; i < sentences.length; i++) {
+                if (sentences[i].startsWith("All other ")
+                        && hasNumbersOf(answer, sentences[i - 1]) && !hasNumbersOf(answer, sentences[i])) {
+                    return answer + " " + sentences[i];
+                }
+            }
+        }
+        return answer;
+    }
+
+    private boolean hasNumbersOf(String answer, String sentence) {
+        Set<String> numbers = getNumbers(sentence);
+        return !numbers.isEmpty() && getNumbers(answer).containsAll(numbers);
+    }
+
+    private Set<String> getNumbers(String text) {
+        return Arrays.stream(text.split("\\D+")).filter(number -> !number.isEmpty()).collect(Collectors.toSet());
+    }
+
     /** The one part that has the most words in common with the answer. Null if the answer is only "Yes." */
     public Evidence findBestSource(String answer, List<Evidence> evidence) {
         Evidence best = null;

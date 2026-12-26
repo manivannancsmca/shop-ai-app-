@@ -3,6 +3,7 @@ package com.shop.assistant.application;
 import com.shop.assistant.domain.ChatMessage;
 
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -39,6 +40,14 @@ public record OrderQuestion(String question, String earlierQuestion, String orde
 
     private static final Pattern WHERE = Pattern.compile("\\bwhere( is| are|'s|’s)\\b", Pattern.CASE_INSENSITIVE);
 
+    /** The usual typing mistakes in the words that we look for. None of them is another English word. */
+    private static final Map<String, String> TYPING_MISTAKES = Map.of(
+            "oder|ordr|odrer|oredr|orde|ordder|orderr", "order",
+            "parsel|parcle|pacel|parcell|percel", "parcel",
+            "pakage|packge|pacakge|packege", "package",
+            "delivry|delivary|delievery|dilivery", "delivery",
+            "traking|trackng|trakcing", "tracking");
+
     private static final int SHORT_QUESTION = 8; // words
 
     /** The customer wants to see the orders, and asks nothing about them. */
@@ -62,7 +71,16 @@ public record OrderQuestion(String question, String earlierQuestion, String orde
         return find(question, last);
     }
 
-    private static OrderQuestion find(String question, OrderQuestion last) {
+    /** "Where is my oder?" becomes "Where is my order?" */
+    private static String correct(String question) {
+        for (var mistake : TYPING_MISTAKES.entrySet()) {
+            question = question.replaceAll("(?i)\\b(" + mistake.getKey() + ")(s?)\\b", mistake.getValue() + "$2");
+        }
+        return question;
+    }
+
+    private static OrderQuestion find(String text, OrderQuestion last) {
+        String question = correct(text);
         if (ABOUT_RULES.matcher(question).find()) {
             return null;
         }

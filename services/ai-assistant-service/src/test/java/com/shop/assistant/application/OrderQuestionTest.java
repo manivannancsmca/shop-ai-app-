@@ -31,7 +31,24 @@ class OrderQuestionTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Can I return my order?", "How do I cancel my order?", "How fast do you pack my order after the payment?", "What does delivery cost?",
+    @ValueSource(strings = {"Where is my oder?", "Where is my ordr?", "where's my parsel", "Show my oders",
+            "Did I oder milk?", "Where is my pakage?", "What is my traking number?"})
+    void understandsTypingMistakes(String question) {
+        assertNotNull(OrderQuestion.find(question, List.of()));
+    }
+
+    @Test
+    void theModelGetsTheRightWord() {
+        OrderQuestion question = OrderQuestion.find("Where is my oder?", List.of());
+
+        assertEquals("Where is my order?", question.question());
+        assertTrue(question.onlyNewest());
+        assertTrue(OrderQuestion.find("Show my oders", List.of()).asksForList());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Can I retrun my oder?", "Is there a border on my plate?", "How long does delivry take?",
+            "Can I return my order?", "How do I cancel my order?", "How fast do you pack my order after the payment?", "What does delivery cost?",
             "What happens if my parcel is damaged?", "I want to order a laptop", "When will it arrive?"})
     void isNotAboutOrders(String question) {
         assertNull(OrderQuestion.find(question, List.of()));
