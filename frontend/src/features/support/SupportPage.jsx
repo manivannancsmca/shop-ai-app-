@@ -41,7 +41,10 @@ export function SupportPage() {
       <div className="cart-head">
         <div>
           <h1>Ask our team</h1>
-          <p className="quiet">A person reads your question. You get the answer by email, and you also find it on this page.</p>
+          <p className="quiet">
+            A person reads your question. You get the answer by email, and you also find it on this page. We delete a
+            question 180 days after our answer.
+          </p>
         </div>
         <Link className="more-link" to="/help">
           Look at the help pages <Icon name="arrow" />
