@@ -36,6 +36,7 @@ identity:
   password-reset-valid-for: 30m
   password-reset-page: http://localhost:5173/reset-password   # our React application
   key-file: ../../infra/keys/jwt-key.json   # created at the first start. Never put it in Git
+  new-key-after: 90d                   # then a new key signs the tokens, see TokenKeys
   admin-email: ${ADMIN_EMAIL}          # these come from infra\.env
   admin-password: ${ADMIN_PASSWORD}
   service-secrets:                     # our own services that may ask for tokens

@@ -28,7 +28,7 @@ class PasswordResetServiceTest {
     private final AuthService authService = mock(AuthService.class);
     private final PasswordResetService service = new PasswordResetService(users, tokens, notifications, authService,
             new IdentityProperties("issuer", Duration.ofMinutes(15), Duration.ofMinutes(2), Duration.ofDays(7), Duration.ofSeconds(10),
-                    Duration.ofMinutes(30), "http://shop/reset", "", "", "", Map.of(), Map.of()));
+                    Duration.ofMinutes(30), "http://shop/reset", "", Duration.ofDays(90), "", "", Map.of(), Map.of()));
 
     private final User ann = new User("ann@example.com", "hash", "Ann", Role.CUSTOMER);
 

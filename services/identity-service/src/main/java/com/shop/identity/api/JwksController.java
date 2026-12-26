@@ -1,24 +1,28 @@
 package com.shop.identity.api;
 
 import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.RSAKey;
+import com.shop.identity.application.TokenKeys;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.ArrayList;
 import java.util.Map;
 
-/** Our public key. The other services read it here, to check the signature of a token. */
+/**
+ * Our public keys. The other services read them here, to check the signature of a token.
+ * If a token has a key that they do not know, they read this list again.
+ */
 @RestController
 public class JwksController {
 
-    private final RSAKey jwtKey;
+    private final TokenKeys tokenKeys;
 
-    public JwksController(RSAKey jwtKey) {
-        this.jwtKey = jwtKey;
+    public JwksController(TokenKeys tokenKeys) {
+        this.tokenKeys = tokenKeys;
     }
 
     @GetMapping("/.well-known/jwks.json")
     public Map<String, Object> publicKeys() {
-        return new JWKSet(jwtKey.toPublicJWK()).toJSONObject();
+        return new JWKSet(new ArrayList<>(tokenKeys.all())).toPublicJWKSet().toJSONObject();
     }
 }

@@ -32,7 +32,7 @@ class AuthServiceTest {
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4); // 4 = fast, only for tests
     private final AuthService service = new AuthService(users, refreshTokens, encoder, tokenService,
             new IdentityProperties("issuer", Duration.ofMinutes(15), Duration.ofMinutes(2), Duration.ofDays(7), Duration.ofSeconds(10),
-                    Duration.ofMinutes(30), "", "", "", "", Map.of(), Map.of()));
+                    Duration.ofMinutes(30), "", "", Duration.ofDays(90), "", "", Map.of(), Map.of()));
 
     private final User user =
             new User("ann@example.com", encoder.encode("correct-password"), "Ann", Role.CUSTOMER);

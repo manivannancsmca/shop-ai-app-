@@ -1,7 +1,6 @@
 package com.shop.identity.application;
 
-import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jose.jwk.JWKSet;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -9,6 +8,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.ArrayList;
 
 /**
  * Changes the token of a customer into a new one for the same customer, but for another service.
@@ -24,12 +24,12 @@ public class TokenExchangeService {
     private final IdentityProperties properties;
     private final NimbusJwtDecoder jwtDecoder;
 
-    public TokenExchangeService(TokenService tokenService, IdentityProperties properties, RSAKey jwtKey)
-            throws JOSEException {
+    public TokenExchangeService(TokenService tokenService, IdentityProperties properties, TokenKeys tokenKeys) {
         this.tokenService = tokenService;
         this.properties = properties;
         // Not a bean: Spring would use it for our own addresses too, and it does not check the audience
-        this.jwtDecoder = NimbusJwtDecoder.withPublicKey(jwtKey.toRSAPublicKey()).build();
+        this.jwtDecoder = NimbusJwtDecoder.withJwkSource((selector, context) ->
+                selector.select(new JWKSet(new ArrayList<>(tokenKeys.all())))).build();
         this.jwtDecoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.issuer()));
     }
 

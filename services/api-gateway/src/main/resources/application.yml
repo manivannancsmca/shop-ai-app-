@@ -57,7 +57,7 @@ spring:
             - id: customers-admin
               uri: http://localhost:9000
               predicates:
-                - Path=/api/admin/customers/**
+                - Path=/api/admin/customers/**,/api/admin/token-keys
               filters:
                 - *normal-limit
             - id: products-admin

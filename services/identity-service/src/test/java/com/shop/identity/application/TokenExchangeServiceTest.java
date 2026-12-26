@@ -39,7 +39,9 @@ class TokenExchangeServiceTest {
         when(ann.getRole()).thenReturn(Role.CUSTOMER);
         key = new RSAKeyGenerator(2048).generate();
         tokens = createTokenService(Duration.ofMinutes(15));
-        service = new TokenExchangeService(tokens, properties(Duration.ofMinutes(15)), key);
+        TokenKeys tokenKeys = mock(TokenKeys.class);
+        when(tokenKeys.all()).thenReturn(List.of(key));
+        service = new TokenExchangeService(tokens, properties(Duration.ofMinutes(15)), tokenKeys);
     }
 
     @Test
@@ -96,7 +98,7 @@ class TokenExchangeServiceTest {
 
     private IdentityProperties properties(Duration accessTokenValidFor) {
         return new IdentityProperties("http://issuer", accessTokenValidFor, Duration.ofMinutes(2), Duration.ofDays(7), Duration.ofSeconds(10),
-                Duration.ofMinutes(30), "", "", "", "", Map.of(), Map.of(
+                Duration.ofMinutes(30), "", "", Duration.ofDays(90), "", "", Map.of(), Map.of(
                 "ai-assistant-service", new ExchangeRule("shop", "commerce-mcp"),
                 "commerce-mcp-server", new ExchangeRule("commerce-mcp", "order-service")));
     }

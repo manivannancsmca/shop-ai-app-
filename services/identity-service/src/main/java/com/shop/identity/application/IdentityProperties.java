@@ -16,6 +16,7 @@ public record IdentityProperties(
         Duration passwordResetValidFor,
         String passwordResetPage,
         String keyFile,
+        Duration newKeyAfter,
         String adminEmail,
         String adminPassword,
         Map<String, String> serviceSecrets,

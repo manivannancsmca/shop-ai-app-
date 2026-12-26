@@ -1646,6 +1646,30 @@ waits so long, the others get the list from MySQL at once.
 **Read the code in this order.** `CatalogueService`, `CataloguePage`, `HttpBackupProductClient`, `ElasticsearchConfig` and `KafkaErrorConfig` in `product-query-service`. Then `PublishedProductController` and
 `PublishedProductService` in `product-command-service`. On the website: `SearchPage.jsx`.
 
+## Phase 41: a new key for the login tokens
+
+`identity-service` signs every token with a private key (phase 4). Whoever has this key can write a token that says "I am the admin". The longer we use one key, the more
+people and old backups can have it. So we change it every 90 days (`new-key-after`).
+
+```
+before          key A signs                          the public list has A
+the change      key B signs, A only checks           the public list has B and A
+1 hour later    A is removed                         the public list has B
+```
+
+**Why keep the old key for one hour?** Customers and services still have tokens from key A. They live for 15 minutes. Without key A, all of them would be wrong at once.
+
+**How do the other services get the new key?** Each token says which key signed it (`kid`). If a service does not know this key, it reads the list at
+http://localhost:9000/.well-known/jwks.json again. Spring Security does this for us, so we changed nothing in the other services.
+
+**Who changes the key?** `TokenKeyJob` looks every hour. An admin can also do it at once in Swagger, for example when a developer leaves the team.
+
+**What if somebody has stolen the key?** Then the old key must not work for one more hour. Close all application windows, delete `infra\keys\jwt-key.json` and start the applications again.
+Customers stay signed in, because the refresh token is in the database and does not need the key. The website gets a new access token by itself.
+It is not enough to start only `identity-service` again: the other services keep their own tokens for up to 15 minutes, and these are from the deleted key. Orders and emails would fail.
+
+**Read the code in this order.** `TokenKeys`, `TokenKeyJob`, `JwtKeyConfig`, `JwksController` and `AdminTokenKeyController` in `identity-service`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2098,6 +2122,18 @@ You can run the same on your computer. Close the window of a service first, then
 
 With Swagger: choose `products` and call `/api/search/products`. The answer has `"limited": true` while Elasticsearch is down.
 
+## Try it: a new token key
+
+1. Open http://localhost:9000/.well-known/jwks.json. You see one key. `kid` is its name.
+2. Log in at http://localhost:5173 in a private window as a customer, and keep the window open.
+3. In Swagger (http://localhost:8088/swagger-ui.html), choose `identity` and log in as the admin (see "Test the APIs in the browser").
+4. Call `POST /api/admin/token-keys`. The answer shows two keys. The new one has `"signsNewTokens": true`.
+5. Load the page of step 1 again: now it has two keys.
+6. In the private window, open "Orders". It still works, although the token of this customer is from the old key.
+7. After one to two hours, the old key is gone.
+
+If you call it twice in one minute, you get `KEY_TOO_NEW`.
+
 ## Try it: an application stops
 
 1. Close the window of `payment-service`. Wait 4 minutes.
@@ -2396,6 +2432,8 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 | MySQL says `Access denied` after you changed `.env` | MySQL sets passwords only the first time. Delete all local data and start again: `docker compose --project-directory infra down -v` |
 
 ## Not ready yet
+
+The file with the token keys is not encrypted. In production, a key store should keep them. All services must be new before the first change of the key: an older `identity-service` cannot read the file with two keys.
 
 Without Elasticsearch, a customer sees at most 100 products in each category or search. Without `product-command-service` too, there is no product list.
 Ask Kadai cannot read our documents then, so it cannot answer questions about delivery, returns or the warranty.
