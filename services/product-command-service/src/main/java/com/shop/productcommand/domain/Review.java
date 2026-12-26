@@ -76,6 +76,10 @@ public class Review {
         this.status = ReviewStatus.VISIBLE;
     }
 
+    public byte[] getSearchText() {
+        return searchText;
+    }
+
     public Long getId() {
         return id;
     }

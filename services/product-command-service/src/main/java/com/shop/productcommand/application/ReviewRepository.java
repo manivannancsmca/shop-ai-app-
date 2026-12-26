@@ -20,7 +20,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     /** After a product got a new name. The version of the reviews stays the same, because nobody changed them. */
     @Modifying
     @Query("update Review r set r.productText = :productText where r.product.id = :productId")
-    void changeProductText(Long productId, byte[] productText);
+    int changeProductText(Long productId, byte[] productText);
 
     /** One row for each product that has reviews. */
     @Query("""

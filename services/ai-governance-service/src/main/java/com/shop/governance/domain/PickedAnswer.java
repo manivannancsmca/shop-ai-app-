@@ -40,6 +40,10 @@ public class PickedAnswer {
         this.good = isGood;
     }
 
+    public byte[] getSearchText() {
+        return searchText;
+    }
+
     public String getEventId() {
         return eventId;
     }

@@ -36,6 +36,10 @@ public class GuardrailBlock {
         this.searchText = SearchText.of(question, blockedAnswer);
     }
 
+    public byte[] getSearchText() {
+        return searchText;
+    }
+
     public String getEventId() {
         return eventId;
     }

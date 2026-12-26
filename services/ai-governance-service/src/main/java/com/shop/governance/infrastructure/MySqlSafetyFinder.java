@@ -1,92 +1,92 @@
 package com.shop.governance.infrastructure;
 
+import com.shop.governance.application.Found;
 import com.shop.governance.application.SafetyFinder;
-import com.shop.governance.domain.SearchText;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.Pageable;
+import com.shop.governance.infrastructure.WordIndex.Filter;
+import com.shop.governance.infrastructure.WordIndex.Hits;
+import com.shop.governance.infrastructure.WordIndex.SearchTable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 
-/** Counts first, because then we know the fastest way to find the rows of the page. */
+/** Knows the tables of the page "AI safety". The search itself is in WordIndex. */
 @Component
 public class MySqlSafetyFinder implements SafetyFinder {
 
-    private static final int MANY_ROWS = 1000;
+    private static final SearchTable BLOCKS = table("guardrail_blocks", "block");
+    private static final SearchTable PICKED_ANSWERS = table("picked_answers", "picked_answer");
+    private static final SearchTable TOOL_CALLS = table("tool_calls", "tool_call");
 
+    private final WordIndex wordIndex;
     private final JdbcClient jdbcClient;
 
-    public MySqlSafetyFinder(JdbcClient jdbcClient) {
+    public MySqlSafetyFinder(WordIndex wordIndex, JdbcClient jdbcClient) {
+        this.wordIndex = wordIndex;
         this.jdbcClient = jdbcClient;
     }
 
     @Override
-    public Page<String> findBlocks(String text, String guardrail, Pageable page) {
-        Rules rules = new Rules(text);
-        rules.addIfPresent("guardrail = ?", guardrail);
-        return find("guardrail_blocks", rules, page);
+    public Found<String> findBlocks(String text, String guardrail, int page, int size) {
+        Filter filter = new Filter();
+        if (guardrail != null) {
+            filter.add("guardrail = ?", "idx_guardrail_blocks_guardrail", guardrail);
+        }
+        return wordIndex.find(BLOCKS, text, filter, page, size, String.class);
     }
 
     @Override
-    public Page<String> findPickedAnswers(String text, Boolean good, Pageable page) {
-        Rules rules = new Rules(text);
-        if (good == null) {
-            rules.texts.add("good is null");
-        }
-        rules.addIfPresent("good = ?", good);
-        // With this index, MySQL would jump to thousands of single rows to read their text. Reading all is faster
-        String table = text.isBlank() ? "picked_answers" : "picked_answers ignore index (idx_picked_answers_good)";
-        return find(table, rules, page);
+    public Found<String> findPickedAnswers(String text, Boolean good, int page, int size) {
+        Filter filter = good == null
+                ? new Filter().add("good is null", "idx_picked_answers_decision")
+                : new Filter().add("good = ?", "idx_picked_answers_decision", good);
+        return wordIndex.find(PICKED_ANSWERS, text, filter, page, size, String.class);
     }
 
     @Override
-    public Page<String> findToolCalls(String text, String result, String customerId, Pageable page) {
-        Rules rules = new Rules(text);
-        rules.addIfPresent("result = ?", result);
-        rules.addIfPresent("customer_id = ?", customerId);
-        return find("tool_calls", rules, page);
+    public Found<String> findToolCalls(String text, String result, String customerId, int page, int size) {
+        Filter filter = new Filter();
+        if (result != null) {
+            filter.add("result = ?", "idx_tool_calls_result", result);
+        }
+        if (customerId != null) { // the last one, because a customer has only few calls
+            filter.add("customer_id = ?", "idx_tool_calls_customer", customerId);
+        }
+        return wordIndex.find(TOOL_CALLS, text, filter, page, size, String.class);
     }
 
-    private Page<String> find(String table, Rules rules, Pageable page) {
-        String tableAndRules = table + " where " + String.join(" and ", rules.texts);
-        List<Object> values = new ArrayList<>(rules.values);
-        long total = jdbcClient.sql("select count(*) from " + tableAndRules)
-                .params(values).query(Long.class).single();
-        if (page.getOffset() >= total) {
-            return new PageImpl<>(List.of(), page, total);
-        }
-        // Many rows: we read from the newest row back and soon have enough. Few rows: that would take long, so MySQL
-        // finds all of them first and then sorts them. The "+ interval 0 second" stops it from using the index
-        String order = total > MANY_ROWS ? "occurred_at desc" : "occurred_at + interval 0 second desc";
-        values.add(page.getPageSize());
-        values.add(page.getOffset());
-        List<String> ids = jdbcClient
-                .sql("select event_id from " + tableAndRules + " order by " + order + ", event_id desc limit ? offset ?")
-                .params(values).query(String.class).list();
-        return new PageImpl<>(ids, page, total);
+    @Override
+    public void addBlock(String id, byte[] searchText) {
+        add("guardrail_blocks", "block", id, searchText);
     }
 
-    /** The rules after "where" and the values for their question marks. */
-    private static class Rules {
+    @Override
+    public void addPickedAnswer(String id, byte[] searchText) {
+        add("picked_answers", "picked_answer", id, searchText);
+    }
 
-        private final List<String> texts = new ArrayList<>(List.of("true"));
-        private final List<Object> values = new ArrayList<>();
+    @Override
+    public void addToolCall(String id, byte[] searchText) {
+        add("tool_calls", "tool_call", id, searchText);
+    }
 
-        Rules(String text) {
-            for (byte[] value : SearchText.toLikeValues(text)) {
-                texts.add("search_text like ? escape '!'");
-                values.add(value);
-            }
+    private void add(String table, String name, String id, byte[] searchText) {
+        long number = jdbcClient.sql("select number from " + table + " where event_id = ?")
+                .param(id).query(Long.class).single();
+        wordIndex.add(name + "_words", name + "_hits", number, searchText);
+    }
+
+    @Override
+    public void deleteUnusedWords() {
+        for (String name : List.of("block", "picked_answer", "tool_call")) {
+            jdbcClient.sql("delete from " + name + "_words where not exists (select 1 from " + name
+                    + "_hits h where h.word_id = " + name + "_words.id)").update();
         }
+    }
 
-        void addIfPresent(String rule, Object value) {
-            if (value != null) {
-                texts.add(rule);
-                values.add(value);
-            }
-        }
+    private static SearchTable table(String name, String words) {
+        return new SearchTable(name, "event_id", "number", "occurred_at", "idx_" + name + "_newest",
+                "idx_" + name + "_number", words + "_words", List.of(new Hits(words + "_hits", "number")),
+                List.of("search_text"));
     }
 }

@@ -1,8 +1,5 @@
 package com.shop.governance.application;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-
 /**
  * The fast search in the lists of the page "AI safety". It finds the ids of one page, the newest first.
  * Every word must be there, and a part of a word is enough. An empty text finds everything.
@@ -10,11 +7,21 @@ import org.springframework.data.domain.Pageable;
 public interface SafetyFinder {
 
     /** guardrail is null for all. */
-    Page<String> findBlocks(String text, String guardrail, Pageable page);
+    Found<String> findBlocks(String text, String guardrail, int page, int size);
 
     /** good is null for the answers that nobody checked yet. */
-    Page<String> findPickedAnswers(String text, Boolean good, Pageable page);
+    Found<String> findPickedAnswers(String text, Boolean good, int page, int size);
 
     /** result and customerId are null for all. */
-    Page<String> findToolCalls(String text, String result, String customerId, Pageable page);
+    Found<String> findToolCalls(String text, String result, String customerId, int page, int size);
+
+    /** Call these after the new row is in the database. Without them, the search does not find the row. */
+    void addBlock(String id, byte[] searchText);
+
+    void addPickedAnswer(String id, byte[] searchText);
+
+    void addToolCall(String id, byte[] searchText);
+
+    /** After old rows are deleted. A word can be a name, so it must not stay forever. */
+    void deleteUnusedWords();
 }

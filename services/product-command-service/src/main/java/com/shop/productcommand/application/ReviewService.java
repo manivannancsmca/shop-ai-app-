@@ -69,12 +69,17 @@ public class ReviewService {
         }
         Optional<Review> oldReview = findOwnReview(customerId, productId);
         if (oldReview.isPresent()) {
-            oldReview.get().change(rating, text);
-            return oldReview.get();
+            Review review = oldReview.get();
+            review.change(rating, text);
+            reviewFinder.updateReview(review.getId(), review.getSearchText());
+            return review;
         }
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new NotFoundException("Product " + productId + " was not found."));
-        return reviewRepository.save(new Review(product, customerId, rating, text));
+        Review review = reviewRepository.save(new Review(product, customerId, rating, text));
+        reviewFinder.updateReview(review.getId(), review.getSearchText());
+        reviewFinder.updateProduct(productId, product.toSearchText());
+        return review;
     }
 
     public Optional<Review> findOwnReview(String customerId, Long productId) {
@@ -93,12 +98,12 @@ public class ReviewService {
 
     /** For the admin, see ReviewFinder. A null status means all reviews. */
     @Transactional(readOnly = true)
-    public Page<Review> listReviews(String text, ReviewStatus status, int page, int size) {
-        Page<Long> ids = reviewFinder.find(text, status, PageRequest.of(page, size));
+    public Found<Review> listReviews(String text, ReviewStatus status, int page, int size) {
+        Found<Long> found = reviewFinder.find(text, status, page, size);
         // The database gives them in any order, so we put them in the order of the ids
-        Map<Long, Review> reviews = reviewRepository.findAllById(ids.getContent()).stream()
+        Map<Long, Review> reviews = reviewRepository.findAllById(found.rows()).stream()
                 .collect(Collectors.toMap(Review::getId, Function.identity()));
-        return ids.map(reviews::get);
+        return found.withRows(found.rows().stream().map(reviews::get).toList());
     }
 
     @Transactional

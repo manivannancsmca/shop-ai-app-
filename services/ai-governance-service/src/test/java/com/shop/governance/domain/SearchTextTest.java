@@ -28,12 +28,19 @@ class SearchTextTest {
     }
 
     @Test
+    void everyWordIsSavedOnlyOnce() {
+        assertEquals(List.of("fresh", "is", "milk", "yes,"),
+                SearchText.toWords(SearchText.of("Is MILK fresh", "Yes, fresh")).stream().map(SearchTextTest::read).toList());
+        assertEquals(List.of(), SearchText.toWords(SearchText.of("", "")));
+    }
+
+    @Test
     void aVeryLongTextIsCut() {
         assertEquals(16_000, SearchText.of("a".repeat(20_000)).length);
     }
 
     private static List<String> values(String text) {
-        return SearchText.toLikeValues(text).stream().map(SearchTextTest::read).toList();
+        return SearchText.toSearchWords(text).stream().map(SearchText::toLikeValue).map(SearchTextTest::read).toList();
     }
 
     private static String read(byte[] bytes) {

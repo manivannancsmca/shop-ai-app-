@@ -1,5 +1,6 @@
 package com.shop.productcommand.api;
 
+import com.shop.productcommand.application.Found;
 import com.shop.productcommand.application.ReviewService;
 import com.shop.productcommand.domain.Review;
 import com.shop.productcommand.domain.ReviewStatus;
@@ -7,7 +8,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
-import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,9 +35,9 @@ public class AdminReviewController {
                                         @RequestParam(required = false) ReviewStatus status,
                                         @RequestParam(defaultValue = "0") @Min(0) int page,
                                         @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<Review> result = reviewService.listReviews(q, status, page, size);
-        List<AdminReviewResponse> reviews = result.getContent().stream().map(AdminReviewResponse::from).toList();
-        return new AdminReviewPageResponse(reviews, page, size, result.getTotalElements());
+        Found<Review> result = reviewService.listReviews(q, status, page, size);
+        List<AdminReviewResponse> reviews = result.rows().stream().map(AdminReviewResponse::from).toList();
+        return new AdminReviewPageResponse(reviews, page, size, result.total(), result.hasMore());
     }
 
     @PostMapping("/{id}/hide")

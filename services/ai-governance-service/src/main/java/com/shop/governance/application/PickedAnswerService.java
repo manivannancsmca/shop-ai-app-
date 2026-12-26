@@ -3,8 +3,6 @@ package com.shop.governance.application;
 import com.shop.events.AnswerPickedEvent;
 import com.shop.governance.domain.NotFoundException;
 import com.shop.governance.domain.PickedAnswer;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,23 +29,24 @@ public class PickedAnswerService {
     @Transactional
     public void save(AnswerPickedEvent event) {
         if (!pickedAnswerRepository.existsById(event.getEventId())) {
-            pickedAnswerRepository.save(new PickedAnswer(event));
+            PickedAnswer saved = pickedAnswerRepository.saveAndFlush(new PickedAnswer(event));
+            safetyFinder.addPickedAnswer(saved.getEventId(), saved.getSearchText());
         }
     }
 
     /** good is null for the answers that nobody checked yet. */
     @Transactional(readOnly = true)
     public PickedAnswers list(String text, Boolean good, int page, int size) {
-        Page<PickedAnswer> answers = load(safetyFinder.findPickedAnswers(text, good, PageRequest.of(page, size)));
+        Found<PickedAnswer> answers = load(safetyFinder.findPickedAnswers(text, good, page, size));
         return new PickedAnswers(answers, pickedAnswerRepository.countByGood(true),
                 pickedAnswerRepository.countByGood(false));
     }
 
     /** The database gives them in any order, so we put them in the order of the ids. */
-    private Page<PickedAnswer> load(Page<String> ids) {
-        Map<String, PickedAnswer> answers = pickedAnswerRepository.findAllById(ids.getContent()).stream()
+    private Found<PickedAnswer> load(Found<String> found) {
+        Map<String, PickedAnswer> answers = pickedAnswerRepository.findAllById(found.rows()).stream()
                 .collect(Collectors.toMap(PickedAnswer::getEventId, Function.identity()));
-        return ids.map(answers::get);
+        return found.withRows(found.rows().stream().map(answers::get).toList());
     }
 
     @Transactional
@@ -57,6 +56,6 @@ public class PickedAnswerService {
                 .decide(good);
     }
 
-    public record PickedAnswers(Page<PickedAnswer> answers, long good, long bad) {
+    public record PickedAnswers(Found<PickedAnswer> answers, long good, long bad) {
     }
 }

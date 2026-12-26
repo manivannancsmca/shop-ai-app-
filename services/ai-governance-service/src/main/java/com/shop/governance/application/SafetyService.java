@@ -37,7 +37,8 @@ public class SafetyService {
     @Transactional
     public void save(GuardrailEvent event) {
         if (!blockRepository.existsById(event.getEventId())) { // Kafka can deliver an event twice
-            blockRepository.save(new GuardrailBlock(event));
+            GuardrailBlock saved = blockRepository.saveAndFlush(new GuardrailBlock(event));
+            safetyFinder.addBlock(saved.getEventId(), saved.getSearchText());
         }
     }
 
@@ -58,15 +59,15 @@ public class SafetyService {
     }
 
     @Transactional(readOnly = true)
-    public Page<GuardrailBlock> listBlocks(String text, String guardrail, int page, int size) {
-        return load(safetyFinder.findBlocks(text, guardrail, PageRequest.of(page, size)));
+    public Found<GuardrailBlock> listBlocks(String text, String guardrail, int page, int size) {
+        return load(safetyFinder.findBlocks(text, guardrail, page, size));
     }
 
     /** The database gives them in any order, so we put them in the order of the ids. */
-    private Page<GuardrailBlock> load(Page<String> ids) {
-        Map<String, GuardrailBlock> blocks = blockRepository.findAllById(ids.getContent()).stream()
+    private Found<GuardrailBlock> load(Found<String> found) {
+        Map<String, GuardrailBlock> blocks = blockRepository.findAllById(found.rows()).stream()
                 .collect(Collectors.toMap(GuardrailBlock::getEventId, Function.identity()));
-        return ids.map(blocks::get);
+        return found.withRows(found.rows().stream().map(blocks::get).toList());
     }
 
     /** Only the answers that were not helpful. */

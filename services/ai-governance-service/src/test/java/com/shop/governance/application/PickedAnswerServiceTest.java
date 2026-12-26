@@ -46,6 +46,6 @@ class PickedAnswerServiceTest {
 
         service.save(event);
 
-        verify(answers, never()).save(any());
+        verify(answers, never()).saveAndFlush(any());
     }
 }

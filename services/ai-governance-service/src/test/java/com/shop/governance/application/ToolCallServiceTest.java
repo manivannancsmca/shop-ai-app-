@@ -4,8 +4,6 @@ import com.shop.events.ToolCalledEvent;
 import com.shop.governance.domain.ToolCall;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
@@ -30,15 +28,18 @@ class ToolCallServiceTest {
 
         service.save(event("find_products"));
 
-        verify(calls, never()).save(any());
+        verify(calls, never()).saveAndFlush(any());
     }
 
     @Test
     void aVeryLongInventedNameDoesNotBreakTheTable() {
+        when(calls.saveAndFlush(any())).thenAnswer(call -> call.getArgument(0));
+
         service.save(event("x".repeat(5000)));
 
         ArgumentCaptor<ToolCall> saved = ArgumentCaptor.forClass(ToolCall.class);
-        verify(calls).save(saved.capture());
+        verify(calls).saveAndFlush(saved.capture());
+        verify(finder).addToolCall("call-1", saved.getValue().getSearchText()); // so the search finds it
         assertEquals(100, saved.getValue().getTool().length());
     }
 
@@ -46,12 +47,11 @@ class ToolCallServiceTest {
     void theListKeepsTheOrderOfTheSearch() {
         ToolCall first = call("call-1");
         ToolCall second = call("call-2");
-        PageRequest page = PageRequest.of(0, 20);
-        when(finder.findToolCalls("orders", null, null, page))
-                .thenReturn(new PageImpl<>(List.of("call-2", "call-1"), page, 2));
+        when(finder.findToolCalls("orders", null, null, 0, 20))
+                .thenReturn(new Found<>(List.of("call-2", "call-1"), 0, 20, 2, false));
         when(calls.findAllById(List.of("call-2", "call-1"))).thenReturn(List.of(first, second));
 
-        assertEquals(List.of(second, first), service.list("orders", null, null, 0, 20).getContent());
+        assertEquals(List.of(second, first), service.list("orders", null, null, 0, 20).rows());
     }
 
     private ToolCall call(String id) {

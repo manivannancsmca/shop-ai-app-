@@ -2,8 +2,6 @@ package com.shop.governance.application;
 
 import com.shop.events.ToolCalledEvent;
 import com.shop.governance.domain.ToolCall;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,19 +24,20 @@ public class ToolCallService {
     @Transactional
     public void save(ToolCalledEvent event) {
         if (!toolCallRepository.existsById(event.getEventId())) { // Kafka can deliver an event twice
-            toolCallRepository.save(new ToolCall(event));
+            ToolCall saved = toolCallRepository.saveAndFlush(new ToolCall(event));
+            safetyFinder.addToolCall(saved.getEventId(), saved.getSearchText());
         }
     }
 
     @Transactional(readOnly = true)
-    public Page<ToolCall> list(String text, String result, String customerId, int page, int size) {
-        return load(safetyFinder.findToolCalls(text, result, customerId, PageRequest.of(page, size)));
+    public Found<ToolCall> list(String text, String result, String customerId, int page, int size) {
+        return load(safetyFinder.findToolCalls(text, result, customerId, page, size));
     }
 
     /** The database gives them in any order, so we put them in the order of the ids. */
-    private Page<ToolCall> load(Page<String> ids) {
-        Map<String, ToolCall> calls = toolCallRepository.findAllById(ids.getContent()).stream()
+    private Found<ToolCall> load(Found<String> found) {
+        Map<String, ToolCall> calls = toolCallRepository.findAllById(found.rows()).stream()
                 .collect(Collectors.toMap(ToolCall::getEventId, Function.identity()));
-        return ids.map(calls::get);
+        return found.withRows(found.rows().stream().map(calls::get).toList());
     }
 }

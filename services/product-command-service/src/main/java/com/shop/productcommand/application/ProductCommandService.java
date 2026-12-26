@@ -28,19 +28,22 @@ public class ProductCommandService {
     private final ProductPhotoRepository photoRepository;
     private final PhotoCleaner photoCleaner;
     private final ReviewRepository reviewRepository;
+    private final ReviewFinder reviewFinder;
 
     public ProductCommandService(ProductRepository productRepository,
                                  CategoryRepository categoryRepository,
                                  ProductEventService productEventService,
                                  ProductPhotoRepository photoRepository,
                                  PhotoCleaner photoCleaner,
-                                 ReviewRepository reviewRepository) {
+                                 ReviewRepository reviewRepository,
+                                 ReviewFinder reviewFinder) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.productEventService = productEventService;
         this.photoRepository = photoRepository;
         this.photoCleaner = photoCleaner;
         this.reviewRepository = reviewRepository;
+        this.reviewFinder = reviewFinder;
     }
 
     /** Saves a draft. No event, because customers must not see drafts. */
@@ -61,7 +64,10 @@ public class ProductCommandService {
         Product product = findProductForChange(id, version);
         product.changeDetails(name, description, brand, findCategory(categoryId), attributes);
         Product saved = saveAndTellOthers(product, "ProductUpdated");
-        reviewRepository.changeProductText(id, saved.toSearchText()); // so the admin finds the reviews by the new name
+        // So the admin finds the reviews by the new name
+        if (reviewRepository.changeProductText(id, saved.toSearchText()) > 0) {
+            reviewFinder.updateProduct(id, saved.toSearchText());
+        }
         return saved;
     }
 

@@ -1162,25 +1162,33 @@ The other admin lists have a search too:
 | Questions of customers | question number (`S-12`) or words | under 100 ms | 33 ms |
 | Coupons | coupon code | 175 ms | 134 ms |
 | Flagged answers | question or answer | under 100 ms | 39 ms |
-| Reviews | product, SKU or review | under 100 ms | 59 ms |
-| Answers to check | question or answer | under 100 ms | 32 ms |
-| Actions of the AI | customer ID or trace ID | under 100 ms | 20 ms |
-| Blocked texts | question or answer | under 100 ms | 60 ms |
+| Reviews | product, SKU or review | 49 ms | 109 ms |
+| Answers to check | question or answer | 57 ms | 102 ms |
+| Actions of the AI | customer ID or trace ID | 21 ms | 22 ms |
+| Blocked texts | question or answer | 42 ms | 144 ms |
 
-We measured with 10,000 rows. The last four needed 1 to 5 seconds at first. Three things made them fast:
+We measured the last four with 100,000 rows, and the other ones with 10,000 rows. Without an index, the last four read every
+row, and at 100 searches per second they needed many seconds. Now they have a word index, like the index at the end of a book:
 
-- **A prepared text.** The column `search_text` has small letters without accents (`SearchText`), and MySQL compares only its bytes.
-  Comparing "Crème" with "creme" in every row needs much more time.
-- **Count first.** If nothing is found, the search stops. For many results, it reads from the newest row back. For few results, it
-  finds all of them first and then sorts them.
-- **No join for the reviews.** Every review has a copy of the name and SKU of its product. A new product name changes the copies too.
+```
+the text "Fresh milk from Ravi"  --> review_words:  17 fresh, 23 milk, 58 from, 91 ravi    (every word only once)
+of review 4711                   --> review_hits:   (17, 4711) (23, 4711) (58, 4711) (91, 4711)
 
-MySQL still reads every row, so with 100,000 rows the search is about 10 times slower.
+search "mil"  --> which words contain "mil"? 23  --> which rows have word 23? 4711, ...
+```
+
+- **Why does a part of a word work?** The service has all different words in its memory (`WordMemory`). 100,000 texts have only
+  some thousand different words, so it looks through all of them in a moment. A new word is found after one second.
+- **Why "1,000+"?** Nobody reads more than 1000 results, and counting all of them takes time. The order list does the same.
+- **Why small letters without accents?** `SearchText` prepares the texts, so "creme" finds "Crème".
+- **What about deleted texts?** A word can be a name. So the hits go away with the row, and words without a row are deleted too.
+- **What does it cost?** Much space: 100,000 long texts need about 500 MB for the index. And saving a text takes a little longer.
 
 - **Why is the search for questions a POST request?** The text can be private. In a GET request, it would be in the log files.
 
 **Read the code in this order.** `ProductFilter`, `CustomerFilter`, `StockFilter`, `ReturnFilter`, `AdminPaymentService`,
-`AdminFilter`, `SafetyFilter`, `SearchText`, `MySqlSafetyFinder`, `MySqlReviewFinder`. On the website: `listHooks.js`, `ListSearch.jsx`, `ListBox.jsx`.
+`AdminFilter`, `SafetyFilter`,
+`SearchText`, `WordMemory`, `WordIndex`, `MySqlSafetyFinder`, `MySqlReviewFinder`. On the website: `listHooks.js`, `ListSearch.jsx`, `ListBox.jsx`.
 
 ## Phase 26: alerts for the admin
 

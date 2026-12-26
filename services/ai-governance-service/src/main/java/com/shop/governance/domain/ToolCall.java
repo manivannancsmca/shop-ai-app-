@@ -46,6 +46,10 @@ public class ToolCall {
         this.searchText = SearchText.of(tool, customerId, traceId);
     }
 
+    public byte[] getSearchText() {
+        return searchText;
+    }
+
     public String getEventId() {
         return eventId;
     }

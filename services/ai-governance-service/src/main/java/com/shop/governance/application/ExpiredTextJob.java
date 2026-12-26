@@ -25,13 +25,16 @@ public class ExpiredTextJob {
     private final AnswerRatingRepository ratingRepository;
     private final PickedAnswerRepository pickedAnswerRepository;
     private final ToolCallRepository toolCallRepository;
+    private final SafetyFinder safetyFinder;
 
     public ExpiredTextJob(GuardrailBlockRepository blockRepository, AnswerRatingRepository ratingRepository,
-                          PickedAnswerRepository pickedAnswerRepository, ToolCallRepository toolCallRepository) {
+                          PickedAnswerRepository pickedAnswerRepository, ToolCallRepository toolCallRepository,
+                          SafetyFinder safetyFinder) {
         this.blockRepository = blockRepository;
         this.ratingRepository = ratingRepository;
         this.pickedAnswerRepository = pickedAnswerRepository;
         this.toolCallRepository = toolCallRepository;
+        this.safetyFinder = safetyFinder;
     }
 
     @Scheduled(fixedDelayString = "${governance.delete-old-texts-every}")
@@ -43,6 +46,9 @@ public class ExpiredTextJob {
         if (deleted > 0) {
             log.info("Deleted {} old texts", deleted);
         }
-        toolCallRepository.deleteOlderThan(Instant.now().minus(KEEP_TOOL_CALLS_FOR));
+        int deletedCalls = toolCallRepository.deleteOlderThan(Instant.now().minus(KEEP_TOOL_CALLS_FOR));
+        if (deleted + deletedCalls > 0) {
+            safetyFinder.deleteUnusedWords();
+        }
     }
 }
