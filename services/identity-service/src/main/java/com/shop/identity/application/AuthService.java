@@ -23,6 +23,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final EmailChangeTokenRepository emailChangeTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final TokenService tokenService;
     private final IdentityProperties properties;
@@ -30,10 +31,12 @@ public class AuthService {
     private final String hashForUnknownUser;
 
     public AuthService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
-                       PasswordEncoder passwordEncoder, TokenService tokenService, IdentityProperties properties,
+                       EmailChangeTokenRepository emailChangeTokenRepository, PasswordEncoder passwordEncoder,
+                       TokenService tokenService, IdentityProperties properties,
                        CustomerEventService customerEventService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.emailChangeTokenRepository = emailChangeTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenService = tokenService;
         this.properties = properties;
@@ -112,12 +115,14 @@ public class AuthService {
 
     /**
      * Also ends every login of this user, because an old login may belong to a thief.
+     * For the same reason, a link to a new email address must not work any more.
      * The event sends an email. So the customer notices it if somebody else changed the password.
      */
     @Transactional
     public void changePassword(User user, String newPassword) {
         user.changePassword(hashPassword(newPassword));
         refreshTokenRepository.deleteByUser(user);
+        emailChangeTokenRepository.deleteByUser(user);
         if (user.getRole() == Role.CUSTOMER) {
             customerEventService.passwordChanged(user.getId());
         }

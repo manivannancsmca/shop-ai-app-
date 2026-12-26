@@ -15,6 +15,8 @@ public record IdentityProperties(
         Duration refreshTokenGraceTime,
         Duration passwordResetValidFor,
         String passwordResetPage,
+        Duration emailChangeValidFor,
+        String emailChangePage,
         String keyFile,
         Duration newKeyAfter,
         String adminEmail,

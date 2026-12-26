@@ -23,12 +23,13 @@ class AccountServiceTest {
     private final UserRepository users = mock(UserRepository.class);
     private final RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
     private final PasswordResetTokenRepository resetTokens = mock(PasswordResetTokenRepository.class);
+    private final EmailChangeTokenRepository emailTokens = mock(EmailChangeTokenRepository.class);
     private final OrderClient orders = mock(OrderClient.class);
     private final CustomerEventService events = mock(CustomerEventService.class);
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4); // 4 = fast, only for tests
     private final AuthService auth = mock(AuthService.class);
     private final AccountService service =
-            new AccountService(users, refreshTokens, resetTokens, encoder, orders, events, auth);
+            new AccountService(users, refreshTokens, resetTokens, emailTokens, encoder, orders, events, auth);
 
     private final User ann = new User("ann@example.com", encoder.encode("correct-password"), "Ann", Role.CUSTOMER);
 
@@ -43,6 +44,7 @@ class AccountServiceTest {
 
         verify(refreshTokens).deleteByUser(ann);
         verify(resetTokens).deleteByUser(ann);
+        verify(emailTokens).deleteByUser(ann);
         verify(users).delete(ann);
         verify(events).customerDeleted("ann");
     }

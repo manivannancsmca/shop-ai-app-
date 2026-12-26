@@ -28,12 +28,13 @@ class AuthServiceTest {
 
     private final UserRepository users = mock(UserRepository.class);
     private final RefreshTokenRepository refreshTokens = mock(RefreshTokenRepository.class);
+    private final EmailChangeTokenRepository emailTokens = mock(EmailChangeTokenRepository.class);
     private final TokenService tokenService = mock(TokenService.class);
     private final CustomerEventService events = mock(CustomerEventService.class);
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4); // 4 = fast, only for tests
-    private final AuthService service = new AuthService(users, refreshTokens, encoder, tokenService,
+    private final AuthService service = new AuthService(users, refreshTokens, emailTokens, encoder, tokenService,
             new IdentityProperties("issuer", Duration.ofMinutes(15), Duration.ofMinutes(2), Duration.ofDays(7), Duration.ofSeconds(10),
-                    Duration.ofMinutes(30), "", "", Duration.ofDays(90), "", "", Map.of(), Map.of()), events);
+                    Duration.ofMinutes(30), "", Duration.ofMinutes(30), "", "", Duration.ofDays(90), "", "", Map.of(), Map.of()), events);
 
     private final User user =
             new User("ann@example.com", encoder.encode("correct-password"), "Ann", Role.CUSTOMER);
@@ -44,6 +45,7 @@ class AuthServiceTest {
 
         assertTrue(encoder.matches("a-new-password", user.getPasswordHash()));
         verify(refreshTokens).deleteByUser(user);
+        verify(emailTokens).deleteByUser(user);
         verify(events).passwordChanged(user.getId());
     }
 

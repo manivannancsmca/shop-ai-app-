@@ -19,7 +19,8 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.disable());
         http.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
         http.authorizeHttpRequests(requests -> requests
-                .requestMatchers("/api/auth/account", "/api/auth/change-password", "/api/auth/delete-account").hasRole("CUSTOMER")
+                .requestMatchers("/api/auth/account", "/api/auth/change-password", "/api/auth/change-email",
+                        "/api/auth/confirm-email", "/api/auth/delete-account").hasRole("CUSTOMER")
                 .requestMatchers("/api/auth/**", "/.well-known/jwks.json").permitAll()
                 // The services send their secret here
                 .requestMatchers("/internal/service-token", "/internal/token-exchange").permitAll()

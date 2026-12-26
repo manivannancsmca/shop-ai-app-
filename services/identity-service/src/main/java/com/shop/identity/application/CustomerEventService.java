@@ -38,6 +38,11 @@ public class CustomerEventService {
         saveEvent("PasswordChanged", customerId);
     }
 
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void emailChangeRequested(String customerId) {
+        saveEvent("EmailChangeRequested", customerId);
+    }
+
     private void saveEvent(String eventType, String customerId) {
         String eventId = UUID.randomUUID().toString();
         Instant now = Instant.now();

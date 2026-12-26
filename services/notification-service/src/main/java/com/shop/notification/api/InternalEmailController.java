@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * For identity-service only, not for browsers.
- * The link is a secret: with it, anyone can change the password. So we send it directly,
+ * The link is a secret: with it, anyone could change the password. So we send it directly,
  * and never write it to Kafka, the database or the log.
  */
 @RestController
@@ -25,9 +25,17 @@ public class InternalEmailController {
 
     @PostMapping("/internal/password-reset-emails")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void sendPasswordReset(@Valid @RequestBody PasswordResetEmailRequest request) {
+    public void sendPasswordReset(@Valid @RequestBody LinkEmailRequest request) {
         emailSender.send(new UserInfo(request.email(), request.fullName()), "Choose a new password",
                 "Open this link to choose a new password. It works for 30 minutes.\n\n" + request.link()
+                        + "\n\nIf you did not ask for this, you can ignore this email.");
+    }
+
+    @PostMapping("/internal/email-change-emails")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void sendEmailChange(@Valid @RequestBody LinkEmailRequest request) {
+        emailSender.send(new UserInfo(request.email(), request.fullName()), "Confirm your new email address",
+                "Open this link to use this address for your Kadai account. It works for 30 minutes.\n\n" + request.link()
                         + "\n\nIf you did not ask for this, you can ignore this email.");
     }
 }

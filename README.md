@@ -1728,6 +1728,31 @@ The event has only the customer id. `notification-service` asks for the email ad
 **Read the code in this order.** `AccountService`, `AuthService` and `CustomerEventService` in `identity-service`. Then `CustomerEventListener` and `NotificationService` in `notification-service`.
 On the website: `AccountDetails.jsx`, `ChangeName.jsx` and `ChangePassword.jsx`.
 
+## Phase 44: change the email address
+
+The email address is the login name, and "Forgot password" sends its link there. So a wrong address would lock the customer out. That is why the address changes in two steps.
+
+```
+1. new address + password --> identity-service saves a secret token (only its hash)
+                                   |--> email with a link to the NEW address
+                                   |--> "EmailChangeRequested" in the outbox --> warning to the OLD address
+2. the link, and signed in ---> identity-service changes the address and deletes the token
+```
+
+**Why a link?** Only a person who can read the new mailbox can use it. So we know that the address is right.
+
+**Why must the customer be signed in to use the link?** If the new address has a typing mistake, a stranger gets the email. The link alone must not give the account to this person.
+
+**Why a warning to the old address?** If a thief knows the password, the real customer notices it in time. A new password makes the link stop working.
+
+**Why a button on the page of the link?** Some mail programs open each link to check it. This must not change anything.
+
+The link works once, for 30 minutes, and we send at most one per minute. We call `notification-service` directly for the link, because it is a secret and must not be in Kafka.
+The warning goes over Kafka, like in phase 43.
+
+**Read the code in this order.** `EmailChangeController`, `EmailChangeService` and `EmailChangeToken` in `identity-service`. Then `InternalEmailController` in `notification-service`.
+On the website: `ChangeEmail.jsx`, `ConfirmEmailPage.jsx` and `RequireLogin.jsx`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2200,6 +2225,16 @@ With Swagger: choose `identity` and call `POST /api/auth/delete-account` with th
 
 With Swagger: choose `identity` and call `GET /api/auth/account`, `PUT /api/auth/account` and `POST /api/auth/change-password` with the token of a customer.
 
+## Try it: change the email address
+
+1. Log in as a customer, open "Account" and click **Change email**. Enter a new address and your password.
+2. Open http://localhost:18025. The new address has an email with a link, and the old address has a warning.
+3. Open "Account" again: the old address is still there.
+4. Open the link in the same browser and click **Use the new address**.
+5. Sign out. You can sign in with the new address, but not with the old one. The link does not work a second time.
+
+With Swagger: choose `identity` and call `POST /api/auth/change-email` and `POST /api/auth/confirm-email` with the token of a customer.
+
 ## Try it: a new token key
 
 1. Open http://localhost:9000/.well-known/jwks.json. You see one key. `kid` is its name.
@@ -2511,7 +2546,7 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 
 ## Not ready yet
 
-A customer cannot change the email address: this needs a link to the new address first. An admin cannot change the password on the website, only with "Forgot password".
+If the mail server is down for a moment, the warning about a new email address comes later. If the customer used the link before that, it goes to the new address. An admin cannot change the password on the website, only with "Forgot password".
 
 A deleted account is still in old backups, until you delete them. An access token that is already open works for up to 15 minutes after the deletion. The customer gets no email about it.
 

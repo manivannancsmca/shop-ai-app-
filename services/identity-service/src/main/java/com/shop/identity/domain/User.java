@@ -51,6 +51,10 @@ public class User {
         this.passwordHash = newPasswordHash;
     }
 
+    public void changeEmail(String newEmail) {
+        this.email = newEmail;
+    }
+
     public void changeName(String newFullName) {
         this.fullName = newFullName;
     }

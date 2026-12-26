@@ -6,7 +6,7 @@ import com.shop.notification.application.NotificationService;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/** Deletes the data of a customer who deleted the account, and sends an email about a new password. */
+/** Deletes the data of a customer who deleted the account, and sends emails about a new password or address. */
 @Component
 public class CustomerEventListener {
 
@@ -29,6 +29,7 @@ public class CustomerEventListener {
         switch (event.getEventType()) {
             case "CustomerDeleted" -> customerDataService.deletePersonalData(event.getCustomerId());
             case "PasswordChanged" -> notificationService.passwordChanged(event);
+            case "EmailChangeRequested" -> notificationService.emailChangeRequested(event);
             default -> {
                 // a new kind of event that we do not know yet
             }

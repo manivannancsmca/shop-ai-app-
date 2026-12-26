@@ -35,6 +35,8 @@ identity:
   refresh-token-grace-time: 10s        # a used token still works this long, for a customer who reloads twice
   password-reset-valid-for: 30m
   password-reset-page: http://localhost:5173/reset-password   # our React application
+  email-change-valid-for: 30m
+  email-change-page: http://localhost:5173/confirm-email
   key-file: ../../infra/keys/jwt-key.json   # created at the first start. Never put it in Git
   new-key-after: 90d                   # then a new key signs the tokens, see TokenKeys
   admin-email: ${ADMIN_EMAIL}          # these come from infra\.env

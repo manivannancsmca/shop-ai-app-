@@ -5,5 +5,7 @@ import { useAuth } from "./AuthProvider.jsx";
 export function RequireLogin() {
   const { isSignedIn } = useAuth();
   const location = useLocation();
-  return isSignedIn ? <Outlet /> : <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;
+  // "search" is the part after the "?", for example the token of a link in an email
+  const from = location.pathname + location.search;
+  return isSignedIn ? <Outlet /> : <Navigate to="/sign-in" replace state={{ from }} />;
 }

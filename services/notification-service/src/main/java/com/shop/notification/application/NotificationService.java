@@ -94,6 +94,13 @@ public class NotificationService {
                 "Did you not do this? Then choose a new password with \"Forgot password\" on the sign-in page.");
     }
 
+    /** EmailJob asks for the address when it sends. This is still the old one, because the link was not used yet. */
+    @Transactional
+    public void emailChangeRequested(CustomerEvent event) {
+        saveMessage(event.getEventId(), event.getCustomerId(), "Somebody wants to change your email address",
+                "We sent a link to the new address. Did you not do this? Then change your password now, and the link stops working.");
+    }
+
     /**
      * Saves the message for the shop and the email together. We do not send the email here:
      * if the mail server is down, the message is safe in the database, and EmailJob tries again.

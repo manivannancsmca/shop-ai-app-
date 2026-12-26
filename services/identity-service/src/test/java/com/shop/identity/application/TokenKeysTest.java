@@ -34,7 +34,7 @@ class TokenKeysTest {
     @BeforeEach
     void setUp() {
         properties = new IdentityProperties("http://issuer", Duration.ofMinutes(15), Duration.ofMinutes(2),
-                Duration.ofDays(7), Duration.ofSeconds(10), Duration.ofMinutes(30), "",
+                Duration.ofDays(7), Duration.ofSeconds(10), Duration.ofMinutes(30), "", Duration.ofMinutes(30), "",
                 folder.resolve("jwt-key.json").toString(), Duration.ofDays(90), "", "", Map.of(), Map.of());
     }
 

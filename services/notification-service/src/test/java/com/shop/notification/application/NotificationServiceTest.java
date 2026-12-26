@@ -67,6 +67,16 @@ class NotificationServiceTest {
     }
 
     @Test
+    void newEmailAddressWarnsTheCustomer() {
+        service.emailChangeRequested(new CustomerEvent("event-3", "EmailChangeRequested", Instant.now(), "customer-1"));
+
+        ArgumentCaptor<Email> saved = ArgumentCaptor.forClass(Email.class);
+        verify(emails).save(saved.capture());
+        verify(notifications).save(any());
+        assertEquals("Somebody wants to change your email address", saved.getValue().getSubject());
+    }
+
+    @Test
     void unknownEventIsIgnored() {
         service.orderChanged(event("OrderPainted"));
 

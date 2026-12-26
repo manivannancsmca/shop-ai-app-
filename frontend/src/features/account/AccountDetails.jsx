@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { request } from "../../shared/httpClient.js";
+import { ChangeEmail } from "./ChangeEmail.jsx";
 import { ChangeName } from "./ChangeName.jsx";
 import { ChangePassword } from "./ChangePassword.jsx";
 
@@ -17,7 +18,7 @@ export function AccountDetails() {
       <ErrorMessage error={error} />
       {account && (
         <>
-          <p>Email: {account.email}</p>
+          <ChangeEmail email={account.email} />
           <ChangeName fullName={account.fullName} />
         </>
       )}

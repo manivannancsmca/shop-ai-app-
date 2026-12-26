@@ -18,18 +18,21 @@ public class AccountService {
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final EmailChangeTokenRepository emailChangeTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final OrderClient orderClient;
     private final CustomerEventService customerEventService;
     private final AuthService authService;
 
     public AccountService(UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
-                          PasswordResetTokenRepository passwordResetTokenRepository, PasswordEncoder passwordEncoder,
+                          PasswordResetTokenRepository passwordResetTokenRepository,
+                          EmailChangeTokenRepository emailChangeTokenRepository, PasswordEncoder passwordEncoder,
                           OrderClient orderClient, CustomerEventService customerEventService,
                           AuthService authService) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.emailChangeTokenRepository = emailChangeTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.orderClient = orderClient;
         this.customerEventService = customerEventService;
@@ -76,13 +79,14 @@ public class AccountService {
         }
         refreshTokenRepository.deleteByUser(customer);
         passwordResetTokenRepository.deleteByUser(customer);
+        emailChangeTokenRepository.deleteByUser(customer);
         userRepository.delete(customer);
         customerEventService.customerDeleted(customerId);
         log.info("Customer {} deleted the account", customerId);
     }
 
     /** The access token of a blocked customer still works for some minutes. It must not change anything here. */
-    private User findCustomer(String customerId) {
+    User findCustomer(String customerId) {
         User customer = userRepository.findByIdAndRole(customerId, Role.CUSTOMER)
                 .orElseThrow(() -> new NotFoundException("This account does not exist any more."));
         if (customer.isBlocked()) {
@@ -91,7 +95,7 @@ public class AccountService {
         return customer;
     }
 
-    private void checkPassword(User customer, String password) {
+    void checkPassword(User customer, String password) {
         if (!passwordEncoder.matches(password, customer.getPasswordHash())) {
             // Not 401. The website would think that the login has expired
             throw new BusinessRuleException("WRONG_PASSWORD", "The password is wrong.");

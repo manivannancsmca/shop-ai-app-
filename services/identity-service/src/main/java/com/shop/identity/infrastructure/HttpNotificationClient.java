@@ -1,16 +1,18 @@
 package com.shop.identity.infrastructure;
 
 import com.shop.identity.application.NotificationClient;
+import com.shop.identity.application.ServiceUnavailableException;
 import com.shop.identity.application.TokenService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 /** Calls notification-service over HTTP. The timeouts are in application.yml. */
 @Component
 public class HttpNotificationClient implements NotificationClient {
 
-    private record PasswordResetEmail(String email, String fullName, String link) {
+    private record LinkEmail(String email, String fullName, String link) {
     }
 
     private final RestClient restClient;
@@ -24,9 +26,22 @@ public class HttpNotificationClient implements NotificationClient {
 
     @Override
     public void sendPasswordResetEmail(String email, String fullName, String link) {
-        restClient.post().uri("/internal/password-reset-emails")
+        send("/internal/password-reset-emails", new LinkEmail(email, fullName, link));
+    }
+
+    @Override
+    public void sendEmailChangeEmail(String newEmail, String fullName, String link) {
+        try {
+            send("/internal/email-change-emails", new LinkEmail(newEmail, fullName, link));
+        } catch (RestClientException exception) {
+            throw new ServiceUnavailableException("We cannot send an email now. Please try again later.", exception);
+        }
+    }
+
+    private void send(String address, LinkEmail email) {
+        restClient.post().uri(address)
                 .headers(headers -> headers.setBearerAuth(tokenService.createServiceToken("identity-service")))
-                .body(new PasswordResetEmail(email, fullName, link))
+                .body(email)
                 .retrieve()
                 .toBodilessEntity();
     }

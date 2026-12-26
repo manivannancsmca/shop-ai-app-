@@ -1,5 +1,6 @@
 import { createBrowserRouter } from "react-router";
 import { AccountPage } from "../features/account/AccountPage.jsx";
+import { ConfirmEmailPage } from "../features/account/ConfirmEmailPage.jsx";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage.jsx";
 import { RegisterPage } from "../features/auth/RegisterPage.jsx";
 import { RequireLogin } from "../features/auth/RequireLogin.jsx";
@@ -55,6 +56,7 @@ export const router = createBrowserRouter([
           { path: "/wishlist", element: <WishlistPage /> },
           { path: "/support", element: <SupportPage /> },
           { path: "/account", element: <AccountPage /> },
+          { path: "/confirm-email", element: <ConfirmEmailPage /> },
           { path: "/assistant", lazy: assistantPage },
         ],
       },
