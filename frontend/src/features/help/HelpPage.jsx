@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Icon } from "../../shop/Icon.jsx";
@@ -12,10 +12,26 @@ const MAX_TOPICS = 8; // for each card, so a long help page does not make this p
 
 /** A card for each help page with its topics. The search looks in all the texts. */
 export function HelpPage() {
-  const [search, setSearch] = useState("");
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const [search, setSearch] = useState(params.get("q") ?? "");
   const { data: documents, error } = useHelpDocuments();
   const { texts, isLoading, error: textError } = useHelpTexts(documents ?? []);
   const isSearching = search.trim() !== "";
+
+  // The search is also in the address, so it is still there when the customer opens an answer and comes back.
+  // "replace": a letter is not a new step in the history
+  function changeSearch(text) {
+    setSearch(text);
+    setParams(text ? { q: text } : {}, { replace: true, preventScrollReset: true, state: { isTyped: true } });
+  }
+
+  // A click on "Help" at the top of the page opens this page again without a search
+  useEffect(() => {
+    if (!location.state?.isTyped) {
+      setSearch(new URLSearchParams(location.search).get("q") ?? "");
+    }
+  }, [location]);
 
   return (
     <>
@@ -29,7 +45,7 @@ export function HelpPage() {
           <div className="search-box help-search">
             <Icon name="search" />
             <input type="search" aria-label="Search in the help pages" placeholder="Search, for example: refund"
-              maxLength={100} autoComplete="off" value={search} onChange={(event) => setSearch(event.target.value)} />
+              maxLength={100} autoComplete="off" value={search} onChange={(event) => changeSearch(event.target.value)} />
           </div>
         )}
       </div>
@@ -37,7 +53,7 @@ export function HelpPage() {
       {!documents && !error && <Loading />}
       {documents?.length === 0 && <EmptyState icon="document" text="There are no help pages yet." />}
       {isSearching ? (
-        isLoading ? <Loading /> : <SearchResults sections={findSections(texts, search)} />
+        isLoading ? <Loading /> : <SearchResults sections={findSections(texts, search)} isComplete={!textError} />
       ) : (
         <ul className="help-list">
           {documents?.map(({ id, title }) => (
@@ -79,13 +95,16 @@ function HelpCard({ id, title, sections }) {
   );
 }
 
-function SearchResults({ sections }) {
+/** isComplete is false if a help page did not load. Then the answer could be in that page. */
+function SearchResults({ sections, isComplete }) {
   return (
     <>
       <p role="status" className="help-count">
-        {sections.length === 0 && "We found no answer. Try another word, or ask us below."}
+        {sections.length === 0 && isComplete && "We found no answer. Try another word, or ask us below."}
         {sections.length === 1 && "1 answer"}
         {sections.length > 1 && `${sections.length} answers`}
+        {sections.length > 0 && !isComplete && ". "}
+        {!isComplete && "We could not search in all help pages. Please try again later, or ask us below."}
       </p>
       <ul className="help-results">
         {sections.map(({ documentId, documentTitle, index, title, text }) => (
