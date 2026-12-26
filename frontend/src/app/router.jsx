@@ -7,6 +7,7 @@ import { RequireLogin } from "../features/auth/RequireLogin.jsx";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage.jsx";
 import { SignInPage } from "../features/auth/SignInPage.jsx";
 import { CartPage } from "../features/cart/CartPage.jsx";
+import { CategoriesPage } from "../features/catalogue/CategoriesPage.jsx";
 import { HomePage } from "../features/catalogue/HomePage.jsx";
 import { ProductPage } from "../features/catalogue/ProductPage.jsx";
 import { SearchPage } from "../features/catalogue/SearchPage.jsx";
@@ -42,6 +43,7 @@ export const router = createBrowserRouter([
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/search", element: <SearchPage /> },
+      { path: "/categories", element: <CategoriesPage /> },
       { path: "/products/:id", element: <ProductPage /> },
       { path: "/cart", element: <CartPage /> },
       { path: "/help", element: <HelpPage /> },

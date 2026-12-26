@@ -1,15 +1,15 @@
 import { Link } from "react-router";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
-import { CATEGORIES, CATEGORY_LOOKS, categoryLink } from "./categories.js";
+import { CATEGORY_LOOKS, categoryLink } from "./categories.js";
 
 /**
- * The round pictures on the start page and below a category.
- * @param {{without?: string}} props without: the category that the customer sees already
+ * The round pictures of some categories.
+ * @param {{categories: string[]}} props names from categories.js
  */
-export function CategoryList({ without }) {
+export function CategoryList({ categories }) {
   return (
     <ul className="category-list">
-      {CATEGORIES.filter((category) => category !== without).map((category) => (
+      {categories.map((category) => (
         <li key={category} className={`tone-${CATEGORY_LOOKS[category].tone}`}>
           <Link to={categoryLink(category)}>
             <ProductPicture category={category} />

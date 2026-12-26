@@ -25,7 +25,11 @@ public class ProductTools {
 
     private static final List<String> CATEGORIES =
             List.of("Fruits & Vegetables", "Dairy & Eggs", "Bakery", "Meat & Seafood", "Pantry & Staples",
-                    "Snacks & Chocolates", "Beverages", "Household Essentials");
+                    "Snacks & Chocolates", "Beverages", "Household Essentials", "Frozen Food", "Breakfast & Cereals",
+                    "Spices & Masala", "Pulses & Beans", "Flour & Sugar", "Noodles & Pasta", "Sauces & Spreads",
+                    "Pickles & Chutneys", "Biscuits & Cookies", "Indian Sweets", "Tea & Coffee", "Dry Fruits & Seeds",
+                    "Ready to Eat", "Ice Cream & Desserts", "Baby Care", "Pet Care", "Personal Care",
+                    "Kitchen & Dining", "Paper & Party", "Puja & Festival");
 
     private final CommerceClient commerceClient;
     private final String customerToken;
@@ -53,8 +57,13 @@ public class ProductTools {
                     One to three search words: a product name, a brand or a feature, for example "whole wheat".
                     Leave it empty to see all products of a category.""") String searchWords,
             @ToolParam(required = false, description = """
-                    Exactly one of: Fruits & Vegetables, Dairy & Eggs, Bakery, Meat & Seafood, Pantry & Staples,
-                    Snacks & Chocolates, Beverages, Household Essentials.
+                    Exactly one of:
+                    Fruits & Vegetables, Dairy & Eggs, Bakery, Meat & Seafood, Pantry & Staples,
+                    Snacks & Chocolates, Beverages, Household Essentials, Frozen Food, Breakfast & Cereals,
+                    Spices & Masala, Pulses & Beans, Flour & Sugar, Noodles & Pasta, Sauces & Spreads,
+                    Pickles & Chutneys, Biscuits & Cookies, Indian Sweets, Tea & Coffee, Dry Fruits & Seeds,
+                    Ready to Eat, Ice Cream & Desserts, Baby Care, Pet Care, Personal Care, Kitchen & Dining,
+                    Paper & Party, Puja & Festival.
                     Leave it empty if you are not sure.""") String category) {
 
         log.info("The model searches: words={}, category={}. Price limit: {}", searchWords, category, priceLimit);

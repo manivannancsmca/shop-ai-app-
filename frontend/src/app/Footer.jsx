@@ -1,8 +1,11 @@
 import { Link } from "react-router";
-import { CATEGORIES, categoryLink } from "../features/catalogue/categories.js";
+import { MAIN_CATEGORIES, categoryLink } from "../features/catalogue/categories.js";
 import { Logo } from "../shop/Logo.jsx";
 
-const SHOP_LINKS = CATEGORIES.map((category) => ({ to: categoryLink(category), text: category }));
+const SHOP_LINKS = [
+  ...MAIN_CATEGORIES.map((category) => ({ to: categoryLink(category), text: category })),
+  { to: "/categories", text: "All categories" },
+];
 const ACCOUNT_LINKS = [
   { to: "/account", text: "Account" },
   { to: "/orders", text: "Orders" },

@@ -1067,18 +1067,21 @@ In the first phases Kadai sold laptops and phones, so you still see them in some
 
 | What | Where |
 |---|---|
-| The names of the categories in the database | `V5__change_to_grocery_categories.sql` in `product-command-service` |
-| The same names on the website | `categories.js` |
-| The same names for "Ask Kadai" | `ProductTools` and `products-v4.txt` in `ai-assistant-service`, `ProductTool` in `commerce-mcp-server` |
+| The names of the categories in the database | `V5__change_to_grocery_categories.sql` and `V12__add_more_categories.sql` in `product-command-service` |
+| The same names on the website | `categories.js`. The header, the start page and the footer show the first 8, the page `/categories` shows all 28 |
+| The same names for "Ask Kadai" | `ProductTools` and `products-v5.txt` in `ai-assistant-service`, `ProductTool` in `commerce-mcp-server` |
 | The start page | `HomePage.jsx`: the banner, the categories, two rows of products, and banners between them |
 | The drawings | `productDrawings.jsx` |
-| The sample products | `scripts\groceries\products.json` |
+| The sample products | `scripts\groceries\products.json` (19) and `more-products.json` (200 more) |
 
 - **How does a product get its picture?** If an admin uploaded a photo, we show it. If not, `findDrawing` looks for a word from the
   name: "Fresh Bananas" gets the banana. If we do not know a word, we take the drawing of the category.
 - **A new product:** add it on the admin page, or write it in `products.json` and run `scripts\add-groceries.cmd` again.
-- **A new category:** add it at all the places in the first three lines of the table. Write a new `V6__...sql`, because Flyway does
-  not allow changes in a file that already ran.
+- **A new category:** add it at all the places in the first three lines of the table. Write a new `V..__...sql` with the next number, because Flyway does
+  not allow changes in a file that already ran. It also needs a drawing in `productDrawings.jsx`.
+- **Many products, to test the search and the pages:** start the shop and run `scripts\add-more-groceries.cmd`. It adds 200 products in
+  22 categories. It takes some minutes, because the api-gateway allows only 2 calls per second. "Fruits & Vegetables" then has
+  2 pages and "All products" has 10. Two products are sold out, and four cost more than ₹1,000. It is safe to run it again.
 - **The old gadgets** are "retired" and not deleted, because old orders still need them.
 
 ## The dashboard and the sales report

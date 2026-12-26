@@ -30,8 +30,13 @@ public class ProductTool {
     public ProductList findProducts(
             @McpToolParam(required = false, description = "Search words: a name, a brand or a feature") String text,
             @McpToolParam(required = false, description = """
-                    One of: Fruits & Vegetables, Dairy & Eggs, Bakery, Meat & Seafood, Pantry & Staples,
-                    Snacks & Chocolates, Beverages, Household Essentials""") String category,
+                    One of:
+                    Fruits & Vegetables, Dairy & Eggs, Bakery, Meat & Seafood, Pantry & Staples,
+                    Snacks & Chocolates, Beverages, Household Essentials, Frozen Food, Breakfast & Cereals,
+                    Spices & Masala, Pulses & Beans, Flour & Sugar, Noodles & Pasta, Sauces & Spreads,
+                    Pickles & Chutneys, Biscuits & Cookies, Indian Sweets, Tea & Coffee, Dry Fruits & Seeds,
+                    Ready to Eat, Ice Cream & Desserts, Baby Care, Pet Care, Personal Care, Kitchen & Dining,
+                    Paper & Party, Puja & Festival""") String category,
             @McpToolParam(required = false, description = "The highest price in rupees") BigDecimal maxPrice) {
         return new ProductList(productClient.findProducts(text, category, maxPrice));
     }

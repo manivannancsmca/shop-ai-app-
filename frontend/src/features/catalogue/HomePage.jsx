@@ -5,7 +5,7 @@ import { Loading } from "../../shop/Loading.jsx";
 import { PromoBanner } from "../../shop/PromoBanner.jsx";
 import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { useProductSearch, useStock } from "./catalogueHooks.js";
-import { categoryLink } from "./categories.js";
+import { categoryLink, MAIN_CATEGORIES } from "./categories.js";
 import { CategoryList } from "./CategoryList.jsx";
 import { Hero } from "./Hero.jsx";
 import { ProductGrid } from "./ProductGrid.jsx";
@@ -21,8 +21,8 @@ export function HomePage() {
       </div>
       <HomeProducts>
         <section>
-          <SectionTitle title="Shop by category" to="/search" linkText="View all" />
-          <CategoryList />
+          <SectionTitle title="Shop by category" to="/categories" linkText="All categories" />
+          <CategoryList categories={MAIN_CATEGORIES} />
         </section>
         <div className="promo-row">
           <PromoBanner tone="green" title="Fresh and healthy" text="Fruits and vegetables for every day."

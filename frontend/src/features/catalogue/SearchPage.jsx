@@ -9,7 +9,7 @@ import { Loading } from "../../shop/Loading.jsx";
 import { Pagination } from "../../shop/Pagination.jsx";
 import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { useProductSearch, useStock } from "./catalogueHooks.js";
-import { CATEGORY_LOOKS } from "./categories.js";
+import { CATEGORY_LOOKS, MAIN_CATEGORIES } from "./categories.js";
 import { CategoryHero } from "./CategoryHero.jsx";
 import { CategoryList } from "./CategoryList.jsx";
 import { DidYouMean } from "./DidYouMean.jsx";
@@ -96,8 +96,8 @@ export function SearchPage() {
       </section>
       {look && (data || error) && (
         <section>
-          <SectionTitle title="Other categories" to="/search" linkText="All products" />
-          <CategoryList without={category} />
+          <SectionTitle title="Other categories" to="/categories" linkText="All categories" />
+          <CategoryList categories={MAIN_CATEGORIES.filter((other) => other !== category)} />
         </section>
       )}
     </div>

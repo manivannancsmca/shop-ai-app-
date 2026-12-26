@@ -1,15 +1,16 @@
 /*
- * Fills the shop with the groceries from products.json, in the same way as an admin on the website:
+ * Fills the shop with the groceries from a file, in the same way as an admin on the website:
  *   1. sign in   2. take the old gadgets out of sale   3. create, publish and fill the stock of every product
  *   4. connect the products that go well together, from matches.json
  *
  * It is safe to run it again: it continues where it stopped, and never adds a product twice.
  * It adds stock only for products that have none.
- * Start it with scripts\add-groceries.cmd
+ * Start it with scripts\add-groceries.cmd (19 products) or scripts\add-more-groceries.cmd (200 more, to test search and pages)
  */
 import { readFile } from "node:fs/promises";
 
 const SHOP = "http://localhost:8088"; // the api-gateway
+const FILE = process.argv[2] ?? "products.json";
 const OLD_CATEGORIES = ["Laptops", "Phones", "Audio", "Monitors", "Keyboards and mice", "Chargers and hubs"];
 
 let token = null;
@@ -17,7 +18,7 @@ let token = null;
 async function main() {
   token = await signIn();
   const categories = await call("GET", "/api/admin/categories");
-  const groceries = JSON.parse(await readFile(new URL("products.json", import.meta.url), "utf8"));
+  const groceries = JSON.parse(await readFile(new URL(FILE, import.meta.url), "utf8"));
 
   // Check this first, so we change nothing if the shop is not ready
   for (const grocery of groceries) {
@@ -31,7 +32,9 @@ async function main() {
   for (const grocery of groceries) {
     await addGrocery(grocery, products, categories);
   }
-  await connectMatches();
+  if (FILE === "products.json") {
+    await connectMatches(); // the pairs are only from this file
+  }
   console.log("Done. Open http://localhost:5173");
 }
 
@@ -105,12 +108,19 @@ async function fillEmptyStock(productId, amount) {
       if (stock.available + stock.reserved > 0) {
         return false;
       }
+      if (amount === 0) {
+        return true; // this product is sold out on purpose
+      }
       await call("POST", `/api/admin/stock/${productId}/adjustments`, { change: amount, reason: "NEW_DELIVERY" });
       return true;
     }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await wait(1000);
   }
   throw new Error("inventory-service does not know the new product. Did you run scripts\\register-connectors.cmd?");
+}
+
+function wait(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 /** Sends one request and gives back the JSON answer. */
@@ -123,6 +133,11 @@ async function call(method, path, body) {
     },
     body: body && JSON.stringify(body),
   });
+  if (response.status === 429) {
+    // Too many calls in a short time. The api-gateway allows 2 per second, so wait and try again
+    await wait(1000);
+    return call(method, path, body);
+  }
   const answer = await response.json().catch(() => null); // some errors have no JSON
   if (!response.ok) {
     throw new Error(`${method} ${path}: ${response.status} ${answer?.detail ?? ""}`);

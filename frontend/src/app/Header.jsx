@@ -1,7 +1,7 @@
 import { Link, NavLink, useLocation, useSearchParams } from "react-router";
 import { useAuth } from "../features/auth/AuthProvider.jsx";
 import { useCart } from "../features/cart/cartHooks.js";
-import { CATEGORIES, categoryLink } from "../features/catalogue/categories.js";
+import { MAIN_CATEGORIES, categoryLink } from "../features/catalogue/categories.js";
 import { Icon } from "../shop/Icon.jsx";
 import { Logo } from "../shop/Logo.jsx";
 import { SearchBox } from "./SearchBox.jsx";
@@ -74,11 +74,12 @@ function CategoryBar() {
         <Link to="/search" aria-current={isAll ? "page" : undefined}>
           <Icon name="menu" /> All products
         </Link>
-        {CATEGORIES.map((category) => (
+        {MAIN_CATEGORIES.map((category) => (
           <Link key={category} to={categoryLink(category)} aria-current={category === current ? "page" : undefined}>
             {category}
           </Link>
         ))}
+        <NavLink to="/categories">More</NavLink>
         <NavLink className="ask-link" to="/assistant">
           <Icon name="chat" /> Ask Kadai
         </NavLink>
