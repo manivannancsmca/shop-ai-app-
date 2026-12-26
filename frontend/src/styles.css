@@ -129,10 +129,6 @@ select { width: auto; }
 .quantity { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; }
 .quantity button { width: 2.75rem; height: 2.75rem; border: 0; background: none; font-size: 1.25rem; cursor: pointer; }
 .quantity output { min-width: 1.5rem; text-align: center; }
-.specifications { max-width: 40rem; margin: 0; }
-.specifications div { display: grid; grid-template-columns: 1fr 2fr; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
-.specifications dt { color: var(--quiet); }
-.specifications dd { margin: 0; }
 
 /* Reviews */
 .stars { color: var(--green); letter-spacing: 0.1em; }

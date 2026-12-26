@@ -6,10 +6,13 @@ import { ProductPicture } from "../../shared/ProductPicture.jsx";
 import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
 import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { Button } from "../../shop/Button.jsx";
+import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { useAddToCart } from "../cart/cartHooks.js";
+import { useRatings } from "../reviews/reviewHooks.js";
 import { Reviews } from "../reviews/Reviews.jsx";
+import { Stars } from "../reviews/Stars.jsx";
 import { countStep } from "../visits/visits.js";
 import { WishlistButton } from "../wishlist/WishlistButton.jsx";
 import { useMatches, useProduct, useStock } from "./catalogueHooks.js";
@@ -40,32 +43,62 @@ export function ProductPage() {
         current={product.name} />
       <div className="product-layout">
         <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />
-        <div>
+        <div className="product-title">
           <h1>{product.name}</h1>
-          <p className="quiet">
-            {product.description} Item number {product.sku}.
-          </p>
+          <RatingLink productId={product.id} />
+          <p>{product.description}</p>
+        </div>
+        <section className="card buy-box" aria-label="Buy">
           <p>
-            <span className="big-price">{formatPrice(product.price, product.currency)}</span> Tax included
+            <span className="big-price">{formatPrice(product.price, product.currency)}</span>{" "}
+            <span className="quiet">Tax included</span>
           </p>
           <AddToCart key={product.id} product={product} />
           <WishlistButton key={`wishlist-${product.id}`} productId={product.id} />
-        </div>
+          <ul className="summary-notes">
+            <li>
+              <Icon name="truck" /> Free delivery on every order
+            </li>
+            <li>
+              <Icon name="shield" /> You pay on the secure page of the payment provider
+            </li>
+          </ul>
+        </section>
+        <section className="product-facts">
+          <h2>Details</h2>
+          <dl>
+            {Object.entries(product.attributes).map(([name, value]) => (
+              <Fact key={name} name={name} value={value} />
+            ))}
+            <Fact name="Item number" value={product.sku} />
+          </dl>
+        </section>
       </div>
-      <section className="card">
-        <SectionTitle title="Details" />
-        <dl className="specifications">
-          {Object.entries(product.attributes).map(([name, value]) => (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
       <GoesWellWith productId={product.id} />
       <Reviews key={product.id} productId={product.id} />
     </>
+  );
+}
+
+function Fact({ name, value }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+/** The stars below the name. A click goes down to the reviews. Nothing if there are no reviews. */
+function RatingLink({ productId }) {
+  const rating = useRatings([productId])?.get(productId);
+  if (!rating) {
+    return null;
+  }
+  return (
+    <a className="rating-link" href="#reviews">
+      <Stars rating={rating.averageRating} /> {rating.reviewCount === 1 ? "1 review" : `${rating.reviewCount} reviews`}
+    </a>
   );
 }
 

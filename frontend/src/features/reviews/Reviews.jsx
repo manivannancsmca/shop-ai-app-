@@ -28,26 +28,37 @@ export function Reviews({ productId }) {
       <h2>Reviews</h2>
       {error && !data && <p>We cannot show the reviews now. Please try again later.</p>}
       {data?.total === 0 && <p>There are no reviews yet.</p>}
-      {data?.total > 0 && (
-        <>
-          <p>
-            <Stars rating={data.averageRating} /> {data.averageRating} out of 5,{" "}
-            {data.total === 1 ? "1 review" : `${data.total} reviews`}
-          </p>
-          <ul className="review-list">
-            {data.reviews.map((review) => (
-              <li key={review.id}>
-                <Stars rating={review.rating} />
-                <p className="review-text">{review.text}</p>
-                <p className="quiet">Verified buyer, {formatDate(review.updatedAt)}</p>
-              </li>
-            ))}
-          </ul>
-          <Pagination label="Pages of reviews" page={data.page} size={data.size} total={data.total} onChange={setPage}
-            previousText="Newer" nextText="Older" />
-        </>
-      )}
-      {isSignedIn && <ReviewForm productId={productId} />}
+      <div className="reviews-layout">
+        <div>
+          {data?.total > 0 && (
+            <p className="review-average">
+              <strong>{data.averageRating}</strong>
+              <span>
+                <Stars rating={data.averageRating} />
+                <span className="quiet">{data.total === 1 ? "1 review" : `${data.total} reviews`}</span>
+              </span>
+            </p>
+          )}
+          {isSignedIn && <ReviewForm productId={productId} />}
+        </div>
+        {data?.total > 0 && (
+          <div>
+            <ul className="review-list">
+              {data.reviews.map((review) => (
+                <li key={review.id}>
+                  <div className="review-head">
+                    <Stars rating={review.rating} />
+                    <span className="quiet">Verified buyer, {formatDate(review.updatedAt)}</span>
+                  </div>
+                  <p className="review-text">{review.text}</p>
+                </li>
+              ))}
+            </ul>
+            <Pagination label="Pages of reviews" page={data.page} size={data.size} total={data.total} onChange={setPage}
+              previousText="Newer" nextText="Older" />
+          </div>
+        )}
+      </div>
     </section>
   );
 }

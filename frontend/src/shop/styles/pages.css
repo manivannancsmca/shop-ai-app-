@@ -60,15 +60,46 @@
 
   & .product-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); margin-bottom: var(--space-6); }
   & .product-layout > .picture { display: grid; place-items: center; align-self: start; padding: var(--space-6); border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface-soft); }
-  & .product-layout h1, & .specifications { overflow-wrap: anywhere; }
+  & .product-layout h1 { overflow-wrap: anywhere; }
   & .big-price { color: var(--primary-dark); font-weight: var(--weight-heavy); }
   & .quantity { border-radius: var(--radius-sm); }
   & .quantity button { color: var(--primary); font-weight: var(--weight-bold); }
   & .quantity button:hover:not(:disabled) { background: var(--primary-light); }
   & .wishlist-action { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2.75rem; font-weight: var(--weight-medium); }
-  & .specifications div { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-3); }
-  & .specifications div:last-child { border-bottom: 0; }
   & .review-list li:first-child { border-top: 0; }
+
+  /* One product: the picture, the texts and the box to buy next to each other. Phones show the box before the details */
+  & .product-layout:has(.buy-box) { grid-template: "picture title buy" auto "picture facts buy" 1fr / minmax(0, 2fr) minmax(0, 3fr) 17.5rem; gap: var(--space-4) var(--space-5); align-items: start; margin-bottom: var(--space-5); }
+  & .product-layout > .picture { grid-area: picture; }
+  & .product-title { grid-area: title; }
+  & .product-title h1 { margin-bottom: var(--space-2); }
+  & .product-title p { margin: 0; }
+  & .rating-link { display: inline-block; margin-bottom: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-medium); text-decoration: none; }
+  & .rating-link:hover { text-decoration: underline; }
+  & .buy-box { grid-area: buy; margin: 0; }
+  & .buy-box p { margin: 0 0 var(--space-2); }
+  & .buy-box p:empty { display: none; }
+  & .buy-box .add-to-cart { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-2); }
+  & .buy-box .add-to-cart .button { flex: 1 1 8.5rem; padding-inline: var(--space-3); }
+  & .buy-box .summary-notes { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-light); }
+  & .product-facts { grid-area: facts; margin: 0; }
+  & .product-facts h2 { margin-bottom: var(--space-2); }
+  & .product-facts dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-2); margin: 0; }
+  & .product-facts dl > div { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-soft); }
+  & .product-facts dt { color: var(--text-secondary); font-size: var(--text-xs); }
+  & .product-facts dd { margin: 0; font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+
+  /* Reviews: the stars and the form next to the list */
+  & .reviews-layout { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: var(--space-4) var(--space-6); align-items: start; }
+  & .reviews-layout > :only-child { grid-column: 1 / -1; }
+  & .reviews-layout .review-form { margin-top: 0; }
+  & .review-average { display: flex; align-items: center; gap: var(--space-3); }
+  & .review-average strong { font-size: 2.4rem; line-height: 1; }
+  & .review-average span > span { display: block; }
+  & .reviews-layout .review-list { display: grid; gap: var(--space-2); max-width: none; }
+  & .reviews-layout .review-list li { padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius-md); background: var(--surface-soft); }
+  & .review-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); font-size: var(--text-sm); }
+  & .reviews-layout .review-text { margin: var(--space-1) 0 0; }
 
   /* Cart and orders */
   & .checkout-layout { grid-template-columns: minmax(0, 1fr) 23rem; gap: var(--space-5); }
@@ -243,6 +274,7 @@
   .shop {
     & .trust-list { grid-template-columns: 1fr 1fr; }
     & .category-list { grid-template-columns: repeat(4, 1fr); }
+    & .product-layout:has(.buy-box) { grid-template: "picture title" auto "picture buy" 1fr "facts facts" auto / minmax(0, 1fr) minmax(0, 1fr); }
     & .home-products .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     & .promo { grid-template-columns: 1fr minmax(0, 8rem); }
     & .account-links { grid-template-columns: 1fr 1fr; }
@@ -262,6 +294,9 @@
     & .promo { grid-template-columns: 1fr minmax(0, 7rem); }
     & .product-grid { grid-template-columns: repeat(auto-fill, minmax(9.25rem, 1fr)); gap: var(--space-3); }
     & .product-layout > .picture { padding: var(--space-4); }
+    & .product-layout:has(.buy-box) { grid-template: "picture" auto "title" auto "buy" auto "facts" auto / minmax(0, 1fr); }
+    & .product-layout > .picture { align-self: stretch; }
+    & .reviews-layout { grid-template-columns: minmax(0, 1fr); }
     & .auth-side { display: none; }
     & .auth { margin: 0; }
     & .small-form { padding: var(--space-5); }
