@@ -64,9 +64,7 @@
 
   /* Boxes */
   & .summary { background: linear-gradient(160deg, var(--leaf-light), var(--sea-light)); }
-  & .help-list .card { transition: border-color 0.15s, box-shadow 0.15s; }
-  & .help-list a:hover { border-color: var(--tone); color: var(--tone); box-shadow: var(--shadow-md); }
-  & :is(.account-links, .help-list) a > .icon:first-child { box-sizing: content-box; padding: var(--space-2); border-radius: var(--radius-md); background: var(--tone-light); color: var(--tone); }
+  & .account-links a > .icon:first-child { box-sizing: content-box; padding: var(--space-2); border-radius: var(--radius-md); background: var(--tone-light); color: var(--tone); }
   & .error-links .icon { color: var(--tone); }
 
   /* Ask Kadai */

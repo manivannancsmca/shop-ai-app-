@@ -225,7 +225,7 @@
   & .message-end .link-button { font-size: var(--text-sm); font-weight: var(--weight-medium); }
   & .message-list + .button { width: 100%; margin-top: var(--space-3); }
   /* On the account page the messages are lines of one box, and a new one has a dot */
-  & .messages .messages-head { min-height: 2.4rem; } /* the same height without the buttons */
+  & .messages .messages-head > :not(h2) { margin-block: -0.4rem; } /* the heading has the same place without them */
   & .messages .message-list { gap: 0; }
   & .messages .message-list li { position: relative; display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto; gap: 0 var(--space-4); padding: var(--space-3) 0 var(--space-3) var(--space-4); border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; }
   & .messages .message-list .unread::before { content: ""; position: absolute; top: 1.05rem; left: 0; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--primary); }
@@ -275,14 +275,34 @@
   & .auth-switch { margin: var(--space-5) 0 0; padding-top: var(--space-4); border-top: 1px solid var(--border-light); text-align: center; }
   & .auth-switch a { font-weight: var(--weight-bold); }
 
-  /* Help */
-  & .help-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--space-4); margin-bottom: var(--space-5); line-height: inherit; }
-  & .help-list a { display: flex; align-items: center; gap: var(--space-3); height: 100%; color: var(--text); font-weight: var(--weight-bold); text-decoration: none; }
-  & .help-list a:hover { border-color: var(--primary); color: var(--primary); }
-  & .help-list .icon { color: var(--primary); }
-  & .help-list a > :last-child { margin-left: auto; }
-  & .help-document { max-width: 50rem; }
-  & .help-document section:last-child { margin-bottom: 0; }
+  /* Help: a card for each help page with its topics. The page of one card has the others on the left */
+  & .help-search { display: flex; align-items: center; flex: 0 1 24rem; margin: 0; padding-left: var(--space-3); background: var(--surface); }
+  & .help-search .icon { flex: none; color: var(--primary); }
+  & .help-search input { flex: 1; min-width: 0; border: 0; }
+  & .help-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); line-height: inherit; }
+  & .help-list > li, & .help-results > li { padding: var(--space-4); }
+  & .help-list h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg); }
+  & .help-list h2 a { display: flex; align-items: center; gap: var(--space-3); color: var(--text); text-decoration: none; }
+  & .help-list h2 .icon { flex: none; box-sizing: content-box; padding: var(--space-2); border-radius: var(--radius-md); background: var(--tone-light); color: var(--tone); }
+  & .help-list li li a { display: block; padding: 0.3rem var(--space-2); border-radius: var(--radius-sm); color: var(--text); font-size: var(--text-sm); text-decoration: none; }
+  & .help-list li li a:hover { background: var(--tone-light); color: var(--tone); }
+  & .help-list .more-link { margin: var(--space-2) var(--space-2) 0; font-size: var(--text-sm); }
+  & .help-count { margin: 0 0 var(--space-3); font-weight: var(--weight-medium); }
+  & .help-results, & .help-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+  & .help-results h2, & .help-sections h2 { margin: 0 0 var(--space-1); font-size: var(--text-md); }
+  & .help-results p, & .help-sections section p { margin: 0; font-size: var(--text-sm); }
+  & .help-results p:first-of-type { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  & .help-results .quiet { margin-top: var(--space-1); font-size: var(--text-xs); }
+  & .help-layout { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+  & .help-pages { padding: var(--space-2); }
+  & .help-pages .account-links { margin: 0; }
+  & .account-links [aria-current] { background: var(--tone-light); }
+  & .help-sections section { margin: 0; padding: var(--space-4); }
+  & .help-sections .chosen { border-color: var(--primary); background: var(--leaf-light); }
+  & .help-intro { grid-column: 1 / -1; margin: 0; color: var(--text-secondary); }
+  & .help-contact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding: var(--space-3) var(--space-5); }
+  & .help-contact h2 { margin: 0; font-size: var(--text-lg); }
+  & .help-contact .account-links { flex: 1 1 34rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); margin: 0; }
 
   /* Ask our team */
   & .support-form { max-width: 42rem; margin-bottom: var(--space-6); }
@@ -342,6 +362,8 @@
     & .promo { grid-template-columns: 1fr minmax(0, 8rem); }
     & .account-layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
     & .account-side { grid-column: 1 / -1; }
+    & .help-layout { grid-template-columns: minmax(0, 1fr); }
+    & .help-pages .account-links { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
     & .account-links { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     & .hero { padding: var(--space-6) var(--space-5); }
     & .checkout-layout { grid-template-columns: minmax(0, 1fr) 19rem; }
@@ -370,6 +392,10 @@
     & .auth { margin: 0; }
     & .small-form { padding: var(--space-5); }
     & .account-layout { grid-template-columns: minmax(0, 1fr); }
+    & .help-search { flex-basis: 100%; }
+    & .help-list ul { columns: 2; column-gap: var(--space-2); }
+    & .help-list li li { break-inside: avoid; }
+    & .help-contact .account-links { flex-basis: 100%; }
     & .account-links { grid-template-columns: 1fr 1fr; }
     & .account-links small { display: none; }
     & .messages .message-list li { grid-template: none / minmax(0, 1fr); }

@@ -190,5 +190,4 @@ select { width: auto; }
 }
 
 /* Help pages */
-.help-list { line-height: 2.2; }
 .help-text { max-width: 42rem; white-space: pre-line; }
