@@ -9,7 +9,7 @@ import { Pagination } from "../../shop/Pagination.jsx";
 import { useProductSearch, useStock } from "./catalogueHooks.js";
 import { ProductGrid } from "./ProductGrid.jsx";
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 24; // full rows with 8, 6, 4, 3 or 2 products
 
 /**
  * All filters are in the address, for example /search?q=milk&brand=Green%20Valley.

@@ -43,8 +43,16 @@
   & .product-card .stock { grid-area: 3 / 2; justify-self: end; text-align: end; }
   & .product-card-action { padding: var(--space-2); }
 
+  /* Search page: the smallest cards, because customers compare many products here */
+  & .search-layout { grid-template-columns: 11rem minmax(0, 1fr); gap: var(--space-4); }
+  & .search-layout .filters { padding: var(--space-3); }
+  & .search-layout .section-title { margin-bottom: var(--space-2); }
+  & .search-layout .product-grid { grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); gap: var(--space-2); }
+  & .search-layout .product-card .picture { aspect-ratio: 3 / 2; padding: var(--space-1); }
+  & .search-layout .product-card-text { padding: var(--space-1) 0.35rem 0; column-gap: var(--space-1); }
+  & .search-layout .product-card-action { padding-block: var(--space-1); }
+
   /* The other pages */
-  & .search-layout { grid-template-columns: 12.5rem minmax(0, 1fr); }
   & .product-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   & .product-layout > .picture { padding: var(--space-5); }
   & .product-layout > .picture :is(svg, img) { max-height: 16rem; }
@@ -62,6 +70,7 @@
   .shop {
     & .button { min-height: 2.4rem; }
     & .button-small { min-height: 2rem; }
+    & .search-layout .product-card .button { min-height: 1.75rem; }
     & .category-bar a { min-height: 2.3rem; }
     & .search-box input { min-height: 2.4rem; }
     & .header-links a { min-height: 2.4rem; }
@@ -79,7 +88,7 @@
 @media (max-width: 48rem) {
   .shop {
     & .search-layout, & .product-layout { grid-template-columns: minmax(0, 1fr); }
-    & .product-grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+    & .product-grid, & .search-layout .product-grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
     & .promo { grid-template-columns: 1fr minmax(0, 6rem); }
     & .hero-picture { max-width: 15rem; }
     & .product-layout > .picture :is(svg, img) { max-height: 13rem; }
