@@ -2208,6 +2208,18 @@ website -- POST /api/orders --> locks the window, counts its orders, checks agai
 **Read the code in this order.** `V14__add_delivery_times.sql`, `BigCity`, `DeliveryWindow`, `DeliveryService` and `OrderService.placeOrder` in
 `order-service`, then `DeliveryStep.jsx` and `AdminDeliveryPage.jsx` on the website.
 
+## Phase 66: an email each morning about open questions
+
+Each morning at 8:00, every admin gets one email: "Questions of customers without an answer: 3. The oldest one is from 26 December, 14:05."
+Without an open question, there is no email.
+
+- **Why not an email for each question?** On a busy day, the admins would stop reading them.
+- **And the alert "Questions wait too long"?** It is still there. The alert says that something is late. The morning email also counts the new questions.
+- **The question is not in the email.** A customer can write personal data into it.
+- **Another time?** Change `support.morning-email` in the `application.yml` of `notification-service`.
+
+**Read the code in this order.** `MorningEmailJob` and `SupportRequestRepository` in `notification-service`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -3124,7 +3136,7 @@ The saga history starts with phase 24, so older orders have no events there. It 
 not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An
 unpaid order is cancelled after 15 minutes, so it is normally never stuck.
 
-A question to our team gets one answer, not a chat. The admin gets no email about a new question, only if it waits too long. A customer can write personal data into a question, so we delete it 180 days after our answer. Our answer stays in the messages of the customer. The text "Ask Kadai said" comes
+A question to our team gets one answer, not a chat. The admins get an email about open questions only once a day, and an alert if one waits too long. If `notification-service` is not running at 8:00, there is no email on this day. A customer can write personal data into a question, so we delete it 180 days after our answer. Our answer stays in the messages of the customer. The text "Ask Kadai said" comes
 from the browser of the customer, so it is a help for the admin and not a proof. A product can have only 6 products in "Goes well with", and the admin can choose only from the newest 100. Kadai knows only English words for "a person".
 
 Alerts are emails only, no SMS. If `notification-service`, `identity-service` (it knows who the

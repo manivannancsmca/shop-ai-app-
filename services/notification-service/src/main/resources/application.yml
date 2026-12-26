@@ -51,6 +51,7 @@ notification:
 # Questions of customers to our team
 support:
   keep-answered: 180d   # then we delete the question. SupportPage.jsx tells the customer the same number
+  morning-email: "0 0 8 * * *"   # each day at 8:00 in India: second, minute, hour, day, month, weekday. Write "-" to switch it off
 
 # AlertJob looks for problems and writes an email to the admins
 alert:

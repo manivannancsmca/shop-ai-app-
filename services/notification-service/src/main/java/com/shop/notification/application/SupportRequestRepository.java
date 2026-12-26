@@ -10,12 +10,17 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
+import java.util.Optional;
 
 public interface SupportRequestRepository extends JpaRepository<SupportRequest, Long>, JpaSpecificationExecutor<SupportRequest> {
 
     Page<SupportRequest> findByCustomerId(String customerId, Pageable pageable);
 
     long countByCustomerIdAndStatus(String customerId, SupportStatus status);
+
+    long countByStatus(SupportStatus status);
+
+    Optional<SupportRequest> findFirstByStatusOrderByCreatedAt(SupportStatus status);
 
     long countByStatusAndCreatedAtBefore(SupportStatus status, Instant time);
 
