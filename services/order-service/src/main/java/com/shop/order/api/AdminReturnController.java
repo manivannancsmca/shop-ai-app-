@@ -50,9 +50,9 @@ public class AdminReturnController {
         return ReturnResponse.from(returnService.refuse(id, request.version(), request.answer()));
     }
 
-    /** The product arrived and is fine. The stock and the money go back. */
+    /** The product arrived. The money goes back, and the pieces that are not damaged go into the stock. */
     @PostMapping("/{id}/receive")
-    public ReturnResponse receive(@PathVariable Long id, @Valid @RequestBody VersionRequest request) {
-        return ReturnResponse.from(returnService.receive(id, request.version()));
+    public ReturnResponse receive(@PathVariable Long id, @Valid @RequestBody ReceiveReturnRequest request) {
+        return ReturnResponse.from(returnService.receive(id, request.version(), request.damagedQuantity()));
     }
 }

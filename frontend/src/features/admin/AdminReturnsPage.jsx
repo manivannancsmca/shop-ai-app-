@@ -11,6 +11,7 @@ import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
+import { ReceiveReturn } from "./ReceiveReturn.jsx";
 import { useWaitingTabs } from "./waitingTabs.jsx";
 
 /** The colour of the badge. A status without a tone is grey. */
@@ -36,7 +37,7 @@ export function AdminReturnsPage() {
         <div>
           <h1>Returns</h1>
           <p className="quiet ai-note">
-            Check the product when the parcel arrives. The refund starts at once, and the pieces can be sold again.
+            Check the product when the parcel arrives. The refund starts at once, and the good pieces can be sold again.
           </p>
         </div>
         <ListSearch name="Returns" placeholder="Return, order or tracking number, product or reason" text={text}
@@ -103,6 +104,7 @@ function ReturnRows({ returns, isOld }) {
                 {orderReturn.productName}, {orderReturn.quantity}
                 <p className="quiet reason">{orderReturn.reason}</p>
                 {orderReturn.trackingNumber && <p className="quiet reason">{parcelText(orderReturn)}</p>}
+                {orderReturn.damagedQuantity > 0 && <p className="quiet reason">Damaged: {orderReturn.damagedQuantity}</p>}
                 {orderReturn.answer && <p className="quiet reason">Our answer: {orderReturn.answer}</p>}
               </td>
               <td>{formatDateTime(orderReturn.updatedAt)}</td>
@@ -127,11 +129,12 @@ function isOpen({ status }) {
 
 /** The mouse shows it, because the line of a finished return is cut. */
 function listTexts(orderReturn) {
-  const { productName, quantity, reason, trackingNumber, answer } = orderReturn;
+  const { productName, quantity, reason, trackingNumber, damagedQuantity, answer } = orderReturn;
   return [
     `${productName}, ${quantity}`,
     reason,
     trackingNumber && parcelText(orderReturn),
+    damagedQuantity > 0 && `Damaged: ${damagedQuantity}`,
     answer && `Our answer: ${answer}`,
   ].filter(Boolean).join("\n");
 }
@@ -144,36 +147,30 @@ function parcelText({ courier, trackingNumber }) {
 function ReturnActions({ orderReturn }) {
   const { id, status, version, returnNumber } = orderReturn;
   const [isRefusing, setIsRefusing] = useState(false);
+  const [isReceiving, setIsReceiving] = useState(false);
   const accept = useAdminChange("POST", `/api/admin/returns/${id}/accept`);
-  const receive = useAdminChange("POST", `/api/admin/returns/${id}/receive`);
 
   if (!isOpen(orderReturn)) {
     return null;
   }
 
-  function askAndReceive() {
-    const money = formatPrice(orderReturn.refundAmount, orderReturn.currency);
-    if (window.confirm(`Return ${returnNumber}: is the product here and complete? We refund ${money}.`)) {
-      receive.mutate({ version });
-    }
-  }
-
   return (
     <div className="row-actions">
-      <ErrorMessage error={accept.error ?? receive.error} />
+      <ErrorMessage error={accept.error} />
       {status === "REQUESTED" && (
         <button className="button button-white button-small" disabled={accept.isPending} onClick={() => accept.mutate({ version })}>
           Accept
         </button>
       )}
       {status === "ACCEPTED" && (
-        <button className="button button-white button-small" disabled={receive.isPending} onClick={askAndReceive}>
+        <button className="button button-white button-small" onClick={() => setIsReceiving(true)}>
           Arrived, refund
         </button>
       )}
       <button className="link-button" aria-label={`Refuse ${returnNumber}`} onClick={() => setIsRefusing(true)}>
         Refuse
       </button>
+      {isReceiving && <ReceiveReturn orderReturn={orderReturn} onClose={() => setIsReceiving(false)} />}
       {isRefusing && <RefuseWindow orderReturn={orderReturn} onClose={() => setIsRefusing(false)} />}
     </div>
   );

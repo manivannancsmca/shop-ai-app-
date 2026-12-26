@@ -109,6 +109,6 @@ class ReviewServiceTest {
     private OrderEvent deliveredOrder(Long... productIds) {
         List<OrderEventItem> items = List.of(productIds).stream().map(id -> new OrderEventItem(id, 1)).toList();
         return new OrderEvent("event-1", "OrderDelivered", Instant.now(), 7L, "customer-1",
-                new BigDecimal("100.0000"), "INR", items, null, null, null, null);
+                new BigDecimal("100.0000"), "INR", items, null, null, null, null, 0);
     }
 }

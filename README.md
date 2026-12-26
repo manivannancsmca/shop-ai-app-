@@ -2001,6 +2001,31 @@ website -- POST /api/admin/failed-messages/retry?q=inventory --> ManyMessagesSer
 **Read the code in this order.** `AdminFailedMessageController`, `ManyMessagesService` and `ManyMessagesServiceTest` in `notification-service`, then
 `RetryAllButton.jsx` on the website.
 
+## Phase 55: damaged pieces of a return
+
+Our rules say that a customer can return a damaged product. But until now, all returned pieces went back into the stock, so the next
+customer could get the broken one. Now the admin writes how many pieces are damaged when the parcel arrives.
+
+```
+admin -- "Arrived, refund", 1 of 2 is damaged --> order-service -- ReturnReceived, quantity 2, damagedQuantity 1
+                                                                     |-- inventory-service: puts 1 piece back
+                                                                     |-- payment-service:   refunds both pieces
+```
+
+- **A new field in an old event.** `damagedQuantity` in `OrderEvent.avsc` has the default value 0. So a new service can read an old
+  event, and a service that was not updated yet still understands the new one. Schema Registry checks this rule.
+- **The quantity stays 2,** because the customer returned two pieces. So `payment-service` needs no change.
+- **The customer gets the full refund.** If the customer broke the product, the admin clicks **Refuse**.
+- **Only good pieces are in "Recent changes"** of the stock. The number of damaged ones is on the page **Returns**.
+
+| What can go wrong | What happens |
+|---|---|
+| The admin writes a number that is larger than the returned pieces | `409`, `TOO_MANY_ITEMS`. The browser already stops it |
+| All pieces are damaged | The stock does not change, and the customer gets the money |
+
+**Read the code in this order.** `V12__add_damaged_pieces_to_returns.sql`, `OrderReturn.receive` and `OrderEvent.avsc` in `order-service`,
+`ReservationService.takeBackStock` in `inventory-service`, then `ReceiveReturn.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2132,7 +2157,7 @@ Returns:
 
 - A customer can return a delivered product within 10 days (`order.return-period`). The document about returns must say the same.
 - One return for each product of an order, for one or more pieces. A refused return is final.
-- The money and the stock go back only after an admin says that the parcel arrived.
+- The money and the stock go back only after an admin says that the parcel arrived. Damaged pieces do not go back into the stock.
 - After the customer wrote a tracking number, they cannot cancel the return any more.
 - The customer gets the price from the order, minus their coupon. All refunds together are never more than the payment.
 
@@ -2728,8 +2753,9 @@ You need a customer with a paid order, see "Try it: the website". Best is an ord
    see http://localhost:18025.
 5. Click **I sent the parcel**, and write a courier and a number. **Cancel this return** disappears. The admin sees the number
    under **Returns**, and can search for it.
-6. In the admin area, open **Returns** and click **Arrived, refund**. A few seconds later it is "Refunded".
+6. In the admin area, open **Returns** and click **Arrived, refund**. Leave the 0 for the damaged pieces, and click **Refund**. A few seconds later it is "Refunded".
 7. Open **Stock**: there is one piece more, and "Recent changes" shows "Customer return".
+   With another return, write that 1 piece is damaged: then this piece does not come into the stock.
 8. Try it with another order, and click **Refuse**. The customer reads your reason, and nothing goes back.
 9. Ask for another return, and click **Cancel this return** on the order page. It disappears, and you can ask again. The admin sees it in
    "Behind the scenes" on the page of the order.
@@ -2906,8 +2932,8 @@ cannot ignore many of them with one click. "Send all again" does not know if the
 message, it is five times in the list and goes out five times: that is safe, but if it fails again, there are 25. An email that comes from a late message can be out of date, for example "Please pay within 15 minutes".
 
 Returns have no label to print. We do not ask the courier where a parcel is: we only show the number. If a customer cancels a return
-and sends the parcel anyway, the admin finds no return with this number. The customer must ask again. All returned pieces go back into
-the stock, so an admin must take a broken one out with the reason "Damaged". Our code does not know which products cannot
+and sends the parcel anyway, the admin finds no return with this number. The customer must ask again. If an admin writes a wrong number
+of damaged pieces, they must correct the stock on the page **Stock**. Our code does not know which products cannot
 be returned, for example fresh food: the admin decides. Ask Kadai knows the rules, but not the status of a return.
 It can be wrong if a question is not clear: "Who pays for the parcel?" got "You pay". With "return parcel" it was right.
 

@@ -116,14 +116,26 @@ class ReservationServiceTest {
 
     @Test
     void returnedItemsCanBeSoldAgain() {
-        OrderEvent event = new OrderEvent("event-2", "ReturnReceived", Instant.now(), 10001L, "customer-1",
-                new BigDecimal("115980.0000"), "INR", List.of(new OrderEventItem(1L, 2)), null, null, null, 5L);
-
-        service.takeBackStock(event);
+        service.takeBackStock(twoLaptopsReturned(0));
 
         assertEquals(7, laptop.getAvailable());
         assertEquals(0, laptop.getReserved());
         verify(movements).save(any());
+    }
+
+    @Test
+    void damagedPiecesDoNotGoBackIntoTheStock() {
+        service.takeBackStock(twoLaptopsReturned(1));
+
+        assertEquals(6, laptop.getAvailable());
+    }
+
+    @Test
+    void nothingChangesIfAllPiecesAreDamaged() {
+        service.takeBackStock(twoLaptopsReturned(2));
+
+        assertEquals(5, laptop.getAvailable());
+        verify(movements, never()).save(any());
     }
 
     @Test
@@ -135,9 +147,14 @@ class ReservationServiceTest {
         assertEquals(5, laptop.getAvailable());
     }
 
+    private OrderEvent twoLaptopsReturned(int damaged) {
+        return new OrderEvent("event-2", "ReturnReceived", Instant.now(), 10001L, "customer-1",
+                new BigDecimal("115980.0000"), "INR", List.of(new OrderEventItem(1L, 2)), null, null, null, 5L, damaged);
+    }
+
     private OrderEvent orderPlaced() {
         return new OrderEvent("event-1", "OrderPlaced", Instant.now(), 10001L, "customer-1",
                 new BigDecimal("60189.0000"), "INR",
-                List.of(new OrderEventItem(1L, 1), new OrderEventItem(2L, 1)), null, null, null, null);
+                List.of(new OrderEventItem(1L, 1), new OrderEventItem(2L, 1)), null, null, null, null, 0);
     }
 }

@@ -647,7 +647,7 @@
 /* An open return shows the whole reason, a finished one is one line */
 @media (width > 48rem) {
   .admin .return-list {
-    & table { min-width: 62rem; }
+    & table { min-width: 60rem; }
     & :is(th, td) { padding-inline: var(--space-3); white-space: nowrap; }
     & :is(th, td):first-child { padding-left: var(--space-4); }
     & td:first-child p { display: inline; margin-left: var(--space-2); }

@@ -114,11 +114,11 @@ public class ReturnService {
         return saveWithEvent("ReturnRefused", orderReturn);
     }
 
-    /** From here the other services work alone, because of the event. */
+    /** From here the other services work alone, because of the event. Damaged pieces do not go back into the stock. */
     @Transactional
-    public OrderReturn receive(Long id, Long version) {
+    public OrderReturn receive(Long id, Long version, int damagedQuantity) {
         OrderReturn orderReturn = findForChange(id, version);
-        orderReturn.receive();
+        orderReturn.receive(damagedQuantity);
         return saveWithEvent("ReturnReceived", orderReturn);
     }
 

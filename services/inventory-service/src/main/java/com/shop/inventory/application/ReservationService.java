@@ -135,21 +135,26 @@ public class ReservationService {
         log.info("Order {}: stock released", order.getOrderId());
     }
 
-    /** ReturnReceived: the customer sent a product back, so we can sell it again. */
+    /** ReturnReceived: the customer sent a product back, so we can sell it again. Damaged pieces do not come into the stock. */
     @Transactional
     public void takeBackStock(OrderEvent event) {
         if (alreadyHandled(event)) {
             return;
         }
         Map<Long, StockItem> stock = findAndLock(event.getItems().stream().map(OrderEventItem::getProductId).toList());
-        for (OrderEventItem item : event.getItems()) {
+        for (OrderEventItem item : event.getItems()) { // a return has only one item
+            int goodPieces = item.getQuantity() - event.getDamagedQuantity();
+            if (goodPieces <= 0) {
+                log.info("Order {}: all returned pieces are damaged", event.getOrderId());
+                continue;
+            }
             StockItem stockItem = stock.get(item.getProductId());
-            stockItem.adjust(item.getQuantity());
+            stockItem.adjust(goodPieces);
             // The admin sees it in the list of recent changes
             stockMovementRepository.save(
-                    new StockMovement(stockItem, item.getQuantity(), AdjustmentReason.CUSTOMER_RETURN));
+                    new StockMovement(stockItem, goodPieces, AdjustmentReason.CUSTOMER_RETURN));
+            log.info("Order {}: {} returned pieces are back in stock", event.getOrderId(), goodPieces);
         }
-        log.info("Order {}: returned items are back in stock", event.getOrderId());
     }
 
     /** A row in processed_event that says: this order was cancelled before we reserved anything. */

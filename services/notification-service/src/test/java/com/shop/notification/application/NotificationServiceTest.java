@@ -108,6 +108,6 @@ class NotificationServiceTest {
 
     private OrderEvent event(String eventType) {
         return new OrderEvent("event-1", eventType, Instant.now(), 10001L, "customer-1",
-                new BigDecimal("60189.0000"), "INR", List.of(), "The box was opened.", "Blue Dart", "BD-1", 5L);
+                new BigDecimal("60189.0000"), "INR", List.of(), "The box was opened.", "Blue Dart", "BD-1", 5L, 0);
     }
 }

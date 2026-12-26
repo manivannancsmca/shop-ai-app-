@@ -15,12 +15,12 @@ class OrderReturnTest {
 
     @Test
     void theMoneyGoesBackOnlyAfterTheParcelArrived() {
-        assertThrows(BusinessRuleException.class, orderReturn::receive); // nobody accepted it yet
+        assertThrows(BusinessRuleException.class, () -> orderReturn.receive(0)); // nobody accepted it yet
 
         orderReturn.accept();
         assertThrows(BusinessRuleException.class, orderReturn::markRefunded);
 
-        orderReturn.receive();
+        orderReturn.receive(0);
         orderReturn.markRefunded();
         assertEquals(ReturnStatus.REFUNDED, orderReturn.getStatus());
         assertThrows(BusinessRuleException.class, orderReturn::markRefunded); // never twice
@@ -41,13 +41,13 @@ class OrderReturnTest {
         orderReturn.refuse("The box was opened.");
 
         assertThrows(BusinessRuleException.class, orderReturn::accept);
-        assertThrows(BusinessRuleException.class, orderReturn::receive);
+        assertThrows(BusinessRuleException.class, () -> orderReturn.receive(0));
     }
 
     @Test
     void afterTheParcelArrivedItIsTooLateToRefuse() {
         orderReturn.accept();
-        orderReturn.receive();
+        orderReturn.receive(0);
 
         assertThrows(BusinessRuleException.class, () -> orderReturn.refuse("Changed my mind"));
     }
@@ -58,7 +58,7 @@ class OrderReturnTest {
         orderReturn.accept();
         orderReturn.checkCanBeCancelled();
 
-        orderReturn.receive();
+        orderReturn.receive(0);
         assertThrows(BusinessRuleException.class, orderReturn::checkCanBeCancelled);
     }
 
@@ -72,7 +72,7 @@ class OrderReturnTest {
         assertEquals("BD-2", orderReturn.getTrackingNumber());
         assertEquals(ReturnStatus.ACCEPTED, orderReturn.getStatus());
 
-        orderReturn.receive();
+        orderReturn.receive(0);
         assertThrows(BusinessRuleException.class, () -> orderReturn.markSent("Blue Dart", "BD-3"));
     }
 
@@ -83,6 +83,18 @@ class OrderReturnTest {
 
         BusinessRuleException problem = assertThrows(BusinessRuleException.class, orderReturn::checkCanBeCancelled);
         assertEquals("PARCEL_ALREADY_SENT", problem.getCode());
+    }
+
+    @Test
+    void damagedPiecesCannotBeMoreThanTheReturnedOnes() {
+        orderReturn.accept();
+
+        assertThrows(BusinessRuleException.class, () -> orderReturn.receive(3)); // the customer returned 2
+        assertEquals(ReturnStatus.ACCEPTED, orderReturn.getStatus());
+
+        orderReturn.receive(1);
+        assertEquals(1, orderReturn.getDamagedQuantity());
+        assertEquals(new BigDecimal("4398.00"), orderReturn.getRefundAmount().setScale(2)); // the full price of both
     }
 
     private OrderReturn newReturn() {

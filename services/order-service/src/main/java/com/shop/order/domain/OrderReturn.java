@@ -45,6 +45,9 @@ public class OrderReturn {
     private String courier;
     private String trackingNumber;
 
+    /** Pieces that arrived, but we cannot sell them again. */
+    private int damagedQuantity;
+
     private Instant requestedAt;
     private Instant updatedAt;
 
@@ -109,11 +112,18 @@ public class OrderReturn {
         }
     }
 
-    /** The product is back in our warehouse, and everything is fine. */
-    public void receive() {
+    /**
+     * The product is back in our warehouse. The customer gets the full refund, also for damaged pieces.
+     * If the damage is the fault of the customer, the admin refuses the return.
+     */
+    public void receive(int damagedQuantity) {
         if (status != ReturnStatus.ACCEPTED) {
             throw new BusinessRuleException("WRONG_RETURN_STATUS", "Only an accepted return can arrive.");
         }
+        if (damagedQuantity > quantity) {
+            throw new BusinessRuleException("TOO_MANY_ITEMS", "The customer returned only " + quantity + " of this product.");
+        }
+        this.damagedQuantity = damagedQuantity;
         changeStatus(ReturnStatus.REFUND_PENDING);
     }
 
@@ -186,6 +196,10 @@ public class OrderReturn {
     /** Null if the customer did not tell us. */
     public String getTrackingNumber() {
         return trackingNumber;
+    }
+
+    public int getDamagedQuantity() {
+        return damagedQuantity;
     }
 
     public Instant getRequestedAt() {

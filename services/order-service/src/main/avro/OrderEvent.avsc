@@ -22,6 +22,7 @@
     { "name": "reason", "type": ["null", "string"], "default": null, "doc": "Why the order was cancelled or the return was refused" },
     { "name": "courier", "type": ["null", "string"], "default": null, "doc": "Only in OrderShipped" },
     { "name": "trackingNumber", "type": ["null", "string"], "default": null, "doc": "Only in OrderShipped" },
-    { "name": "returnId", "type": ["null", "long"], "default": null, "doc": "Only in return events. Added in phase 15, so older events do not have it" }
+    { "name": "returnId", "type": ["null", "long"], "default": null, "doc": "Only in return events. Added in phase 15, so older events do not have it" },
+    { "name": "damagedQuantity", "type": "int", "default": 0, "doc": "Only in ReturnReceived: how many of the pieces do not go back into the stock" }
   ]
 }
