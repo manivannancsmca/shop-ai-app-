@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDate, formatPrice, formatTimeLeft } from "../../shared/formatters.js";
+import { serverNow } from "../../shared/httpClient.js";
 import { ProductLine } from "../../shared/ProductLine.jsx";
 import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
 import { Button } from "../../shop/Button.jsx";
@@ -95,17 +96,32 @@ function Items({ order }) {
 }
 
 function PayBox({ order }) {
-  const startPayment = useStartPayment(order.id);
-
   if (order.status === "PLACED") {
     return <p className="notice">We are checking the stock. You can pay in a moment.</p>;
   }
   if (order.status !== "STOCK_RESERVED") {
     return null;
   }
+  return <PayInTime order={order} />;
+}
+
+/** The button to pay, and the time until the server cancels the order. After that time there is no button. */
+function PayInTime({ order }) {
+  const startPayment = useStartPayment(order.id);
+  const timeLeft = useTimeLeft(new Date(order.placedAt).getTime() + TIME_TO_PAY);
+
+  if (timeLeft <= 0) {
+    return <p className="notice">The time to pay is over. We cancel this order in a moment.</p>;
+  }
   return (
     <div className="notice pay-box">
-      <TimeLeft until={new Date(order.placedAt).getTime() + TIME_TO_PAY} />
+      <p>
+        {/* role="timer": a screen reader does not say every second */}
+        <span className="timer" role="timer">
+          Time left to pay <strong>{formatTimeLeft(timeLeft)}</strong>
+        </span>{" "}
+        After that, we cancel the order.
+      </p>
       <Button icon="card" onClick={() => startPayment.mutate()} disabled={startPayment.isPending}>
         Pay {formatPrice(order.total, order.currency)}
       </Button>
@@ -114,27 +130,16 @@ function PayBox({ order }) {
   );
 }
 
-/** Counts the seconds until the server cancels the order. */
-function TimeLeft({ until }) {
-  const [now, setNow] = useState(Date.now);
+/** The milliseconds until this time. The component shows again each second. */
+function useTimeLeft(until) {
+  const [now, setNow] = useState(serverNow);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => setNow(serverNow()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  if (now >= until) {
-    return <p>The time to pay is over. We cancel this order in a moment.</p>;
-  }
-  return (
-    <p>
-      {/* role="timer": a screen reader does not say every second */}
-      <span className="timer" role="timer">
-        Time left to pay <strong>{formatTimeLeft(until - now)}</strong>
-      </span>{" "}
-      After that, we cancel the order.
-    </p>
-  );
+  return until - now;
 }
 
 function CancelButton({ order }) {

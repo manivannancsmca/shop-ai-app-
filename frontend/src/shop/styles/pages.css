@@ -179,6 +179,8 @@
   & .item-lines li > :last-child { grid-column: -2; } /* the price is always in the last column */
   & .summary > h2 + .summary-total { padding-top: 0; border-top: 0; }
   & .order-returns section { margin: 0; }
+  & .order-returns .message-list:not(:empty) { margin-bottom: var(--space-4); }
+  & .summary > .button-red + p { margin: var(--space-2) 0 0; }
 
   /* Account: who is signed in, the links, then the messages next to the details */
   & .account-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); background: linear-gradient(110deg, var(--leaf-light), var(--sea-light)); }
@@ -280,6 +282,9 @@
     & .account-links { grid-template-columns: 1fr 1fr; }
     & .hero { padding: var(--space-6) var(--space-5); }
     & .checkout-layout { grid-template-columns: minmax(0, 1fr) 19rem; }
+    /* With the link to write a review, the name of the product needs its own line */
+    & .item-lines li:has(> a) { grid-template-columns: minmax(0, 1fr) auto; }
+    & .item-lines li:has(> a) > :first-child { grid-column: 1 / -1; }
   }
 }
 

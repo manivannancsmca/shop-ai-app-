@@ -14,9 +14,15 @@ export class ApiError extends Error {
 let accessToken = null;
 let refreshing = null;
 let onSessionEnd = () => {};
+let clockDifference = 0; // milliseconds that the clock of the server is ahead of the clock of this computer
 
 export function setAccessToken(token) {
   accessToken = token;
+}
+
+/** The time on the server. The clock of the customer can be wrong, so use this to count down to a time of the server. */
+export function serverNow() {
+  return Date.now() + clockDifference;
 }
 
 /** "CUSTOMER" or "ADMIN", or null for a guest. We only read it here. The server checks the token. */
@@ -112,7 +118,12 @@ async function send(method, path, body, headers, withToken = true, signal) {
     allHeaders.Authorization = `Bearer ${accessToken}`;
   }
   try {
-    return await fetch(path, { method, headers: allHeaders, body: isFile ? body : body && JSON.stringify(body), signal });
+    const response = await fetch(path, { method, headers: allHeaders, body: isFile ? body : body && JSON.stringify(body), signal });
+    const serverTime = Date.parse(response.headers?.get("Date"));
+    if (serverTime) {
+      clockDifference = serverTime - Date.now();
+    }
+    return response;
   } catch {
     throw new ApiError(0, "NO_CONNECTION", "We cannot reach the shop. Please check your connection.");
   }
