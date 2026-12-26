@@ -4,6 +4,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { request } from "../../shared/httpClient.js";
 import { Button } from "../../shop/Button.jsx";
+import { DetailRow } from "./DetailRow.jsx";
 
 export function ChangeName({ fullName }) {
   const queryClient = useQueryClient();
@@ -21,25 +22,21 @@ export function ChangeName({ fullName }) {
     change.mutate(new FormData(event.target).get("fullName"));
   }
 
-  if (!isOpen) {
-    return (
-      <p>
-        Name: {fullName}{" "}
-        <button className="link-button" onClick={() => setIsOpen(true)}>
-          Change name
-        </button>
-      </p>
-    );
-  }
   return (
-    <form className="small-form" onSubmit={submit}>
-      <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} defaultValue={fullName}
-        error={change.error?.fieldErrors?.fullName} />
-      <ErrorMessage error={change.error} />
-      <Button disabled={change.isPending}>Save name</Button>
-      <Button type="button" variant="white" onClick={() => setIsOpen(false)}>
-        Cancel
-      </Button>
-    </form>
+    <DetailRow icon="user" label="Name" value={fullName} buttonText="Change name" isOpen={isOpen} onOpen={() => setIsOpen(true)}>
+      {isOpen && (
+        <form className="detail-form" onSubmit={submit}>
+          <Field label="Full name" name="fullName" autoComplete="name" maxLength={100} defaultValue={fullName}
+            error={change.error?.fieldErrors?.fullName} />
+          <ErrorMessage error={change.error} />
+          <div className="detail-buttons">
+            <Button disabled={change.isPending}>Save name</Button>
+            <Button type="button" variant="white" onClick={() => setIsOpen(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+    </DetailRow>
   );
 }

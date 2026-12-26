@@ -18,23 +18,25 @@ export function DeleteAccount() {
 
   if (!isOpen) {
     return (
-      <button className="link-button" onClick={() => setIsOpen(true)}>
+      <button className="link-button delete-link" onClick={() => setIsOpen(true)}>
         Delete my account
       </button>
     );
   }
   return (
-    <section className="card">
+    <section className="card delete-card">
       <h2>Delete my account</h2>
       <p>You cannot undo this. We delete your name, email, addresses, cart, wishlist, messages, questions and reviews.</p>
       <p>We must keep your old orders for the bookkeeping, but without your name and address. You can no longer return a product.</p>
-      <form className="small-form" onSubmit={submit}>
+      <form className="detail-form" onSubmit={submit}>
         <PasswordField label="Your password" name="password" autoComplete="current-password" required />
         <ErrorMessage error={remove.error} />
-        <Button variant="red" disabled={remove.isPending}>Delete for ever</Button>
-        <Button type="button" variant="white" onClick={() => setIsOpen(false)}>
-          Keep my account
-        </Button>
+        <div className="detail-buttons">
+          <Button variant="red" disabled={remove.isPending}>Delete for ever</Button>
+          <Button type="button" variant="white" onClick={() => setIsOpen(false)}>
+            Keep my account
+          </Button>
+        </div>
       </form>
     </section>
   );
