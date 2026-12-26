@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { NotFoundPage } from "../../app/NotFoundPage.jsx";
+import { ScrollToTop } from "../../shop/ScrollToTop.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { AdminMenu, MenuToggle } from "./AdminMenu.jsx";
 import { AdminTopBar } from "./AdminTopBar.jsx";
@@ -55,6 +56,7 @@ function AdminArea() {
       <main id="content" className="admin-content" tabIndex={-1}>
         <Outlet />
       </main>
+      <ScrollToTop />
       <ScrollRestoration />
     </div>
   );

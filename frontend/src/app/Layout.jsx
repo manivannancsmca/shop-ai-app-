@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { useAuth } from "../features/auth/AuthProvider.jsx";
 import { countStep } from "../features/visits/visits.js";
+import { ScrollToTop } from "../shop/ScrollToTop.jsx";
 import { Footer } from "./Footer.jsx";
 import { Header } from "./Header.jsx";
 
@@ -31,6 +32,7 @@ export function Layout() {
         <Outlet />
       </main>
       <Footer />
+      <ScrollToTop />
       <ScrollRestoration />
     </div>
   );
