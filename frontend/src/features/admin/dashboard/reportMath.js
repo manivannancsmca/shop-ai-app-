@@ -72,6 +72,40 @@ export function groupStatuses(statuses) {
   }));
 }
 
+const RING = { center: 60, radius: 49 }; // the picture is 120 wide and high
+const RING_GAP = 0.006; // the small space between two parts
+const SMALLEST_PART = 0.002; // so that 1 of 1000 orders is still visible
+
+/**
+ * The lines of a ring, for SVG. A group without orders has no line.
+ * @param {{title: string, color: string, count: number}[]} groups
+ * @returns {{title: string, color: string, path: string, start: number, size: number}[]} the full ring has the size 1
+ */
+export function findRingParts(groups) {
+  const total = groups.reduce((sum, group) => sum + group.count, 0);
+  const shown = groups.filter((group) => group.count > 0);
+  const isFull = shown.length === 1;
+  let start = 0;
+
+  return shown.map(({ title, color, count }) => {
+    const size = count / total;
+    const end = start + Math.max(size - RING_GAP, SMALLEST_PART);
+    const isLong = end - start > 0.5 ? 1 : 0;
+    const path = `M ${findRingPoint(start)} A ${RING.radius} ${RING.radius} 0 ${isLong} 1 ${findRingPoint(end)}${isFull ? " Z" : ""}`; // Z closes the ring
+    const part = { title, color, path, start, size };
+    start += size;
+    return part;
+  });
+}
+
+/** findRingPoint(0) is at the top, and 0.25 is on the right side, like 3 o'clock */
+function findRingPoint(place) {
+  const angle = place * 2 * Math.PI;
+  const x = RING.center + RING.radius * Math.sin(angle);
+  const y = RING.center - RING.radius * Math.cos(angle);
+  return `${x.toFixed(2)} ${y.toFixed(2)}`;
+}
+
 const SOURCE_TITLES = {
   DIRECT: "Direct",
   SEARCH: "Search engines",

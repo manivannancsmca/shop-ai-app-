@@ -488,6 +488,7 @@
   & .report .ai-card-head select { min-height: 2.5rem; padding: 0 var(--space-3); font-size: var(--text-sm); }
   & .report :is(th, td) { padding-block: var(--space-2); font-size: var(--text-sm); }
   & .report tfoot :is(th, td) { position: sticky; bottom: 0; border: 0; background: linear-gradient(var(--border-light) 2px, var(--surface) 2px); }
+  & .report .scroll-table { max-height: 22rem; }
   & .report .best-sellers .picture { width: 2.4rem; }
   & .report .bars li { padding: var(--space-1) 0; }
   & .report .funnel-result { margin-top: var(--space-3); padding-top: var(--space-3); }
@@ -712,16 +713,24 @@
   .admin .order-list .products { max-width: 22rem; }
 }
 
-/* Sales report on a big screen: only the two tables scroll */
-@media (width > 80rem) {
-  .admin .report { grid-template-columns: minmax(0, 1fr) 24rem; }
+/* Sales report: two or three cards next to each other. On a big screen the page is as high as the window, and only the tables scroll */
+@media (width > 48rem) {
+  .admin {
+    & .report { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .report > section { display: flex; flex-direction: column; min-height: 0; }
+    & .report .report-sales { grid-column: span 2; }
+  }
 }
-@media (width > 80rem) and (height > 40rem) {
+@media (width >= 80rem) {
+  .admin {
+    & .report { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 22rem auto; }
+    & .report .scroll-table { min-height: 0; max-height: none; }
+  }
+}
+@media (width >= 80rem) and (height > 50rem) {
   .admin {
     & .report-page { height: calc(100vh - var(--bar-height) - var(--space-5) - var(--space-6)); }
     & .report { flex: 1; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
-    & .report > section { display: flex; flex-direction: column; min-height: 0; }
-    & .report .scroll-table { min-height: 0; max-height: none; }
   }
 }
 

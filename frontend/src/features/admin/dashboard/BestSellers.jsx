@@ -8,12 +8,13 @@ export function BestSellers({ sellers, to }) {
   return (
     <section className="card">
       <SectionTitle title="Best sellers" to={to} linkText="View all" />
-      <SellerTable sellers={sellers} />
+      <SellerTable sellers={sellers} withBars />
     </section>
   );
 }
 
-export function SellerTable({ sellers }) {
+/** withBars: a bar shows how many were sold, compared with the best product. */
+export function SellerTable({ sellers, withBars = false }) {
   if (sellers.length === 0) {
     return <p className="quiet">Nothing was sold in this time.</p>;
   }
@@ -33,7 +34,14 @@ export function SellerTable({ sellers }) {
               <td>
                 <div className="product-cell">
                   <ProductPicture name={name} />
-                  <Link to={`/admin/products/${productId}`}>{name}</Link>
+                  <div>
+                    <Link to={`/admin/products/${productId}`}>{name}</Link>
+                    {withBars && (
+                      <span className="bar-line">
+                        <span style={{ width: `${(quantity / sellers[0].quantity) * 100}%` }} />
+                      </span>
+                    )}
+                  </div>
                 </div>
               </td>
               <td className="number">{formatNumber(quantity)}</td>

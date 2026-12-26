@@ -8,6 +8,11 @@ export function formatDay(day, withYear = true) {
   });
 }
 
+/** "2026-12-01" -> "Dec" */
+export function formatMonth(day) {
+  return new Date(day).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+}
+
 /** "24 Dec 2026", or "1 Dec to 24 Dec 2026" */
 export function formatDays(from, to) {
   if (from === to) {

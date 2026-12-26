@@ -2,6 +2,7 @@
 import "./admin.css";
 import "./color.css"; // after admin.css, because it changes its colours
 import "./tabs.css";
+import "./charts.css";
 
 export { AdminAiPage } from "./AdminAiPage.jsx";
 export { AdminAlertsPage } from "./AdminAlertsPage.jsx";

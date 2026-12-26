@@ -1087,7 +1087,7 @@ In the first phases Kadai sold laptops and phones, so you still see them in some
 ## The dashboard and the sales report
 
 The first admin page shows the work that waits and the numbers of the shop. **Sales report** shows the same numbers as
-tables, with a file for Excel. The search box at the top finds products and customers, and `KD-12` opens an order.
+charts and tables, with a file for Excel. The search box at the top finds products and customers, and `KD-12` opens an order.
 The button at the edge of the menu makes the menu small: then it shows only icons, and the name appears when the mouse is over an icon.
 
 ```
@@ -1099,7 +1099,8 @@ admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds u
 |---|---|
 | The calculation | `SalesReportService`, `SalesRepository` and `VisitRepository` in `order-service` |
 | Counting the visitors | `features/visits/visits.js`, `VisitController`, `V6__add_visits.sql` |
-| The dashboard and its charts | `features/admin/dashboard`. The charts are plain SVG, without a library |
+| The dashboard and its charts | `features/admin/dashboard`. The charts are plain HTML and SVG, without a library |
+| The charts of the sales report | `ColumnChart.jsx` (also for the AI usage), `SalesChart.jsx`, `OrderRing.jsx`, `Funnel.jsx`, `charts.css` |
 | The menu and the bar at the top | `AdminMenu.jsx`, `AdminTopBar.jsx`, `waitingWork.js` |
 | The colours | `shop/styles/tokens.css`, the same file as for the shop. Only for the admin area: `admin.css` |
 
@@ -1113,7 +1114,21 @@ admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds u
 - **Are the visits exact?** No. Everybody can call `/api/visits`, so somebody could send wrong numbers. The gateway allows only a
   few calls in a minute. Never use these numbers for money.
 
-**Read the code in this order.** `DashboardPage.jsx`, `period.js`, `reportMath.js`, `RevenueChart.jsx`. On the server:
+**Which chart for which question?** The charts need no new data from the server, they show the same report.
+
+| Question | Chart |
+|---|---|
+| Do we sell more or less? | Columns, one for each day, week or month. They follow the same choice as the table |
+| How many orders are delivered, and how many are cancelled? | A ring. It is good for a few parts of one total |
+| Which product, which source, which step? | Bars. It is easier to compare two lengths than two parts of a ring |
+
+- **Why does every chart have its numbers next to it?** A chart shows the shape, but not the exact number. And a person who cannot see
+  the colours, or who uses a screen reader, needs the text.
+- **How do the charts move?** With CSS only, see `@keyframes` in `charts.css`. The columns and bars grow, and the ring closes, when the
+  page opens and when the admin chooses other days. React makes a new chart because the days are its `key`. For people who switched off
+  animations in Windows or on the phone, nothing moves.
+
+**Read the code in this order.** `DashboardPage.jsx`, `period.js`, `reportMath.js`, `RevenueChart.jsx`, `ColumnChart.jsx`. On the server:
 `AdminReportController`, `SalesReportService`, `SalesReport`.
 
 ## The search in the order list
@@ -2710,7 +2725,9 @@ With Swagger: choose `products-admin`, then `GET /api/product-matches`. It needs
 2. As the admin, open http://localhost:5173/admin. In **From visit to sale** and **Traffic sources**, you see the visit from an email.
 3. Point at the line of **Sales revenue** to read one day, or click it and use the arrow keys. Choose **Weekly**.
 4. Choose another **Period**, then click **Sales report** and **Download for Excel**.
-5. Write `KD-` and the number of an order in the search box at the top. Then try a part of a product name.
+5. In **Sales**, point at a column. Click **Orders**, then choose **Weekly**: the chart and the table change together. Point at a part of
+   the ring in **Order status**.
+6. Write `KD-` and the number of an order in the search box at the top. Then try a part of a product name.
 
 ## Try it: customers and payments
 

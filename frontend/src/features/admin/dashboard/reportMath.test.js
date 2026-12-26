@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { findTicks, groupDays, groupStatuses, growth, listSources, share, toCsv } from "./reportMath.js";
+import { findRingParts, findTicks, groupDays, groupStatuses, growth, listSources, share, toCsv } from "./reportMath.js";
 
 test("compares with the time before", () => {
   expect(growth(150, 100)).toBe(50);
@@ -42,6 +42,22 @@ test("the lines of the chart have round numbers", () => {
 test("every order status is in one group", () => {
   const groups = groupStatuses({ PLACED: 1, STOCK_RESERVED: 2, CONFIRMED: 3, DELIVERED: 4, REFUNDED: 5, CANCELLED: 1 });
   expect(groups.map((group) => group.count)).toEqual([4, 0, 3, 3, 6]);
+});
+
+test("the parts of the ring follow each other", () => {
+  const parts = findRingParts([
+    { title: "Delivered", color: "green", count: 3 },
+    { title: "Shipped", color: "blue", count: 0 },
+    { title: "Cancelled", color: "red", count: 1 },
+  ]);
+  expect(parts.map(({ title, start, size }) => [title, start, size])).toEqual([["Delivered", 0, 0.75], ["Cancelled", 0.75, 0.25]]);
+  expect(parts[0].path).toMatch(/^M 60.00 11.00 A 49 49 0 1 1 /); // starts at the top, and is longer than a half
+  expect(parts[1].path).toMatch(/^M 11.00 60.00 A 49 49 0 0 1 /);
+});
+
+test("one part is the full ring, and no orders are no parts", () => {
+  expect(findRingParts([{ title: "Delivered", color: "green", count: 5 }])[0].path).toMatch(/ Z$/);
+  expect(findRingParts([{ title: "Delivered", color: "green", count: 0 }])).toEqual([]);
 });
 
 test("the biggest source is first", () => {

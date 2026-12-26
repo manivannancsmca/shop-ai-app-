@@ -7,19 +7,22 @@ import { Loading } from "../../shop/Loading.jsx";
 import { useSalesReport } from "./adminHooks.js";
 import { BestSellers } from "./dashboard/BestSellers.jsx";
 import { Funnel } from "./dashboard/Funnel.jsx";
+import { OrderRing } from "./dashboard/OrderRing.jsx";
 import { readPeriod, today } from "./dashboard/period.js";
 import { PeriodPicker } from "./dashboard/PeriodPicker.jsx";
 import { groupDays, toCsv } from "./dashboard/reportMath.js";
+import { SalesChart } from "./dashboard/SalesChart.jsx";
 import { SourceBars } from "./dashboard/SourceBars.jsx";
 import { StepPicker } from "./dashboard/StepPicker.jsx";
 import { formatDays } from "./dashboard/texts.js";
 import { downloadCsv } from "./downloadCsv.js";
 
-/** All numbers of the dashboard as tables, and a file for Excel. On a big screen only the tables scroll. */
+/** All numbers of the dashboard as charts and tables, and a file for Excel. On a big screen only the tables scroll. */
 export function AdminReportPage() {
   const [params] = useSearchParams();
   const period = readPeriod(params, today());
   const { data: report, error, isPlaceholderData } = useSalesReport(period);
+  const days = report && report.from + report.to; // a new key makes a new chart, so it grows again for other days
 
   return (
     <div className="report-page">
@@ -36,17 +39,19 @@ export function AdminReportPage() {
       {!report && !error && <Loading shape="report" />}
       {report && (
         <div className="report" aria-busy={isPlaceholderData}>
-          <SalesTable report={report} />
-          <BestSellers sellers={report.bestSellers} />
-          <Funnel report={report} />
-          <SourceBars sources={report.sources} />
+          <Sales report={report} />
+          <BestSellers key={`sellers ${days}`} sellers={report.bestSellers} />
+          <OrderRing key={`orders ${days}`} statuses={report.statuses} />
+          <Funnel key={`funnel ${days}`} report={report} />
+          <SourceBars key={`sources ${days}`} sources={report.sources} />
         </div>
       )}
     </div>
   );
 }
 
-function SalesTable({ report }) {
+/** The chart and the table show the same numbers. */
+function Sales({ report }) {
   const [step, setStep] = useState("DAY");
   const groups = groupDays(report.days, step);
 
@@ -55,7 +60,7 @@ function SalesTable({ report }) {
   }
 
   return (
-    <section className="card">
+    <section className="card report-sales">
       <div className="ai-card-head">
         <h2>Sales</h2>
         <StepPicker step={step} onChange={setStep} />
@@ -63,38 +68,48 @@ function SalesTable({ report }) {
           Download for Excel
         </Button>
       </div>
-      <div className="scroll-table" key={step} tabIndex={0} role="group" aria-label="Sales">
-        <table>
-          <thead>
-            <tr>
-              <th>Days</th>
-              <th className="number">Orders</th>
-              <th className="number">Paid orders</th>
-              <th className="number">Revenue</th>
-            </tr>
-          </thead>
-          <tbody>
-            {/* The newest days first */}
-            {groups.toReversed().map((group) => (
-              <tr key={group.from}>
-                <td className="days">{formatDays(group.from, group.to)}</td>
-                <td className="number">{formatNumber(group.orders)}</td>
-                <td className="number">{formatNumber(group.purchases)}</td>
-                <td className="number">{formatPrice(group.revenue)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th>Total</th>
-              <td className="number">{formatNumber(report.totals.orders)}</td>
-              <td className="number">{formatNumber(report.totals.purchases)}</td>
-              <td className="number">{formatPrice(report.totals.revenue)}</td>
-            </tr>
-          </tfoot>
-        </table>
+      <div className="sales-view">
+        {report.totals.orders === 0 && <p className="quiet sales-chart">There are no orders in this time.</p>}
+        {report.totals.orders > 0 && <SalesChart report={report} groups={groups} step={step} />}
+        <SalesTable key={step} groups={groups} totals={report.totals} />
       </div>
     </section>
+  );
+}
+
+function SalesTable({ groups, totals }) {
+  return (
+    <div className="scroll-table" tabIndex={0} role="group" aria-label="Sales">
+      <table>
+        <thead>
+          <tr>
+            <th>Days</th>
+            <th className="number">Orders</th>
+            <th className="number">Paid orders</th>
+            <th className="number">Revenue</th>
+          </tr>
+        </thead>
+        <tbody>
+          {/* The newest days first */}
+          {groups.toReversed().map((group) => (
+            <tr key={group.from}>
+              <td className="days">{formatDays(group.from, group.to)}</td>
+              <td className="number">{formatNumber(group.orders)}</td>
+              <td className="number">{formatNumber(group.purchases)}</td>
+              <td className="number">{formatPrice(group.revenue)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th>Total</th>
+            <td className="number">{formatNumber(totals.orders)}</td>
+            <td className="number">{formatNumber(totals.purchases)}</td>
+            <td className="number">{formatPrice(totals.revenue)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
   );
 }
 

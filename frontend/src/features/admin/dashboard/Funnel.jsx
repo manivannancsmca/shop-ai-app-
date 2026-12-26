@@ -11,18 +11,33 @@ const STEPS = [
   { name: "purchases", title: "Paid orders", icon: "box" },
 ];
 
-/** How many visitors reach each step on the way to a sale. */
+/** How many visitors reach each step on the way to a sale. Each step is a bar, so the big losses are easy to see. */
 export function Funnel({ report }) {
+  const { totals, previous } = report;
+  const highest = Math.max(...STEPS.map(({ name }) => totals[name]), 1);
   return (
     <section className="card">
       <SectionTitle title="From visit to sale" />
-      <FunnelSteps report={report} />
+      <ol className="funnel-bars">
+        {STEPS.map(({ name, title, icon }) => (
+          <li key={name}>
+            <Icon name={icon} />
+            <span>{title}</span>
+            <strong>{formatNumber(totals[name])}</strong>
+            <Growth now={totals[name]} before={previous[name]} />
+            <span className="bar-line">
+              <span style={{ width: `${(totals[name] / highest) * 100}%` }} />
+            </span>
+          </li>
+        ))}
+      </ol>
+      <FunnelResult totals={totals} />
     </section>
   );
 }
 
+/** The same steps without bars, for the small card of the dashboard. */
 export function FunnelSteps({ report }) {
-  const { visits, purchases } = report.totals;
   return (
     <>
       <ol className="funnel">
@@ -37,12 +52,19 @@ export function FunnelSteps({ report }) {
           </li>
         ))}
       </ol>
-      {/* We count visits only since this page exists, so old days can have more orders than visits */}
-      {visits > 0 && visits >= purchases && (
-        <p className="funnel-result">
-          <strong>{share(purchases, visits)}%</strong> of the visits end with a paid order.
-        </p>
-      )}
+      <FunnelResult totals={report.totals} />
     </>
+  );
+}
+
+function FunnelResult({ totals: { visits, purchases } }) {
+  // We count visits only since this page exists, so old days can have more orders than visits
+  if (visits === 0 || visits < purchases) {
+    return null;
+  }
+  return (
+    <p className="funnel-result">
+      <strong>{share(purchases, visits)}%</strong> of the visits end with a paid order.
+    </p>
   );
 }
