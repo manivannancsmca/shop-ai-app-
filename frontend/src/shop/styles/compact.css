@@ -79,7 +79,7 @@
   }
 }
 
-/* The 8 products of a row on the start page: 2 rows of 4, or 4 rows of 2. So no card is alone in a row */
+/* The 8 products of a row on the start page: 2 rows of 4. Phones show one row that the finger moves */
 @media (max-width: 68rem) {
   .shop {
     & .home-products .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -90,12 +90,12 @@
     & .search-layout, & .product-layout { grid-template-columns: minmax(0, 1fr); }
     & .product-grid, & .search-layout .product-grid { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
     & .promo { grid-template-columns: 1fr minmax(0, 6rem); }
-    & .hero-picture { max-width: 15rem; }
     & .product-layout > .picture :is(svg, img) { max-height: 13rem; }
   }
 }
 @media (max-width: 40rem) {
   .shop {
-    & .home-products .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & .home-products .product-grid { position: relative; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 9.25rem; margin-inline: calc(-1 * var(--space-4)); padding: 3px var(--space-4) var(--space-2); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--space-4); scrollbar-width: none; }
+    & .home-products .product-grid > * { scroll-snap-align: start; }
   }
 }

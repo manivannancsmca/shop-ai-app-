@@ -16,9 +16,6 @@ export function Hero() {
         </Button>
         <ul className="hero-points">
           <li>
-            <Icon name="truck" /> Free delivery
-          </li>
-          <li>
             <Icon name="box" /> Live stock
           </li>
           <li>

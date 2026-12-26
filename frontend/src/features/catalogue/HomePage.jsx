@@ -14,25 +14,25 @@ export function HomePage() {
   return (
     <>
       <title>Kadai</title>
-      <Hero />
+      <div className="hero-row">
+        <Hero />
+        <PromoBanner tone="peach" title="Not sure what to buy?" text="Ask Kadai in your own words."
+          to="/assistant" linkText="Ask Kadai" picture="Snacks & Chocolates" />
+      </div>
       <HomeProducts>
         <section>
           <SectionTitle title="Shop by category" to="/search" linkText="View all" />
           <CategoryList />
         </section>
-        <div className="promo-row promo-row-wide-first">
+        <div className="promo-row">
           <PromoBanner tone="green" title="Fresh and healthy" text="Fruits and vegetables for every day."
             to={categoryLink("Fruits & Vegetables")} linkText="Shop fresh" picture="Fruits & Vegetables" />
-          <PromoBanner tone="peach" title="Not sure what to buy?" text="Ask Kadai in your own words."
-            to="/assistant" linkText="Ask Kadai" picture="Snacks & Chocolates" />
+          <PromoBanner tone="orange" title="Start the day well" text="Bread and rolls for your breakfast."
+            to={categoryLink("Bakery")} linkText="Shop bakery" picture="Bakery" />
+          <PromoBanner tone="green" title="Milk, eggs and more" text="The things you need every week."
+            to={categoryLink("Dairy & Eggs")} linkText="Shop dairy" picture="Dairy & Eggs" />
         </div>
       </HomeProducts>
-      <div className="promo-row">
-        <PromoBanner tone="orange" title="Start the day well" text="Bread and rolls for your breakfast."
-          to={categoryLink("Bakery")} linkText="Shop bakery" picture="Bakery" />
-        <PromoBanner tone="green" title="Milk, eggs and more" text="The things you need every week."
-          to={categoryLink("Dairy & Eggs")} linkText="Shop dairy" picture="Dairy & Eggs" />
-      </div>
       <TrustList />
     </>
   );
