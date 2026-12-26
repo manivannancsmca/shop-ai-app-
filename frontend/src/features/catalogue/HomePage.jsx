@@ -15,26 +15,33 @@ export function HomePage() {
     <>
       <title>Kadai</title>
       <Hero />
-      <section>
-        <SectionTitle title="Shop by category" to="/search" linkText="View all" />
-        <CategoryList />
-      </section>
-      <div className="promo-row promo-row-wide-first">
-        <PromoBanner tone="green" title="Fresh and healthy" text="Fruits and vegetables for every day."
-          to={categoryLink("Fruits & Vegetables")} linkText="Shop fresh" picture="Fruits & Vegetables" />
-        <PromoBanner tone="peach" title="Not sure what to buy?" text="Ask Kadai in your own words."
-          to="/assistant" linkText="Ask Kadai" picture="Snacks & Chocolates" />
+      <HomeProducts>
+        <section>
+          <SectionTitle title="Shop by category" to="/search" linkText="View all" />
+          <CategoryList />
+        </section>
+        <div className="promo-row promo-row-wide-first">
+          <PromoBanner tone="green" title="Fresh and healthy" text="Fruits and vegetables for every day."
+            to={categoryLink("Fruits & Vegetables")} linkText="Shop fresh" picture="Fruits & Vegetables" />
+          <PromoBanner tone="peach" title="Not sure what to buy?" text="Ask Kadai in your own words."
+            to="/assistant" linkText="Ask Kadai" picture="Snacks & Chocolates" />
+        </div>
+      </HomeProducts>
+      <div className="promo-row">
+        <PromoBanner tone="orange" title="Start the day well" text="Bread and rolls for your breakfast."
+          to={categoryLink("Bakery")} linkText="Shop bakery" picture="Bakery" />
+        <PromoBanner tone="green" title="Milk, eggs and more" text="The things you need every week."
+          to={categoryLink("Dairy & Eggs")} linkText="Shop dairy" picture="Dairy & Eggs" />
       </div>
-      <HomeProducts />
       <TrustList />
     </>
   );
 }
 
-const ROW_SIZE = 6; // the same number as in .home-products in pages.css
+const ROW_SIZE = 8; // the same number as in .home-products in compact.css
 
-/** Two rows of products with two banners between them. We load the products only once, for both rows. */
-function HomeProducts() {
+/** Two rows of products, loaded only once. "children" is between them, so the first row is near the top of the page. */
+function HomeProducts({ children }) {
   const { data, error } = useProductSearch(new URLSearchParams({ size: "40" }));
   const products = data?.products ?? [];
   const stock = useStock(products.map((product) => product.id));
@@ -52,12 +59,7 @@ function HomeProducts() {
         {data && inStock.length === 0 && <EmptyState icon="box" text="There are no products yet." />}
         <ProductGrid products={firstRow} stock={stock} />
       </section>
-      <div className="promo-row">
-        <PromoBanner tone="orange" title="Start the day well" text="Bread and rolls for your breakfast."
-          to={categoryLink("Bakery")} linkText="Shop bakery" picture="Bakery" />
-        <PromoBanner tone="green" title="Milk, eggs and more" text="The things you need every week."
-          to={categoryLink("Dairy & Eggs")} linkText="Shop dairy" picture="Dairy & Eggs" />
-      </div>
+      {children}
       {secondRow.length > 0 && (
         <section className="home-products">
           <SectionTitle title="Recommended for you" to="/search" linkText="View all" />
