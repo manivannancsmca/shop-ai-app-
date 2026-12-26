@@ -2104,6 +2104,18 @@ teach you to ignore the emails.
 
 **Read the code in this order.** `AdminAlertController.getBackup` in `notification-service`, then `BackupNote.jsx` on the website.
 
+## Phase 60: old questions are deleted
+
+A customer can write personal data into a question to our team, for example a phone number. Until now, we kept it until the customer deleted
+the account. A shop should keep private texts only as long as it needs them. So `SupportCleanupJob` in `notification-service` deletes a
+question 180 days after our answer.
+
+- **A question without an answer always stays.** It has no `answeredAt`, and the database never finds "nothing" with `<`. The customer is still waiting.
+- **The customer knows it.** The page **Ask our team** says the number of days. If you change `support.keep-answered`, change the page too.
+- **Two texts are longer there:** the message in the account of the customer and the row of the email. They have only our answer, not the question.
+
+**Read the code in this order.** `SupportCleanupJob`, `SupportService.deleteOld` and `SupportRequestRepository` in `notification-service`.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -3002,7 +3014,7 @@ The saga history starts with phase 24, so older orders have no events there. It 
 not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An
 unpaid order is cancelled after 15 minutes, so it is normally never stuck.
 
-A question to our team gets one answer, not a chat. The admin gets no email about a new question, only if it waits too long. A customer can write personal data into a question, and we do not delete old questions. The text "Ask Kadai said" comes
+A question to our team gets one answer, not a chat. The admin gets no email about a new question, only if it waits too long. A customer can write personal data into a question, so we delete it 180 days after our answer. Our answer stays in the messages of the customer. The text "Ask Kadai said" comes
 from the browser of the customer, so it is a help for the admin and not a proof. A product can have only 6 products in "Goes well with", and the admin can choose only from the newest 100. Kadai knows only English words for "a person".
 
 Alerts are emails only, no SMS. If `notification-service`, `identity-service` (it knows who the

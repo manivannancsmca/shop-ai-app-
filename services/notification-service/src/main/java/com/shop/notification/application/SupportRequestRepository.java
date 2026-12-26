@@ -19,6 +19,11 @@ public interface SupportRequestRepository extends JpaRepository<SupportRequest, 
 
     long countByStatusAndCreatedAtBefore(SupportStatus status, Instant time);
 
+    /** Open questions have no answeredAt, so they always stay. */
+    @Modifying
+    @Query("delete from SupportRequest e where e.answeredAt < :time")
+    int deleteAnsweredBefore(Instant time);
+
     @Modifying
     @Query("delete from SupportRequest e where e.customerId = :customerId")
     void deleteByCustomer(String customerId);

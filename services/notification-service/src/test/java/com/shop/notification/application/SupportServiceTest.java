@@ -7,6 +7,8 @@ import com.shop.notification.domain.SupportStatus;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,7 +24,7 @@ class SupportServiceTest {
     private final SupportRequestRepository requests = mock(SupportRequestRepository.class);
     private final NotificationRepository notifications = mock(NotificationRepository.class);
     private final EmailRepository emails = mock(EmailRepository.class);
-    private final SupportService service = new SupportService(requests, notifications, emails);
+    private final SupportService service = new SupportService(requests, notifications, emails, Duration.ofDays(180));
 
     @Test
     void theAnswerGoesToTheCustomerAsMessageAndEmail() {
@@ -51,6 +53,15 @@ class SupportServiceTest {
         assertEquals("ALREADY_ANSWERED", exception.getCode());
         assertEquals("Yes, we do.", request.getAnswer());
         verify(emails, never()).save(any());
+    }
+
+    @Test
+    void answeredQuestionsAreDeletedAfterHalfAYear() {
+        service.deleteOld();
+
+        ArgumentCaptor<Instant> time = ArgumentCaptor.forClass(Instant.class);
+        verify(requests).deleteAnsweredBefore(time.capture());
+        assertEquals(180, Duration.between(time.getValue(), Instant.now()).toDays());
     }
 
     @Test

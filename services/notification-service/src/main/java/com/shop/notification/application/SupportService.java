@@ -5,15 +5,23 @@ import com.shop.notification.domain.Email;
 import com.shop.notification.domain.Notification;
 import com.shop.notification.domain.SupportRequest;
 import com.shop.notification.domain.SupportStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
+
 /** Questions from customers to our team, and the answers. */
 @Service
 public class SupportService {
+
+    private static final Logger log = LoggerFactory.getLogger(SupportService.class);
 
     /** So one customer cannot fill the list of our team. */
     private static final int MAX_OPEN = 5;
@@ -21,12 +29,15 @@ public class SupportService {
     private final SupportRequestRepository supportRequestRepository;
     private final NotificationRepository notificationRepository;
     private final EmailRepository emailRepository;
+    private final Duration keepAnswered;
 
     public SupportService(SupportRequestRepository supportRequestRepository,
-                          NotificationRepository notificationRepository, EmailRepository emailRepository) {
+                          NotificationRepository notificationRepository, EmailRepository emailRepository,
+                          @Value("${support.keep-answered}") Duration keepAnswered) {
         this.supportRequestRepository = supportRequestRepository;
         this.notificationRepository = notificationRepository;
         this.emailRepository = emailRepository;
+        this.keepAnswered = keepAnswered;
     }
 
     @Transactional
@@ -53,6 +64,15 @@ public class SupportService {
             case ANSWERED -> Sort.by("answeredAt").descending();
         };
         return supportRequestRepository.findAll(AdminFilter.questions(text, status), PageRequest.of(page, size, sort));
+    }
+
+    /** A question can have personal data, so we do not keep it longer than we need it. */
+    @Transactional
+    public void deleteOld() {
+        int questions = supportRequestRepository.deleteAnsweredBefore(Instant.now().minus(keepAnswered));
+        if (questions > 0) {
+            log.info("Deleted {} old questions", questions);
+        }
     }
 
     /** Saves the answer, the message for the shop and the email together. EmailJob sends the email later. */

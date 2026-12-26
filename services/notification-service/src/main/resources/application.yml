@@ -48,6 +48,10 @@ notification:
   from: shop@example.com
   retry-delays: 1m, 5m, 30m   # if an email was not sent, try again after these times
 
+# Questions of customers to our team
+support:
+  keep-answered: 180d   # then we delete the question. SupportPage.jsx tells the customer the same number
+
 # AlertJob looks for problems and writes an email to the admins
 alert:
   check-every: 1m
