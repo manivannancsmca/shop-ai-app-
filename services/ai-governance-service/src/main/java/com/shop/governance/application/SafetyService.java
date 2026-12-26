@@ -52,14 +52,16 @@ public class SafetyService {
     }
 
     @Transactional(readOnly = true)
-    public Page<GuardrailBlock> listBlocks(String guardrail, int page, int size) {
-        return blockRepository.search(guardrail, PageRequest.of(page, size, NEWEST_FIRST));
+    public Page<GuardrailBlock> listBlocks(String text, String guardrail, int page, int size) {
+        return blockRepository.findAll(SafetyFilter.blocks(text, guardrail),
+                PageRequest.of(page, size, NEWEST_FIRST));
     }
 
     /** Only the answers that were not helpful. */
     @Transactional(readOnly = true)
-    public Page<AnswerRating> listFlaggedAnswers(boolean checked, int page, int size) {
-        return ratingRepository.findByHelpfulFalseAndChecked(checked, PageRequest.of(page, size, NEWEST_FIRST));
+    public Page<AnswerRating> listFlaggedAnswers(String text, boolean checked, int page, int size) {
+        return ratingRepository.findAll(SafetyFilter.flaggedAnswers(text, checked),
+                PageRequest.of(page, size, NEWEST_FIRST));
     }
 
     @Transactional

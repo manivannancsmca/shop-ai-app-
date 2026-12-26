@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,12 +27,13 @@ public class AdminPickedAnswerController {
         this.pickedAnswerService = pickedAnswerService;
     }
 
-    /** Without good, you get the answers that nobody checked yet. */
+    /** q: words of the question or the answer. Without good, you get the answers that nobody checked yet. */
     @GetMapping
-    public PickedAnswerPageResponse list(@RequestParam(required = false) Boolean good,
+    public PickedAnswerPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                                         @RequestParam(required = false) Boolean good,
                                          @RequestParam(defaultValue = "0") @Min(0) int page,
                                          @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return PickedAnswerPageResponse.from(pickedAnswerService.list(good, page, size));
+        return PickedAnswerPageResponse.from(pickedAnswerService.list(q, good, page, size));
     }
 
     @PutMapping("/{id}/decision")

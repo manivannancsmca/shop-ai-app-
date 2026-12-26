@@ -26,6 +26,8 @@
   & .admin-menu a:hover { background: var(--surface-mint); }
   & .admin-menu a.active { background: var(--primary-light); color: var(--primary-dark); }
   & .admin-menu a:focus-visible { outline-offset: -3px; }
+  & .admin-menu .icon { flex: none; }
+  & .menu-label { display: none; }
   & .menu-toggle { position: fixed; top: calc(var(--bar-height) / 2 - 0.9rem); left: 14.1rem; z-index: 3; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; padding: 0; border: 1px solid var(--border-input); border-radius: 50%; background: var(--surface); color: var(--primary-dark); box-shadow: var(--shadow-sm); cursor: pointer; transition: left 0.25s ease, background 0.15s, color 0.15s; }
   & .menu-toggle:hover { border-color: var(--primary); background: var(--primary); color: var(--text-on-dark); }
   & .menu-toggle .icon { rotate: 90deg; transition: rotate 0.25s ease; }
@@ -130,6 +132,7 @@
   & .page-numbers .next .icon { rotate: -90deg; }
 
   & .only-tabs { padding-top: var(--space-2); }
+  & .list-search:last-child { margin-bottom: var(--space-4); } /* a list without tabs */
   & .list-box > .error-message { margin: var(--space-4) var(--space-5); }
   & .alert-list td:first-child { max-width: 34rem; }
   & .coupon-list progress { display: block; width: 7rem; height: 0.4rem; margin-top: var(--space-1); }
@@ -292,22 +295,35 @@
   }
 }
 
-/* Computers: the menu slides out to the left, and the page gets its space */
+/* Computers: the menu can be small, with only the icons. Then the page gets the space */
 @media (width > 64rem) {
   .admin {
     transition: grid-template-columns 0.25s ease;
 
-    & .admin-menu { transition: translate 0.25s ease, visibility 0.25s; }
-    & .admin-bar { transition: padding-left 0.25s ease; }
+    & .admin-menu { overflow-x: hidden; transition: width 0.25s ease; }
+    & .admin-menu :is(a, .logo) { white-space: nowrap; }
   }
   .admin.menu-closed {
-    grid-template-columns: 0rem minmax(0, 1fr);
+    grid-template-columns: 4.75rem minmax(0, 1fr);
 
-    & .admin-menu { translate: -100% 0; visibility: hidden; } /* hidden: the Tab key skips the links */
-    & .admin-bar { padding-left: 3.25rem; } /* space for the button */
-    & .menu-toggle { left: 0.75rem; }
+    & .admin-menu { width: 4.75rem; scrollbar-width: none; }
+    /* A screen reader still reads the names */
+    & .menu-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & .logo { justify-content: center; padding: 0; }
+    & .admin-menu h2 { height: 1px; margin: var(--space-3) var(--space-2); padding: 0; background: var(--border-light); }
+    & .admin-menu div:first-child > h2 { display: none; }
+    & .admin-menu a { position: relative; justify-content: center; padding: 0; font-size: 1.15rem; }
+    & .admin-menu a:hover { color: var(--primary-dark); }
+    & .admin-menu a.active, & .admin-menu a.active:hover { background: var(--primary); color: var(--text-on-dark); }
+    & .menu-toggle { left: 3.85rem; }
+    & .menu-label { position: fixed; left: 5.35rem; z-index: 4; display: block; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--primary-dark); color: var(--text-on-dark); font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1.3; white-space: nowrap; box-shadow: var(--shadow-md); translate: 0 -50%; pointer-events: none; animation: menu-label 0.15s ease-out; }
+    & .menu-label::before { content: ""; position: absolute; top: 50%; left: -0.28rem; width: 0.6rem; height: 0.6rem; border-radius: 2px; background: inherit; translate: 0 -50%; rotate: 45deg; }
     & .menu-toggle .icon { rotate: -90deg; }
   }
+}
+
+@keyframes menu-label {
+  from { opacity: 0; translate: -0.4rem -50%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

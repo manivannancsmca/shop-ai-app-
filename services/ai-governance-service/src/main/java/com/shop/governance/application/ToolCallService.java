@@ -28,7 +28,8 @@ public class ToolCallService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ToolCall> list(String result, String customerId, int page, int size) {
-        return toolCallRepository.search(result, customerId, PageRequest.of(page, size, NEWEST_FIRST));
+    public Page<ToolCall> list(String text, String result, String customerId, int page, int size) {
+        return toolCallRepository.findAll(SafetyFilter.toolCalls(text, result, customerId),
+                PageRequest.of(page, size, NEWEST_FIRST));
     }
 }

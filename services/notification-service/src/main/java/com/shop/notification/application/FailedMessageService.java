@@ -32,10 +32,9 @@ public class FailedMessageService {
 
     /** status is null for all. */
     @Transactional(readOnly = true)
-    public Page<FailedMessage> list(FailedMessageStatus status, int page, int size) {
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by("id").descending());
-        return status == null ? failedMessageRepository.findAll(pageRequest)
-                : failedMessageRepository.findByStatus(status, pageRequest);
+    public Page<FailedMessage> list(String text, FailedMessageStatus status, int page, int size) {
+        return failedMessageRepository.findAll(AdminFilter.failedMessages(text, status),
+                PageRequest.of(page, size, Sort.by("id").descending()));
     }
 
     /**

@@ -87,8 +87,8 @@ public class AlertService {
 
     /** onlyOpen: only the problems that are still there. */
     @Transactional(readOnly = true)
-    public Page<Alert> list(boolean onlyOpen, int page, int size) {
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.by("id").descending());
-        return onlyOpen ? alertRepository.findByEndedAtIsNull(pageRequest) : alertRepository.findAll(pageRequest);
+    public Page<Alert> list(String text, boolean onlyOpen, int page, int size) {
+        return alertRepository.findAll(AdminFilter.alerts(text, onlyOpen),
+                PageRequest.of(page, size, Sort.by("id").descending()));
     }
 }

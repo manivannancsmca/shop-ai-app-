@@ -12,7 +12,7 @@ const TABS = [["", "All"], ...Object.entries(RESULTS).map(([result, { text }]) =
 /** Every time the AI used our shop: for whom, what it did, and if it worked. */
 export function ToolCallsPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ page: address.page, size: address.size });
+  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size });
   const result = address.params.get("result");
   if (result) filter.set("result", result);
   const customerId = address.params.get("customerId");
@@ -33,7 +33,7 @@ export function ToolCallsPage() {
         </p>
       )}
       <ListBox name="Actions" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        tabName="result" list={data} emptyText="The AI did nothing here.">
+        placeholder="Customer ID or trace ID" tabName="result" list={data} emptyText="The AI did nothing here.">
         <div className="table-box row-list tool-list" aria-busy={isPlaceholderData}>
           <table>
             <thead>

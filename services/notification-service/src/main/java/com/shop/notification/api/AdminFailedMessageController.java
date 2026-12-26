@@ -4,6 +4,7 @@ import com.shop.notification.application.FailedMessageService;
 import com.shop.notification.domain.FailedMessageStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,11 +25,13 @@ public class AdminFailedMessageController {
         this.failedMessageService = failedMessageService;
     }
 
+    /** q: words of the message, or an order number. */
     @GetMapping
-    public FailedMessagePageResponse list(@RequestParam(required = false) FailedMessageStatus status,
+    public FailedMessagePageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                                          @RequestParam(required = false) FailedMessageStatus status,
                                           @RequestParam(defaultValue = "0") @Min(0) int page,
                                           @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return FailedMessagePageResponse.from(failedMessageService.list(status, page, size));
+        return FailedMessagePageResponse.from(failedMessageService.list(q, status, page, size));
     }
 
     @PostMapping("/{id}/retry")

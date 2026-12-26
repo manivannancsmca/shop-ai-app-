@@ -5,6 +5,7 @@ import com.shop.order.domain.Coupon;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,10 +30,12 @@ public class AdminCouponController {
         this.couponService = couponService;
     }
 
+    /** q: a part of the code. */
     @GetMapping
-    public CouponPageResponse list(@RequestParam(defaultValue = "0") @Min(0) int page,
+    public CouponPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                    @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<Coupon> result = couponService.list(page, size);
+        Page<Coupon> result = couponService.list(q, page, size);
         List<CouponResponse> coupons = result.getContent().stream().map(this::toResponse).toList();
         return new CouponPageResponse(coupons, page, size, result.getTotalElements());
     }

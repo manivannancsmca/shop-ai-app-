@@ -12,7 +12,7 @@ import { Window } from "./Window.jsx";
 export function AdminCouponsPage() {
   const address = useListAddress();
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/coupons",
-    new URLSearchParams({ page: address.page, size: address.size }));
+    new URLSearchParams({ q: address.text, page: address.page, size: address.size }));
   const [isCreating, setIsCreating] = useState(false);
   const [created, setCreated] = useState("");
 
@@ -28,7 +28,7 @@ export function AdminCouponsPage() {
       <p className="quiet">Each customer can use a coupon once. After a cancelled order it can be used again.</p>
       <p role="status">{created && `The coupon ${created} is ready.`}</p>
       <ListBox name="Coupons" total={data?.total} isOld={isPlaceholderData} error={error} address={address} list={data}
-        emptyText="There are no coupons yet.">
+        placeholder="Coupon code" emptyText="There are no coupons yet.">
         <div className="table-box row-list coupon-list" aria-busy={isPlaceholderData}>
           <table>
             <thead>

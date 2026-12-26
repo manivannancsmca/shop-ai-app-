@@ -11,7 +11,7 @@ const TABS = [["", "All"], ["VISIBLE", "Visible"], ["HIDDEN", "Hidden"]];
 
 export function AdminReviewsPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ page: address.page, size: address.size });
+  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size });
   if (address.status) filter.set("status", address.status);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/reviews", filter);
 
@@ -21,7 +21,7 @@ export function AdminReviewsPage() {
       <h1>Reviews</h1>
       <p className="quiet">Hide a review with bad words or personal data. A bad rating alone is no reason to hide it.</p>
       <ListBox name="Reviews" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        list={data} emptyText="There are no reviews here.">
+        placeholder="Product, SKU or review" list={data} emptyText="There are no reviews here.">
         <ul className="item-list" aria-busy={isPlaceholderData}>
           {data?.reviews.map((review) => (
             <Review key={review.id} review={review} />

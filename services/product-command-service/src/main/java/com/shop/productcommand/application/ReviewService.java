@@ -85,9 +85,9 @@ public class ReviewService {
         return reviewRepository.findRatings(productIds, ReviewStatus.VISIBLE);
     }
 
-    /** For the admin. A null status means all reviews. */
-    public Page<Review> listReviews(ReviewStatus status, int page, int size) {
-        return reviewRepository.findByStatus(status, PageRequest.of(page, size, NEWEST_FIRST));
+    /** For the admin, see ReviewFilter. A null status means all reviews. */
+    public Page<Review> listReviews(String text, ReviewStatus status, int page, int size) {
+        return reviewRepository.findAll(ReviewFilter.of(text, status), PageRequest.of(page, size, NEWEST_FIRST));
     }
 
     @Transactional

@@ -28,7 +28,17 @@ public class AdminSupportController {
     public SupportRequestPageResponse list(@RequestParam(required = false) SupportStatus status,
                                            @RequestParam(defaultValue = "0") @Min(0) int page,
                                            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return SupportRequestPageResponse.from(supportService.listAll(status, page, size));
+        return SupportRequestPageResponse.from(supportService.listAll("", status, page, size));
+    }
+
+    /**
+     * POST and not GET, because the text can be a name or a mobile number from a question. The address of a call
+     * is written into logs and traces, and personal data must not be there. The body is not written anywhere.
+     */
+    @PostMapping("/search")
+    public SupportRequestPageResponse search(@Valid @RequestBody SearchSupportRequest request) {
+        return SupportRequestPageResponse.from(
+                supportService.listAll(request.text(), request.status(), request.page(), request.size()));
     }
 
     @PostMapping("/{id}/answer")

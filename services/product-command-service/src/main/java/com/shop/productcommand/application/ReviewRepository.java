@@ -5,20 +5,17 @@ import com.shop.productcommand.domain.ReviewStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface ReviewRepository extends JpaRepository<Review, Long> {
+public interface ReviewRepository extends JpaRepository<Review, Long>, JpaSpecificationExecutor<Review> {
 
     Optional<Review> findByProductIdAndCustomerId(Long productId, String customerId);
 
     Page<Review> findByProductIdAndStatus(Long productId, ReviewStatus status, Pageable pageable);
-
-    /** For the admin list. A null status means every status. */
-    @Query("select r from Review r where :status is null or r.status = :status")
-    Page<Review> findByStatus(ReviewStatus status, Pageable pageable);
 
     /** One row for each product that has reviews. */
     @Query("""

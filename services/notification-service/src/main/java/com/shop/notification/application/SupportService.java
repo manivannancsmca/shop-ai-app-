@@ -46,12 +46,13 @@ public class SupportService {
 
     /** status is null for all. Open questions start with the oldest, because this customer waits the longest. */
     @Transactional(readOnly = true)
-    public Page<SupportRequest> listAll(SupportStatus status, int page, int size) {
-        if (status == null) {
-            return supportRequestRepository.findAll(PageRequest.of(page, size, Sort.by("id").descending()));
-        }
-        Sort sort = status == SupportStatus.OPEN ? Sort.by("id") : Sort.by("answeredAt").descending();
-        return supportRequestRepository.findByStatus(status, PageRequest.of(page, size, sort));
+    public Page<SupportRequest> listAll(String text, SupportStatus status, int page, int size) {
+        Sort sort = switch (status) {
+            case null -> Sort.by("id").descending();
+            case OPEN -> Sort.by("id");
+            case ANSWERED -> Sort.by("answeredAt").descending();
+        };
+        return supportRequestRepository.findAll(AdminFilter.questions(text, status), PageRequest.of(page, size, sort));
     }
 
     /** Saves the answer, the message for the shop and the email together. EmailJob sends the email later. */

@@ -12,7 +12,7 @@ const TABS = [["", "All"], ...Object.entries(FAILED_TITLES)];
 /** Messages between the services that one of them could not handle. */
 export function AdminFailedMessagesPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ page: address.page, size: address.size });
+  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size });
   if (address.status) filter.set("status", address.status);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/failed-messages", filter);
 
@@ -25,7 +25,7 @@ export function AdminFailedMessagesPage() {
         message again. If it fails again, it comes back to this list.
       </p>
       <ListBox name="Failed messages" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        list={data} emptyText="There are no failed messages here.">
+        placeholder="Order, service or problem" list={data} emptyText="There are no failed messages here.">
         <ul className="item-list" aria-busy={isPlaceholderData}>
           {data?.messages.map((message) => (
             <FailedMessage key={message.id} message={message} />

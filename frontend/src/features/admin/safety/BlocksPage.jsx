@@ -11,7 +11,7 @@ const TABS = [["", "All"], ...Object.entries(GUARDRAIL_TITLES)];
 /** What our checks stopped, before or after the AI model. The customer never saw these answers. */
 export function BlocksPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ page: address.page, size: address.size });
+  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size });
   const guardrail = address.params.get("guardrail");
   if (guardrail) filter.set("guardrail", guardrail);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/ai/blocks", filter);
@@ -26,7 +26,7 @@ export function BlocksPage() {
       </p>
       {report?.blocks.length > 0 && <Counts blocks={report.blocks} />}
       <ListBox name="Answers" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        tabName="guardrail" list={data} emptyText="Nothing was blocked.">
+        placeholder="Question or answer" tabName="guardrail" list={data} emptyText="Nothing was blocked.">
         <ul className="item-list" aria-busy={isPlaceholderData}>
           {data?.blocks.map((block) => (
             <Block key={block.id} block={block} />

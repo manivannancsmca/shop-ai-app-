@@ -74,6 +74,25 @@ export function useAdminOrder(id) {
   });
 }
 
+/**
+ * One page of the questions of the customers. With a text, it is a POST, for the same reason as in useCustomers.
+ * @param {{text: string, status: string, page: number, size: number}} address
+ */
+export function useQuestions({ text, status, page, size }) {
+  return useQuery({
+    queryKey: ["admin", "list", "questions", text, status, page, size],
+    queryFn: () => {
+      if (text) {
+        return request("POST", "/api/admin/support-requests/search", { text, status: status || null, page, size });
+      }
+      const params = new URLSearchParams({ page, size });
+      if (status) params.set("status", status);
+      return request("GET", `/api/admin/support-requests?${params}`);
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
 /** POST and not GET: the text can be an email, and it must not be in the address of a call. Addresses are in the logs. */
 export function useCustomers(text, onlyBlocked, page, size = 20) {
   return useQuery({

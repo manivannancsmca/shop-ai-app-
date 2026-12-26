@@ -4,7 +4,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { SUPPORT_TITLES, SUPPORT_TONES } from "../support/supportTexts.js";
-import { useAdminChange, useAdminList } from "./adminHooks.js";
+import { useAdminChange, useQuestions } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
@@ -14,9 +14,7 @@ const TABS = [["", "All"], ...Object.entries(SUPPORT_TITLES)];
 /** Questions of customers that "Ask Kadai" could not answer. */
 export function AdminSupportPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ page: address.page, size: address.size });
-  if (address.status) filter.set("status", address.status);
-  const { data, error, isPlaceholderData } = useAdminList("/api/admin/support-requests", filter);
+  const { data, error, isPlaceholderData } = useQuestions(address);
 
   return (
     <>
@@ -27,7 +25,7 @@ export function AdminSupportPage() {
         <Link to="/admin/documents">help document</Link>, and Ask Kadai can answer it.
       </p>
       <ListBox name="Questions" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        list={data} emptyText="There are no questions here.">
+        placeholder="Question number or words" list={data} emptyText="There are no questions here.">
         <ul className="item-list" aria-busy={isPlaceholderData}>
           {data?.requests.map((question) => (
             <Question key={question.id} question={question} />

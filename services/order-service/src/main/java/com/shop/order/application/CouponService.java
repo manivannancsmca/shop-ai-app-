@@ -54,8 +54,9 @@ public class CouponService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Coupon> list(int page, int size) {
-        return couponRepository.findAll(PageRequest.of(page, size, Sort.by("id").descending()));
+    public Page<Coupon> list(String text, int page, int size) {
+        return couponRepository.findByCodeContainingIgnoreCase(text.strip(),
+                PageRequest.of(page, size, Sort.by("id").descending()));
     }
 
     @Transactional

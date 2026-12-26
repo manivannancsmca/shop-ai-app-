@@ -12,7 +12,7 @@ export function AdminAlertsPage() {
   const address = useListAddress();
   const onlyOpen = address.params.get("open") === "true";
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/alerts",
-    new URLSearchParams({ open: onlyOpen, page: address.page, size: address.size }));
+    new URLSearchParams({ q: address.text, open: onlyOpen, page: address.page, size: address.size }));
 
   return (
     <>
@@ -23,7 +23,7 @@ export function AdminAlertsPage() {
         gone.
       </p>
       <ListBox name="Alerts" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        tabName="open" list={data} emptyText={onlyOpen ? "There is no problem now." : "There was no problem until now."}>
+        placeholder="Words from the problem" tabName="open" list={data} emptyText={onlyOpen ? "There is no problem now." : "There was no problem until now."}>
         <div className="table-box row-list alert-list" aria-busy={isPlaceholderData}>
           <table>
             <thead>

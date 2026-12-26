@@ -1084,6 +1084,7 @@ In the first phases Kadai sold laptops and phones, so you still see them in some
 
 The first admin page shows the work that waits and the numbers of the shop. **Sales report** shows the same numbers as
 tables, with a file for Excel. The search box at the top finds products and customers, and `KD-12` opens an order.
+The button at the edge of the menu makes the menu small: then it shows only icons, and the name appears when the mouse is over an icon.
 
 ```
 website: a guest looks at a product -- POST /api/visits --> order-service: +1 in the table daily_visits
@@ -1151,8 +1152,26 @@ We measured each service alone, with 2 processor cores for MySQL:
 
 With many more customers or admins, the customer search needs a full-text index like the orders.
 
-**Read the code in this order.** `ProductFilter`, `CustomerFilter`, `StockFilter`, `ReturnFilter`, `AdminPaymentService`. On the
-website: `listHooks.js`, `ListSearch.jsx`, `ListBox.jsx`.
+The other admin lists have a search too:
+
+| List | You can search for | p95 at 30 per second | p95 at 100 per second |
+|---|---|---|---|
+| Alerts | words from the problem | under 100 ms | 85 ms |
+| Failed messages | order, service or problem | under 100 ms | 34 ms |
+| Questions of customers | question number (`S-12`) or words | under 100 ms | 33 ms |
+| Coupons | coupon code | 175 ms | 134 ms |
+| Flagged answers | question or answer | under 100 ms | 39 ms |
+| Reviews | product, SKU or review | under 100 ms | 4.9 seconds |
+| Answers to check | question or answer | under 100 ms | 3.0 seconds |
+| Actions of the AI | customer ID or trace ID | under 100 ms | 1.6 seconds |
+| Blocked texts | question or answer | under 100 ms | 1.1 seconds |
+
+We measured with 10,000 rows. The last four are too slow for 100 searches per second. For a few admins, they are fast enough.
+
+- **Why is the search for questions a POST request?** The text can be private. In a GET request, it would be in the log files.
+
+**Read the code in this order.** `ProductFilter`, `CustomerFilter`, `StockFilter`, `ReturnFilter`, `AdminPaymentService`,
+`AdminFilter`, `SafetyFilter`, `ReviewFilter`. On the website: `listHooks.js`, `ListSearch.jsx`, `ListBox.jsx`.
 
 ## Phase 26: alerts for the admin
 

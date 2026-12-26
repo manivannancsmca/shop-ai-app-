@@ -34,11 +34,9 @@ public class PickedAnswerService {
 
     /** good is null for the answers that nobody checked yet. */
     @Transactional(readOnly = true)
-    public PickedAnswers list(Boolean good, int page, int size) {
-        PageRequest pageRequest = PageRequest.of(page, size, NEWEST_FIRST);
-        Page<PickedAnswer> answers = good == null
-                ? pickedAnswerRepository.findByGoodIsNull(pageRequest)
-                : pickedAnswerRepository.findByGood(good, pageRequest);
+    public PickedAnswers list(String text, Boolean good, int page, int size) {
+        Page<PickedAnswer> answers = pickedAnswerRepository.findAll(SafetyFilter.pickedAnswers(text, good),
+                PageRequest.of(page, size, NEWEST_FIRST));
         return new PickedAnswers(answers, pickedAnswerRepository.countByGood(true),
                 pickedAnswerRepository.countByGood(false));
     }

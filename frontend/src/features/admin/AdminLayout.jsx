@@ -5,7 +5,7 @@ import { useAuth } from "../auth/AuthProvider.jsx";
 import { AdminMenu, MenuToggle } from "./AdminMenu.jsx";
 import { AdminTopBar } from "./AdminTopBar.jsx";
 
-// This browser remembers that the admin closed the menu
+// This browser remembers that the admin wants only the icons of the menu
 const MENU_CLOSED_NOTE = "kadai-admin-menu-closed";
 
 /**

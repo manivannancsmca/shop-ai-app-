@@ -11,7 +11,7 @@ const TABS = [["", "To check"], ["true", "Good"], ["false", "Bad"]];
 /** Some answers of "Ask Kadai", picked by chance. The admin says if they are good. */
 export function PickedAnswersPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ page: address.page, size: address.size });
+  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size });
   const good = address.params.get("good");
   if (good) filter.set("good", good);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/ai/picked-answers", filter);
@@ -39,7 +39,7 @@ export function PickedAnswersPage() {
         </section>
       )}
       <ListBox name="Answers" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        tabName="good" list={data} emptyText="There are no answers here.">
+        placeholder="Question or answer" tabName="good" list={data} emptyText="There are no answers here.">
         <ul className="item-list" aria-busy={isPlaceholderData}>
           {data?.answers.map((answer) => (
             <PickedAnswer key={answer.id} answer={answer} />

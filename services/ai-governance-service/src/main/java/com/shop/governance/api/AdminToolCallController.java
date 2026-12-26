@@ -3,6 +3,7 @@ package com.shop.governance.api;
 import com.shop.governance.application.ToolCallService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,12 +20,13 @@ public class AdminToolCallController {
         this.toolCallService = toolCallService;
     }
 
-    /** result is OK, FAILED or DENIED. Without the filters, you get all. */
+    /** q: a part of the tool, the customer id or the trace id. result is OK, FAILED or DENIED. Without the filters, you get all. */
     @GetMapping
-    public ToolCallPageResponse list(@RequestParam(required = false) String result,
+    public ToolCallPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                                     @RequestParam(required = false) String result,
                                      @RequestParam(required = false) String customerId,
                                      @RequestParam(defaultValue = "0") @Min(0) int page,
                                      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return ToolCallPageResponse.from(toolCallService.list(result, customerId, page, size));
+        return ToolCallPageResponse.from(toolCallService.list(q, result, customerId, page, size));
     }
 }

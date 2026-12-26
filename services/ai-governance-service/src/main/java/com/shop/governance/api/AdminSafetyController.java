@@ -4,6 +4,7 @@ import com.shop.governance.application.SafetyReport;
 import com.shop.governance.application.SafetyService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,20 +31,22 @@ public class AdminSafetyController {
         return safetyService.getReport(days);
     }
 
-    /** guardrail is for example WRONG_NUMBER. Without it, you get all. */
+    /** q: words of the question or the answer. guardrail is for example WRONG_NUMBER. Without it, you get all. */
     @GetMapping("/blocks")
-    public BlockPageResponse blocks(@RequestParam(required = false) String guardrail,
+    public BlockPageResponse blocks(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                                    @RequestParam(required = false) String guardrail,
                                     @RequestParam(defaultValue = "0") @Min(0) int page,
                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return BlockPageResponse.from(safetyService.listBlocks(guardrail, page, size));
+        return BlockPageResponse.from(safetyService.listBlocks(q, guardrail, page, size));
     }
 
     /** The answers that customers did not like. checked=false: nobody looked at them yet. */
     @GetMapping("/flagged-answers")
-    public FlaggedAnswerPageResponse flaggedAnswers(@RequestParam(defaultValue = "false") boolean checked,
+    public FlaggedAnswerPageResponse flaggedAnswers(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                                                    @RequestParam(defaultValue = "false") boolean checked,
                                                     @RequestParam(defaultValue = "0") @Min(0) int page,
                                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return FlaggedAnswerPageResponse.from(safetyService.listFlaggedAnswers(checked, page, size));
+        return FlaggedAnswerPageResponse.from(safetyService.listFlaggedAnswers(q, checked, page, size));
     }
 
     @PostMapping("/flagged-answers/{id}/check")
