@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -56,6 +57,24 @@ class ManyMessagesServiceTest {
 
         assertThrows(IllegalStateException.class, () -> service.retryAll("inventory", "admin-1"));
         verify(failedMessages, never()).retry(3L, "admin-1");
+    }
+
+    @Test
+    void ignoresAllThatTheAdminSaw() {
+        assertEquals(new ManyMessagesResult(3, 247), service.ignoreAll("inventory", 250, "admin-1"));
+
+        verify(failedMessages).ignore(1L, "admin-1");
+        verify(failedMessages).ignore(3L, "admin-1");
+        verify(failedMessages, never()).retry(any(), any());
+    }
+
+    @Test
+    void ignoresNothingIfANewMessageCame() {
+        BusinessRuleException problem = assertThrows(BusinessRuleException.class,
+                () -> service.ignoreAll("inventory", 249, "admin-1"));
+
+        assertEquals("LIST_CHANGED", problem.getCode());
+        verify(failedMessages, never()).ignore(any(), any());
     }
 
     private FailedMessage message(Long id) {

@@ -4,6 +4,7 @@ import { useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
 import { FailedMessageDetails } from "./FailedMessageDetails.jsx";
 import { FAILED_TITLES, FAILED_TONES, findSubject } from "./failedTexts.js";
+import { IgnoreAllButton } from "./IgnoreAllButton.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
@@ -26,11 +27,11 @@ export function AdminFailedMessagesPage() {
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/failed-messages?status=${tab}`);
   const [chosen, setChosen] = useState(null);
   const [done, setDone] = useState("");
-  const [retryError, setRetryError] = useState(null); // of "Send all again"
+  const [allError, setAllError] = useState(null); // of the buttons for all messages
 
   function choose(message) {
     setDone("");
-    setRetryError(null);
+    setAllError(null);
     setChosen(message);
   }
 
@@ -47,10 +48,13 @@ export function AdminFailedMessagesPage() {
           onSearch={(q) => change({ q }, { replace: true })} />
         {/* Only in this tab: here the total is the number of the open messages */}
         {status === "OPEN" && data?.total > 0 && (
-          <RetryAllButton text={text} total={data.total} isOld={isPlaceholderData} onDone={setDone} onError={setRetryError} />
+          <div className="all-buttons">
+            <IgnoreAllButton text={text} total={data.total} isOld={isPlaceholderData} onDone={setDone} onError={setAllError} />
+            <RetryAllButton text={text} total={data.total} isOld={isPlaceholderData} onDone={setDone} onError={setAllError} />
+          </div>
         )}
       </div>
-      <ListBox name="Failed messages" total={data?.total} isOld={isPlaceholderData} error={retryError ?? error} address={address}
+      <ListBox name="Failed messages" total={data?.total} isOld={isPlaceholderData} error={allError ?? error} address={address}
         tabs={tabs} list={data} emptyText="There are no failed messages here.">
         <MessageRows key={params.toString()} messages={data?.messages} isOld={isPlaceholderData} onChoose={choose} />
       </ListBox>

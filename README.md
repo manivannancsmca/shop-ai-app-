@@ -2026,6 +2026,31 @@ admin -- "Arrived, refund", 1 of 2 is damaged --> order-service -- ReturnReceive
 **Read the code in this order.** `V12__add_damaged_pieces_to_returns.sql`, `OrderReturn.receive` and `OrderEvent.avsc` in `order-service`,
 `ReservationService.takeBackStock` in `inventory-service`, then `ReceiveReturn.jsx` on the website.
 
+## Phase 56: ignore many failed messages
+
+Some messages can never work, for example a text that is not an event. Until now, the admin had to ignore each of them. Now the tab
+**Needs you** also has the button **Ignore all 9**. It uses the search, the order and the limit of 100 in the same way as
+**Send all 9 again** (phase 54).
+
+```
+website -- POST /api/admin/failed-messages/ignore?q=hello&expected=9 --> ManyMessagesService
+                                                                           |-- are there still 9 open messages?
+                                                                           |     no:  409, nothing is ignored
+                                                                           |     yes: FailedMessageService.ignore for each one
+```
+
+- **Why does the website send the number?** "Ignore" cannot be undone. Maybe a new message comes while the admin reads the list. Without
+  the number, we would ignore it too, and nobody ever saw it.
+- **Why does "Send all again" not need this?** To send a message once more is always safe, because the services are idempotent.
+- **The website asks first,** and says that nobody can undo it.
+
+| What can go wrong | What happens |
+|---|---|
+| A new message came, or another admin was faster | `409`, `LIST_CHANGED`. The page loads the new list, and the admin decides again |
+
+**Read the code in this order.** `ManyMessagesService.ignoreAll` and `ManyMessagesServiceTest` in `notification-service`, then
+`IgnoreAllButton.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2201,7 +2226,8 @@ Alerts:
 Failed messages:
 
 - An admin can send a failed message again, or ignore it. Both work only once, and "ignore" cannot be undone.
-- "Send all again" sends the open messages of the search, the oldest first, not more than 100 with one click.
+- "Send all again" sends the open messages of the search, the oldest first, not more than 100 with one click. "Ignore all" does the same for messages
+  that can never work, but only if the list did not change since the admin saw it.
 - If it fails again, it is a new failed message. All of them are deleted after 30 days.
 
 Login:
@@ -2561,7 +2587,7 @@ We send a message that is not a real event. No service can read it.
 4. Click **Send again** at one of them. It fails again in all five services, so five new messages come.
 5. Click the tab **Needs you**. There is the button **Send all 9 again**, and a search for `inventory-service` changes it to 2. Do not click
    it here: nobody can repair this message, and each one would come back five times.
-6. This message can never work. So click **Ignore** at all of them. After one minute, the alert at http://localhost:5173/admin/alerts is "Solved".
+6. This message can never work. So clear the search and click **Ignore all 9**. After one minute, the alert at http://localhost:5173/admin/alerts is "Solved".
 
 With Swagger: choose `notifications`, then `/api/admin/failed-messages` with an admin token.
 
@@ -2927,8 +2953,7 @@ If `identity-service` does not answer when a payment comes too late, the message
 nothing ends its alert. If the payment arrives a moment before the cancellation, there is no alert, but the money goes back too.
 The checkout numbers start at 0 after a restart of the gateway. If you rename a consumer group in Kafka, delete the old one: nobody reads its messages, so the alert never ends.
 
-"Failed messages" shows the reason in the words of Java, so you need a developer to understand some of them. You cannot change a message, and you
-cannot ignore many of them with one click. "Send all again" does not know if the reason is repaired. If five services could not handle a
+"Failed messages" shows the reason in the words of Java, so you need a developer to understand some of them. You cannot change a message. "Send all again" does not know if the reason is repaired. If five services could not handle a
 message, it is five times in the list and goes out five times: that is safe, but if it fails again, there are 25. An email that comes from a late message can be out of date, for example "Please pay within 15 minutes".
 
 Returns have no label to print. We do not ask the courier where a parcel is: we only show the number. If a customer cancels a return

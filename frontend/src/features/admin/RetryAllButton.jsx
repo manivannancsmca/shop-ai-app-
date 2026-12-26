@@ -13,7 +13,8 @@ export function RetryAllButton({ text, total, isOld, onDone, onError }) {
 
   function askAndSend() {
     if (window.confirm(`Send ${count} messages again? Do this only after the reason is repaired. Otherwise they fail again.`)) {
-      onError(null); // the old error
+      onDone(""); // the old result
+      onError(null);
       retryAll.mutate(undefined, { onError });
     }
   }

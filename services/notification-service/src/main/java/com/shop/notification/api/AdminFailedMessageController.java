@@ -45,6 +45,14 @@ public class AdminFailedMessageController {
         return manyMessagesService.retryAll(q, login.getSubject());
     }
 
+    /** Ignores all open messages of this search. expected: how many the admin saw. If there are more or less now, it is a 409. */
+    @PostMapping("/ignore")
+    public ManyMessagesResult ignoreAll(@AuthenticationPrincipal Jwt login,
+                                        @RequestParam(defaultValue = "") @Size(max = 200) String q,
+                                        @RequestParam @Min(0) long expected) {
+        return manyMessagesService.ignoreAll(q, expected, login.getSubject());
+    }
+
     @PostMapping("/{id}/retry")
     public FailedMessageResponse retry(@AuthenticationPrincipal Jwt login, @PathVariable Long id) {
         return FailedMessageResponse.from(failedMessageService.retry(id, login.getSubject()));

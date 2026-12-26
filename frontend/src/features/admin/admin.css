@@ -264,6 +264,7 @@
   & .ai-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
   & .ai-head h1 { margin: 0; }
   & .ai-head .segments { margin-left: auto; }
+  & .all-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   & .segments { max-width: 100%; padding: 3px; border-radius: var(--radius-md); background: var(--surface-mint); }
   & .segments .list-tabs { margin: 0; }
   & .segments .list-tabs button { padding: var(--space-1) var(--space-3); border: 0; border-radius: 7px; line-height: 1.6; }
