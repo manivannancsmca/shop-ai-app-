@@ -12,10 +12,12 @@ import org.springframework.data.elasticsearch.annotations.Setting;
  * "word_starts" saves the beginnings of each word: for "priya" also "p", "pr", "pri" and "priy". So a part of a word
  * is found, and it is still fast. What the admin types is not cut ("whole_words"). Both are in payment-settings.json.
  *
- * paid and refunded are in 1/10000 of a rupee, because whole numbers have no rounding mistakes.
+ * amount, paid and refunded are in 1/10000 of a rupee, because whole numbers have no rounding mistakes.
+ * startedAt is in milliseconds since 1970. It is null if the customer did not open the payment page.
  * createIndex = false: payment-service must also start when Elasticsearch is down. PaymentIndexService creates it.
+ * v2: an old index does not get new fields for its old payments. With a new name, all payments are copied again.
  */
-@Document(indexName = "payments", createIndex = false)
+@Document(indexName = "payments-v2", createIndex = false)
 @Setting(settingPath = "elasticsearch/payment-settings.json")
 public record PaymentDocument(
         @Id Long id,
@@ -27,6 +29,8 @@ public record PaymentDocument(
         @Field(type = FieldType.Keyword, index = false) String customerName,  // null if the account was deleted
         @Field(type = FieldType.Keyword, index = false) String customerEmail,
         @Field(type = FieldType.Keyword) String status,
+        @Field(type = FieldType.Long) Long startedAt,
+        @Field(type = FieldType.Long) Long amount,
         @Field(type = FieldType.Long) Long paid,
         @Field(type = FieldType.Long) Long refunded) {
 }

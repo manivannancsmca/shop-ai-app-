@@ -14,6 +14,7 @@ import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -35,10 +36,11 @@ public class PaymentFinder {
         this.elasticsearch = elasticsearch;
     }
 
-    /** The payment with exactly this order number is the first one. Then comes the newest order. */
+    /** Usually the payment with exactly this order number is the first one. Then comes the newest order. */
     public Found find(PaymentFilter filter, int page, int size) {
-        return search(filter, () -> NativeQuery.builder()
-                .withPageable(PageRequest.of(page, size, Sort.by(Sort.Order.desc("_score"), Sort.Order.desc("orderId")))));
+        Sort usual = Sort.by(Sort.Order.desc("_score"), Sort.Order.desc("orderId"));
+        Sort sort = filter.options().toSort(usual, "orderId", AdminPaymentService.SORT_COLUMNS);
+        return search(filter, () -> NativeQuery.builder().withPageable(PageRequest.of(page, size, sort)));
     }
 
     /** The sums of all payments that "find" finds, on all pages. */
@@ -99,12 +101,21 @@ public class PaymentFinder {
                 .operator(Operator.And).fuzziness("AUTO:4,8")));
     }
 
+    /** The status, the customer and the days. */
     private void chooseTab(BoolQuery.Builder bool, PaymentFilter filter) {
         if (filter.status() != null) {
             bool.filter(f -> f.term(t -> t.field("status").value(filter.status().name())));
         }
         if (filter.customerId() != null) {
             bool.filter(f -> f.term(t -> t.field("customerId").value(filter.customerId())));
+        }
+        Instant start = filter.options().start();
+        if (start != null) {
+            bool.filter(f -> f.range(r -> r.number(n -> n.field("startedAt").gte((double) start.toEpochMilli()))));
+        }
+        Instant end = filter.options().end();
+        if (end != null) {
+            bool.filter(f -> f.range(r -> r.number(n -> n.field("startedAt").lt((double) end.toEpochMilli()))));
         }
     }
 

@@ -1133,7 +1133,7 @@ website, 250 ms after the last letter -- POST /api/admin/orders/search --> order
   2 processor cores for MySQL: 141 ms at 10 searches per second. At 30 per second it was 862 ms, so many more admins need a bigger database.
 
 **Read the code in this order.** `V8__add_order_search.sql`, `OrderWords`, `OrderSearchService`, `MySqlOrderFinder`. On the website:
-`AdminOrdersPage.jsx`, `PageNumbers.jsx`.
+`AdminOrdersPage.jsx`, `ListBox.jsx`, `PageNumbers.jsx`.
 
 ### The search in the other lists
 
@@ -1189,6 +1189,38 @@ search "mil"  --> which words contain "mil"? 23  --> which rows have word 23? 47
 **Read the code in this order.** `ProductFilter`, `CustomerFilter`, `StockFilter`, `ReturnFilter`, `AdminPaymentService`,
 `AdminFilter`, `SafetyFilter`,
 `SearchText`, `WordMemory`, `WordIndex`, `MySqlSafetyFinder`, `MySqlReviewFinder`. On the website: `listHooks.js`, `ListSearch.jsx`, `ListBox.jsx`.
+
+### The filters and the pages of a list
+
+All lists of the admin area use the same box, `ListBox.jsx`. So a filter works in the same way on every page:
+
+- **The search is inside the box.** The round search at the top of the screen looks through the whole shop, this one only through the list.
+- **Up to 5 filters are buttons. More are a dropdown,** and only the ones where work can wait stay as buttons, with their number. An
+  order has 10 filters, and nobody finds the right one in such a long row.
+- **"Clear filters"** removes the search and all filters. The number of rows stays.
+- **Page 40 of 62?** Write 40 into the field "Page" and press Enter. With other rows per page, the first row on the screen stays there.
+- **A date filter** is in every list with a date: today, yesterday, the last 7 days, or your own days. It uses the date that the list
+  shows. For a coupon this is the last day, so there you find the coupons that end soon. Products and stock have no date.
+- **A click on the title of a column sorts the list.** The first click shows the newest day, the highest number or the letter A. The
+  second click turns it around, and the third one gives the usual order back. A phone has the dropdown "Sort by" for it.
+- Everything is in the address, for example `/admin/orders?status=SHIPPED&page=2`. So the back button works, and you can send the link.
+
+The server sorts and filters, because the website has only one page of the list. All lists know the same four parameters, and without
+them they work as before. In the code it is the small record `ListOptions` in each service:
+
+```
+GET /api/admin/orders?from=2026-12-01&to=2026-12-31&sort=total&desc=true
+```
+
+- Both days are included, and a day starts at midnight in India.
+- Each list has its own columns for `sort`. Another name is an error 400, so nobody can sort by a secret column.
+- **Not every column can sort.** "Refunded", the uses of a coupon and the stock numbers on the page of the products are calculated or
+  come from another service. The lists of the reviews and of the AI actions can hold very many rows, and their search is fast only in
+  the order of the time. So there you can only choose between the newest and the oldest first.
+- The payments are sorted and filtered in Elasticsearch, see "The search of the payments". So this also works together with a name, and the
+  three sums belong to the same days. If Elasticsearch is down, MySQL does it, only without names.
+- The search for orders stops after 1,000 orders. With another order, it sorts these newest 1,000.
+- With days, the page of the failed messages hides the buttons that send or ignore all messages. They would also change messages of other days.
 
 ## Phase 26: alerts for the admin
 
@@ -2270,8 +2302,11 @@ the admin searches           ->  Elasticsearch says which payments, and MySQL gi
 - **Why POST and not GET?** The text can be a name or an email. It must not be in the address of a call, because addresses are in the logs.
 - **The three sums come from the same search**, so they always fit to the list. They can be a second old. The file for the bookkeeping still comes from MySQL.
 
-**Is something wrong in the search?** Call `POST /api/admin/payments/search/rebuild` in Swagger. It copies all payments again, in the background. If you delete the index `payments`
+**Is something wrong in the search?** Call `POST /api/admin/payments/search/rebuild` in Swagger. It copies all payments again, in the background. If you delete the index `payments-v2`
 in Elasticsearch, it also comes back by itself.
+
+**A new field in `PaymentDocument`?** An index does not get new fields for its old payments. So give it a new name: `payments` became `payments-v2`. At the
+next start all payments are copied again, and until then the search uses MySQL. The old index is not used any more, and you can delete it.
 
 **How fast is it?** We tried it with 2 million payments and 200,000 customers on a normal computer. Before, everything came from MySQL:
 

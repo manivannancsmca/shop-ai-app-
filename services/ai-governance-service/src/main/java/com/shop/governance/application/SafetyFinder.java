@@ -7,13 +7,13 @@ package com.shop.governance.application;
 public interface SafetyFinder {
 
     /** guardrail is null for all. */
-    Found<String> findBlocks(String text, String guardrail, int page, int size);
+    Found<String> findBlocks(String text, String guardrail, ListOptions options, int page, int size);
 
     /** good is null for the answers that nobody checked yet. */
-    Found<String> findPickedAnswers(String text, Boolean good, int page, int size);
+    Found<String> findPickedAnswers(String text, Boolean good, ListOptions options, int page, int size);
 
     /** result and customerId are null for all. */
-    Found<String> findToolCalls(String text, String result, String customerId, int page, int size);
+    Found<String> findToolCalls(String text, String result, String customerId, ListOptions options, int page, int size);
 
     /** Call these after the new row is in the database. Without them, the search does not find the row. */
     void addBlock(String id, byte[] searchText);

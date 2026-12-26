@@ -50,10 +50,11 @@ public class StockService {
     }
 
     /** For the text, see StockFilter. low = only products that are almost or completely sold out. */
-    public Page<StockItem> listStock(String text, boolean low, int page, int size) {
+    public Page<StockItem> listStock(String text, boolean low, ListOptions options, int page, int size) {
         Sort byName = Sort.by("name", "productId"); // the id, so two equal names never change their places
+        Sort sort = options.toSort(byName, "productId", "name", "available", "reserved");
         return stockItemRepository.findAll(
-                StockFilter.of(text, low ? LOW_STOCK : null), PageRequest.of(page, size, byName));
+                StockFilter.of(text, low ? LOW_STOCK : null), PageRequest.of(page, size, sort));
     }
 
     public List<StockItem> getStock(List<Long> productIds) {

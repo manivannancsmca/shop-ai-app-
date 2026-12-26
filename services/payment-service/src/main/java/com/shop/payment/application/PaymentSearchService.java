@@ -59,7 +59,8 @@ public class PaymentSearchService {
     public PaymentSums sum(PaymentFilter filter) {
         return searchOrBackup(
                 () -> paymentFinder.sum(filter),
-                () -> adminPaymentService.sumPayments(filter.text(), filter.status(), filter.customerId(), null));
+                () -> adminPaymentService.sumPayments(
+                        filter.text(), filter.status(), filter.customerId(), null, filter.options()));
     }
 
     private <T> T searchOrBackup(Supplier<T> search, Supplier<T> backup) {
@@ -97,7 +98,7 @@ public class PaymentSearchService {
 
     private PaymentSearchResult searchInMySql(PaymentFilter filter, int page, int size) {
         Page<Payment> found = adminPaymentService.listPayments(
-                filter.text(), filter.status(), filter.customerId(), null, page, size);
+                filter.text(), filter.status(), filter.customerId(), null, filter.options(), page, size);
         boolean isSimple = !filter.text().isEmpty(); // without a text, the result is the same
         return new PaymentSearchResult(found.getContent(), List.of(), found.getTotalElements(), false, false, isSimple);
     }

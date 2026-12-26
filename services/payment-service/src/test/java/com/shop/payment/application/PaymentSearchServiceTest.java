@@ -22,8 +22,8 @@ import static org.mockito.Mockito.when;
 
 class PaymentSearchServiceTest {
 
-    private static final PaymentFilter PRIYA = new PaymentFilter("priya", null, null);
-    private static final PaymentFilter ALL = new PaymentFilter("", null, null);
+    private static final PaymentFilter PRIYA = new PaymentFilter("priya", null, null, ListOptions.NONE);
+    private static final PaymentFilter ALL = new PaymentFilter("", null, null, ListOptions.NONE);
 
     private final PaymentFinder finder = mock(PaymentFinder.class);
     private final AdminPaymentService mySql = mock(AdminPaymentService.class);
@@ -34,7 +34,7 @@ class PaymentSearchServiceTest {
     @BeforeEach
     void setUp() {
         when(index.isReady()).thenReturn(true);
-        when(mySql.listPayments(any(), any(), any(), any(), anyInt(), anyInt())).thenReturn(new PageImpl<>(
+        when(mySql.listPayments(any(), any(), any(), any(), any(), anyInt(), anyInt())).thenReturn(new PageImpl<>(
                 List.of(new Payment(10001L, "c1", BigDecimal.TEN, "INR"))));
     }
 

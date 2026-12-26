@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { pageNumbers } from "./pageNumbers.js";
+import { pageNumbers, readPage } from "./pageNumbers.js";
 
 test("a few pages have no gap", () => {
   expect(pageNumbers(0, 1)).toEqual([0]);
@@ -25,4 +25,14 @@ test("every page is there once, and a gap is never only one page", () => {
       });
     }
   }
+});
+
+test("reads the page that the admin wrote", () => {
+  expect(readPage("3", 62)).toBe(2);
+  expect(readPage(" 62 ", 62)).toBe(61);
+  expect(readPage("99", 62)).toBe(61);
+  expect(readPage("0", 62)).toBe(0);
+  expect(readPage("", 62)).toBeNull();
+  expect(readPage("-1", 62)).toBeNull();
+  expect(readPage("two", 62)).toBeNull();
 });

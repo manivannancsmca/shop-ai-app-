@@ -7,11 +7,18 @@ import { AnswerQuestion } from "./AnswerQuestion.jsx";
 import { Badge } from "./Badge.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
-import { ListSearch } from "./ListSearch.jsx";
+import { TableHead } from "./TableHead.jsx";
 import { SidePanel } from "./SidePanel.jsx";
-import { useWaitingTabs } from "./waitingTabs.jsx";
+import { useWaitingTabs } from "./waitingTabs.js";
 
 const TABS = [["", "All"], ...Object.entries(SUPPORT_TITLES)];
+
+const COLUMNS = [
+  { title: "Number", sort: "id", kind: "number" },
+  { title: "Question" },
+  { title: "Asked", sort: "createdAt", kind: "date" },
+  { title: "Status", sort: "status", kind: "group" },
+];
 
 /**
  * Questions of customers that "Ask Kadai" could not answer.
@@ -19,7 +26,6 @@ const TABS = [["", "All"], ...Object.entries(SUPPORT_TITLES)];
  */
 export function AdminSupportPage() {
   const address = useListAddress();
-  const { params, text, change } = address;
   const { data, error, isPlaceholderData } = useQuestions(address);
   const [chosen, setChosen] = useState(null);
   const [sent, setSent] = useState("");
@@ -44,12 +50,12 @@ export function AdminSupportPage() {
           )}
           <p className="ai-note saved-note" role="status">{sent}</p>
         </div>
-        <ListSearch name="Questions" placeholder="Question number or words" text={text}
-          onSearch={(q) => change({ q }, { replace: true })} />
       </div>
       <ListBox name="Questions" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={tabs}
-        list={data} emptyText="There are no questions here.">
-        <QuestionRows key={params.toString()} questions={data?.requests} isOld={isPlaceholderData} onChoose={choose} />
+        days="Asked" columns={COLUMNS}
+        list={data} placeholder="Question number or words" emptyText="There are no questions here.">
+        <QuestionRows address={address} questions={data?.requests} isOld={isPlaceholderData}
+          onChoose={choose} />
       </ListBox>
       {chosen && (
         <SidePanel label={`Question ${chosen.number}`} onClosed={() => setChosen(null)}>
@@ -64,19 +70,12 @@ export function AdminSupportPage() {
   );
 }
 
-function QuestionRows({ questions, isOld, onChoose }) {
+function QuestionRows({ address, questions, isOld, onChoose }) {
   return (
     // tabIndex: the keyboard can scroll the list
     <div className="table-box row-list question-list" tabIndex={0} role="group" aria-label="Questions" aria-busy={isOld}>
       <table>
-        <thead>
-          <tr>
-            <th>Number</th>
-            <th>Question</th>
-            <th>Asked</th>
-            <th>Status</th>
-          </tr>
-        </thead>
+        <TableHead columns={COLUMNS} address={address} />
         <tbody>
           {questions.map((question) => (
             // The button covers the row, so only a title on the row can show a text that is cut

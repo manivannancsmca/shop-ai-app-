@@ -69,8 +69,7 @@ function CustomerOrders({ customerId }) {
       {data?.total === 0 && <p>This customer has no orders.</p>}
       {data?.orders.length > 0 && <OrderTable orders={data.orders} />}
       {data?.orders.length > 0 && (
-        <PageNumbers list={data} onPage={(number) => setRows({ page: number, size })}
-          onSize={(rows) => setRows({ page: 0, size: rows })} />
+        <PageNumbers list={data} onChange={(changes) => setRows({ page, size, ...changes })} />
       )}
     </>
   );

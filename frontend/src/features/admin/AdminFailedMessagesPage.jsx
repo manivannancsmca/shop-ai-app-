@@ -7,12 +7,21 @@ import { FAILED_TITLES, FAILED_TONES, findSubject } from "./failedTexts.js";
 import { IgnoreAllButton } from "./IgnoreAllButton.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
-import { ListSearch } from "./ListSearch.jsx";
+import { TableHead } from "./TableHead.jsx";
 import { RetryAllButton } from "./RetryAllButton.jsx";
 import { SidePanel } from "./SidePanel.jsx";
-import { useWaitingTabs } from "./waitingTabs.jsx";
+import { useWaitingTabs } from "./waitingTabs.js";
 
 const TABS = [["", "All"], ...Object.entries(FAILED_TITLES)];
+
+const COLUMNS = [
+  { title: "Message", sort: "eventType", kind: "text" },
+  { title: "About" },
+  { title: "Service", sort: "service", kind: "text" },
+  { title: "Problem" },
+  { title: "Failed", sort: "failedAt", kind: "date" },
+  { title: "Status", sort: "status", kind: "group" },
+];
 
 /**
  * Messages between the services that one of them could not handle.
@@ -20,8 +29,8 @@ const TABS = [["", "All"], ...Object.entries(FAILED_TITLES)];
  */
 export function AdminFailedMessagesPage() {
   const address = useListAddress();
-  const { params, text, status, page, size, change } = address;
-  const filter = new URLSearchParams({ q: text, page, size });
+  const { text, status, page, size } = address;
+  const filter = new URLSearchParams({ q: text, page, size, ...address.options });
   if (status) filter.set("status", status);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/failed-messages", filter);
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/failed-messages?status=${tab}`);
@@ -44,10 +53,8 @@ export function AdminFailedMessagesPage() {
           {!done && <p className="quiet ai-note">Click a message to read the problem, and to send it again.</p>}
           <p className="ai-note saved-note" role="status">{done}</p>
         </div>
-        <ListSearch name="Failed messages" placeholder="Order, service or problem" text={text}
-          onSearch={(q) => change({ q }, { replace: true })} />
-        {/* Only in this tab: here the total is the number of the open messages */}
-        {status === "OPEN" && data?.total > 0 && (
+        {/* Only in this tab and without days: here the total is the number of messages that the buttons change */}
+        {status === "OPEN" && !address.options.from && !address.options.to && data?.total > 0 && (
           <div className="all-buttons">
             <IgnoreAllButton text={text} total={data.total} isOld={isPlaceholderData} onDone={setDone} onError={setAllError} />
             <RetryAllButton text={text} total={data.total} isOld={isPlaceholderData} onDone={setDone} onError={setAllError} />
@@ -55,8 +62,10 @@ export function AdminFailedMessagesPage() {
         )}
       </div>
       <ListBox name="Failed messages" total={data?.total} isOld={isPlaceholderData} error={allError ?? error} address={address}
-        tabs={tabs} list={data} emptyText="There are no failed messages here.">
-        <MessageRows key={params.toString()} messages={data?.messages} isOld={isPlaceholderData} onChoose={choose} />
+        days="Failed" columns={COLUMNS}
+        tabs={tabs} list={data} placeholder="Order, service or problem" emptyText="There are no failed messages here.">
+        <MessageRows address={address} messages={data?.messages} isOld={isPlaceholderData}
+          onChoose={choose} />
       </ListBox>
       {chosen && (
         <SidePanel label="Failed message" onClosed={() => setChosen(null)}>
@@ -71,22 +80,13 @@ export function AdminFailedMessagesPage() {
   );
 }
 
-function MessageRows({ messages, isOld, onChoose }) {
+function MessageRows({ address, messages, isOld, onChoose }) {
   return (
     // tabIndex: the keyboard can scroll the list
     <div className="table-box row-list failed-list" tabIndex={0} role="group" aria-label="Failed messages"
       aria-busy={isOld}>
       <table>
-        <thead>
-          <tr>
-            <th>Message</th>
-            <th>About</th>
-            <th>Service</th>
-            <th>Problem</th>
-            <th>Failed</th>
-            <th>Status</th>
-          </tr>
-        </thead>
+        <TableHead columns={COLUMNS} address={address} />
         <tbody>
           {messages.map((message) => (
             // The button covers the row, so only a title on the row can show a text that is cut

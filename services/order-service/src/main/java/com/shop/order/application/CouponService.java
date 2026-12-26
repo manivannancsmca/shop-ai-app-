@@ -59,10 +59,14 @@ public class CouponService {
         return orderRepository.countByCouponCodeAndStatusNotIn(coupon.getCode(), CANCELLED);
     }
 
+    /** For the admin. The days are for the last day of the coupon. */
     @Transactional(readOnly = true)
-    public Page<Coupon> list(String text, int page, int size) {
-        return couponRepository.findByCodeContainingIgnoreCase(text.strip(),
-                PageRequest.of(page, size, Sort.by("id").descending()));
+    public Page<Coupon> list(String text, ListOptions options, int page, int size) {
+        LocalDate from = options.from() == null ? LocalDate.of(1000, 1, 1) : options.from(); // the first day in MySQL
+        LocalDate to = options.to() == null ? LocalDate.of(9999, 12, 31) : options.to();
+        Sort sort = options.toSort(Sort.by("id").descending(), "id", "code", "minimumTotal", "lastDay");
+        return couponRepository.findByCodeContainingIgnoreCaseAndLastDayBetween(
+                text.strip(), from, to, PageRequest.of(page, size, sort));
     }
 
     /** customerId is empty if the coupon is for all customers. */

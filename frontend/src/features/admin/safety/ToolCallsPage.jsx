@@ -4,15 +4,24 @@ import { useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
 import { ListBox } from "../ListBox.jsx";
 import { useListAddress } from "../listHooks.js";
+import { TableHead } from "../TableHead.jsx";
 import { SafetyPage } from "./SafetyPage.jsx";
 import { RESULTS, TOOL_TITLES } from "./toolCallTexts.js";
 
 const TABS = [["", "All"], ...Object.entries(RESULTS).map(([result, { text }]) => [result, text])];
 
+const COLUMNS = [
+  { title: "Time", sort: "occurredAt", kind: "date" },
+  { title: "What the AI did" },
+  { title: "Customer" },
+  { title: "Result" },
+  { title: "Trace ID" },
+];
+
 /** Every time the AI used our shop: for whom, what it did, and if it worked. */
 export function ToolCallsPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size });
+  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size, ...address.options });
   const result = address.params.get("result");
   if (result) filter.set("result", result);
   const customerId = address.params.get("customerId");
@@ -26,25 +35,14 @@ export function ToolCallsPage() {
         because this can be private.
       </p>
     }>
-      {customerId && (
-        <p className="only-customer">
-          Only customer {customerId}. <Link to="/admin/ai-safety/tools">Show all customers</Link>
-        </p>
-      )}
       <ListBox name="Actions" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        placeholder="Customer ID or trace ID" tabName="result" list={data} emptyText="The AI did nothing here.">
-        <div className="table-box row-list tool-list" key={address.params.toString()} tabIndex={0} role="group"
+        placeholder="Customer ID or trace ID" tabName="result"
+        days="Day" columns={COLUMNS}
+        onlyCustomer={customerId && `Only customer ${customerId}`} list={data} emptyText="The AI did nothing here.">
+        <div className="table-box row-list tool-list" tabIndex={0} role="group"
           aria-label="Actions" aria-busy={isPlaceholderData}>
           <table>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>What the AI did</th>
-                <th>Customer</th>
-                <th>Result</th>
-                <th>Trace ID</th>
-              </tr>
-            </thead>
+            <TableHead columns={COLUMNS} address={address} />
             <tbody>
               {data?.calls.map((call) => (
                 <tr key={call.id}>

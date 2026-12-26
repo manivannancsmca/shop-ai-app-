@@ -1,25 +1,33 @@
 import { Link } from "react-router";
-import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
 import { usePayments } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
+import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
-import { ListSearch } from "./ListSearch.jsx";
-import { ListTabs } from "./ListTabs.jsx";
-import { PageNumbers } from "./PageNumbers.jsx";
+import { TableHead } from "./TableHead.jsx";
 import { PaymentFileButton } from "./PaymentFileButton.jsx";
 import { PaymentSums } from "./PaymentSums.jsx";
 import { isRefundOpen, PAYMENT_TITLES, PAYMENT_TONES } from "./paymentTexts.js";
-import { useWaitingTabs } from "./waitingTabs.jsx";
+import { useWaitingTabs } from "./waitingTabs.js";
 
 const TABS = [["", "All"], ...Object.entries(PAYMENT_TITLES)];
 
+const COLUMNS = [
+  { title: "Order", sort: "orderId", kind: "number" },
+  { title: "Customer" },
+  { title: "Payment page opened", sort: "startedAt", kind: "date" },
+  { title: "Amount", sort: "amount", kind: "number", className: "number" },
+  { title: "Refunded", className: "number" },
+  { title: "Status", sort: "status", kind: "group" },
+];
+
 /** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminPaymentsPage() {
-  const { params, text, status, page, size, change, clear } = useListAddress();
+  const address = useListAddress();
+  const { params, text, status, page, size } = address;
   const customerId = params.get("customerId");
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/payments?status=${tab}`);
-  const filter = { text, status, customerId, page, size };
+  const filter = { text, status, customerId, page, size, options: address.options };
   // A refund takes a few seconds, so we ask again until it is done
   const { data, error, isPlaceholderData } = usePayments(filter, (list) => list.payments.some(isRefundOpen));
 
@@ -33,73 +41,39 @@ export function AdminPaymentsPage() {
             To send money back, cancel the order or receive the return. The refund then starts by itself.
           </p>
         </div>
-        <ListSearch name="Payments" placeholder="Order, reference, name or email" text={text}
-          onSearch={(q) => change({ q }, { replace: true })} />
         <PaymentFileButton />
       </div>
-      {customerId && (
-        <p>
-          Only of <Link to={`/admin/customers/${customerId}`}>one customer</Link>.{" "}
-          <Link to="/admin/payments">Show all</Link>
-        </p>
-      )}
-      <section className="card list-box">
-        <div className="list-tools only-tabs">
-          <ListTabs tabs={tabs} chosen={status} onChoose={(tab) => change({ status: tab })} />
-        </div>
+      <ListBox name="Payments" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={tabs}
+        onlyCustomer={customerId && <Link to={`/admin/customers/${customerId}`}>Only one customer</Link>}
+        days="Opened" columns={COLUMNS}
+        list={data} placeholder="Order, reference, name or email" note={findNote(data)}
+        emptyText="There are no payments here.">
         <PaymentSums filter={filter} isRefundOpen={data?.payments.some(isRefundOpen) ?? false} />
-        <ErrorMessage error={error} />
-        <p className="visually-hidden" role="status">
-          {data && !isPlaceholderData && `${data.total} payments found`}
-        </p>
-        {data?.similar && (
-          <p className="search-note">Nothing has exactly these words. These customers have a similar name or email.</p>
-        )}
-        {data?.simple && (
-          <p className="search-note">
-            The full search is not ready. For now, only an order number or the start of a reference works.
-          </p>
-        )}
-        {data?.payments.length > 0 && (
-          <PaymentRows key={params.toString()} payments={data.payments} customers={data.customers}
-            isOld={isPlaceholderData} />
-        )}
-        {data?.payments.length === 0 && !isPlaceholderData && (
-          <div className="list-message">
-            <p>{text ? `We found no payments for "${text}".` : "There are no payments here."}</p>
-            {(text || status || customerId || params.has("page")) && (
-              <button className="button button-white" onClick={clear}>
-                Show all payments
-              </button>
-            )}
-          </div>
-        )}
-        {data?.payments.length > 0 && (
-          <PageNumbers list={data} onPage={(number) => change({ page: number })}
-            onSize={(rows) => change({ size: rows })} />
-        )}
-      </section>
+        <PaymentRows address={address} payments={data?.payments} customers={data?.customers} isOld={isPlaceholderData} />
+      </ListBox>
     </div>
   );
 }
 
-function PaymentRows({ payments, customers, isOld }) {
+/** How the search worked, if it was not the usual way. */
+function findNote(data) {
+  if (data?.similar) {
+    return "Nothing has exactly these words. These customers have a similar name or email.";
+  }
+  if (data?.simple) {
+    return "The full search is not ready. For now, only an order number or the start of a reference works.";
+  }
+  return undefined;
+}
+
+function PaymentRows({ address, payments, customers, isOld }) {
   // Without a name: the account was deleted, or the full search is not ready
   const customerOf = (payment) => customers.find((customer) => customer.id === payment.customerId);
   return (
     // tabIndex: the keyboard can scroll the list
     <div className="table-box row-list payment-list" tabIndex={0} role="group" aria-label="Payments" aria-busy={isOld}>
       <table>
-        <thead>
-          <tr>
-            <th>Order</th>
-            <th>Customer</th>
-            <th>Payment page opened</th>
-            <th className="number">Amount</th>
-            <th className="number">Refunded</th>
-            <th>Status</th>
-          </tr>
-        </thead>
+        <TableHead columns={COLUMNS} address={address} />
         <tbody>
           {payments.map((payment) => (
             // The link covers the row, so only a title on the row can show a reference that is cut

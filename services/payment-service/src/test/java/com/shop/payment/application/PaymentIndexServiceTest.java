@@ -64,6 +64,17 @@ class PaymentIndexServiceTest {
     }
 
     @Test
+    void theListCanSortByAmountAndDayOfEveryPayment() {
+        Payment payment = paidPayment();
+        assertEquals(4_995_000, PaymentIndexService.toDocument(payment, List.of(), PRIYA).amount());
+        assertEquals(payment.getStartedAt().toEpochMilli(),
+                PaymentIndexService.toDocument(payment, List.of(), PRIYA).startedAt());
+
+        Payment notOpened = new Payment(10001L, "c1", BigDecimal.TEN, "INR");
+        assertNull(PaymentIndexService.toDocument(notOpened, List.of(), PRIYA).startedAt());
+    }
+
+    @Test
     void aRefundCountsWhenItIsDone() {
         Payment payment = paidPayment();
         Refund done = new Refund(payment, 1L, new BigDecimal("100.25"));

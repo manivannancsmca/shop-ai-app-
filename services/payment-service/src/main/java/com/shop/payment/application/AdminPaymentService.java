@@ -31,6 +31,9 @@ public class AdminPaymentService {
     static final List<PaymentStatus> MONEY_ARRIVED =
             List.of(PaymentStatus.SUCCEEDED, PaymentStatus.REFUND_PENDING, PaymentStatus.REFUNDED);
 
+    /** PaymentDocument has the same names, so PaymentFinder can use them too. */
+    static final String[] SORT_COLUMNS = {"orderId", "startedAt", "amount", "status"};
+
     private final PaymentRepository paymentRepository;
     private final RefundRepository refundRepository;
 
@@ -40,29 +43,31 @@ public class AdminPaymentService {
     }
 
     /**
-     * A filter that is null is not used.
+     * A filter that is null is not used. Usually the newest order comes first.
      * @param text an order number, or the beginning of a payment reference. Empty finds every payment
      */
     public Page<Payment> listPayments(String text, PaymentStatus status, String customerId, Long orderId,
-                                      int page, int size) {
+                                      ListOptions options, int page, int size) {
         String search = text.strip();
+        Sort sort = options.toSort(Sort.by("orderId").descending(), "orderId", SORT_COLUMNS);
         return paymentRepository.search(status, customerId, orderId, findReferenceStart(search), findOrderNumber(search),
-                PageRequest.of(page, size, Sort.by("orderId").descending()));
+                options.start(), options.end(), PageRequest.of(page, size, sort));
     }
 
     /** The sums of all payments that listPayments finds, on all pages. */
-    public PaymentSums sumPayments(String text, PaymentStatus status, String customerId, Long orderId) {
+    public PaymentSums sumPayments(String text, PaymentStatus status, String customerId, Long orderId,
+                                   ListOptions options) {
         String search = text.strip();
         String referenceStart = findReferenceStart(search);
         Long number = findOrderNumber(search);
 
         BigDecimal paid = paymentRepository.sumAmounts(
-                MONEY_ARRIVED, status, customerId, orderId, referenceStart, number);
+                MONEY_ARRIVED, status, customerId, orderId, referenceStart, number, options.start(), options.end());
         // A cancelled order: the whole payment is back. Returned products: each one has its own refund
         BigDecimal cancelledOrders = paymentRepository.sumAmounts(
-                List.of(PaymentStatus.REFUNDED), status, customerId, orderId, referenceStart, number);
+                List.of(PaymentStatus.REFUNDED), status, customerId, orderId, referenceStart, number, options.start(), options.end());
         BigDecimal returnedProducts = refundRepository.sumAmounts(
-                RefundStatus.DONE, status, customerId, orderId, referenceStart, number);
+                RefundStatus.DONE, status, customerId, orderId, referenceStart, number, options.start(), options.end());
         return new PaymentSums(paid, cancelledOrders.add(returnedProducts));
     }
 

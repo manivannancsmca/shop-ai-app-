@@ -1,5 +1,6 @@
 package com.shop.order.api;
 
+import com.shop.order.application.ListOptions;
 import com.shop.order.application.ReturnService;
 import com.shop.order.domain.OrderReturn;
 import com.shop.order.domain.ReturnStatus;
@@ -7,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,9 +35,10 @@ public class AdminReturnController {
     @GetMapping
     public ReturnPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                    @RequestParam(required = false) ReturnStatus status,
+                                   @ParameterObject ListOptions options,
                                    @RequestParam(defaultValue = "0") @Min(0) int page,
                                    @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<OrderReturn> result = returnService.listAllReturns(q, status, page, size);
+        Page<OrderReturn> result = returnService.listAllReturns(q, status, options, page, size);
         List<ReturnResponse> returns = result.getContent().stream().map(ReturnResponse::from).toList();
         return new ReturnPageResponse(returns, page, size, result.getTotalElements());
     }

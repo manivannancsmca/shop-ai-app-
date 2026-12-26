@@ -75,21 +75,45 @@
   & .summary { border: 1px solid var(--border-light); background: var(--surface); }
   & .plain-list { padding-left: 1.2rem; list-style: disc; }
 
-  /* The order list: search and tabs, the table, and the pages, in one box */
+  /* A list: the search and the filters, the table, and the pages, in one box. See ListBox.jsx */
   & .list-box { padding: 0; overflow: hidden; }
-  & .list-tools { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-5) 0; border-bottom: 1px solid var(--border-light); }
-  /* The search of a list: a round white box with a green circle for the icon */
-  & .list-search { display: flex; align-items: center; gap: var(--space-3); height: 2.9rem; padding: 0 0.4rem; border: 1px solid var(--border-input); border-radius: var(--radius-round); background: var(--surface); box-shadow: var(--shadow-sm); color: var(--text-secondary); transition: border-color 0.15s, box-shadow 0.15s; }
+  & .list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-light); }
+  /* It has corners and no button, so nobody mixes it up with the round search for the whole shop at the top */
+  & .list-search { display: flex; flex: 1 1 11rem; align-items: center; gap: var(--space-2); max-width: 34rem; height: 2.6rem; padding: 0 var(--space-1) 0 var(--space-3); border: 1px solid var(--border-input); border-radius: var(--radius-md); background: var(--surface); color: var(--text-secondary); transition: border-color 0.15s, box-shadow 0.15s; }
   & .list-search:hover { border-color: var(--primary); }
-  & .list-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); }
-  & .list-search > .icon { flex: none; box-sizing: border-box; width: 2rem; height: 2rem; padding: 0.45rem; border-radius: 50%; background: var(--primary-light); color: var(--primary-dark); transition: background 0.15s, color 0.15s; }
-  & .list-search:focus-within > .icon { background: var(--primary); color: var(--text-on-dark); }
+  & .list-search:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+  & .list-search > .icon { flex: none; }
+  & .list-search:focus-within > .icon { color: var(--primary-dark); }
   & .list-search input::-webkit-search-cancel-button { display: none; } /* we have our own button */
   & .clear-button { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-secondary); font-size: 1.05rem; cursor: pointer; }
   & .clear-button:hover { background: var(--primary-light); color: var(--primary-dark); }
   & .list-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: transparent; color: var(--text); text-overflow: ellipsis; }
   & .list-search input:focus-visible { outline: none; box-shadow: none; } /* the box around it shows the focus */
-  & .list-tabs { display: flex; gap: var(--space-1); margin-inline: calc(-1 * var(--space-2)); overflow-x: auto; scrollbar-width: none; }
+  & .list-select { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-medium); }
+  & .list-select select { width: auto; max-width: 17rem; min-height: 2.6rem; padding: 0 var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); }
+  & .days-filter, & .days-filter form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  & .days-filter { font-size: var(--text-sm); }
+  & .days-filter .date-input input { width: 10.5rem; min-height: 2.6rem; padding: 0 var(--space-3); border: 1px solid var(--border-input); border-radius: var(--radius-md); font-size: var(--text-sm); }
+  & .sort-select { display: none; } /* a phone needs it, because the table has no titles there */
+  /* A title that sorts the list. Its arrow is light until the list has this order */
+  & .row-list thead th { vertical-align: middle; }
+  & .row-list thead th:has(> .sort-button) { padding-block: 0; }
+  & .sort-button { display: flex; align-items: center; gap: var(--space-1); width: 100%; min-height: 2.4rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  & .sort-button:hover, & [aria-sort] > .sort-button { color: var(--primary-dark); }
+  & .sort-button:focus-visible { outline-offset: -3px; }
+  & .number > .sort-button { flex-direction: row-reverse; justify-content: flex-start; } /* the title is above the numbers */
+  & .sort-button .icon { flex: none; font-size: 0.95rem; opacity: 0.3; }
+  & .sort-button:is(:hover, :focus-visible) .icon { opacity: 0.7; }
+  & [aria-sort] > .sort-button { font-weight: var(--weight-bold); }
+  & [aria-sort] > .sort-button .icon { opacity: 1; }
+  & [aria-sort="descending"] > .sort-button .icon { rotate: 180deg; }
+  & .list-tools .only-customer { display: flex; align-items: center; gap: var(--space-1); min-height: 2.25rem; margin: 0; padding: 0 var(--space-1) 0 var(--space-3); border-radius: var(--radius-round); background: var(--primary-light); font-size: var(--text-sm); }
+  & .list-found { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; font-size: var(--text-sm); white-space: nowrap; }
+  & .list-found p { margin: 0; color: var(--text-secondary); }
+  @media (width > 48rem) { /* a big screen always shows the number below the list */
+    & .list-found p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  & .list-tabs { display: flex; gap: var(--space-1); min-width: 0; overflow-x: auto; scrollbar-width: none; }
   & .list-tabs button { flex: none; padding: var(--space-2) var(--space-3); border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
   & .list-tabs button:hover { color: var(--primary-dark); }
   & .list-tabs button:focus-visible { outline-offset: -3px; }
@@ -106,9 +130,6 @@
   & .order-list td:first-child { white-space: nowrap; }
   & .order-list .products { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* A list page: the search is next to the title, and the rows are low */
-  & .list-page .ai-head .list-search { flex: 1; min-width: 12rem; max-width: 36rem; height: 2.75rem; margin: 0 0 0 auto; }
-  & .list-page .list-tools { padding: var(--space-2) var(--space-4) 0; }
-  & .list-page .list-tabs button { padding-inline: var(--space-2); }
   & .list-page .list-foot { padding: var(--space-2) var(--space-4); }
   & .list-page th { padding-block: var(--space-2); }
   & .list-page td { padding-block: 0.6rem; font-size: var(--text-sm); }
@@ -233,22 +254,32 @@
   & .product-list .picture { flex: none; width: 3.5rem; padding: var(--space-1); }
   & .list-message { padding: var(--space-7) var(--space-5); text-align: center; }
   & .list-message p { margin: 0 0 var(--space-3); }
-  & .list-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border-light); font-size: var(--text-sm); }
+  /* It is measured by its own width and not by the screen: the list of a customer is in a narrow panel */
+  & .list-foot { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border-light); font-size: var(--text-sm); }
   & .list-foot p { margin: 0; }
   & .list-foot label { display: flex; align-items: center; gap: var(--space-2); }
-  & .list-foot select { width: auto; padding: var(--space-1) var(--space-2); }
-  & .page-numbers { display: flex; align-items: center; gap: var(--space-1); }
-  & .page-numbers button { min-width: 2.4rem; height: 2.4rem; padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+  & .list-foot select { width: auto; min-height: 2.4rem; padding: 0 var(--space-2); font-size: var(--text-sm); }
+  & .page-numbers { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
+  & .page-numbers button { min-width: 2.4rem; height: 2.4rem; padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; cursor: pointer; }
+  & .page-numbers .page-step { display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-3); border-color: var(--border-input); background: var(--surface); }
+  & .page-input { display: flex; align-items: center; gap: var(--space-2); margin-right: var(--space-3); white-space: nowrap; }
+  & .page-input input { width: 3.4rem; height: 2.4rem; padding: 0 var(--space-1); border: 1px solid var(--border-input); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; text-align: center; }
+  & .page-input.few-pages { display: none; }
   & .page-numbers button:hover:not(:disabled) { background: var(--primary-light); }
-  & .page-numbers button:disabled { color: var(--text-secondary); opacity: 0.5; cursor: default; }
+  & .page-numbers button:disabled { border-color: var(--border-light); color: var(--text-secondary); opacity: 0.6; cursor: default; }
   & .page-numbers [aria-current="page"] { background: var(--primary); color: var(--text-on-dark); font-weight: var(--weight-bold); }
   & .page-numbers [aria-current="page"]:hover:not(:disabled) { background: var(--primary-dark); }
-  & .page-numbers .icon { display: block; margin: auto; }
   & .page-numbers .previous .icon { rotate: 90deg; }
   & .page-numbers .next .icon { rotate: -90deg; }
+  @container (width < 52rem) { /* no space for the numbers */
+    & .page-numbers { flex: 1; flex-wrap: wrap; justify-content: flex-end; }
+    & .page-numbers .page-step { padding: 0 var(--space-2); }
+    & .page-numbers .page-number { display: none; }
+    & .page-input.few-pages { display: flex; }
+    & .page-input { gap: var(--space-1); margin-right: auto; }
+    & .page-input input { width: 2.9rem; margin-inline: var(--space-1); }
+  }
 
-  & .only-tabs { padding-top: var(--space-2); }
-  & .list-search:last-child { margin-bottom: var(--space-4); } /* a list without tabs */
   & .list-box > .error-message { margin: var(--space-4) var(--space-5); }
   & .coupon-list progress { display: block; width: 7rem; height: 0.4rem; margin-top: var(--space-1); }
 
@@ -271,6 +302,7 @@
   /* AI assistant */
   & .ai-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
   & .ai-head h1 { margin: 0; }
+  & .list-page .ai-head > :is(.button, .all-buttons) { margin-left: auto; }
   & .ai-head .segments { margin-left: auto; }
   & .all-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   & .segments { max-width: 100%; padding: 3px; border-radius: var(--radius-md); background: var(--surface-mint); }
@@ -378,9 +410,6 @@
   & .check-buttons [aria-pressed="true"] { background: var(--primary-light); color: var(--primary-dark); }
   & .check-buttons [aria-pressed="true"] .bar-line { background: var(--surface); }
   & .only-customer { overflow-wrap: anywhere; }
-  & .safety .list-tools { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) var(--space-4) 0; }
-  & .safety .list-search { height: 2.6rem; }
-  & .safety .list-search:last-child { margin-bottom: var(--space-3); }
   & .safety .item-list > li { padding: var(--space-3) var(--space-4); }
   & .safety .item-list p { margin: 0; }
   & .safety .item-list p + p { margin-top: var(--space-2); }
@@ -790,14 +819,24 @@
     & .card { padding: var(--space-4); }
     & .list-box { padding: 0; }
     & .safety .row-list table { min-width: 0; }
-    & .list-tools { padding: var(--space-3) var(--space-4) 0; }
-    & .list-page .ai-head .list-search { order: 1; flex-basis: 100%; }
-    & .list-page .ai-head > .button { margin-left: auto; }
+    & .list-search { flex-basis: 100%; max-width: none; height: 2.9rem; }
+    & .list-tools .list-tabs { flex: 1 1 100%; }
+    & .list-select { flex: 1; }
+    & .sort-select { display: flex; }
+    & .days-filter, & .days-filter form { flex: 1 1 100%; }
+    & .days-filter form { display: grid; grid-template-columns: 1fr auto 1fr; }
+    & .days-filter .date-input { min-width: 0; }
+    & .days-filter .button { grid-column: 1 / -1; }
+    & .days-filter .date-input input { width: 100%; min-height: 2.9rem; }
+    & .days-filter .button { min-height: 2.9rem; }
+    & .list-select select { flex: 1; max-width: none; min-height: 2.9rem; }
     & .side-panel { border-radius: 0; }
     & .document-fields { grid-template: auto auto minmax(16rem, 1fr) auto / minmax(0, 1fr); }
     & .panel-head, & .panel-body, & .panel-foot { padding-inline: var(--space-4); }
     & .product-edit, & .panel-fields { grid-template-columns: minmax(0, 1fr); }
-    & .list-foot { justify-content: center; }
+    & .list-foot { justify-content: space-between; padding-inline: var(--space-4); }
+    & .page-numbers button, & .page-input input { height: 2.9rem; }
+    & :is(.list-page, .safety) { padding-bottom: 3.5rem; } /* the button "back to top" is there, and must not cover "Next" */
     & .search-cards { grid-template-columns: minmax(0, 1fr); }
     /* A phone shows each row as a small card */
     & .row-list :is(table, tbody) { display: block; min-width: 0; }

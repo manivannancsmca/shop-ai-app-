@@ -30,8 +30,8 @@ public class ToolCallService {
     }
 
     @Transactional(readOnly = true)
-    public Found<ToolCall> list(String text, String result, String customerId, int page, int size) {
-        return load(safetyFinder.findToolCalls(text, result, customerId, page, size));
+    public Found<ToolCall> list(String text, String result, String customerId, ListOptions options, int page, int size) {
+        return load(safetyFinder.findToolCalls(text, result, customerId, options, page, size));
     }
 
     /** The database gives them in any order, so we put them in the order of the ids. */

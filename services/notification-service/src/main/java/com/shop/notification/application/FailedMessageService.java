@@ -32,9 +32,10 @@ public class FailedMessageService {
 
     /** status is null for all. */
     @Transactional(readOnly = true)
-    public Page<FailedMessage> list(String text, FailedMessageStatus status, int page, int size) {
-        return failedMessageRepository.findAll(AdminFilter.failedMessages(text, status),
-                PageRequest.of(page, size, Sort.by("id").descending()));
+    public Page<FailedMessage> list(String text, FailedMessageStatus status, ListOptions options, int page, int size) {
+        Sort sort = options.toSort(Sort.by("id").descending(), "id", "eventType", "service", "failedAt", "status");
+        return failedMessageRepository.findAll(
+                AdminFilter.failedMessages(text, status).and(options.onTheseDays("failedAt")), PageRequest.of(page, size, sort));
     }
 
     /** The order is important: the services must get "placed" before "cancelled". */

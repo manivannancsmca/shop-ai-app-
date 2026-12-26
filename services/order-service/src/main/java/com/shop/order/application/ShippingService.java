@@ -14,6 +14,9 @@ import java.time.LocalDate;
 @Service
 public class ShippingService {
 
+    /** The columns that can sort the list of orders. */
+    static final String[] SORT_COLUMNS = {"id", "address.fullName", "placedAt", "total", "status"};
+
     private final OrderRepository orderRepository;
     private final OrderEventService orderEventService;
 
@@ -24,12 +27,13 @@ public class ShippingService {
 
     /** A filter that is null is not used. */
     @Transactional(readOnly = true)
-    public Page<Order> listOrders(OrderStatus status, String customerId, int page, int size) {
-        Sort sort = Sort.by("id");
+    public Page<Order> listOrders(OrderStatus status, String customerId, ListOptions options, int page, int size) {
+        Sort usual = Sort.by("id");
         if (status == null) {
-            sort = sort.descending(); // with a status, the oldest order comes first, because it has waited the longest
+            usual = usual.descending(); // with a status, the oldest order comes first, because it has waited the longest
         }
-        Page<Order> orders = orderRepository.search(status, customerId, PageRequest.of(page, size, sort));
+        PageRequest pageRequest = PageRequest.of(page, size, options.toSort(usual, "id", SORT_COLUMNS));
+        Page<Order> orders = orderRepository.search(status, customerId, options.start(), options.end(), pageRequest);
         orders.forEach(this::loadLists);
         return orders;
     }

@@ -1,11 +1,13 @@
 package com.shop.governance.api;
 
+import com.shop.governance.application.ListOptions;
 import com.shop.governance.application.PickedAnswerService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,9 +33,10 @@ public class AdminPickedAnswerController {
     @GetMapping
     public PickedAnswerPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                          @RequestParam(required = false) Boolean good,
+                                         @ParameterObject ListOptions options,
                                          @RequestParam(defaultValue = "0") @Min(0) int page,
                                          @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return PickedAnswerPageResponse.from(pickedAnswerService.list(q, good, page, size));
+        return PickedAnswerPageResponse.from(pickedAnswerService.list(q, good, options, page, size));
     }
 
     @PutMapping("/{id}/decision")

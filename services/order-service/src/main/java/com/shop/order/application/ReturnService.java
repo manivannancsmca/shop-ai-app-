@@ -92,12 +92,14 @@ public class ReturnService {
         return lastMomentToReturn(findOrder(customerId, orderId));
     }
 
-    /** For the admin. For the text, see ReturnFilter. A null status means all returns. */
+    /** For the admin. For the text, see ReturnFilter. A null status means all returns. The days are the days of the last change. */
     @Transactional(readOnly = true)
-    public Page<OrderReturn> listAllReturns(String text, ReturnStatus status, int page, int size) {
+    public Page<OrderReturn> listAllReturns(String text, ReturnStatus status, ListOptions options, int page, int size) {
         // With a status, the oldest return comes first, because it has waited the longest
-        Sort sort = status == null ? Sort.by("id").descending() : Sort.by("id");
-        return returnRepository.findAll(ReturnFilter.of(text, status), PageRequest.of(page, size, sort));
+        Sort usual = status == null ? Sort.by("id").descending() : Sort.by("id");
+        Sort sort = options.toSort(usual, "id", "id", "productName", "updatedAt", "refundAmount", "status");
+        return returnRepository.findAll(
+                ReturnFilter.of(text, status).and(options.onTheseDays("updatedAt")), PageRequest.of(page, size, sort));
     }
 
     @Transactional

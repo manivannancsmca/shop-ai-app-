@@ -112,10 +112,11 @@ public class PaymentIndexService {
         String email = customer == null ? null : customer.email();
         String customerWords = customer == null ? "" : name + " " + email;
         String orderNumber = payment.getOrderId().toString();
+        Long startedAt = payment.getStartedAt() == null ? null : payment.getStartedAt().toEpochMilli();
         return new PaymentDocument(payment.getId(), payment.getOrderId(), orderNumber,
                 Stream.of(orderNumber, payment.getReference(), customerWords).collect(Collectors.joining(" ")),
                 customerWords, payment.getCustomerId(), name, email, payment.getStatus().name(),
-                toUnits(paid), toUnits(refunded));
+                startedAt, toUnits(payment.getAmount()), toUnits(paid), toUnits(refunded));
     }
 
     /** 12.50 rupees = 125000. The database has 4 decimal places, so nothing is lost. */

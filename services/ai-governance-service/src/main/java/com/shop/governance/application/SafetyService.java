@@ -59,8 +59,8 @@ public class SafetyService {
     }
 
     @Transactional(readOnly = true)
-    public Found<GuardrailBlock> listBlocks(String text, String guardrail, int page, int size) {
-        return load(safetyFinder.findBlocks(text, guardrail, page, size));
+    public Found<GuardrailBlock> listBlocks(String text, String guardrail, ListOptions options, int page, int size) {
+        return load(safetyFinder.findBlocks(text, guardrail, options, page, size));
     }
 
     /** The database gives them in any order, so we put them in the order of the ids. */
@@ -72,9 +72,9 @@ public class SafetyService {
 
     /** Only the answers that were not helpful. */
     @Transactional(readOnly = true)
-    public Page<AnswerRating> listFlaggedAnswers(String text, boolean checked, int page, int size) {
-        return ratingRepository.findAll(SafetyFilter.flaggedAnswers(text, checked),
-                PageRequest.of(page, size, NEWEST_FIRST));
+    public Page<AnswerRating> listFlaggedAnswers(String text, boolean checked, ListOptions options, int page, int size) {
+        return ratingRepository.findAll(SafetyFilter.flaggedAnswers(text, checked).and(options.onTheseDays("occurredAt")),
+                PageRequest.of(page, size, options.toSort(NEWEST_FIRST, "eventId", "occurredAt")));
     }
 
     @Transactional

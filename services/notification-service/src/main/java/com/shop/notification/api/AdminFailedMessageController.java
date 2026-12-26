@@ -1,12 +1,14 @@
 package com.shop.notification.api;
 
 import com.shop.notification.application.FailedMessageService;
+import com.shop.notification.application.ListOptions;
 import com.shop.notification.application.ManyMessagesResult;
 import com.shop.notification.application.ManyMessagesService;
 import com.shop.notification.domain.FailedMessageStatus;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,9 +35,10 @@ public class AdminFailedMessageController {
     @GetMapping
     public FailedMessagePageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                           @RequestParam(required = false) FailedMessageStatus status,
+                                          @ParameterObject ListOptions options,
                                           @RequestParam(defaultValue = "0") @Min(0) int page,
                                           @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return FailedMessagePageResponse.from(failedMessageService.list(q, status, page, size));
+        return FailedMessagePageResponse.from(failedMessageService.list(q, status, options, page, size));
     }
 
     /** Sends all open messages of this search again, the oldest first. Not more than 100 with one call. */

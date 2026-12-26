@@ -49,8 +49,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             select o from Order o
             where (:status is null or o.status = :status)
               and (:customerId is null or o.customerId = :customerId)
+              and (:start is null or o.placedAt >= :start)
+              and (:end is null or o.placedAt < :end)
             """)
-    Page<Order> search(OrderStatus status, String customerId, Pageable pageable);
+    Page<Order> search(OrderStatus status, String customerId, Instant start, Instant end, Pageable pageable);
 
     /**
      * Orders that wait for another service, and nothing changed since this time. The same rules as in
@@ -70,9 +72,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             """)
     Page<Order> findStuck(Instant time, Pageable pageable);
 
-    boolean existsByIdAndStatus(Long id, OrderStatus status);
-
     List<Order> findByIdInOrderByIdDesc(List<Long> ids);
+
+    Page<Order> findByIdIn(List<Long> ids, Pageable pageable);
 
     Page<Order> findByCustomerId(String customerId, Pageable pageable);
 

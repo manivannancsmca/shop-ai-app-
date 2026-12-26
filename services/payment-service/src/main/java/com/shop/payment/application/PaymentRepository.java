@@ -22,6 +22,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
               and (:customerId is null or p.customerId = :customerId)
               and (:orderId is null or p.orderId = :orderId)
               and (:referenceStart is null or p.reference like :referenceStart escape '!' or p.orderId = :number)
+              and (:start is null or p.startedAt >= :start)
+              and (:end is null or p.startedAt < :end)
             """;
 
     // Always search with the customer id, so a customer can never open another customer's payment
@@ -38,12 +40,12 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
      */
     @Query("select p from Payment p where " + FILTER)
     Page<Payment> search(PaymentStatus status, String customerId, Long orderId,
-                         String referenceStart, Long number, Pageable pageable);
+                         String referenceStart, Long number, Instant start, Instant end, Pageable pageable);
 
     /** The filters are the same as in search. The sum is 0 if there is no payment. */
     @Query("select coalesce(sum(p.amount), 0) from Payment p where p.status in :statuses and " + FILTER)
     BigDecimal sumAmounts(List<PaymentStatus> statuses, PaymentStatus status, String customerId, Long orderId,
-                          String referenceStart, Long number);
+                          String referenceStart, Long number, Instant start, Instant end);
 
     /** "from" is included, "end" is not. The oldest order comes first. */
     @Query("""

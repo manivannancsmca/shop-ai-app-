@@ -47,11 +47,11 @@ class ToolCallServiceTest {
     void theListKeepsTheOrderOfTheSearch() {
         ToolCall first = call("call-1");
         ToolCall second = call("call-2");
-        when(finder.findToolCalls("orders", null, null, 0, 20))
+        when(finder.findToolCalls("orders", null, null, ListOptions.NONE, 0, 20))
                 .thenReturn(new Found<>(List.of("call-2", "call-1"), 0, 20, 2, false));
         when(calls.findAllById(List.of("call-2", "call-1"))).thenReturn(List.of(first, second));
 
-        assertEquals(List.of(second, first), service.list("orders", null, null, 0, 20).rows());
+        assertEquals(List.of(second, first), service.list("orders", null, null, ListOptions.NONE, 0, 20).rows());
     }
 
     private ToolCall call(String id) {

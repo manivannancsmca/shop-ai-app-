@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router";
 
 /**
- * The search, the tab and the page of a list are in the address, so the back button works.
+ * The search, the filters, the order and the page of a list are in the address, so the back button works.
  * "change" changes a part of the address. An empty value removes it. Without a new page number, the list starts again.
  */
 export function useListAddress() {
@@ -19,13 +19,22 @@ export function useListAddress() {
     }, options);
   }
 
+  // The days and the order. Only what is in the address, so the server gets nothing that the admin did not choose
+  const options = {};
+  for (const name of ["from", "to", "sort"]) {
+    if (params.get(name)) options[name] = params.get(name);
+  }
+  if (params.get("desc") === "true") options.desc = true;
+
   return {
     params,
+    options,
     text: params.get("q") ?? "",
     status: params.get("status") ?? "",
     page: Number(params.get("page") ?? 0),
     size: Number(params.get("size") ?? 20),
     change,
-    clear: () => setParams({}),
+    /** Removes the search, the filters and the order. The number of rows is no filter, so it stays. */
+    clear: () => setParams(params.has("size") ? { size: params.get("size") } : {}),
   };
 }

@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 public interface RefundRepository extends JpaRepository<Refund, Long> {
@@ -22,5 +23,5 @@ public interface RefundRepository extends JpaRepository<Refund, Long> {
     @Query("select coalesce(sum(r.amount), 0) from Refund r join r.payment p where r.status = :refundStatus and "
             + PaymentRepository.FILTER)
     BigDecimal sumAmounts(RefundStatus refundStatus, PaymentStatus status, String customerId, Long orderId,
-                          String referenceStart, Long number);
+                          String referenceStart, Long number, Instant start, Instant end);
 }

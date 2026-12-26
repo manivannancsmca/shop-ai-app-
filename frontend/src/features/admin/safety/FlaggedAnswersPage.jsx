@@ -13,7 +13,7 @@ const TABS = [["false", "To check"], ["true", "Already checked"]];
 /** Answers of "Ask Kadai" that customers did not like. */
 export function FlaggedAnswersPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size });
+  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size, ...address.options });
   const checked = address.params.get("checked");
   if (checked) filter.set("checked", checked);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/ai/flagged-answers", filter);
@@ -24,6 +24,7 @@ export function FlaggedAnswersPage() {
       <>
         {report && (
           <AnswerQuality good={report.helpful} bad={report.notHelpful} goodTitle="Helpful" badTitle="Not helpful"
+            days="Day"
             emptyText="No customer rated an answer." />
         )}
         <p className="quiet ai-note">
@@ -33,7 +34,7 @@ export function FlaggedAnswersPage() {
     }>
       <ListBox name="Answers" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
         placeholder="Question or answer" tabName="checked" list={data} emptyText="There are no answers here.">
-        <ul className="item-list" key={address.params.toString()} tabIndex={0} aria-label="Answers" aria-busy={isPlaceholderData}>
+        <ul className="item-list" tabIndex={0} aria-label="Answers" aria-busy={isPlaceholderData}>
           {data?.answers.map((answer) => (
             <FlaggedAnswer key={answer.id} answer={answer} />
           ))}

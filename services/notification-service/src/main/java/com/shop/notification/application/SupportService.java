@@ -57,13 +57,15 @@ public class SupportService {
 
     /** status is null for all. Open questions start with the oldest, because this customer waits the longest. */
     @Transactional(readOnly = true)
-    public Page<SupportRequest> listAll(String text, SupportStatus status, int page, int size) {
-        Sort sort = switch (status) {
+    public Page<SupportRequest> listAll(String text, SupportStatus status, ListOptions options, int page, int size) {
+        Sort usual = switch (status) {
             case null -> Sort.by("id").descending();
             case OPEN -> Sort.by("id");
             case ANSWERED -> Sort.by("answeredAt").descending();
         };
-        return supportRequestRepository.findAll(AdminFilter.questions(text, status), PageRequest.of(page, size, sort));
+        Sort sort = options.toSort(usual, "id", "id", "createdAt", "status");
+        return supportRequestRepository.findAll(
+                AdminFilter.questions(text, status).and(options.onTheseDays("createdAt")), PageRequest.of(page, size, sort));
     }
 
     /** A question can have personal data, so we do not keep it longer than we need it. */

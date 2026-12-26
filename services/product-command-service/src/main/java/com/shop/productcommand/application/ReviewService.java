@@ -115,8 +115,8 @@ public class ReviewService {
 
     /** For the admin, see ReviewFinder. A null status means all reviews. */
     @Transactional(readOnly = true)
-    public Found<Review> listReviews(String text, ReviewStatus status, int page, int size) {
-        Found<Long> found = reviewFinder.find(text, status, page, size);
+    public Found<Review> listReviews(String text, ReviewStatus status, ListOptions options, int page, int size) {
+        Found<Long> found = reviewFinder.find(text, status, options, page, size);
         // The database gives them in any order, so we put them in the order of the ids
         Map<Long, Review> reviews = reviewRepository.findAllById(found.rows()).stream()
                 .collect(Collectors.toMap(Review::getId, Function.identity()));

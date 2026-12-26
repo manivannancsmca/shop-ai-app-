@@ -1,10 +1,14 @@
 package com.shop.order.infrastructure;
 
+import com.shop.order.application.ListOptions;
 import com.shop.order.application.OrderFinder;
 import com.shop.order.domain.OrderStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -25,10 +29,10 @@ public class MySqlOrderFinder implements OrderFinder {
     }
 
     @Override
-    public List<Long> findByWords(List<String> words, OrderStatus status, int limit) {
+    public List<Long> findByWords(List<String> words, OrderStatus status, ListOptions options, int limit) {
         // "+" means: the word must be there. "*" means: the beginning is enough
         String query = words.stream().map(word -> "+" + word + "*").collect(Collectors.joining(" "));
-        List<Long> ids = find("where match(search_text) against(? in boolean mode)", List.of(query), status, "", limit);
+        List<Long> ids = find("where match(search_text) against(? in boolean mode)", List.of(query), status, options, "", limit);
         if (ids.size() < limit) {
             // These are all of them, so we can sort them here
             return ids.stream().sorted(Comparator.reverseOrder()).toList();
@@ -38,25 +42,39 @@ public class MySqlOrderFinder implements OrderFinder {
         String everyWord = words.stream().map(word -> "concat(' ', search_text) like ?")
                 .collect(Collectors.joining(" and "));
         return find("force index (primary) where " + everyWord, words.stream().map(word -> "% " + word + "%").toList(),
-                status, "order by id desc", limit);
+                status, options, "order by id desc", limit);
     }
 
     @Override
-    public List<Long> findByTrackingNumber(String trackingNumber, OrderStatus status, int limit) {
-        return find("where tracking_number = ?", List.of(trackingNumber), status, "order by id desc", limit);
+    public List<Long> findByTrackingNumber(String trackingNumber, OrderStatus status, ListOptions options, int limit) {
+        return find("where tracking_number = ?", List.of(trackingNumber), status, options, "order by id desc", limit);
     }
 
-    private List<Long> find(String where, List<String> values, OrderStatus status, String order, int limit) {
+    private List<Long> find(String where, List<String> values, OrderStatus status, ListOptions options,
+                            String order, int limit) {
         List<Object> allValues = new ArrayList<>(values);
-        String andStatus = "";
+        String filter = "";
         if (status != null) {
-            andStatus = "and status = ?";
+            filter += " and status = ?";
             allValues.add(status.name());
         }
+        if (options.from() != null) {
+            filter += " and placed_at >= ?";
+            allValues.add(toUtc(options.start()));
+        }
+        if (options.to() != null) {
+            filter += " and placed_at < ?";
+            allValues.add(toUtc(options.end()));
+        }
         allValues.add(limit);
-        return jdbcClient.sql("select id from orders %s %s %s limit ?".formatted(where, andStatus, order))
+        return jdbcClient.sql("select id from orders %s %s %s limit ?".formatted(where, filter, order))
                 .params(allValues)
                 .query(Long.class)
                 .list();
+    }
+
+    /** JPA saves every time in UTC. Without this, the database driver would use the time zone of the computer. */
+    private static LocalDateTime toUtc(Instant time) {
+        return LocalDateTime.ofInstant(time, ZoneOffset.UTC);
     }
 }

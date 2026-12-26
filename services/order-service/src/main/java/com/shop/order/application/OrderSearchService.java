@@ -3,6 +3,8 @@ package com.shop.order.application;
 import com.shop.order.domain.Order;
 import com.shop.order.domain.OrderStatus;
 import com.shop.order.domain.OrderWords;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,17 +36,17 @@ public class OrderSearchService {
 
     /**
      * An order number or a tracking number finds exactly this order. Every other text is searched in the name,
-     * mobile, city, PIN code and products. The newest order comes first.
+     * mobile, city, PIN code and products. Without a choice of the admin, the newest order comes first.
      * @param status null means every status
+     * @param options the days and the order of the list. Of a very common word, it sorts only the newest 1000 orders
      */
     @Transactional(readOnly = true)
-    public Result search(String text, OrderStatus status, int page, int size) {
-        List<Long> ids = findIds(text.strip(), status);
+    public Result search(String text, OrderStatus status, ListOptions options, int page, int size) {
+        List<Long> ids = findIds(text.strip(), status, options);
         int total = Math.min(ids.size(), MAX_RESULTS);
-        int from = (int) Math.min((long) page * size, total);
-        List<Long> idsOfPage = ids.subList(from, Math.min(from + size, total));
-
-        List<Order> orders = orderRepository.findByIdInOrderByIdDesc(idsOfPage);
+        List<Order> orders = options.sort() == null
+                ? findNewest(ids, page, size, total)
+                : findSorted(ids.subList(0, total), options, page, size);
         orders.forEach(order -> { // JPA loads lists only when we use them
             order.getItems().size();
             order.getHistory().size();
@@ -52,21 +54,32 @@ public class OrderSearchService {
         return new Result(orders, total, ids.size() > MAX_RESULTS);
     }
 
-    private List<Long> findIds(String text, OrderStatus status) {
+    private List<Order> findNewest(List<Long> ids, int page, int size, int total) {
+        int from = (int) Math.min((long) page * size, total);
+        return orderRepository.findByIdInOrderByIdDesc(ids.subList(from, Math.min(from + size, total)));
+    }
+
+    /** The database sorts, because we know only the ids here. */
+    private List<Order> findSorted(List<Long> ids, ListOptions options, int page, int size) {
+        Sort sort = options.toSort(Sort.unsorted(), "id", ShippingService.SORT_COLUMNS);
+        return orderRepository.findByIdIn(ids, PageRequest.of(page, size, sort)).getContent();
+    }
+
+    private List<Long> findIds(String text, OrderStatus status, ListOptions options) {
         Matcher number = ORDER_NUMBER.matcher(text);
         if (number.matches()) {
-            Long id = Long.valueOf(number.group(1));
-            if (orderRepository.existsById(id)) {
-                boolean hasStatus = status == null || orderRepository.existsByIdAndStatus(id, status);
-                return hasStatus ? List.of(id) : List.of();
+            Order order = orderRepository.findById(Long.valueOf(number.group(1))).orElse(null);
+            if (order != null) {
+                boolean fits = (status == null || order.getStatus() == status) && options.contains(order.getPlacedAt());
+                return fits ? List.of(order.getId()) : List.of();
             }
         }
         int limit = MAX_RESULTS + 1; // one more, so we know if there are more
-        List<Long> ids = orderFinder.findByTrackingNumber(text, status, limit);
+        List<Long> ids = orderFinder.findByTrackingNumber(text, status, options, limit);
         List<String> words = OrderWords.split(text);
         if (!ids.isEmpty() || words.isEmpty()) {
             return ids;
         }
-        return orderFinder.findByWords(words, status, limit);
+        return orderFinder.findByWords(words, status, options, limit);
     }
 }

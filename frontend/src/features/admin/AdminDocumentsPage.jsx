@@ -3,10 +3,16 @@ import { useAdminList } from "./adminHooks.js";
 import { DocumentStatus } from "./DocumentStatus.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
-import { ListSearch } from "./ListSearch.jsx";
+import { TableHead } from "./TableHead.jsx";
 import { PanelLink } from "./RoutePanel.jsx";
 
 const TABS = [["", "All"], ["PUBLISHED", "Published"], ["CHANGED", "Changed"], ["HIDDEN", "Not published"]];
+
+const COLUMNS = [
+  { title: "Document", sort: "title", kind: "text" },
+  { title: "Version", sort: "version", kind: "number", className: "number" },
+  { title: "Status" },
+];
 
 /** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminDocumentsPage() {
@@ -18,6 +24,10 @@ export function AdminDocumentsPage() {
   const documents = data?.filter((document) =>
     words.every((word) => document.title.toLowerCase().includes(word)) &&
     (!address.status || address.status === readTab(document)));
+  const { sort, desc } = address.options;
+  if (sort) {
+    documents?.sort((a, b) => (sort === "version" ? a.version - b.version : a.title.localeCompare(b.title)) * (desc ? -1 : 1));
+  }
 
   return (
     <div className="list-page">
@@ -27,25 +37,18 @@ export function AdminDocumentsPage() {
           <h1>Help documents</h1>
           <p className="quiet ai-note">Customers read them on the help pages. Ask Kadai uses them for its answers.</p>
         </div>
-        <ListSearch name="Documents" placeholder="Title of the document" text={address.text}
-          onSearch={(q) => address.change({ q }, { replace: true })} />
         <PanelLink className="button" to="/admin/documents/new">
           Add document
         </PanelLink>
       </div>
       <ListBox name="Documents" total={documents?.length} error={error} address={address} tabs={TABS}
-        emptyText="There are no documents here.">
+        columns={COLUMNS}
+        placeholder="Title of the document" emptyText="There are no documents here.">
         {/* tabIndex: the keyboard can scroll the list */}
-        <div key={address.params.toString()} className="table-box row-list document-list" tabIndex={0} role="group"
+        <div className="table-box row-list document-list" tabIndex={0} role="group"
           aria-label="Help documents">
           <table>
-            <thead>
-              <tr>
-                <th>Document</th>
-                <th className="number">Version</th>
-                <th>Status</th>
-              </tr>
-            </thead>
+            <TableHead columns={COLUMNS} address={address} />
             <tbody>
               {documents?.map((document) => (
                 <tr key={document.id} title={document.title}>

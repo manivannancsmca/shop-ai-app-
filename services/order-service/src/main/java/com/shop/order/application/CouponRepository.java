@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 public interface CouponRepository extends JpaRepository<Coupon, Long> {
@@ -17,7 +18,8 @@ public interface CouponRepository extends JpaRepository<Coupon, Long> {
     boolean existsByCode(String code);
 
     /** For the admin list. A part of the code is enough, and an empty text finds every coupon. */
-    Page<Coupon> findByCodeContainingIgnoreCase(String part, Pageable pageable);
+    Page<Coupon> findByCodeContainingIgnoreCaseAndLastDayBetween(
+            String part, LocalDate from, LocalDate to, Pageable pageable);
 
     /** Two customers want the last use at the same moment: the second one waits here. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

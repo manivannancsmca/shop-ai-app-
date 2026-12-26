@@ -46,7 +46,7 @@ export function ListSearch({ name, placeholder, text, onSearch, onEnter }) {
     <form className="list-search" role="search" aria-label={name} onSubmit={submit}>
       <Icon name="search" />
       <input ref={input} type="search" value={typed} onChange={type} maxLength={100} autoComplete="off"
-        aria-label={`Search ${name.toLowerCase()}`} placeholder={placeholder} />
+        aria-label={`Search ${name.toLowerCase()}`} placeholder={placeholder} title={placeholder} />
       {typed && (
         <button type="button" className="clear-button" aria-label="Clear the search" onClick={clear}>
           <Icon name="close" />

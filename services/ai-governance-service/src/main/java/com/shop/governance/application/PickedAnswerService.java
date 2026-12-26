@@ -36,8 +36,8 @@ public class PickedAnswerService {
 
     /** good is null for the answers that nobody checked yet. */
     @Transactional(readOnly = true)
-    public PickedAnswers list(String text, Boolean good, int page, int size) {
-        Found<PickedAnswer> answers = load(safetyFinder.findPickedAnswers(text, good, page, size));
+    public PickedAnswers list(String text, Boolean good, ListOptions options, int page, int size) {
+        Found<PickedAnswer> answers = load(safetyFinder.findPickedAnswers(text, good, options, page, size));
         return new PickedAnswers(answers, pickedAnswerRepository.countByGood(true),
                 pickedAnswerRepository.countByGood(false));
     }

@@ -4,18 +4,26 @@ import { Stars } from "../reviews/Stars.jsx";
 import { useAdminList } from "./adminHooks.js";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
-import { ListSearch } from "./ListSearch.jsx";
+import { TableHead } from "./TableHead.jsx";
 import { ReviewDetails } from "./ReviewDetails.jsx";
 import { ReviewStatus } from "./ReviewStatus.jsx";
 import { SidePanel } from "./SidePanel.jsx";
 
 const TABS = [["", "All"], ["VISIBLE", "Visible"], ["HIDDEN", "Hidden"]];
 
+const COLUMNS = [
+  { title: "Product" },
+  { title: "Stars" },
+  { title: "Review" },
+  { title: "Written", sort: "updatedAt", kind: "date" },
+  { title: "Status" },
+];
+
 /** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminReviewsPage() {
   const address = useListAddress();
-  const { params, text, status, page, size, change } = address;
-  const filter = new URLSearchParams({ q: text, page, size });
+  const { text, status, page, size } = address;
+  const filter = new URLSearchParams({ q: text, page, size, ...address.options });
   if (status) filter.set("status", status);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/reviews", filter);
   const [chosen, setChosen] = useState(null);
@@ -35,12 +43,11 @@ export function AdminReviewsPage() {
           {!saved && <p className="quiet ai-note">Click a review to read all of it, to hide it or to show it again.</p>}
           <p className="ai-note saved-note" role="status">{saved}</p>
         </div>
-        <ListSearch name="Reviews" placeholder="Product, SKU or review" text={text}
-          onSearch={(q) => change({ q }, { replace: true })} />
       </div>
       <ListBox name="Reviews" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
-        list={data} emptyText="There are no reviews here.">
-        <ReviewRows key={params.toString()} reviews={data?.reviews} isOld={isPlaceholderData} onChoose={choose} />
+        days="Written" columns={COLUMNS}
+        list={data} placeholder="Product, SKU or review" emptyText="There are no reviews here.">
+        <ReviewRows address={address} reviews={data?.reviews} isOld={isPlaceholderData} onChoose={choose} />
       </ListBox>
       {chosen && (
         <SidePanel label="Review" onClosed={() => setChosen(null)}>
@@ -55,20 +62,12 @@ export function AdminReviewsPage() {
   );
 }
 
-function ReviewRows({ reviews, isOld, onChoose }) {
+function ReviewRows({ address, reviews, isOld, onChoose }) {
   return (
     // tabIndex: the keyboard can scroll the list
     <div className="table-box row-list all-reviews" tabIndex={0} role="group" aria-label="Reviews" aria-busy={isOld}>
       <table>
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>Stars</th>
-            <th>Review</th>
-            <th>Written</th>
-            <th>Status</th>
-          </tr>
-        </thead>
+        <TableHead columns={COLUMNS} address={address} />
         <tbody>
           {reviews.map((review) => (
             // The button covers the row, so only a title on the row can show the texts that are cut

@@ -33,7 +33,7 @@ public class AdminCustomerController {
     @PostMapping("/search")
     public CustomerPageResponse search(@Valid @RequestBody SearchCustomersRequest request) {
         Page<User> result = customerService.search(
-                request.text(), request.onlyBlocked(), request.page(), request.size());
+                request.text(), request.onlyBlocked(), request.options(), request.page(), request.size());
         List<CustomerResponse> customers = result.getContent().stream().map(CustomerResponse::from).toList();
         return new CustomerPageResponse(customers, request.page(), request.size(), result.getTotalElements());
     }

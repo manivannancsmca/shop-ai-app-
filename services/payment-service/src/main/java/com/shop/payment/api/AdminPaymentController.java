@@ -1,6 +1,7 @@
 package com.shop.payment.api;
 
 import com.shop.payment.application.AdminPaymentService;
+import com.shop.payment.application.ListOptions;
 import com.shop.payment.application.PaymentSums;
 import com.shop.payment.domain.Payment;
 import com.shop.payment.domain.PaymentStatus;
@@ -8,6 +9,7 @@ import com.shop.payment.domain.Refund;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,7 +34,7 @@ public class AdminPaymentController {
     }
 
     /**
-     * All filters are optional. The newest order comes first.
+     * All filters are optional. Usually the newest order comes first. The days are the days when the payment page was opened.
      * @param q an order number, or the beginning of a payment reference
      */
     @GetMapping
@@ -40,9 +42,10 @@ public class AdminPaymentController {
                                     @RequestParam(required = false) PaymentStatus status,
                                     @RequestParam(required = false) String customerId,
                                     @RequestParam(required = false) Long orderId,
+                                    @ParameterObject ListOptions options,
                                     @RequestParam(defaultValue = "0") @Min(0) int page,
                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<Payment> result = adminPaymentService.listPayments(q, status, customerId, orderId, page, size);
+        Page<Payment> result = adminPaymentService.listPayments(q, status, customerId, orderId, options, page, size);
         return new PaymentPageResponse(addRefunds(result.getContent()), page, size, result.getTotalElements());
     }
 
@@ -51,8 +54,9 @@ public class AdminPaymentController {
     public PaymentSums sum(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                            @RequestParam(required = false) PaymentStatus status,
                            @RequestParam(required = false) String customerId,
-                           @RequestParam(required = false) Long orderId) {
-        return adminPaymentService.sumPayments(q, status, customerId, orderId);
+                           @RequestParam(required = false) Long orderId,
+                           @ParameterObject ListOptions options) {
+        return adminPaymentService.sumPayments(q, status, customerId, orderId, options);
     }
 
     /**

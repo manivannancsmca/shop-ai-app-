@@ -12,7 +12,7 @@ const TABS = [["", "To check"], ["true", "Good"], ["false", "Bad"]];
 /** Some answers of "Ask Kadai", picked by chance. The admin says if they are good. */
 export function PickedAnswersPage() {
   const address = useListAddress();
-  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size });
+  const filter = new URLSearchParams({ q: address.text, page: address.page, size: address.size, ...address.options });
   const good = address.params.get("good");
   if (good) filter.set("good", good);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/ai/picked-answers", filter);
@@ -22,6 +22,7 @@ export function PickedAnswersPage() {
       <>
         {data && (
           <AnswerQuality good={data.good} bad={data.bad} goodTitle="Good" badTitle="Bad"
+            days="Day"
             emptyText="Nobody checked an answer yet." />
         )}
         <p className="quiet ai-note">
@@ -32,7 +33,7 @@ export function PickedAnswersPage() {
     }>
       <ListBox name="Answers" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={TABS}
         placeholder="Question or answer" tabName="good" list={data} emptyText="There are no answers here.">
-        <ul className="item-list" key={address.params.toString()} tabIndex={0} aria-label="Answers" aria-busy={isPlaceholderData}>
+        <ul className="item-list" tabIndex={0} aria-label="Answers" aria-busy={isPlaceholderData}>
           {data?.answers.map((answer) => (
             <PickedAnswer key={answer.id} answer={answer} />
           ))}

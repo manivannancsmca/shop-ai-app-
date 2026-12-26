@@ -1,6 +1,7 @@
 package com.shop.productcommand.infrastructure;
 
 import com.shop.productcommand.application.Found;
+import com.shop.productcommand.application.ListOptions;
 import com.shop.productcommand.application.ReviewFinder;
 import com.shop.productcommand.domain.ReviewStatus;
 import com.shop.productcommand.infrastructure.WordIndex.Filter;
@@ -31,11 +32,12 @@ public class MySqlReviewFinder implements ReviewFinder {
     }
 
     @Override
-    public Found<Long> find(String text, ReviewStatus status, int page, int size) {
+    public Found<Long> find(String text, ReviewStatus status, ListOptions options, int page, int size) {
         Filter filter = new Filter();
         if (status != null) {
             filter.add("status = ?", "idx_reviews_status_newest", status.name());
         }
+        filter.add(options);
         return wordIndex.find(REVIEWS, text, filter, page, size, Long.class);
     }
 

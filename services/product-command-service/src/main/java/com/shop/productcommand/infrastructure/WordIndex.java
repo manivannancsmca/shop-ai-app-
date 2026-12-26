@@ -1,10 +1,14 @@
 package com.shop.productcommand.infrastructure;
 
 import com.shop.productcommand.application.Found;
+import com.shop.productcommand.application.ListOptions;
 import com.shop.productcommand.domain.SearchText;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
@@ -37,7 +41,7 @@ public class WordIndex {
 
     /**
      * A table with a search.
-     * @param id what a search returns. number: the row_no in the hits. time: the newest row comes first
+     * @param id what a search returns. number: the row_no in the hits. time: usually the newest row comes first
      * @param newestIndex an index that starts with the time. numberIndex: one that starts with the number.
      *                    Both have all columns that the search needs, so MySQL does not read the long texts
      * @param words the table with the words
@@ -58,6 +62,7 @@ public class WordIndex {
 
         private final List<String> rules = new ArrayList<>();
         private final List<Object> values = new ArrayList<>();
+        private ListOptions options = ListOptions.NONE;
         private String index;
 
         /** @param index starts with the column of this rule, and then has the order of the list */
@@ -65,6 +70,12 @@ public class WordIndex {
             this.rules.add(rule);
             this.values.addAll(List.of(values));
             this.index = index;
+            return this;
+        }
+
+        /** The days, and if the oldest row comes first. All indexes have the time, so they work for this too. */
+        public Filter add(ListOptions options) {
+            this.options = options;
             return this;
         }
     }
@@ -96,6 +107,7 @@ public class WordIndex {
     }
 
     public <T> Found<T> find(SearchTable table, String text, Filter filter, int page, int size, Class<T> idType) {
+        addDays(table, filter);
         List<Part> parts = new ArrayList<>();
         for (String word : longestFirst(SearchText.toSearchWords(text))) {
             List<Long> wordIds = memories.computeIfAbsent(table.words(), name -> new WordMemory(jdbcClient, name)).find(word);
@@ -141,6 +153,22 @@ public class WordIndex {
         return new Found<>(ids.subList(from, Math.min(from + size, total)), page, size, total, ids.size() > MAX_RESULTS);
     }
 
+    private static void addDays(SearchTable table, Filter filter) {
+        if (filter.options.from() != null) {
+            filter.rules.add(table.time() + " >= ?");
+            filter.values.add(toUtc(filter.options.start()));
+        }
+        if (filter.options.to() != null) {
+            filter.rules.add(table.time() + " < ?");
+            filter.values.add(toUtc(filter.options.end()));
+        }
+    }
+
+    /** JPA saves every time in UTC. Without this, the database driver would use the time zone of the computer. */
+    private static LocalDateTime toUtc(Instant time) {
+        return LocalDateTime.ofInstant(time, ZoneOffset.UTC);
+    }
+
     private int count(String what, SearchTable table, Part part, int max) {
         return jdbcClient.sql("select " + what + " from (" + rowsWith(table, part, max + 1) + ") hits")
                 .query(Integer.class).single();
@@ -165,7 +193,7 @@ public class WordIndex {
                 table, filter, others, limit, 0, idType);
     }
 
-    /** Goes from the newest row back, until there are enough. */
+    /** Goes from the newest row back, until there are enough. Or from the oldest row on, if the admin wants it. */
     private <T> List<T> readNewest(SearchTable table, Filter filter, List<Part> parts, int limit, long offset, Class<T> idType) {
         return read(newestRows(table, filter), table, filter, parts, limit, offset, idType);
     }
@@ -198,8 +226,9 @@ public class WordIndex {
         }
         values.add(limit);
         values.add(offset);
+        String direction = filter.options.isOldestFirst() ? " asc" : " desc";
         return jdbcClient.sql("select " + table.id() + " from " + from + where(rules) + " order by " + table.time()
-                + " desc, " + table.id() + " desc limit ? offset ?").params(values).query(idType).list();
+                + direction + ", " + table.id() + direction + " limit ? offset ?").params(values).query(idType).list();
     }
 
     private static String where(List<String> rules) {

@@ -1,5 +1,6 @@
 package com.shop.order.api;
 
+import com.shop.order.application.ListOptions;
 import com.shop.order.application.OrderSearchService;
 import com.shop.order.application.SagaHistoryService;
 import com.shop.order.application.ShippingService;
@@ -8,6 +9,7 @@ import com.shop.order.domain.OrderStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,9 +42,10 @@ public class AdminOrderController {
     @GetMapping
     public OrderPageResponse list(@RequestParam(required = false) OrderStatus status,
                                   @RequestParam(required = false) String customerId,
+                                  @ParameterObject ListOptions options,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return toResponse(shippingService.listOrders(status, customerId, page, size), page, size);
+        return toResponse(shippingService.listOrders(status, customerId, options, page, size), page, size);
     }
 
     /**
@@ -52,7 +55,7 @@ public class AdminOrderController {
     @PostMapping("/search")
     public OrderSearchResponse search(@Valid @RequestBody SearchOrdersRequest request) {
         OrderSearchService.Result result = orderSearchService.search(
-                request.text(), request.status(), request.page(), request.size());
+                request.text(), request.status(), request.options(), request.page(), request.size());
         List<OrderResponse> orders = result.orders().stream().map(OrderResponse::from).toList();
         return new OrderSearchResponse(orders, request.page(), request.size(), result.total(), result.hasMore());
     }

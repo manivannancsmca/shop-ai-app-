@@ -1,42 +1,88 @@
+import { useEffect, useRef } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
+import { formatNumber } from "../../shared/formatters.js";
+import { Icon } from "../../shop/Icon.jsx";
+import { DaysFilter } from "./DaysFilter.jsx";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
+import { SortSelect } from "./TableHead.jsx";
+
+// With more tabs than this, the admin chooses in a dropdown. Only the tabs with waiting work stay as buttons
+const MAX_TABS = 5;
 
 /**
- * The white box around a list: search and tabs at the top, page numbers at the bottom.
- * @param {{name: string, total?: number, isOld?: boolean, error: Error | null, address: object, tabs?: [string, string][],
- *   tabName?: string, isOwnList?: boolean, placeholder?: string, emptyText: string, list?: object, children: any}} props
- *   name: for example "Reviews". address: from useListAddress. tabs: without a choice, the first one counts.
- *   tabName: the part of the address that the tabs change.
+ * The white box around a list: search and filters at the top, page numbers at the bottom. All lists of the admin area use it.
+ * @param {{name: string, total?: number, isOld?: boolean, error: Error | null, address: object, tabs?: [string, string, number?][],
+ *   tabName?: string, isOwnList?: boolean, chosen?: string, onChoose?: (tab: string) => void, placeholder?: string, onSearch?: (text: string) => void,
+ *   onEnter?: (text: string) => boolean, onlyCustomer?: any, days?: string, isComing?: boolean, columns?: object[],
+ *   note?: string, emptyText: string, list?: object, children: any}} props
+ *   name: for example "Reviews". address: from useListAddress. tabs: see ListTabs. Without a choice, the first one counts.
+ *   tabName: the part of the address that the tabs change. chosen, onChoose, onSearch: only if a list needs its own rules.
  *   isOwnList: each tab has its own list, so an empty one has no button "Show all".
- *   placeholder: only if the list has a search. list: page, size, total and hasMore, only if the list has pages
+ *   placeholder: only if the list has a search. onEnter: see ListSearch. onlyCustomer: a text, if the list shows only one customer.
+ *   days, isComing: only if the list has a date, see DaysFilter. columns: see TableHead.
+ *   note: one sentence about the search, for example that it found only similar names.
+ *   list: page, size, total and hasMore, only if the list has pages
  */
-export function ListBox({ name, total, isOld, error, address, tabs, tabName = "status", isOwnList, placeholder, emptyText, list, children }) {
-  const { params, text, change, clear } = address;
+export function ListBox({ name, total, isOld, error, address, tabs, tabName = "status", isOwnList, placeholder, onEnter, onlyCustomer,
+  days, isComing, columns, note, emptyText, list, children, ...own }) {
+  const { params, text, options, change, clear } = address;
   const firstTab = tabs?.[0][0] ?? "";
-  const chosen = params.get(tabName) ?? firstTab;
-  const isFiltered = text || (chosen !== firstTab && !isOwnList) || params.has("page");
+  const chosen = own.chosen ?? params.get(tabName) ?? firstTab;
+  const choose = own.onChoose ?? ((tab) => change({ [tabName]: tab }));
+  const search = own.onSearch ?? ((q) => change({ q }, { replace: true }));
+  const isFiltered = Boolean(text || (chosen !== firstTab && !isOwnList) || onlyCustomer || options.from || options.to);
+  const hasManyTabs = tabs?.length > MAX_TABS;
+  const box = useRef(null);
+  const now = params.toString();
+
+  // Another page, filter or order: the new rows start at the top
+  useEffect(() => {
+    box.current.querySelector(".row-list, .item-list")?.scrollTo(0, 0);
+  }, [now]);
+
   return (
     <>
-      <section className="card list-box">
+      <section className="card list-box" ref={box}>
         {(placeholder || tabs) && (
-          <div className={placeholder ? "list-tools" : "list-tools only-tabs"}>
+          <div className="list-tools">
             {placeholder && (
-              <ListSearch name={name} placeholder={placeholder} text={text}
-                onSearch={(q) => change({ q }, { replace: true })} />
+              <ListSearch name={name} placeholder={placeholder} text={text} onSearch={search} onEnter={onEnter} />
             )}
-            {tabs && <ListTabs tabs={tabs} chosen={chosen} onChoose={(tab) => change({ [tabName]: tab })} />}
+            {hasManyTabs && <TabSelect tabs={tabs} chosen={chosen} onChoose={choose} />}
+            {days && <DaysFilter title={days} isComing={isComing} address={address} />}
+            {columns?.some((column) => column.sort) && <SortSelect columns={columns} address={address} />}
+            {tabs && (
+              <ListTabs tabs={hasManyTabs ? tabs.filter(([, , waiting]) => waiting !== undefined) : tabs} chosen={chosen}
+                onChoose={choose} label={hasManyTabs ? "Waiting work" : "Status"} />
+            )}
+            {onlyCustomer && (
+              <p className="only-customer">
+                {onlyCustomer}
+                <button className="clear-button" aria-label="Show all customers" onClick={() => change({ customerId: "" })}>
+                  <Icon name="close" />
+                </button>
+              </p>
+            )}
+            <div className={isFiltered ? "list-found" : "visually-hidden"}>
+              <p role="status">
+                {total !== undefined && !isOld && `${formatNumber(total)}${list?.hasMore ? " or more" : ""} found`}
+              </p>
+              {isFiltered && (
+                <button className="link-button" onClick={clear}>
+                  Clear filters
+                </button>
+              )}
+            </div>
           </div>
         )}
         <ErrorMessage error={error} />
-        <p className="visually-hidden" role="status">
-          {total !== undefined && !isOld && `${total}${list?.hasMore ? " or more" : ""} ${name.toLowerCase()} found`}
-        </p>
+        {note && <p className="search-note">{note}</p>}
         {total === 0 && !isOld && (
           <div className="list-message">
             <p>{text ? `We found nothing for "${text}".` : emptyText}</p>
-            {isFiltered && (
+            {(isFiltered || params.has("page")) && (
               <button className="button button-white" onClick={clear}>
                 Show all
               </button>
@@ -44,11 +90,24 @@ export function ListBox({ name, total, isOld, error, address, tabs, tabName = "s
           </div>
         )}
         {total > 0 && children}
-        {total > 0 && list && (
-          <PageNumbers list={list} onPage={(page) => change({ page })} onSize={(size) => change({ size })} />
-        )}
+        {total > 0 && list && <PageNumbers list={list} onChange={change} />}
       </section>
-      {list?.hasMore && <p className="quiet">The search shows the newest {total} results. Write one more word to find older ones.</p>}
+      {list?.hasMore && <p className="quiet">The search shows only {total} results. Write one more word to find the others.</p>}
     </>
+  );
+}
+
+function TabSelect({ tabs, chosen, onChoose }) {
+  return (
+    <label className="list-select">
+      Status
+      <select value={chosen} onChange={(event) => onChoose(event.target.value)}>
+        {tabs.map(([tab, title]) => (
+          <option key={tab} value={tab}>
+            {title}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

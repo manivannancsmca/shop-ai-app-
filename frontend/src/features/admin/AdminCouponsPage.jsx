@@ -7,15 +7,25 @@ import { Badge } from "./Badge.jsx";
 import { today } from "./dashboard/period.js";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
-import { ListSearch } from "./ListSearch.jsx";
+import { TableHead } from "./TableHead.jsx";
 import { NewCoupon } from "./NewCoupon.jsx";
 import { SidePanel } from "./SidePanel.jsx";
+
+const COLUMNS = [
+  { title: "Code", sort: "code", kind: "text" },
+  { title: "Discount", className: "number" },
+  { title: "Minimum order", sort: "minimumTotal", kind: "number", className: "number" },
+  { title: "Used" },
+  { title: "Last day", sort: "lastDay", kind: "date" },
+  { title: "Status" },
+  { title: "Action" },
+];
 
 /** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminCouponsPage() {
   const address = useListAddress();
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/coupons",
-    new URLSearchParams({ q: address.text, page: address.page, size: address.size }));
+    new URLSearchParams({ q: address.text, page: address.page, size: address.size, ...address.options }));
   const [isCreating, setIsCreating] = useState(false);
   const [created, setCreated] = useState("");
   const customerId = address.params.get("for"); // from the page of a customer: a coupon only for this customer
@@ -39,29 +49,18 @@ export function AdminCouponsPage() {
           {!created && <p className="quiet ai-note">Once for each customer. A cancelled order does not count.</p>}
           <p className="ai-note saved-note" role="status">{created && `The coupon ${created} is ready.`}</p>
         </div>
-        <ListSearch name="Coupons" placeholder="Coupon code" text={address.text}
-          onSearch={(q) => address.change({ q }, { replace: true })} />
         <button className="button" onClick={openForm}>
           New coupon
         </button>
       </div>
       <ListBox name="Coupons" total={data?.total} isOld={isPlaceholderData} error={error} address={address} list={data}
-        emptyText="There are no coupons yet.">
+        days="Last day" isComing columns={COLUMNS}
+        placeholder="Coupon code" emptyText="There are no coupons yet.">
         {/* tabIndex: the keyboard can scroll the list */}
-        <div key={address.params.toString()} className="table-box row-list coupon-list" tabIndex={0} role="group"
+        <div className="table-box row-list coupon-list" tabIndex={0} role="group"
           aria-label="Coupons" aria-busy={isPlaceholderData}>
           <table>
-            <thead>
-              <tr>
-                <th>Code</th>
-                <th className="number">Discount</th>
-                <th className="number">Minimum order</th>
-                <th>Used</th>
-                <th>Last day</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
+            <TableHead columns={COLUMNS} address={address} />
             <tbody>
               {data?.coupons.map((coupon) => (
                 <CouponRow key={coupon.id} coupon={coupon} />

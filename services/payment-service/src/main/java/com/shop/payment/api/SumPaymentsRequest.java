@@ -1,9 +1,18 @@
 package com.shop.payment.api;
 
+import com.shop.payment.application.ListOptions;
+import com.shop.payment.application.PaymentFilter;
 import com.shop.payment.domain.PaymentStatus;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** The same as in SearchPaymentsRequest, but without the page. */
-public record SumPaymentsRequest(@NotNull @Size(max = 100) String text, PaymentStatus status, String customerId) {
+import java.time.LocalDate;
+
+/** The same as in SearchPaymentsRequest, but without the page and the order. */
+public record SumPaymentsRequest(@NotNull @Size(max = 100) String text, PaymentStatus status, String customerId,
+                                 LocalDate from, LocalDate to) {
+
+    public PaymentFilter filter() {
+        return new PaymentFilter(text.strip(), status, customerId, new ListOptions(from, to, null, null));
+    }
 }

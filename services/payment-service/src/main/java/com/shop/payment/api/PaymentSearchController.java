@@ -1,7 +1,6 @@
 package com.shop.payment.api;
 
 import com.shop.payment.application.AdminPaymentService;
-import com.shop.payment.application.PaymentFilter;
 import com.shop.payment.application.PaymentSearchResult;
 import com.shop.payment.application.PaymentSearchService;
 import com.shop.payment.application.PaymentSums;
@@ -38,9 +37,7 @@ public class PaymentSearchController {
 
     @PostMapping
     public PaymentSearchResponse search(@Valid @RequestBody SearchPaymentsRequest request) {
-        PaymentSearchResult result = paymentSearchService.search(
-                new PaymentFilter(request.text().strip(), request.status(), request.customerId()),
-                request.page(), request.size());
+        PaymentSearchResult result = paymentSearchService.search(request.filter(), request.page(), request.size());
         List<Refund> refunds = adminPaymentService.listRefunds(result.payments());
         return new PaymentSearchResponse(
                 result.payments().stream().map(payment -> AdminPaymentResponse.from(payment, refunds)).toList(),
@@ -51,8 +48,7 @@ public class PaymentSearchController {
     /** The sums of all pages. */
     @PostMapping("/sums")
     public PaymentSums sum(@Valid @RequestBody SumPaymentsRequest request) {
-        return paymentSearchService.sum(
-                new PaymentFilter(request.text().strip(), request.status(), request.customerId()));
+        return paymentSearchService.sum(request.filter());
     }
 
     /** Copies all payments to the search again, if something there is wrong. It runs in the background. */

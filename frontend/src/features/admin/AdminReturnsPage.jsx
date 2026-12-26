@@ -7,12 +7,20 @@ import { isRefundPending } from "../orders/orderHooks.js";
 import { RETURN_TITLES } from "../orders/statusTexts.js";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
+import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
-import { ListSearch } from "./ListSearch.jsx";
-import { ListTabs } from "./ListTabs.jsx";
-import { PageNumbers } from "./PageNumbers.jsx";
+import { TableHead } from "./TableHead.jsx";
 import { ReceiveReturn } from "./ReceiveReturn.jsx";
-import { useWaitingTabs } from "./waitingTabs.jsx";
+import { useWaitingTabs } from "./waitingTabs.js";
+
+const COLUMNS = [
+  { title: "Return and order", sort: "id", kind: "number" },
+  { title: "Product and reason", sort: "productName", kind: "text" },
+  { title: "Changed", sort: "updatedAt", kind: "date" },
+  { title: "Refund", sort: "refundAmount", kind: "number", className: "number" },
+  { title: "Status", sort: "status", kind: "group" },
+  { title: "Action" },
+];
 
 /** The colour of the badge. A status without a tone is grey. */
 const RETURN_TONES = { REQUESTED: "warning", ACCEPTED: "warning", REFUND_PENDING: "warning", REFUNDED: "success", REFUSED: "error" };
@@ -21,9 +29,10 @@ const TABS = [["", "All"], ...Object.entries(RETURN_TITLES)];
 
 /** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminReturnsPage() {
-  const { params, text, status, page, size, change, clear } = useListAddress();
+  const address = useListAddress();
+  const { text, status, page, size } = address;
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/returns?status=${tab}`);
-  const filter = new URLSearchParams({ q: text, page, size });
+  const filter = new URLSearchParams({ q: text, page, size, ...address.options });
   if (status) filter.set("status", status);
   // The refund takes a few seconds, so we ask again until it is done
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/returns", filter, (list) =>
@@ -40,54 +49,22 @@ export function AdminReturnsPage() {
             Check the product when the parcel arrives. The refund starts at once, and the good pieces can be sold again.
           </p>
         </div>
-        <ListSearch name="Returns" placeholder="Return, order or tracking number, product or reason" text={text}
-          onSearch={(q) => change({ q }, { replace: true })} />
       </div>
-      <section className="card list-box">
-        <div className="list-tools only-tabs">
-          <ListTabs tabs={tabs} chosen={status} onChoose={(tab) => change({ status: tab })} />
-        </div>
-        <ErrorMessage error={error} />
-        <p className="visually-hidden" role="status">
-          {data && !isPlaceholderData && `${data.total} returns found`}
-        </p>
-        {data?.returns.length > 0 && (
-          <ReturnRows key={params.toString()} returns={data.returns} isOld={isPlaceholderData} />
-        )}
-        {data?.returns.length === 0 && !isPlaceholderData && (
-          <div className="list-message">
-            <p>{text ? `We found no returns for "${text}".` : "There are no returns here."}</p>
-            {(text || status || params.has("page")) && (
-              <button className="button button-white" onClick={clear}>
-                Show all returns
-              </button>
-            )}
-          </div>
-        )}
-        {data?.returns.length > 0 && (
-          <PageNumbers list={data} onPage={(number) => change({ page: number })}
-            onSize={(rows) => change({ size: rows })} />
-        )}
-      </section>
+      <ListBox name="Returns" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={tabs}
+        days="Changed" columns={COLUMNS}
+        list={data} placeholder="Return, order or tracking number, product or reason" emptyText="There are no returns here.">
+        <ReturnRows address={address} returns={data?.returns} isOld={isPlaceholderData} />
+      </ListBox>
     </div>
   );
 }
 
-function ReturnRows({ returns, isOld }) {
+function ReturnRows({ address, returns, isOld }) {
   return (
     // tabIndex: the keyboard can scroll the list
     <div className="table-box row-list return-list" tabIndex={0} role="group" aria-label="Returns" aria-busy={isOld}>
       <table>
-        <thead>
-          <tr>
-            <th>Return and order</th>
-            <th>Product and reason</th>
-            <th>Changed</th>
-            <th className="number">Refund</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
+        <TableHead columns={COLUMNS} address={address} />
         <tbody>
           {returns.map((orderReturn) => (
             // The admin must read the reason to decide. A finished return needs only one line

@@ -6,10 +6,11 @@ import com.shop.productcommand.domain.ReviewStatus;
 public interface ReviewFinder {
 
     /**
-     * Finds the ids of one page, the newest first. Every word must be in the text, or in the name or SKU of the
+     * Finds the ids of one page, usually the newest first. Every word must be in the text, or in the name or SKU of the
      * product. A part of a word is enough. An empty text finds every review. A null status means every status.
+     * The only column for the order is "updatedAt".
      */
-    Found<Long> find(String text, ReviewStatus status, int page, int size);
+    Found<Long> find(String text, ReviewStatus status, ListOptions options, int page, int size);
 
     /** Call this for a new or changed review. Without it, the search does not know the new words. */
     void updateReview(Long id, byte[] searchText);

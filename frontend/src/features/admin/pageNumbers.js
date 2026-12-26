@@ -15,3 +15,16 @@ export function pageNumbers(page, pages) {
   if (pages > 1) numbers.push(pages - 1);
   return numbers;
 }
+
+/**
+ * The page that the admin wrote. "3" is page 2, because the first page is 0. Too big is the last page.
+ * @param {string} text
+ * @param {number} pages how many there are
+ * @returns {number | null} null if the text is not a number
+ */
+export function readPage(text, pages) {
+  if (!/^\d+$/.test(text.trim())) {
+    return null;
+  }
+  return Math.min(Math.max(Number(text), 1), pages) - 1;
+}

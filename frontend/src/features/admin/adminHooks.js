@@ -50,19 +50,20 @@ export function useSalesReport({ from, to }) {
  * One page of the order list.
  * With a text, it is a POST and not a GET, for the same reason as in useCustomers: the text can be a name.
  * @param {{text: string, status: string, isStuck: boolean, delivery: {windowId: string, day: string} | null,
- *   page: number, size: number}} filter with "delivery", the others do not count
+ *   page: number, size: number, options?: object}} filter with "delivery", the others do not count.
+ *   options: the days and the order, see useListAddress
  */
-export function useOrders({ text, status, isStuck, delivery, page, size }) {
+export function useOrders({ text, status, isStuck, delivery, page, size, options }) {
   return useQuery({
-    queryKey: ["admin", "list", "orders", text, status, isStuck, delivery, page, size],
+    queryKey: ["admin", "list", "orders", text, status, isStuck, delivery, page, size, options],
     queryFn: () => {
       if (delivery) {
         return request("GET", `/api/admin/orders/deliveries?${new URLSearchParams({ ...delivery, page, size })}`);
       }
       if (text && !isStuck) {
-        return request("POST", "/api/admin/orders/search", { text, status: status || null, page, size });
+        return request("POST", "/api/admin/orders/search", { text, status: status || null, page, size, ...options });
       }
-      const params = new URLSearchParams({ page, size });
+      const params = new URLSearchParams({ page, size, ...options });
       if (status && !isStuck) params.set("status", status);
       return request("GET", `/api/admin/orders${isStuck ? "/stuck" : ""}?${params}`);
     },
@@ -72,23 +73,24 @@ export function useOrders({ text, status, isStuck, delivery, page, size }) {
 
 /**
  * One page of the payments, and the sums of all pages. POST, for the same reason as in useCustomers.
- * @param {{text: string, status: string, customerId: string | null, page: number, size: number}} filter
+ * @param {{text: string, status: string, customerId: string | null, page: number, size: number, options: object}} filter
+ *   options: see useListAddress
  * @param {(list: object) => boolean} isWaiting true: a refund will be done soon, so ask again every 2 seconds
  */
-export function usePayments({ text, status, customerId, page, size }, isWaiting) {
+export function usePayments({ text, status, customerId, page, size, options }, isWaiting) {
   return useQuery({
-    queryKey: ["admin", "list", "payments", text, status, customerId, page, size],
+    queryKey: ["admin", "list", "payments", text, status, customerId, page, size, options],
     queryFn: () =>
-      request("POST", "/api/admin/payments/search", { text, status: status || null, customerId, page, size }),
+      request("POST", "/api/admin/payments/search", { text, status: status || null, customerId, page, size, ...options }),
     placeholderData: keepPreviousData,
     refetchInterval: (query) => (query.state.data && isWaiting(query.state.data) ? 2000 : false),
   });
 }
 
-export function usePaymentSums({ text, status, customerId }, isRefundOpen) {
+export function usePaymentSums({ text, status, customerId, options: { from, to } }, isRefundOpen) {
   return useQuery({
-    queryKey: ["admin", "list", "payment-sums", text, status, customerId],
-    queryFn: () => request("POST", "/api/admin/payments/search/sums", { text, status: status || null, customerId }),
+    queryKey: ["admin", "list", "payment-sums", text, status, customerId, from, to],
+    queryFn: () => request("POST", "/api/admin/payments/search/sums", { text, status: status || null, customerId, from, to }),
     placeholderData: keepPreviousData,
     refetchInterval: isRefundOpen ? 2000 : false,
   });
@@ -104,16 +106,16 @@ export function useAdminOrder(id) {
 
 /**
  * One page of the questions of the customers. With a text, it is a POST, for the same reason as in useCustomers.
- * @param {{text: string, status: string, page: number, size: number}} address
+ * @param {{text: string, status: string, page: number, size: number, options: object}} address
  */
-export function useQuestions({ text, status, page, size }) {
+export function useQuestions({ text, status, page, size, options }) {
   return useQuery({
-    queryKey: ["admin", "list", "questions", text, status, page, size],
+    queryKey: ["admin", "list", "questions", text, status, page, size, options],
     queryFn: () => {
       if (text) {
-        return request("POST", "/api/admin/support-requests/search", { text, status: status || null, page, size });
+        return request("POST", "/api/admin/support-requests/search", { text, status: status || null, page, size, ...options });
       }
-      const params = new URLSearchParams({ page, size });
+      const params = new URLSearchParams({ page, size, ...options });
       if (status) params.set("status", status);
       return request("GET", `/api/admin/support-requests?${params}`);
     },
@@ -122,10 +124,10 @@ export function useQuestions({ text, status, page, size }) {
 }
 
 /** POST and not GET: the text can be an email, and it must not be in the address of a call. Addresses are in the logs. */
-export function useCustomers(text, onlyBlocked, page, size = 20) {
+export function useCustomers(text, onlyBlocked, page, size = 20, options = {}) {
   return useQuery({
-    queryKey: ["admin", "list", "customers", text, onlyBlocked, page, size],
-    queryFn: () => request("POST", "/api/admin/customers/search", { text, onlyBlocked, page, size }),
+    queryKey: ["admin", "list", "customers", text, onlyBlocked, page, size, options],
+    queryFn: () => request("POST", "/api/admin/customers/search", { text, onlyBlocked, page, size, ...options }),
     placeholderData: keepPreviousData,
   });
 }

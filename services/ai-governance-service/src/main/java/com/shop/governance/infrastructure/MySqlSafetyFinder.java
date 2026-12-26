@@ -1,6 +1,7 @@
 package com.shop.governance.infrastructure;
 
 import com.shop.governance.application.Found;
+import com.shop.governance.application.ListOptions;
 import com.shop.governance.application.SafetyFinder;
 import com.shop.governance.infrastructure.WordIndex.Filter;
 import com.shop.governance.infrastructure.WordIndex.Hits;
@@ -27,24 +28,24 @@ public class MySqlSafetyFinder implements SafetyFinder {
     }
 
     @Override
-    public Found<String> findBlocks(String text, String guardrail, int page, int size) {
+    public Found<String> findBlocks(String text, String guardrail, ListOptions options, int page, int size) {
         Filter filter = new Filter();
         if (guardrail != null) {
             filter.add("guardrail = ?", "idx_guardrail_blocks_guardrail", guardrail);
         }
-        return wordIndex.find(BLOCKS, text, filter, page, size, String.class);
+        return wordIndex.find(BLOCKS, text, filter.add(options), page, size, String.class);
     }
 
     @Override
-    public Found<String> findPickedAnswers(String text, Boolean good, int page, int size) {
+    public Found<String> findPickedAnswers(String text, Boolean good, ListOptions options, int page, int size) {
         Filter filter = good == null
                 ? new Filter().add("good is null", "idx_picked_answers_decision")
                 : new Filter().add("good = ?", "idx_picked_answers_decision", good);
-        return wordIndex.find(PICKED_ANSWERS, text, filter, page, size, String.class);
+        return wordIndex.find(PICKED_ANSWERS, text, filter.add(options), page, size, String.class);
     }
 
     @Override
-    public Found<String> findToolCalls(String text, String result, String customerId, int page, int size) {
+    public Found<String> findToolCalls(String text, String result, String customerId, ListOptions options, int page, int size) {
         Filter filter = new Filter();
         if (result != null) {
             filter.add("result = ?", "idx_tool_calls_result", result);
@@ -52,7 +53,7 @@ public class MySqlSafetyFinder implements SafetyFinder {
         if (customerId != null) { // the last one, because a customer has only few calls
             filter.add("customer_id = ?", "idx_tool_calls_customer", customerId);
         }
-        return wordIndex.find(TOOL_CALLS, text, filter, page, size, String.class);
+        return wordIndex.find(TOOL_CALLS, text, filter.add(options), page, size, String.class);
     }
 
     @Override

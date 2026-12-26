@@ -1,11 +1,13 @@
 package com.shop.inventory.api;
 
+import com.shop.inventory.application.ListOptions;
 import com.shop.inventory.application.StockService;
 import com.shop.inventory.domain.StockItem;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,9 +34,10 @@ public class StockAdminController {
     @GetMapping
     public StockPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                   @RequestParam(defaultValue = "false") boolean low,
+                                  @ParameterObject ListOptions options,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<StockItem> result = stockService.listStock(q, low, page, size);
+        Page<StockItem> result = stockService.listStock(q, low, options, page, size);
         List<StockResponse> stock = result.getContent().stream().map(StockResponse::from).toList();
         return new StockPageResponse(stock, page, size, result.getTotalElements());
     }

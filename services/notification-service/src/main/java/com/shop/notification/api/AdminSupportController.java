@@ -1,10 +1,12 @@
 package com.shop.notification.api;
 
+import com.shop.notification.application.ListOptions;
 import com.shop.notification.application.SupportService;
 import com.shop.notification.domain.SupportStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,9 +28,10 @@ public class AdminSupportController {
 
     @GetMapping
     public SupportRequestPageResponse list(@RequestParam(required = false) SupportStatus status,
+                                           @ParameterObject ListOptions options,
                                            @RequestParam(defaultValue = "0") @Min(0) int page,
                                            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return SupportRequestPageResponse.from(supportService.listAll("", status, page, size));
+        return SupportRequestPageResponse.from(supportService.listAll("", status, options, page, size));
     }
 
     /**
@@ -37,8 +40,8 @@ public class AdminSupportController {
      */
     @PostMapping("/search")
     public SupportRequestPageResponse search(@Valid @RequestBody SearchSupportRequest request) {
-        return SupportRequestPageResponse.from(
-                supportService.listAll(request.text(), request.status(), request.page(), request.size()));
+        return SupportRequestPageResponse.from(supportService.listAll(
+                request.text(), request.status(), request.options(), request.page(), request.size()));
     }
 
     @PostMapping("/{id}/answer")
