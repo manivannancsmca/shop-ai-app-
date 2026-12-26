@@ -26,7 +26,7 @@ class CouponServiceTest {
 
     @BeforeEach
     void oneCouponForTwoCustomers() {
-        Coupon coupon = new Coupon("SAVE10", 10, BigDecimal.ZERO, 2, LocalDate.now().plusDays(1));
+        Coupon coupon = new Coupon("SAVE10", 10, null, BigDecimal.ZERO, 2, null, LocalDate.now().plusDays(1));
         when(coupons.findByCode("SAVE10")).thenReturn(Optional.of(coupon));
     }
 
@@ -58,7 +58,7 @@ class CouponServiceTest {
     void theCodeIsSavedInCapitalLetters() {
         when(coupons.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        Coupon coupon = service.create("diwali", 20, BigDecimal.ZERO, 100, LocalDate.now());
+        Coupon coupon = service.create("diwali", 20, null, BigDecimal.ZERO, 100, null, LocalDate.now());
 
         assertEquals("DIWALI", coupon.getCode());
     }

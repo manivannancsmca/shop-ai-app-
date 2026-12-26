@@ -63,7 +63,7 @@ function CouponRow({ coupon }) {
       <td>
         <strong>{coupon.code}</strong>
       </td>
-      <td className="number">{coupon.percent}%</td>
+      <td className="number">{coupon.percent ? `${coupon.percent}%` : formatPrice(coupon.amount)}</td>
       <td className="number">{formatPrice(coupon.minimumTotal)}</td>
       <td>
         {formatNumber(coupon.uses)} of {formatNumber(coupon.maxUses)}
@@ -91,12 +91,16 @@ function statusText(coupon) {
   if (coupon.lastDay < today()) {
     return "Ended";
   }
+  if (coupon.firstDay > today()) { // also false if there is no first day
+    return `Starts on ${formatDate(coupon.firstDay)}`;
+  }
   return coupon.uses >= coupon.maxUses ? "Used up" : "Active";
 }
 
 function NewCoupon({ onClose, onCreated }) {
   const create = useAdminChange("POST", "/api/admin/coupons");
   const fieldErrors = create.error?.fieldErrors ?? {};
+  const [kind, setKind] = useState("percent");
 
   function submit(event, close) {
     event.preventDefault();
@@ -104,9 +108,10 @@ function NewCoupon({ onClose, onCreated }) {
     create.mutate(
       {
         code: form.get("code"),
-        percent: Number(form.get("percent")),
+        [kind]: Number(form.get(kind)), // the server accepts only one of the two
         minimumTotal: Number(form.get("minimumTotal")),
         maxUses: Number(form.get("maxUses")),
+        firstDay: form.get("firstDay"),
         lastDay: form.get("lastDay"),
       },
       {
@@ -124,11 +129,23 @@ function NewCoupon({ onClose, onCreated }) {
         <form onSubmit={(event) => submit(event, close)}>
           <Field label="Code, 4 to 20 letters and numbers" name="code" pattern="[A-Za-z0-9]{4,20}" maxLength={20}
             autoComplete="off" error={fieldErrors.code} autoFocus />
-          <Field label="Discount in percent" name="percent" type="number" min={1} max={90} error={fieldErrors.percent} />
+          <Field label="Kind of discount" as="select" value={kind} onChange={(event) => setKind(event.target.value)}>
+            <option value="percent">Percentage</option>
+            <option value="amount">Fixed amount</option>
+          </Field>
+          {kind === "percent" ? (
+            <Field key="percent" label="Discount in percent" name="percent" type="number" min={1} max={90}
+              error={fieldErrors.percent} />
+          ) : (
+            <Field key="amount" label="Discount in rupees, less than the minimum order" name="amount" type="number" min={1}
+              max={1000000} step={0.01} error={fieldErrors.amount} />
+          )}
           <Field label="Minimum order in rupees" name="minimumTotal" type="number" min={0} max={10000000} step={0.01}
             defaultValue={0} error={fieldErrors.minimumTotal} />
           <Field label="How many orders can use it?" name="maxUses" type="number" min={1} max={1000000}
             error={fieldErrors.maxUses} />
+          <Field label="First day" name="firstDay" type="date" min={today()} defaultValue={today()}
+            error={fieldErrors.firstDay} />
           <Field label="Last day" name="lastDay" type="date" min={today()} error={fieldErrors.lastDay} />
           <p className="quiet">You cannot change a coupon later. But you can stop it, and create a new one.</p>
           <ErrorMessage error={create.error} />

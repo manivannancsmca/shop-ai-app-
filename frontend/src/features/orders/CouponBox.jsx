@@ -30,7 +30,7 @@ export function CouponBox({ coupon, onChange }) {
       <>
         <p className="summary-line" role="status">
           <span>
-            Coupon {coupon.data.code}, {coupon.data.percent}% off
+            Coupon {coupon.data.code}, {coupon.data.percent ? `${coupon.data.percent}%` : formatPrice(coupon.data.amount)} off
           </span>
           <strong>-{formatPrice(coupon.data.discount)}</strong>
         </p>

@@ -1,6 +1,7 @@
 package com.shop.order.domain;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -15,7 +16,7 @@ class CouponTest {
 
     private static final LocalDate TOMORROW = LocalDate.now().plusDays(1);
 
-    private final Coupon coupon = new Coupon("SAVE10", 10, new BigDecimal("1000"), 5, TOMORROW);
+    private final Coupon coupon = new Coupon("SAVE10", 10, null, new BigDecimal("1000"), 5, null, TOMORROW);
 
     @Test
     void theOrderMustReachTheMinimum() {
@@ -25,7 +26,7 @@ class CouponTest {
 
     @Test
     void aStoppedOrOldCouponIsNotValid() {
-        Coupon old = new Coupon("OLD10", 10, BigDecimal.ZERO, 5, LocalDate.now().minusDays(2));
+        Coupon old = new Coupon("OLD10", 10, null, BigDecimal.ZERO, 5, null, LocalDate.now().minusDays(2));
         assertEquals("COUPON_NOT_VALID", codeFor(old, "5000"));
 
         coupon.stop();
@@ -49,7 +50,7 @@ class CouponTest {
         OrderItem mouse = item(1L, "333.33", 1);
         OrderItem cable = item(2L, "333.33", 1);
         OrderItem charger = item(3L, "333.35", 1);
-        Order order = order(new Coupon("SAVE33", 33, BigDecimal.ZERO, 5, TOMORROW), mouse, cable, charger);
+        Order order = order(new Coupon("SAVE33", 33, null, BigDecimal.ZERO, 5, null, TOMORROW), mouse, cable, charger);
 
         BigDecimal all = order.getPaidPrice(mouse, 1).add(order.getPaidPrice(cable, 1)).add(order.getPaidPrice(charger, 1));
 
@@ -58,10 +59,59 @@ class CouponTest {
     }
 
     @Test
+    void aFixedAmountMakesEveryProductCheaper() {
+        OrderItem mouse = item(1L, "500", 1);
+        OrderItem cable = item(2L, "250", 2);
+        Order order = order(fixedAmount("200", "500"), mouse, cable);
+
+        assertEquals(new BigDecimal("800"), order.getTotal());
+        assertEquals(new BigDecimal("400.00"), order.getPaidPrice(mouse, 1));
+        assertEquals(new BigDecimal("200.00"), order.getPaidPrice(cable, 1));
+    }
+
+    @Test
+    void thereIsAlwaysSomethingToPay() {
+        assertEquals("COUPON_AMOUNT_TOO_HIGH", createError(() -> fixedAmount("200", "200")));
+        assertDoesNotThrow(() -> fixedAmount("200", "200.01"));
+    }
+
+    @Test
+    void aCouponHasAPercentageOrAnAmount() {
+        BigDecimal amount = new BigDecimal("200");
+        BigDecimal minimum = new BigDecimal("500");
+
+        assertEquals("COUPON_DISCOUNT_WRONG",
+                createError(() -> new Coupon("BOTH", 10, amount, minimum, 5, null, TOMORROW)));
+        assertEquals("COUPON_DISCOUNT_WRONG",
+                createError(() -> new Coupon("NONE", null, null, minimum, 5, null, TOMORROW)));
+    }
+
+    @Test
+    void aCouponCanStartLater() {
+        // Two days, because India can already have the next day
+        LocalDate start = LocalDate.now().plusDays(2);
+        Coupon later = new Coupon("LATER10", 10, null, BigDecimal.ZERO, 5, start, start);
+        Coupon started = new Coupon("NOW10", 10, null, BigDecimal.ZERO, 5, LocalDate.now(), TOMORROW);
+
+        assertEquals("COUPON_NOT_STARTED", codeFor(later, "5000"));
+        assertDoesNotThrow(() -> started.check(new BigDecimal("5000")));
+        assertEquals("COUPON_DAYS_WRONG",
+                createError(() -> new Coupon("WRONG10", 10, null, BigDecimal.ZERO, 5, start, TOMORROW)));
+    }
+
+    @Test
     void withoutACouponAReturnPaysBackTheFullPrice() {
         OrderItem mouse = item(1L, "1299", 2);
 
         assertEquals(new BigDecimal("2598"), order(null, mouse).getPaidPrice(mouse, 2));
+    }
+
+    private Coupon fixedAmount(String amount, String minimumTotal) {
+        return new Coupon("MINUS", null, new BigDecimal(amount), new BigDecimal(minimumTotal), 5, null, TOMORROW);
+    }
+
+    private String createError(Executable create) {
+        return assertThrows(BusinessRuleException.class, create).getCode();
     }
 
     private String codeFor(Coupon coupon, String total) {

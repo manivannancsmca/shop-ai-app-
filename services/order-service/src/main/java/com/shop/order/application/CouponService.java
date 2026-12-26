@@ -60,12 +60,13 @@ public class CouponService {
     }
 
     @Transactional
-    public Coupon create(String code, int percent, BigDecimal minimumTotal, int maxUses, LocalDate lastDay) {
+    public Coupon create(String code, Integer percent, BigDecimal amount, BigDecimal minimumTotal, int maxUses,
+                         LocalDate firstDay, LocalDate lastDay) {
         String upperCode = code.toUpperCase(Locale.ROOT);
         if (couponRepository.existsByCode(upperCode)) {
             throw new BusinessRuleException("COUPON_ALREADY_EXISTS", "There is already a coupon " + upperCode + ".");
         }
-        return couponRepository.save(new Coupon(upperCode, percent, minimumTotal, maxUses, lastDay));
+        return couponRepository.save(new Coupon(upperCode, percent, amount, minimumTotal, maxUses, firstDay, lastDay));
     }
 
     @Transactional

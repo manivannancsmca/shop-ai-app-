@@ -31,10 +31,11 @@ public class CouponController {
                                @RequestParam @DecimalMin("0") @DecimalMax("1000000000") BigDecimal total) {
         Coupon coupon = couponService.check(code, login.getSubject(), total);
         BigDecimal discount = coupon.calculateDiscount(total);
-        return new CouponPreview(coupon.getCode(), coupon.getPercent(), discount, total.subtract(discount));
+        return new CouponPreview(coupon.getCode(), coupon.getPercent(), coupon.getAmount(), discount,
+                total.subtract(discount));
     }
 
-    /** total: what the customer pays with the coupon. */
-    public record CouponPreview(String code, int percent, BigDecimal discount, BigDecimal total) {
+    /** percent or amount is null. total: what the customer pays with the coupon. */
+    public record CouponPreview(String code, Integer percent, BigDecimal amount, BigDecimal discount, BigDecimal total) {
     }
 }

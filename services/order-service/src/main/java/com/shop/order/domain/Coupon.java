@@ -11,25 +11,30 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /**
- * A code that makes an order some percent cheaper. After it is created, an admin can only stop it
- * or start it again. For another discount, the admin creates a new coupon.
+ * A code that makes an order cheaper, by some percent or by a fixed amount. After it is created, an admin
+ * can only stop it or start it again. For another discount, the admin creates a new coupon.
  */
 @Entity
 @Table(name = "coupons")
 public class Coupon {
 
     private static final ZoneId SHOP_TIME = ZoneId.of("Asia/Kolkata");
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String code;
-    private int percent;
+    private Integer percent;   // null for a fixed amount
+    private BigDecimal amount; // null for a percentage
     private BigDecimal minimumTotal;
     private int maxUses;
+    private LocalDate firstDay; // null: valid at once
     private LocalDate lastDay;
     private boolean active;
 
@@ -40,19 +45,40 @@ public class Coupon {
         // JPA needs an empty constructor
     }
 
-    public Coupon(String code, int percent, BigDecimal minimumTotal, int maxUses, LocalDate lastDay) {
+    /** Give a percent or an amount, and null for the other one. firstDay can be null. */
+    public Coupon(String code, Integer percent, BigDecimal amount, BigDecimal minimumTotal, int maxUses,
+                  LocalDate firstDay, LocalDate lastDay) {
+        if ((percent == null) == (amount == null)) {
+            throw new BusinessRuleException("COUPON_DISCOUNT_WRONG",
+                    "A coupon needs a percentage or a fixed amount, but not both.");
+        }
+        // The minimum order is higher than the discount, so there is always something to pay
+        if (amount != null && amount.compareTo(minimumTotal) >= 0) {
+            throw new BusinessRuleException("COUPON_AMOUNT_TOO_HIGH",
+                    "The minimum order must be higher than the discount.");
+        }
+        if (firstDay != null && firstDay.isAfter(lastDay)) {
+            throw new BusinessRuleException("COUPON_DAYS_WRONG", "The first day must not be after the last day.");
+        }
         this.code = code;
         this.percent = percent;
+        this.amount = amount;
         this.minimumTotal = minimumTotal;
         this.maxUses = maxUses;
+        this.firstDay = firstDay;
         this.lastDay = lastDay;
         this.active = true;
     }
 
     /** itemsTotal: what the products cost without the coupon. */
     public void check(BigDecimal itemsTotal) {
-        if (!active || LocalDate.now(SHOP_TIME).isAfter(lastDay)) {
+        LocalDate today = LocalDate.now(SHOP_TIME);
+        if (!active || today.isAfter(lastDay)) {
             throw new BusinessRuleException("COUPON_NOT_VALID", "The coupon " + code + " is not valid.");
+        }
+        if (firstDay != null && today.isBefore(firstDay)) {
+            throw new BusinessRuleException("COUPON_NOT_STARTED",
+                    "The coupon " + code + " starts on " + DAY.format(firstDay) + ".");
         }
         if (itemsTotal.compareTo(minimumTotal) < 0) {
             throw new BusinessRuleException("COUPON_MINIMUM_NOT_REACHED", "The coupon " + code
@@ -60,8 +86,11 @@ public class Coupon {
         }
     }
 
-    /** Rounded down, so there is always something to pay. */
+    /** Call check() first. A percentage is rounded down, so there is always something to pay. */
     public BigDecimal calculateDiscount(BigDecimal itemsTotal) {
+        if (amount != null) {
+            return amount;
+        }
         return itemsTotal.multiply(BigDecimal.valueOf(percent))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.DOWN);
     }
@@ -82,8 +111,14 @@ public class Coupon {
         return code;
     }
 
-    public int getPercent() {
+    /** Null if the coupon has a fixed amount. */
+    public Integer getPercent() {
         return percent;
+    }
+
+    /** Null if the coupon has a percentage. */
+    public BigDecimal getAmount() {
+        return amount;
     }
 
     public BigDecimal getMinimumTotal() {
@@ -92,6 +127,11 @@ public class Coupon {
 
     public int getMaxUses() {
         return maxUses;
+    }
+
+    /** Null if the coupon was valid at once. */
+    public LocalDate getFirstDay() {
+        return firstDay;
     }
 
     public LocalDate getLastDay() {

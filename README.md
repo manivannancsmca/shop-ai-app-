@@ -725,7 +725,7 @@ Since Phase 22 there is one exception: a text that a check stopped, or that a cu
 for each customer. A product can be in it only once, and the time is its number, so the newest product comes first. A cart
 is deleted after some time. A wishlist stays.
 
-**A coupon** makes an order some percent cheaper. It is in `order-service`, because this service calculates the total.
+**A coupon** makes an order some percent cheaper (since phase 48 also by a fixed amount). It is in `order-service`, because this service calculates the total.
 
 ```
 customer in the cart                order-service
@@ -1818,6 +1818,30 @@ reviews in each request.
 
 **Read the code in this order.** `ReviewController` and `ReviewService` in `product-command-service`, then `ReviewForm.jsx` and `reviewHooks.js` on the website.
 
+## Phase 48: coupons with a fixed amount and a start day
+
+Before, a coupon was always a percentage, and it was valid at once. Now an admin can also create "₹200 off" and prepare a
+coupon for a festival some days earlier.
+
+- **Percent or amount.** The table `coupons` has both columns, and one of them is always empty. The constructor of `Coupon`
+  checks this, so a wrong coupon cannot exist.
+- **There is always something to pay.** The minimum order must be higher than the amount. Without this rule, ₹200 off for an
+  order of ₹150 would be a negative price.
+- **A return still works.** Every product gets its part of the discount. ₹200 off for products of ₹1,000 is like 20 percent, so
+  a product for ₹500 gives back ₹400. `Order.getPaidPrice` needed no change.
+- **The start day.** Before this day the customer reads "The coupon DIWALI starts on 5 November 2027.". The admin list shows it too.
+- **Old coupons** have no first day (`NULL`). They are valid as before.
+
+| What can go wrong | What happens |
+|---|---|
+| Both a percentage and an amount, or none | `409`, `COUPON_DISCOUNT_WRONG` |
+| The amount is not lower than the minimum order | `409`, `COUPON_AMOUNT_TOO_HIGH` |
+| The first day is after the last day | `409`, `COUPON_DAYS_WRONG` |
+| A customer uses the coupon too early | `409`, `COUPON_NOT_STARTED` |
+
+**Read the code in this order.** `V9__add_coupon_amount_and_first_day.sql`, `Coupon` and `CreateCouponRequest` in
+`order-service`, then `AdminCouponsPage.jsx` and `CouponBox.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -1954,8 +1978,9 @@ Returns:
 
 Coupons:
 
-- A coupon gives 1 to 90 percent off all products of an order. An order can have one coupon.
-- It has a minimum order, a number of orders and a last day. The last day ends at midnight in India.
+- A coupon gives 1 to 90 percent off all products of an order, or a fixed amount in rupees. An order can have one coupon.
+- With a fixed amount, the minimum order must be higher than the amount. So there is always something to pay.
+- It has a minimum order, a number of orders, a first day and a last day. The days begin and end at midnight in India.
 - Each customer can use it once. A cancelled order does not count, but a returned product does.
 - An admin cannot change a coupon, only stop it and start it again. Old orders stay the same.
 
@@ -2440,6 +2465,15 @@ You need two published products with stock, and a customer.
 
 In Swagger, the coupons are in `orders`, and the wishlist is in `cart`.
 
+## Try it: a coupon with a fixed amount and a start day
+
+1. As the admin, open http://localhost:5173/admin/coupons and click **New coupon**. Write `MINUS200`, choose **Fixed amount**,
+   200 rupees, minimum order 100, 10 orders, last day tomorrow. The shop says that the minimum order must be higher.
+2. Write 500 as the minimum order. Now the coupon is ready, and the list shows ₹200.
+3. As a customer, put products for more than 500 rupees in the cart and apply `minus200` at the checkout. The total is 200 rupees lower.
+4. As the admin, create `LATER10` with 10 percent and tomorrow as the first and the last day. The list shows "Starts on ...".
+5. As the customer, apply `later10`. You read on which day it starts.
+
 ## Try it: reviews
 
 You need a customer with a paid order, see "Try it: the website".
@@ -2698,7 +2732,7 @@ for some seconds. If you change the embedding model, delete the index `products`
 only product names: no categories, and no help with typing mistakes. There is one instance of each service. With two of
 `product-query-service`, `synchronized` would not be enough.
 
-A coupon is only a percentage of the whole order. There is no fixed amount, no coupon for one category, and no start day.
+A coupon is for the whole order. There is no coupon for one category, and none for one customer.
 Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. The wishlist
 sends no email when a price goes down, and it has no photos.
 

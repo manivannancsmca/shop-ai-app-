@@ -12,11 +12,16 @@ import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** At most 90 percent, so there is always something to pay. */
+/**
+ * Send percent or amount, not both. At most 90 percent, so there is always something to pay.
+ * Without firstDay the coupon is valid at once.
+ */
 public record CreateCouponRequest(
         @NotNull @Pattern(regexp = "[A-Za-z0-9]{4,20}", message = "Use 4 to 20 letters and numbers.") String code,
-        @NotNull @Min(1) @Max(90) Integer percent,
+        @Min(1) @Max(90) Integer percent,
+        @DecimalMin("1") @DecimalMax("1000000") @Digits(integer = 7, fraction = 2) BigDecimal amount,
         @NotNull @DecimalMin("0") @DecimalMax("10000000") @Digits(integer = 8, fraction = 2) BigDecimal minimumTotal,
         @NotNull @Min(1) @Max(1_000_000) Integer maxUses,
+        LocalDate firstDay,
         @NotNull @FutureOrPresent LocalDate lastDay) {
 }
