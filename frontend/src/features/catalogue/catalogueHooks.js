@@ -57,6 +57,21 @@ export function useMatches(productId) {
 }
 
 /**
+ * The photos that some products have now, as a map: product id -> photo id. An order does not save the photo,
+ * because the old one is deleted when an admin changes it. Without an answer, the pages show drawings.
+ * @param {number[]} productIds
+ */
+export function usePhotoIds(productIds) {
+  const ids = [...new Set(productIds)].join(","); // the same product can be in several orders
+  const { data } = useQuery({
+    queryKey: ["products", "photos", ids],
+    queryFn: () => request("GET", `/api/product-photos?productIds=${ids}`),
+    enabled: productIds.length > 0,
+  });
+  return new Map(data?.map((photo) => [photo.productId, photo.photoId]));
+}
+
+/**
  * Stock for some products, as a map: product id -> how many can be bought (0 to 10).
  * The map is undefined while it is loading, or when inventory-service does not answer.
  * @param {number[]} productIds

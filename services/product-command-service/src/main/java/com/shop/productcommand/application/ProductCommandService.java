@@ -148,6 +148,12 @@ public class ProductCommandService {
         return productRepository.findByIdInAndStatus(ids, ProductStatus.PUBLISHED);
     }
 
+    /** Also products that we no longer sell, because old orders show them. Only admins may see a draft. */
+    @Transactional(readOnly = true)
+    public List<Product> getProductsWithPhoto(List<Long> ids) {
+        return productRepository.findByIdInAndStatusNotAndPhotoIdIsNotNull(ids, ProductStatus.DRAFT);
+    }
+
     private Product findProductForChange(Long id, Long version) {
         Product product = getProduct(id);
         if (!product.getVersion().equals(version)) {

@@ -77,8 +77,6 @@
   & .cart-items a, & .order-list a { font-weight: var(--weight-bold); text-decoration: none; }
   & .cart-items a:hover, & .order-list a:hover { text-decoration: underline; }
   & .cart-items li > *, & .order-list li > * { min-width: 0; overflow-wrap: anywhere; }
-  & .cart-product { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--space-4); align-items: center; }
-  & .cart-product .picture { padding: var(--space-1); }
   & .order-list li { grid-template-columns: minmax(0, 1fr) auto 7rem; }
   & .order-list p { margin: 0; }
   & .summary-total { font-size: var(--text-lg); font-weight: var(--weight-bold); }

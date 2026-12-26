@@ -154,6 +154,10 @@ select { width: auto; }
 .coupon-field { display: flex; gap: 0.5rem; align-items: end; }
 .coupon-field .field { flex: 1; min-width: 0; }
 .coupon-field .button { width: auto; }
+.product-line { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1rem; align-items: center; }
+.product-line .picture { padding: 0.25rem; }
+.summary .product-line { flex: 1; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 0.75rem; }
+.order-item { align-items: center; margin-bottom: 0.75rem; }
 .summary-line { display: flex; justify-content: space-between; gap: 1rem; }
 .summary-total { border-top: 1px solid var(--border); padding-top: 1rem; font-size: 1.2rem; }
 .notice { padding: 1.25rem; border-radius: 12px; background: var(--amber-light); margin-bottom: 2rem; }

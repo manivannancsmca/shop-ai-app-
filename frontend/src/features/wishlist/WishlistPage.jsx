@@ -1,11 +1,11 @@
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
+import { ProductLine } from "../../shared/ProductLine.jsx";
 import { Button } from "../../shop/Button.jsx";
 import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { useCart, useSetQuantity } from "../cart/cartHooks.js";
-import { CartProduct } from "../cart/CartProduct.jsx";
 import { useStock } from "../catalogue/catalogueHooks.js";
 import { StockText } from "../catalogue/StockText.jsx";
 import { countStep } from "../visits/visits.js";
@@ -56,7 +56,7 @@ function WishlistItems({ items }) {
       <ul className="cart-items">
         {items.map((item) => (
           <li key={item.productId}>
-            <CartProduct item={item}>
+            <ProductLine name={item.name} photoId={item.photoId}>
               {item.canBeBought ? (
                 <>
                   <Link to={`/products/${item.productId}`}>{item.name}</Link>
@@ -72,7 +72,7 @@ function WishlistItems({ items }) {
                 onClick={() => remove.mutate(item.productId)}>
                 Remove
               </button>
-            </CartProduct>
+            </ProductLine>
             <Button variant="white" size="small" icon="cart" aria-label={`Move to cart: ${item.name}`}
               disabled={isBusy || !item.canBeBought || (stock && !stock.get(item.productId))}
               onClick={() => moveToCart(item.productId)}>

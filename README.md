@@ -1869,7 +1869,7 @@ If you had products before this phase, do this once:
 Give the topic, as above. Without it, the old orders are read again too, and their products leave the carts.
 
 **Read the code in this order.** `ProductCopy`, `ProductCopyService` and `ProductCopyRepository` in `cart-service`, then
-`CartProduct.jsx` on the website.
+`ProductLine.jsx` on the website.
 
 ## Phase 50: an email when a product on the wishlist gets cheaper
 
@@ -1900,6 +1900,23 @@ New for Kafka are the topics `wishlist.events.v1` and `wishlist.events.v1-dlt`. 
 
 **Read the code in this order.** `ProductCopyService`, `WishlistRepository.findCustomersWith` and `KafkaPriceDropSender` in
 `cart-service`, then `WishlistEventListener` and `NotificationService.priceDropped` in `notification-service`.
+
+## Phase 51: product photos in the orders
+
+The order pages show a small picture of each product, for the customer and for the admin. The list of orders shows the first product.
+
+- **An order does not save the photo.** It saves the name and the price, because they must stay as they were. But when an admin
+  changes a photo, the old one is deleted. A saved photo id would soon point to nothing.
+- **So the website asks for the photos of today.** `GET /api/product-photos?productIds=1,2,3` gives the ids in one call, not one
+  call for each product. This also works for orders from before this phase, and no table changes.
+- **Products that we no longer sell** still have their photo here, because old orders show them. A draft does not: only admins
+  may see it.
+- **No answer?** Then the page shows the drawings. An order must never fail because of a picture.
+
+The cart does it in another way (phase 49): it has its own copy of the products, so it already knows the photo.
+
+**Read the code in this order.** `ProductPhotoController` in `product-command-service`, then `usePhotoIds` in
+`catalogueHooks.js` and `OrderParts.jsx` on the website.
 
 ## The patterns, and the problem each one solves
 
@@ -2233,6 +2250,7 @@ With Swagger: choose `orders`, then `GET /api/admin/orders/{id}/saga` and `GET /
 5. Choose another photo. Right-click both photos and compare the addresses: the id is new.
 6. Click **Remove photo**. The customer sees the drawing again.
 7. Put the product into the cart and into the wishlist: both pages show the photo. Change it in the admin area, and load the cart again.
+8. Place an order with this product. Open http://localhost:5173/orders and the order: both show the photo.
 
 With Swagger: choose `products-admin` and call `PUT /api/admin/products/{id}/photo`.
 
@@ -2804,7 +2822,7 @@ A coupon is for the whole order. There is no coupon for one category, and none f
 Everybody who knows the code can use it. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin
 changes a price in small steps, the customer gets an email for each step. For many thousand wishlists, looking into all of them would be too slow.
 
-A product has only one photo, and the orders and Ask Kadai do not show it. The photos are in MySQL. This is simple
+A product has only one photo. Ask Kadai shows it only in an order, not next to a product. An old order shows the photo of today, not the one from the day of the order. The photos are in MySQL. This is simple
 and good for a small shop. A big shop puts them into a file storage and a CDN. If somebody sends a much too big file
 without the website, for example with Swagger, the answer is `413`, but its text can be missing.
 

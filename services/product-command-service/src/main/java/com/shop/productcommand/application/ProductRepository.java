@@ -15,6 +15,8 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     List<Product> findByIdInAndStatus(List<Long> ids, ProductStatus status);
 
+    List<Product> findByIdInAndStatusNotAndPhotoIdIsNotNull(List<Long> ids, ProductStatus status);
+
     /** Null means: do not use this filter. */
     @Query("""
             select product from Product product

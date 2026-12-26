@@ -1,13 +1,13 @@
 import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
+import { ProductLine } from "../../shared/ProductLine.jsx";
 import { QuantityPicker } from "../../shared/QuantityPicker.jsx";
 import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { useStock } from "../catalogue/catalogueHooks.js";
 import { StockText } from "../catalogue/StockText.jsx";
 import { CheckoutForm } from "../orders/CheckoutForm.jsx";
-import { CartProduct } from "./CartProduct.jsx";
 import { useCart, useRemoveItem, useSetQuantity } from "./cartHooks.js";
 
 export function CartPage() {
@@ -45,7 +45,7 @@ function CartItems({ items }) {
       <ul className="cart-items">
         {items.map((item) => (
           <li key={item.productId}>
-            <CartProduct item={item}>
+            <ProductLine name={item.name} photoId={item.photoId}>
               <Link to={`/products/${item.productId}`}>{item.name}</Link>
               {item.canBeBought ? (
                 <StockText stock={stock} productId={item.productId} />
@@ -56,7 +56,7 @@ function CartItems({ items }) {
                 onClick={() => removeItem.mutate(item.productId)}>
                 Remove
               </button>
-            </CartProduct>
+            </ProductLine>
             <QuantityPicker name={item.name} quantity={item.quantity} disabled={isBusy || !item.canBeBought}
               onChange={(quantity) => setQuantity.mutate({ productId: item.productId, quantity })} />
             <strong>{formatPrice(item.price * item.quantity)}</strong>

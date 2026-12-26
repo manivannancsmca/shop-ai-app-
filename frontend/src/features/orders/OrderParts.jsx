@@ -1,20 +1,23 @@
 import { Link } from "react-router";
 import { formatDate, formatDateTime, formatPrice } from "../../shared/formatters.js";
+import { ProductLine } from "../../shared/ProductLine.jsx";
+import { usePhotoIds } from "../catalogue/catalogueHooks.js";
 import { StatusBadge } from "./StatusBadge.jsx";
 import { nextSteps, STATUS_TITLES } from "./statusTexts.js";
 
-/** One line for each order, with a link to its page. */
+/** One line for each order, with a link to its page and the picture of its first product. */
 export function OrderList({ orders }) {
+  const photoIds = usePhotoIds(orders.map((order) => order.items[0].productId));
   return (
     <ul className="order-list">
       {orders.map((order) => (
         <li key={order.id}>
-          <div>
+          <ProductLine name={order.items[0].name} photoId={photoIds.get(order.items[0].productId)}>
             <Link to={`/orders/${order.id}`}>Order {order.orderNumber}</Link>
             <p className="quiet">
               {formatDate(order.placedAt)}: {order.items.map((item) => item.name).join(", ")}
             </p>
-          </div>
+          </ProductLine>
           <StatusBadge status={order.status} />
           <strong>{formatPrice(order.total, order.currency)}</strong>
         </li>
@@ -46,16 +49,17 @@ export function Progress({ order }) {
 /** The items, the total and the address. */
 export function OrderItems({ order }) {
   const { fullName, street, city, pinCode } = order.address;
+  const photoIds = usePhotoIds(order.items.map((item) => item.productId));
   return (
     <div className="summary">
       <h2>Items</h2>
       {order.items.map((item) => (
-        <p key={item.productId} className="summary-line">
-          <span>
+        <div key={item.productId} className="summary-line order-item">
+          <ProductLine name={item.name} photoId={photoIds.get(item.productId)}>
             {item.name}, {item.quantity}
-          </span>
+          </ProductLine>
           <strong>{formatPrice(item.price * item.quantity, order.currency)}</strong>
-        </p>
+        </div>
       ))}
       {order.discount > 0 && (
         <p className="summary-line">
