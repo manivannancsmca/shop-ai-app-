@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
-import { formatDateTime, formatNumber, formatPrice } from "../../shared/formatters.js";
+import { formatDateTime, formatPrice } from "../../shared/formatters.js";
 import { StatusBadge } from "../orders/StatusBadge.jsx";
 import { STATUS_TITLES } from "../orders/statusTexts.js";
 import { useOrders } from "./adminHooks.js";
@@ -8,7 +8,7 @@ import { useListAddress } from "./listHooks.js";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
-import { useWaitingWork } from "./waitingWork.js";
+import { useWaitingTabs } from "./waitingTabs.jsx";
 
 const STUCK = "STUCK"; // not a status: the order waits too long for another service
 const TABS = [["", "All"], [STUCK, "Stuck"], ...Object.entries(STATUS_TITLES)];
@@ -20,12 +20,7 @@ export function AdminOrdersPage() {
   const isStuck = params.has("stuck");
   const { data, error, isPlaceholderData } = useOrders({ text, status, isStuck, page, size });
 
-  // The bell has already loaded how many orders wait, so this is no extra call
-  const waiting = new Map(useWaitingWork().map(({ link, total }) => [link, total]));
-  const tabs = TABS.map(([tab, title]) => {
-    const total = waiting.get(tab === STUCK ? "/admin/orders?stuck=true" : `/admin/orders?status=${tab}`);
-    return [tab, total > 0 ? <TabTitle title={title} total={total} /> : title];
-  });
+  const tabs = useWaitingTabs(TABS, (tab) => `/admin/orders?${tab === STUCK ? "stuck=true" : `status=${tab}`}`);
 
   function chooseTab(tab) {
     // The stuck orders have no search: there should be only a few
@@ -75,14 +70,6 @@ export function AdminOrdersPage() {
   );
 }
 
-function TabTitle({ title, total }) {
-  return (
-    <>
-      {title} <span className="menu-count">{formatNumber(total)}</span>
-    </>
-  );
-}
-
 function OrderRows({ orders, isOld }) {
   return (
     // tabIndex: the keyboard can scroll the list
@@ -100,18 +87,17 @@ function OrderRows({ orders, isOld }) {
         </thead>
         <tbody>
           {orders.map((order) => (
-            <tr key={order.id}>
+            // The link covers the row, so only a title on the row can show the texts that are cut
+            <tr key={order.id} title={`${order.address.fullName}, ${order.address.city}\n${listProducts(order.items)}`}>
               <td>
                 <Link to={`/admin/orders/${order.id}`}>{order.orderNumber}</Link>
               </td>
-              <td title={`${order.address.fullName}, ${order.address.city}`}>
+              <td>
                 {order.address.fullName}
                 <p className="quiet">{order.address.city}</p>
               </td>
               <td>
-                <p className="products" title={order.items.map((item) => item.name).join(", ")}>
-                  {order.items.map((item) => item.name).join(", ")}
-                </p>
+                <p className="products">{listProducts(order.items)}</p>
                 <p className="quiet">{countPieces(order.items)}</p>
               </td>
               <td>{formatDateTime(order.placedAt)}</td>
@@ -125,6 +111,10 @@ function OrderRows({ orders, isOld }) {
       </table>
     </div>
   );
+}
+
+function listProducts(items) {
+  return items.map((item) => item.name).join(", ");
 }
 
 function countPieces(items) {

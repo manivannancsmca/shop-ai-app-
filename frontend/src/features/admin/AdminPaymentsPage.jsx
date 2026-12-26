@@ -8,12 +8,15 @@ import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
 import { isRefundOpen, PAYMENT_TITLES, PAYMENT_TONES } from "./paymentTexts.js";
+import { useWaitingTabs } from "./waitingTabs.jsx";
 
 const TABS = [["", "All"], ...Object.entries(PAYMENT_TITLES)];
 
+/** On a big screen the page is as high as the window, and only the rows of the table scroll. */
 export function AdminPaymentsPage() {
   const { params, text, status, page, size, change, clear } = useListAddress();
   const customerId = params.get("customerId");
+  const tabs = useWaitingTabs(TABS, (tab) => `/admin/payments?status=${tab}`);
   const filter = new URLSearchParams({ q: text, page, size });
   if (status) filter.set("status", status);
   if (customerId) filter.set("customerId", customerId);
@@ -23,10 +26,18 @@ export function AdminPaymentsPage() {
   );
 
   return (
-    <>
+    <div className="list-page">
       <title>Payments | Kadai admin</title>
-      <h1>Payments</h1>
-      <p className="quiet">To send money back, cancel the order or receive the return. The refund then starts by itself.</p>
+      <div className="ai-head">
+        <div>
+          <h1>Payments</h1>
+          <p className="quiet ai-note">
+            To send money back, cancel the order or receive the return. The refund then starts by itself.
+          </p>
+        </div>
+        <ListSearch name="Payments" placeholder="Order number or payment reference" text={text}
+          onSearch={(q) => change({ q }, { replace: true })} />
+      </div>
       {customerId && (
         <p>
           Only of <Link to={`/admin/customers/${customerId}`}>one customer</Link>.{" "}
@@ -34,16 +45,16 @@ export function AdminPaymentsPage() {
         </p>
       )}
       <section className="card list-box">
-        <div className="list-tools">
-          <ListSearch name="Payments" placeholder="Order number or payment reference" text={text}
-            onSearch={(q) => change({ q }, { replace: true })} />
-          <ListTabs tabs={TABS} chosen={status} onChoose={(tab) => change({ status: tab })} />
+        <div className="list-tools only-tabs">
+          <ListTabs tabs={tabs} chosen={status} onChoose={(tab) => change({ status: tab })} />
         </div>
         <ErrorMessage error={error} />
         <p className="visually-hidden" role="status">
           {data && !isPlaceholderData && `${data.total} payments found`}
         </p>
-        {data?.payments.length > 0 && <PaymentRows payments={data.payments} isOld={isPlaceholderData} />}
+        {data?.payments.length > 0 && (
+          <PaymentRows key={params.toString()} payments={data.payments} isOld={isPlaceholderData} />
+        )}
         {data?.payments.length === 0 && !isPlaceholderData && (
           <div className="list-message">
             <p>{text ? `We found no payments for "${text}".` : "There are no payments here."}</p>
@@ -59,13 +70,14 @@ export function AdminPaymentsPage() {
             onSize={(rows) => change({ size: rows })} />
         )}
       </section>
-    </>
+    </div>
   );
 }
 
 function PaymentRows({ payments, isOld }) {
   return (
-    <div className="table-box row-list payment-list" aria-busy={isOld}>
+    // tabIndex: the keyboard can scroll the list
+    <div className="table-box row-list payment-list" tabIndex={0} role="group" aria-label="Payments" aria-busy={isOld}>
       <table>
         <thead>
           <tr>
@@ -79,7 +91,8 @@ function PaymentRows({ payments, isOld }) {
         </thead>
         <tbody>
           {payments.map((payment) => (
-            <tr key={payment.id}>
+            // The link covers the row, so only a title on the row can show a reference that is cut
+            <tr key={payment.id} title={payment.reference}>
               <td>
                 <Link to={`/admin/orders/${payment.orderId}`}>KD-{payment.orderId}</Link>
                 <p className="quiet">{payment.reference}</p>

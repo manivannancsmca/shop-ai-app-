@@ -103,6 +103,7 @@
   /* A list page: the search is next to the title, and the rows are low */
   & .list-page .ai-head .list-search { flex: 1; max-width: 36rem; height: 2.75rem; margin: 0 0 0 auto; background: var(--surface); }
   & .list-page .list-tools { padding: var(--space-2) var(--space-4) 0; }
+  & .list-page .list-tabs button { padding-inline: var(--space-2); }
   & .list-page .list-foot { padding: var(--space-2) var(--space-4); }
   & .list-page th { padding-block: var(--space-2); }
   & .list-page td { padding-block: 0.6rem; font-size: var(--text-sm); }
@@ -429,16 +430,17 @@
   }
 }
 
-/* Each order in one line. A phone shows cards, see below */
+/* Each order or payment in one line. A phone shows cards, see below */
 @media (width > 48rem) {
-  .admin .order-list {
-    & td p { display: inline; }
+  .admin :is(.order-list, .payment-list) {
     & table { min-width: 62rem; }
     & td { white-space: nowrap; }
-    & td:nth-child(2) { width: 40%; max-width: 0; overflow: hidden; text-overflow: ellipsis; } /* it gets the free space */
-    & .products { display: inline-block; max-width: 11rem; vertical-align: bottom; }
+    & td p { display: inline; }
     & td p.quiet { margin-left: var(--space-1); }
+    /* This column gets the free space, and cuts long texts */
+    &.order-list td:nth-child(2), &.payment-list td:first-child { width: 40%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
   }
+  .admin .order-list .products { display: inline-block; max-width: 11rem; vertical-align: bottom; }
 }
 @media (width > 90rem) {
   .admin .order-list .products { max-width: 22rem; }
