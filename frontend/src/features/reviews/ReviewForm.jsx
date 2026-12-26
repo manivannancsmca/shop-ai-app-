@@ -37,7 +37,11 @@ export function ReviewForm({ productId }) {
     <form key={formNumber} className="review-form" onSubmit={save}>
       <h3>{ownReview.rating ? "Your review" : "Write a review"}</h3>
       {ownReview.status === "HIDDEN" && (
-        <p className="notice">The shop has hidden your review. Other customers cannot see it.</p>
+        <p className="notice">
+          {ownReview.rating
+            ? "The shop has hidden your review. Other customers cannot see it."
+            : "The shop had hidden your last review. Other customers see a new one only after the shop has checked it."}
+        </p>
       )}
       <Field as="select" label="Stars" name="rating" defaultValue={ownReview.rating ?? ""} error={fieldErrors.rating}>
         <option value="">Please choose</option>
@@ -53,7 +57,7 @@ export function ReviewForm({ productId }) {
       <ErrorMessage error={saveReview.error ?? deleteReview.error} />
       <div className="detail-buttons">
         <Button disabled={saveReview.isPending}>{ownReview.rating ? "Save changes" : "Send review"}</Button>
-        {ownReview.status === "VISIBLE" && (
+        {ownReview.rating && (
           <DeleteButton disabled={deleteReview.isPending} onClick={askAndDelete}>
             Delete my review
           </DeleteButton>

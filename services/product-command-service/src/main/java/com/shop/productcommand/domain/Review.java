@@ -68,11 +68,26 @@ public class Review {
         this.updatedAt = Instant.now();
     }
 
+    /** The row stays, so we still know that this customer has a hidden review. A new text stays hidden too. */
+    public void deleteText() {
+        this.text = "";
+        this.searchText = new byte[0];
+        this.updatedAt = Instant.now();
+    }
+
+    /** False if the customer deleted a hidden review. */
+    public boolean hasText() {
+        return !text.isEmpty();
+    }
+
     public void hide() {
         this.status = ReviewStatus.HIDDEN;
     }
 
     public void show() {
+        if (!hasText()) {
+            throw new BusinessRuleException("REVIEW_DELETED", "The customer deleted this review, so there is nothing to show.");
+        }
         this.status = ReviewStatus.VISIBLE;
     }
 

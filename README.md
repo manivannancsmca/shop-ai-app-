@@ -1812,7 +1812,7 @@ The product page has the link **Delete my review** below the form. The review di
 reviews in each request.
 
 - **Only the own review.** The address is `DELETE /api/reviews/mine?productId=1`. It has no review id, and the customer id comes from the token. So nobody can delete the review of another person.
-- **A hidden review stays.** If the shop has hidden a review, the customer could delete it and send the same text again. Then everybody would see it. So this is not possible (`REVIEW_HIDDEN`).
+- **A hidden review** needs one more rule, see phase 58.
 - **No event.** The reviews are only in `product-command-service`. Ask Kadai asks it for the reviews each time, so there is no copy that we must delete.
 - **After the deletion** the customer can write a new review, because `verified_purchases` still knows that the product arrived.
 
@@ -2072,6 +2072,24 @@ You make backups only by hand? Then write a longer time for `backup-too-old` in 
 
 **Read the code in this order.** `BackupCheck` and `BackupCheckTest`, then `AlertJob`, in `notification-service`.
 
+## Phase 58: a customer deletes a hidden review
+
+Until now, a customer could not delete a review that the shop had hidden. There was a reason: they could send the same text again, and
+everybody would see it. But it is their text, and it can have personal data. So now they can delete it, and we remember only that it was hidden.
+
+| Review | The customer clicks "Delete my review" | The next review of this customer for the product |
+|---|---|---|
+| visible | the row is deleted | visible at once |
+| hidden | the text is deleted, the row stays hidden | hidden, until an admin clicks **Show** |
+
+- **No new column.** An empty text says that the customer deleted the review. A normal review always has a text.
+- **The search forgets the words too.** `ReviewFinder.updateReview` with an empty text removes them from the word index.
+- **An admin cannot show an empty review** (`REVIEW_DELETED`).
+- The stars stay in the row, but nobody except the admin sees them, and they do not count in the average.
+
+**Read the code in this order.** `Review.deleteText` and `ReviewService.deleteOwnReview` in `product-command-service`, then `ReviewForm.jsx` and
+`ReviewDetails.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2186,6 +2204,7 @@ Reviews:
 - Only a customer who received the product can review it, with 1 to 5 stars and a text of at most 2000 characters.
 - One review for each customer and product. The customer can change it.
 - Only an admin can hide a review or show it again. A hidden review does not count in the average.
+- A customer can delete their review. If it was hidden, a new one stays hidden until an admin shows it.
 
 Orders and stock:
 
@@ -2745,6 +2764,7 @@ You need a customer with a paid order, see "Try it: the website".
    The customer who wrote it sees a note.
 6. Change the review as the customer. It stays hidden, until the admin clicks **Show**.
 7. After that, click **Delete my review** as the customer. The review is gone, the stars change, and the form is empty again.
+8. Write a new one, hide it as the admin, and delete it as the customer. The next review is hidden until the admin clicks **Show**.
 
 To see the plain JSON: http://localhost:8088/api/reviews?productId=1. In Swagger, the reviews are in `products-admin`.
 
@@ -2961,7 +2981,7 @@ English. We cannot find names in a text, so a name can stay there until the text
 Help documents are only text: no PDF files and no pictures. Nobody checks them for secret or personal data, so read them
 before you publish. The search works for English. The search in a knowledge graph is not built yet.
 
-Reviews show the text "Verified buyer" and no name. They have no photos, and a customer cannot delete a review that the shop has hidden. The search
+Reviews show the text "Verified buyer" and no name. They have no photos. The search
 cannot sort by stars. Ask Kadai reads only the 10 newest reviews of a product, and its filter knows only English.
 
 The saga history starts with phase 24, so older orders have no events there. It shows only the events between the services, not the emails and

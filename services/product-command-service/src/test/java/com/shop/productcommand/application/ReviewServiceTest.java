@@ -5,6 +5,7 @@ import com.shop.events.OrderEventItem;
 import com.shop.productcommand.domain.BusinessRuleException;
 import com.shop.productcommand.domain.Product;
 import com.shop.productcommand.domain.Review;
+import com.shop.productcommand.domain.ReviewStatus;
 import com.shop.productcommand.domain.VerifiedPurchase;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -81,18 +82,23 @@ class ReviewServiceTest {
         assertThrows(NotFoundException.class, () -> reviewService.deleteOwnReview("customer-2", 1L));
     }
 
-    /** Otherwise the customer could delete it and write the same text again. */
+    /** Otherwise the customer could write the same text again, and everybody would see it. */
     @Test
-    void aHiddenReviewCannotBeDeleted() {
+    void aHiddenReviewLosesItsTextButStaysHidden() {
         Review review = new Review(PRODUCT, "customer-1", 1, "Bad words");
         review.hide();
         when(reviewRepository.findByProductIdAndCustomerId(1L, "customer-1")).thenReturn(Optional.of(review));
 
-        BusinessRuleException error = assertThrows(BusinessRuleException.class,
-                () -> reviewService.deleteOwnReview("customer-1", 1L));
+        when(purchaseRepository.existsByCustomerIdAndProductId("customer-1", 1L)).thenReturn(true);
 
-        assertEquals("REVIEW_HIDDEN", error.getCode());
+        reviewService.deleteOwnReview("customer-1", 1L);
+
+        assertEquals("", review.getText());
         verify(reviewRepository, never()).delete(any(Review.class));
+        assertThrows(NotFoundException.class, () -> reviewService.deleteOwnReview("customer-1", 1L)); // it is gone
+
+        reviewService.saveReview("customer-1", 1L, 1, "Bad words");
+        assertEquals(ReviewStatus.HIDDEN, review.getStatus());
     }
 
     @Test

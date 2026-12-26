@@ -82,17 +82,21 @@ public class ReviewService {
         return review;
     }
 
-    /** After this the customer can write a new one. That is why a hidden review stays: a copy of it would be visible. */
+    /**
+     * After this the customer can write a new one. From a hidden review we delete only the text and keep the row.
+     * Without the row, the customer could send the same text again, and everybody would see it.
+     */
     @Transactional
     public void deleteOwnReview(String customerId, Long productId) {
         Review review = findOwnReview(customerId, productId)
+                .filter(Review::hasText)
                 .orElseThrow(() -> new NotFoundException("You have no review for product " + productId + "."));
-        if (review.getStatus() == ReviewStatus.HIDDEN) {
-            throw new BusinessRuleException("REVIEW_HIDDEN",
-                    "The shop has hidden this review, so you cannot delete it. Other customers cannot see it.");
-        }
         reviewFinder.updateReview(review.getId(), new byte[0]); // no text, so its words leave the search too
-        reviewRepository.delete(review);
+        if (review.getStatus() == ReviewStatus.HIDDEN) {
+            review.deleteText();
+        } else {
+            reviewRepository.delete(review);
+        }
     }
 
     public Optional<Review> findOwnReview(String customerId, Long productId) {

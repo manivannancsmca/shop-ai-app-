@@ -81,7 +81,7 @@ function ReviewRows({ reviews, isOld, onChoose }) {
               <td>
                 <Stars rating={review.rating} />
               </td>
-              <td>{review.text}</td>
+              <td>{review.text || "The customer deleted the text."}</td>
               <td>{formatDateTime(review.updatedAt)}</td>
               <td>
                 <ReviewStatus status={review.status} />

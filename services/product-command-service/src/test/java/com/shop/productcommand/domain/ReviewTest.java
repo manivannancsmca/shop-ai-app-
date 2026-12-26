@@ -30,4 +30,17 @@ class ReviewTest {
         assertEquals("Other bad words", review.getText());
         assertEquals(ReviewStatus.HIDDEN, review.getStatus());
     }
+
+    @Test
+    void aDeletedTextCannotBeShown() {
+        Review review = new Review(PRODUCT, "customer-1", 1, "Bad words");
+        review.hide();
+        review.deleteText();
+
+        assertThrows(BusinessRuleException.class, review::show);
+
+        review.change(4, "Good milk");
+        review.show();
+        assertEquals(ReviewStatus.VISIBLE, review.getStatus());
+    }
 }

@@ -50,7 +50,8 @@ export function useDeleteReview(productId) {
   return useMutation({
     mutationFn: () => request("DELETE", `/api/reviews/mine?productId=${productId}`),
     onSuccess: () => {
-      queryClient.setQueryData(["own-review", productId], { canReview: true }); // the customer can write a new one
+      // The customer can write a new one. If the shop had hidden the old one, the new one is hidden too
+      queryClient.setQueryData(["own-review", productId], (old) => ({ canReview: true, status: old?.status === "HIDDEN" ? "HIDDEN" : null }));
       queryClient.invalidateQueries({ queryKey: ["reviews", productId] });
       queryClient.invalidateQueries({ queryKey: ["ratings"] });
     },
