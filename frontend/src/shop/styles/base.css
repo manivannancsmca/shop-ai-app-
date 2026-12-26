@@ -28,10 +28,14 @@
   /* The second button next to a green one, and the button for a careful step: a soft colour without a line.
      With the mouse on it, the colour gets strong. The line is there but invisible, so the size stays the same */
   & .button-white { border-color: transparent; background: var(--primary-light); color: var(--primary-dark); }
-  & .button-white:hover:not(:disabled) { border-color: transparent; background: var(--primary); color: var(--text-on-dark); }
-  & :is(.summary, .notice) .button-white:not(:hover) { background: var(--surface); } /* behind it is a colour already */
+  & :is(.summary, .notice) .button-white { background: var(--surface); } /* behind it is a colour already */
   & .button-red { border-color: transparent; background: var(--error-light); color: var(--error); }
-  & .button-red:hover:not(:disabled) { border-color: transparent; background: var(--error); color: var(--text-on-dark); }
+  /* Only with a real mouse: a phone keeps the "hover" of the last tap, so the button would stay strong */
+  @media (hover: hover) {
+    & .button-white:hover:not(:disabled) { border-color: transparent; background: var(--primary); color: var(--text-on-dark); }
+    & .button-red:hover:not(:disabled) { border-color: transparent; background: var(--error); color: var(--text-on-dark); }
+    & :is(.summary, .notice) .button-white:hover:not(:disabled) { background: var(--primary); }
+  }
   & .button-small { min-height: 2.5rem; padding: var(--space-1) var(--space-3); font-size: var(--text-sm); }
   & .link-button { min-height: 1.75rem; }
   /* Only for the last step that cannot be undone */
