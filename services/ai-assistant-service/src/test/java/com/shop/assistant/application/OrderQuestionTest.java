@@ -15,6 +15,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OrderQuestionTest {
 
+    @Test
+    void knowsAQuestionAboutTheStatus() {
+        assertTrue(OrderQuestion.find("Where is my order?", List.of()).asksWhere());
+        assertTrue(OrderQuestion.find("Where's my parcel?", List.of()).asksWhere());
+        assertFalse(OrderQuestion.find("Is my parcel insured?", List.of()).asksWhere());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"Where is my order?", "Where's the parcel?", "Show my last orders", "What is my tracking number?",
             "How much did I pay for KD-10016?",

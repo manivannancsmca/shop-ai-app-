@@ -136,6 +136,10 @@ public class AssistantService {
         usageService.record(customer.id(), "ORDERS", result);
 
         String text = result.text();
+        if (answerChecker.isNoAnswer(text) && question.asksWhere()) {
+            // In our tests the model did not know where a cancelled order is. Our status says it
+            return Answer.withOrders(OrderTexts.writeStatus(order), List.of(order));
+        }
         if (answerChecker.isNoAnswer(text) && question.orderNumber() == null) {
             return null; // perhaps our rules help, for example for "Is my parcel insured?"
         }

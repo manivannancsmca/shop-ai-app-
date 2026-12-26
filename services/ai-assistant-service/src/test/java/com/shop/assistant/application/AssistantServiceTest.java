@@ -260,6 +260,19 @@ class AssistantServiceTest {
     }
 
     @Test
+    void whereIsMyCancelledOrder() {
+        Order cancelled = order(13L, "REFUND_PENDING",
+                "The order is cancelled. The money is on the way back to the customer.");
+        when(shop.getMyOrders("token-1", null)).thenReturn(List.of(cancelled, OLD_ORDER));
+        modelAnswersFromOrders("I do not know that.");
+
+        Answer answer = ask("Where is my order?");
+
+        assertEquals("Your order KD-13: The order is cancelled. The money is on the way back to you.", answer.text());
+        assertEquals(List.of(cancelled), answer.orders());
+    }
+
+    @Test
     void aListOfOrdersNeedsNoModel() {
         when(shop.getMyOrders("token-1", null)).thenReturn(List.of(NEW_ORDER, OLD_ORDER));
 

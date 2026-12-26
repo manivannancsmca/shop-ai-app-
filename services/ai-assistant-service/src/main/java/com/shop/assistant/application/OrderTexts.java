@@ -37,6 +37,12 @@ public final class OrderTexts {
         return text;
     }
 
+    /** A short answer without the model: "Your order KD-1: The order is cancelled. Nothing will be sent." */
+    public static String writeStatus(Order order) {
+        String status = order.statusMeaning().replace("the customer", "you");
+        return "Your order " + order.orderNumber() + ": " + status;
+    }
+
     private static String writePrice(Order order) {
         String price = order.total().stripTrailingZeros().toPlainString() + " rupees.";
         return switch (order.status()) {

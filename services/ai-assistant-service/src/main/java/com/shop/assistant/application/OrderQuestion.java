@@ -37,11 +37,18 @@ public record OrderQuestion(String question, String earlierQuestion, String orde
     private static final Pattern ASKS_MORE = Pattern.compile(
             "\\b(it|they|them|that|this one)\\b|^and\\b", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern WHERE = Pattern.compile("\\bwhere( is| are|'s|’s)\\b", Pattern.CASE_INSENSITIVE);
+
     private static final int SHORT_QUESTION = 8; // words
 
     /** The customer wants to see the orders, and asks nothing about them. */
     public boolean asksForList() {
         return LIST.matcher(question.strip()).matches();
+    }
+
+    /** "Where is my order?" The status of the order always answers this. */
+    public boolean asksWhere() {
+        return WHERE.matcher(question).find();
     }
 
     /** Returns null if the question is not about orders. */
