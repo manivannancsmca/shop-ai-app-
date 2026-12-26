@@ -1161,17 +1161,25 @@ The other admin lists have a search too:
 | Questions of customers | question number (`S-12`) or words | under 100 ms | 33 ms |
 | Coupons | coupon code | 175 ms | 134 ms |
 | Flagged answers | question or answer | under 100 ms | 39 ms |
-| Reviews | product, SKU or review | under 100 ms | 4.9 seconds |
-| Answers to check | question or answer | under 100 ms | 3.0 seconds |
-| Actions of the AI | customer ID or trace ID | under 100 ms | 1.6 seconds |
-| Blocked texts | question or answer | under 100 ms | 1.1 seconds |
+| Reviews | product, SKU or review | under 100 ms | 59 ms |
+| Answers to check | question or answer | under 100 ms | 32 ms |
+| Actions of the AI | customer ID or trace ID | under 100 ms | 20 ms |
+| Blocked texts | question or answer | under 100 ms | 60 ms |
 
-We measured with 10,000 rows. The last four are too slow for 100 searches per second. For a few admins, they are fast enough.
+We measured with 10,000 rows. The last four needed 1 to 5 seconds at first. Three things made them fast:
+
+- **A prepared text.** The column `search_text` has small letters without accents (`SearchText`), and MySQL compares only its bytes.
+  Comparing "Crème" with "creme" in every row needs much more time.
+- **Count first.** If nothing is found, the search stops. For many results, it reads from the newest row back. For few results, it
+  finds all of them first and then sorts them.
+- **No join for the reviews.** Every review has a copy of the name and SKU of its product. A new product name changes the copies too.
+
+MySQL still reads every row, so with 100,000 rows the search is about 10 times slower.
 
 - **Why is the search for questions a POST request?** The text can be private. In a GET request, it would be in the log files.
 
 **Read the code in this order.** `ProductFilter`, `CustomerFilter`, `StockFilter`, `ReturnFilter`, `AdminPaymentService`,
-`AdminFilter`, `SafetyFilter`, `ReviewFilter`. On the website: `listHooks.js`, `ListSearch.jsx`, `ListBox.jsx`.
+`AdminFilter`, `SafetyFilter`, `SearchText`, `MySqlSafetyFinder`, `MySqlReviewFinder`. On the website: `listHooks.js`, `ListSearch.jsx`, `ListBox.jsx`.
 
 ## Phase 26: alerts for the admin
 

@@ -25,6 +25,9 @@ public class ToolCall {
     private long durationMs;
     private String traceId;
 
+    /** The words for the search of the admin, see SearchText. */
+    private byte[] searchText;
+
     protected ToolCall() {
         // JPA needs an empty constructor
     }
@@ -40,6 +43,7 @@ public class ToolCall {
         this.argumentHash = event.getArgumentHash();
         this.durationMs = event.getDurationMs();
         this.traceId = event.getTraceId();
+        this.searchText = SearchText.of(tool, customerId, traceId);
     }
 
     public String getEventId() {

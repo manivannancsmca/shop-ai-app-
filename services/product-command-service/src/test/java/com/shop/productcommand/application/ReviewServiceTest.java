@@ -3,6 +3,7 @@ package com.shop.productcommand.application;
 import com.shop.events.OrderEvent;
 import com.shop.events.OrderEventItem;
 import com.shop.productcommand.domain.BusinessRuleException;
+import com.shop.productcommand.domain.Product;
 import com.shop.productcommand.domain.Review;
 import com.shop.productcommand.domain.VerifiedPurchase;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,10 +26,14 @@ import static org.mockito.Mockito.when;
 
 class ReviewServiceTest {
 
+    private static final Product PRODUCT =
+            new Product("GRO-1", "Milk", "", "Amul", null, BigDecimal.TEN, Map.of());
+
     private final ReviewRepository reviewRepository = mock(ReviewRepository.class);
     private final VerifiedPurchaseRepository purchaseRepository = mock(VerifiedPurchaseRepository.class);
     private final ReviewService reviewService =
-            new ReviewService(reviewRepository, purchaseRepository, mock(ProductRepository.class));
+            new ReviewService(reviewRepository, purchaseRepository, mock(ProductRepository.class),
+                    mock(ReviewFinder.class));
 
     @Test
     void deliveredOrderIsRememberedOnlyOncePerProduct() {
@@ -53,7 +59,7 @@ class ReviewServiceTest {
 
     @Test
     void secondReviewChangesTheFirstOne() {
-        Review first = new Review(null, "customer-1", 5, "Great");
+        Review first = new Review(PRODUCT, "customer-1", 5, "Great");
         when(purchaseRepository.existsByCustomerIdAndProductId("customer-1", 1L)).thenReturn(true);
         when(reviewRepository.findByProductIdAndCustomerId(1L, "customer-1")).thenReturn(Optional.of(first));
 
@@ -66,7 +72,7 @@ class ReviewServiceTest {
 
     @Test
     void adminCannotChangeAnOldVersion() {
-        Review review = new Review(null, "customer-1", 1, "Text");
+        Review review = new Review(PRODUCT, "customer-1", 1, "Text");
         ReflectionTestUtils.setField(review, "version", 3L); // normally the database sets this
         when(reviewRepository.findById(9L)).thenReturn(Optional.of(review));
 

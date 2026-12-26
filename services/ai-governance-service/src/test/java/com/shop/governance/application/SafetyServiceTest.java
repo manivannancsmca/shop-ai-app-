@@ -22,7 +22,7 @@ class SafetyServiceTest {
 
     private final GuardrailBlockRepository blocks = mock(GuardrailBlockRepository.class);
     private final AnswerRatingRepository ratings = mock(AnswerRatingRepository.class);
-    private final SafetyService service = new SafetyService(blocks, ratings);
+    private final SafetyService service = new SafetyService(blocks, ratings, mock(SafetyFinder.class));
 
     @Test
     void onlyABadAnswerWaitsForTheAdmin() {
@@ -52,7 +52,7 @@ class SafetyServiceTest {
 
     private AnswerRating save(AnswerRatedEvent event) {
         AnswerRatingRepository repository = mock(AnswerRatingRepository.class);
-        new SafetyService(blocks, repository).save(event);
+        new SafetyService(blocks, repository, mock(SafetyFinder.class)).save(event);
         ArgumentCaptor<AnswerRating> saved = ArgumentCaptor.forClass(AnswerRating.class);
         verify(repository).save(saved.capture());
         return saved.getValue();

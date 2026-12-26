@@ -14,7 +14,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** Product reviews. Only a customer who received the product can write one. */
 @Service
@@ -25,13 +28,16 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final VerifiedPurchaseRepository verifiedPurchaseRepository;
     private final ProductRepository productRepository;
+    private final ReviewFinder reviewFinder;
 
     public ReviewService(ReviewRepository reviewRepository,
                          VerifiedPurchaseRepository verifiedPurchaseRepository,
-                         ProductRepository productRepository) {
+                         ProductRepository productRepository,
+                         ReviewFinder reviewFinder) {
         this.reviewRepository = reviewRepository;
         this.verifiedPurchaseRepository = verifiedPurchaseRepository;
         this.productRepository = productRepository;
+        this.reviewFinder = reviewFinder;
     }
 
     /**
@@ -85,9 +91,14 @@ public class ReviewService {
         return reviewRepository.findRatings(productIds, ReviewStatus.VISIBLE);
     }
 
-    /** For the admin, see ReviewFilter. A null status means all reviews. */
+    /** For the admin, see ReviewFinder. A null status means all reviews. */
+    @Transactional(readOnly = true)
     public Page<Review> listReviews(String text, ReviewStatus status, int page, int size) {
-        return reviewRepository.findAll(ReviewFilter.of(text, status), PageRequest.of(page, size, NEWEST_FIRST));
+        Page<Long> ids = reviewFinder.find(text, status, PageRequest.of(page, size));
+        // The database gives them in any order, so we put them in the order of the ids
+        Map<Long, Review> reviews = reviewRepository.findAllById(ids.getContent()).stream()
+                .collect(Collectors.toMap(Review::getId, Function.identity()));
+        return ids.map(reviews::get);
     }
 
     @Transactional

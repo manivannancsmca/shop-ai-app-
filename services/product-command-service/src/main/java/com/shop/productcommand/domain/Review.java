@@ -40,12 +40,17 @@ public class Review {
     @Version
     private Long version;
 
+    /** The words for the search of the admin, see SearchText. */
+    private byte[] searchText;
+    private byte[] productText;
+
     protected Review() {
         // JPA needs an empty constructor
     }
 
     public Review(Product product, String customerId, int rating, String text) {
         this.product = product;
+        this.productText = product.toSearchText();
         this.customerId = customerId;
         this.status = ReviewStatus.VISIBLE;
         this.createdAt = Instant.now();
@@ -59,6 +64,7 @@ public class Review {
         }
         this.rating = rating;
         this.text = text;
+        this.searchText = SearchText.of(text);
         this.updatedAt = Instant.now();
     }
 

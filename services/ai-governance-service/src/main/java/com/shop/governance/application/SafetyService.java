@@ -13,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** What the checks of the assistant stopped, and which answers the customers did not like. */
 @Service
@@ -22,10 +25,13 @@ public class SafetyService {
 
     private final GuardrailBlockRepository blockRepository;
     private final AnswerRatingRepository ratingRepository;
+    private final SafetyFinder safetyFinder;
 
-    public SafetyService(GuardrailBlockRepository blockRepository, AnswerRatingRepository ratingRepository) {
+    public SafetyService(GuardrailBlockRepository blockRepository, AnswerRatingRepository ratingRepository,
+                         SafetyFinder safetyFinder) {
         this.blockRepository = blockRepository;
         this.ratingRepository = ratingRepository;
+        this.safetyFinder = safetyFinder;
     }
 
     @Transactional
@@ -53,8 +59,14 @@ public class SafetyService {
 
     @Transactional(readOnly = true)
     public Page<GuardrailBlock> listBlocks(String text, String guardrail, int page, int size) {
-        return blockRepository.findAll(SafetyFilter.blocks(text, guardrail),
-                PageRequest.of(page, size, NEWEST_FIRST));
+        return load(safetyFinder.findBlocks(text, guardrail, PageRequest.of(page, size)));
+    }
+
+    /** The database gives them in any order, so we put them in the order of the ids. */
+    private Page<GuardrailBlock> load(Page<String> ids) {
+        Map<String, GuardrailBlock> blocks = blockRepository.findAllById(ids.getContent()).stream()
+                .collect(Collectors.toMap(GuardrailBlock::getEventId, Function.identity()));
+        return ids.map(blocks::get);
     }
 
     /** Only the answers that were not helpful. */

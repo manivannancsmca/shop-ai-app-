@@ -20,6 +20,9 @@ public class PickedAnswer {
     private String answer;
     private Boolean good; // null until an admin decides
 
+    /** The words for the search of the admin, see SearchText. */
+    private byte[] searchText;
+
     protected PickedAnswer() {
         // JPA needs an empty constructor
     }
@@ -29,6 +32,7 @@ public class PickedAnswer {
         this.occurredAt = event.getOccurredAt();
         this.question = event.getQuestion();
         this.answer = event.getAnswer();
+        this.searchText = SearchText.of(question, answer);
     }
 
     /** An admin can change the decision, for example after a wrong click. */

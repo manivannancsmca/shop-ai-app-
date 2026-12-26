@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
 class PickedAnswerServiceTest {
 
     private final PickedAnswerRepository answers = mock(PickedAnswerRepository.class);
-    private final PickedAnswerService service = new PickedAnswerService(answers);
+    private final PickedAnswerService service = new PickedAnswerService(answers, mock(SafetyFinder.class));
 
     private final AnswerPickedEvent event = AnswerPickedEvent.newBuilder().setEventId("answer-1")
             .setEventType("AnswerPicked").setOccurredAt(Instant.now()).setQuestion("Do you have milk?")

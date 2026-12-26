@@ -96,6 +96,11 @@ public class Product {
         this.price = newPrice;
     }
 
+    /** Every review has a copy of this, so the search in the reviews does not read the products. */
+    public byte[] toSearchText() {
+        return SearchText.of(name, sku);
+    }
+
     /** Null removes the photo. */
     public void changePhoto(String photoId) {
         checkNotRetired();

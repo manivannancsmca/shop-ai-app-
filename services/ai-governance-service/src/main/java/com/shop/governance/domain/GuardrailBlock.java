@@ -20,6 +20,9 @@ public class GuardrailBlock {
     private String question;
     private String blockedAnswer;
 
+    /** The words for the search of the admin, see SearchText. */
+    private byte[] searchText;
+
     protected GuardrailBlock() {
         // JPA needs an empty constructor
     }
@@ -30,6 +33,7 @@ public class GuardrailBlock {
         this.guardrail = event.getGuardrail();
         this.question = event.getQuestion();
         this.blockedAnswer = event.getBlockedAnswer();
+        this.searchText = SearchText.of(question, blockedAnswer);
     }
 
     public String getEventId() {

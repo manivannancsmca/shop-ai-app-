@@ -27,17 +27,20 @@ public class ProductCommandService {
     private final ProductEventService productEventService;
     private final ProductPhotoRepository photoRepository;
     private final PhotoCleaner photoCleaner;
+    private final ReviewRepository reviewRepository;
 
     public ProductCommandService(ProductRepository productRepository,
                                  CategoryRepository categoryRepository,
                                  ProductEventService productEventService,
                                  ProductPhotoRepository photoRepository,
-                                 PhotoCleaner photoCleaner) {
+                                 PhotoCleaner photoCleaner,
+                                 ReviewRepository reviewRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
         this.productEventService = productEventService;
         this.photoRepository = photoRepository;
         this.photoCleaner = photoCleaner;
+        this.reviewRepository = reviewRepository;
     }
 
     /** Saves a draft. No event, because customers must not see drafts. */
@@ -57,7 +60,9 @@ public class ProductCommandService {
                                  Long categoryId, Map<String, String> attributes) {
         Product product = findProductForChange(id, version);
         product.changeDetails(name, description, brand, findCategory(categoryId), attributes);
-        return saveAndTellOthers(product, "ProductUpdated");
+        Product saved = saveAndTellOthers(product, "ProductUpdated");
+        reviewRepository.changeProductText(id, saved.toSearchText()); // so the admin finds the reviews by the new name
+        return saved;
     }
 
     @Transactional

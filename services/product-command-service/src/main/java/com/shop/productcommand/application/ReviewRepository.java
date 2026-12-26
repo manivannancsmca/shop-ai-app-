@@ -5,17 +5,22 @@ import com.shop.productcommand.domain.ReviewStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface ReviewRepository extends JpaRepository<Review, Long>, JpaSpecificationExecutor<Review> {
+public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     Optional<Review> findByProductIdAndCustomerId(Long productId, String customerId);
 
     Page<Review> findByProductIdAndStatus(Long productId, ReviewStatus status, Pageable pageable);
+
+    /** After a product got a new name. The version of the reviews stays the same, because nobody changed them. */
+    @Modifying
+    @Query("update Review r set r.productText = :productText where r.product.id = :productId")
+    void changeProductText(Long productId, byte[] productText);
 
     /** One row for each product that has reviews. */
     @Query("""
