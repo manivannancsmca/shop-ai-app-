@@ -9,11 +9,20 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
+
+    /** What the admin filters. The list and its sums use the same text, so they always fit together. */
+    String FILTER = """
+            (:status is null or p.status = :status)
+              and (:customerId is null or p.customerId = :customerId)
+              and (:orderId is null or p.orderId = :orderId)
+              and (:referenceStart is null or p.reference like :referenceStart escape '!' or p.orderId = :number)
+            """;
 
     // Always search with the customer id, so a customer can never open another customer's payment
     Optional<Payment> findByOrderIdAndCustomerId(Long orderId, String customerId);
@@ -27,15 +36,14 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
      * @param referenceStart the beginning of the reference and "%"
      * @param number finds the order with this number too. Only used together with referenceStart, and can be null
      */
-    @Query("""
-            select p from Payment p
-            where (:status is null or p.status = :status)
-              and (:customerId is null or p.customerId = :customerId)
-              and (:orderId is null or p.orderId = :orderId)
-              and (:referenceStart is null or p.reference like :referenceStart escape '!' or p.orderId = :number)
-            """)
+    @Query("select p from Payment p where " + FILTER)
     Page<Payment> search(PaymentStatus status, String customerId, Long orderId,
                          String referenceStart, Long number, Pageable pageable);
+
+    /** The filters are the same as in search. The sum is 0 if there is no payment. */
+    @Query("select coalesce(sum(p.amount), 0) from Payment p where p.status in :statuses and " + FILTER)
+    BigDecimal sumAmounts(List<PaymentStatus> statuses, PaymentStatus status, String customerId, Long orderId,
+                          String referenceStart, Long number);
 
     /** "from" is included, "end" is not. The oldest order comes first. */
     @Query("""

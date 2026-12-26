@@ -1,6 +1,7 @@
 package com.shop.payment.api;
 
 import com.shop.payment.application.AdminPaymentService;
+import com.shop.payment.application.PaymentSums;
 import com.shop.payment.domain.Payment;
 import com.shop.payment.domain.PaymentStatus;
 import com.shop.payment.domain.Refund;
@@ -43,6 +44,15 @@ public class AdminPaymentController {
                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         Page<Payment> result = adminPaymentService.listPayments(q, status, customerId, orderId, page, size);
         return new PaymentPageResponse(addRefunds(result.getContent()), page, size, result.getTotalElements());
+    }
+
+    /** The sums of all pages. The filters are the same as in the list. */
+    @GetMapping("/sums")
+    public PaymentSums sum(@RequestParam(defaultValue = "") @Size(max = 200) String q,
+                           @RequestParam(required = false) PaymentStatus status,
+                           @RequestParam(required = false) String customerId,
+                           @RequestParam(required = false) Long orderId) {
+        return adminPaymentService.sumPayments(q, status, customerId, orderId);
     }
 
     /**

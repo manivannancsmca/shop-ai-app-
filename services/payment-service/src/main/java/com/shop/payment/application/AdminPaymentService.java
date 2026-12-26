@@ -3,11 +3,13 @@ package com.shop.payment.application;
 import com.shop.payment.domain.Payment;
 import com.shop.payment.domain.PaymentStatus;
 import com.shop.payment.domain.Refund;
+import com.shop.payment.domain.RefundStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -44,9 +46,29 @@ public class AdminPaymentService {
     public Page<Payment> listPayments(String text, PaymentStatus status, String customerId, Long orderId,
                                       int page, int size) {
         String search = text.strip();
-        String referenceStart = search.isEmpty() ? null : escape(search) + "%";
-        return paymentRepository.search(status, customerId, orderId, referenceStart, findOrderNumber(search),
+        return paymentRepository.search(status, customerId, orderId, findReferenceStart(search), findOrderNumber(search),
                 PageRequest.of(page, size, Sort.by("orderId").descending()));
+    }
+
+    /** The sums of all payments that listPayments finds, on all pages. */
+    public PaymentSums sumPayments(String text, PaymentStatus status, String customerId, Long orderId) {
+        String search = text.strip();
+        String referenceStart = findReferenceStart(search);
+        Long number = findOrderNumber(search);
+
+        BigDecimal paid = paymentRepository.sumAmounts(
+                MONEY_ARRIVED, status, customerId, orderId, referenceStart, number);
+        // A cancelled order: the whole payment is back. Returned products: each one has its own refund
+        BigDecimal cancelledOrders = paymentRepository.sumAmounts(
+                List.of(PaymentStatus.REFUNDED), status, customerId, orderId, referenceStart, number);
+        BigDecimal returnedProducts = refundRepository.sumAmounts(
+                RefundStatus.DONE, status, customerId, orderId, referenceStart, number);
+        return new PaymentSums(paid, cancelledOrders.add(returnedProducts));
+    }
+
+    /** Null if the admin searches for nothing. */
+    private String findReferenceStart(String search) {
+        return search.isEmpty() ? null : escape(search) + "%";
     }
 
     /**

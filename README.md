@@ -2136,6 +2136,19 @@ Then one payment is in the file twice, or it is missing. One query sees one mome
 **Read the code in this order.** `AdminPaymentController.listPaid` and `AdminPaymentService.listPaid` in `payment-service`, then
 `PaymentFileButton.jsx` and `paymentFile.js` on the website.
 
+## Phase 62: the sums of the payments
+
+Above the list of the page **Payments** you now read three sums: **Paid**, **Refunded** and **Left for the shop**. They belong to
+the tab, the customer and the search that you chose, and they count all pages of the list.
+
+- **The database adds the numbers.** The website has only 20 rows, so it cannot do it. And the server does not need to load all payments for it.
+- **An order that nobody paid counts nothing.** The three sums are not there, for example in the tab **Failed**.
+- **A refund that is on its way still counts as "Left".** It changes when the payment company has sent the money.
+
+**How do the list and the sums stay the same?** The text of the filter is only once in the code, `PaymentRepository.FILTER`. All three queries use it.
+
+**Read the code in this order.** `AdminPaymentService.sumPayments` and `PaymentRepository` in `payment-service`, then `PaymentSums.jsx` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2454,6 +2467,7 @@ You need a customer with an order. Use a private window for the customer.
 7. Click **Cancel and refund** there. A few seconds later you read "Payment: Refunded", with the amount.
 8. Open http://localhost:5173/admin/payments again and click **Download for Excel**. Choose this month and click **Download**. Your order is in the
    file, with the refunded amount.
+9. Above the list, read **Paid**, **Refunded** and **Left for the shop**. Choose another tab: the sums change with the list.
 
 In Swagger, the customers are in `identity` and the payments are in `payments`.
 
@@ -3007,8 +3021,7 @@ production, delete the package `sandbox`, `sandbox-pay.html` and the tables `san
 The website runs only with the development server of Vite. The payment page goes back to the shop with the
 browser history. A real provider needs a return address.
 
-An admin cannot change the name or email of a customer, and cannot delete an account. Only the customer can delete it. The payment page has no sums.
-The file for the bookkeeping shows the refunds of today. So if you download an old month again, a later refund changes its numbers. There is only one kind of admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
+An admin cannot change the name or email of a customer, and cannot delete an account. Only the customer can delete it. The file for the bookkeeping shows the refunds of today. So if you download an old month again, a later refund changes its numbers. There is only one kind of admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 
 "Ask Kadai" can prepare an order for one product only, and only with the address of the last order. For the first order,
 for several products or for another address, use the cart. It cannot change or cancel an order. The model is small: it can misunderstand a rule, choose a bad

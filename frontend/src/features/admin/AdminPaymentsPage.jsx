@@ -8,6 +8,7 @@ import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
 import { PageNumbers } from "./PageNumbers.jsx";
 import { PaymentFileButton } from "./PaymentFileButton.jsx";
+import { PaymentSums } from "./PaymentSums.jsx";
 import { isRefundOpen, PAYMENT_TITLES, PAYMENT_TONES } from "./paymentTexts.js";
 import { useWaitingTabs } from "./waitingTabs.jsx";
 
@@ -50,6 +51,7 @@ export function AdminPaymentsPage() {
         <div className="list-tools only-tabs">
           <ListTabs tabs={tabs} chosen={status} onChoose={(tab) => change({ status: tab })} />
         </div>
+        <PaymentSums filter={filter} isRefundOpen={data?.payments.some(isRefundOpen) ?? false} />
         <ErrorMessage error={error} />
         <p className="visually-hidden" role="status">
           {data && !isPlaceholderData && `${data.total} payments found`}
