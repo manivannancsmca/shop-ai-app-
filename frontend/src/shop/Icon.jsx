@@ -31,6 +31,7 @@ const PATHS = {
   shelf: "M4 3v18M20 3v18M4 10.5h16M4 18.5h16M7 10.5V6h5v4.5M12 18.5V14h5v4.5",
   shield: "M12 3l8 3v5.5c0 4.7-3.2 8-8 9.5-4.8-1.5-8-4.8-8-9.5V6zM8.5 12l2.5 2.5 4.5-5",
   signOut: "M14 4H5v16h9M10 12h10.5M17 8.5l3.5 3.5-3.5 3.5",
+  stop: "M6 6h12v12H6z",
   star: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z",
   // The lid is an own path, so it can open (see .delete-button)
   trash: ["M4.5 6.5h15M9.5 6.5V4h5v2.5", "M6.5 6.5l.9 13.5h9.2l.9-13.5M10.2 10.5v5.5M13.8 10.5v5.5"],

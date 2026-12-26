@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
+import { LogoMark } from "../../shop/Logo.jsx";
 import { ProductGrid } from "../catalogue/ProductGrid.jsx";
 import { OrderList } from "../orders/OrderParts.jsx";
 import { PreparedOrder } from "../orders/PreparedOrder.jsx";
@@ -19,6 +20,15 @@ const EXAMPLES = [
   { icon: "star", text: "What do customers say about your basmati rice?" },
   { icon: "box", text: "Where is my last order?" },
   { icon: "return", text: "How can I return a product?" },
+];
+
+/** What Kadai knows. Only a text, and only on a big window. */
+const TOPICS = [
+  { icon: "cart", text: "Products and prices" },
+  { icon: "star", text: "Reviews of customers" },
+  { icon: "box", text: "Your orders" },
+  { icon: "truck", text: "Delivery and returns" },
+  { icon: "card", text: "Payment" },
 ];
 
 export function AssistantPage() {
@@ -44,7 +54,11 @@ function Chat({ chat }) {
     event.preventDefault();
     const form = event.target;
     // After an error the text stays there, so the customer can send it again
-    send(new FormData(form).get("text"), () => form.reset());
+    // A copied text can have several lines, but a question is one line
+    const text = new FormData(form).get("text").replaceAll(/\s+/g, " ").trim();
+    if (text) {
+      send(text, () => form.reset());
+    }
   }
 
   function startAgain() {
@@ -54,70 +68,97 @@ function Chat({ chat }) {
 
   const isOff = usage?.assistantOn === false;
   const isEmpty = chat.messages.length === 0 && !isWorking;
+  const hasWelcome = isEmpty && !isOff;
   return (
     <div className="chat-page">
       <title>Ask Kadai | Kadai</title>
-      <div className="cart-head">
-        <div>
+      <div className="chat-side">
+        <div className="chat-head">
           <h1>Ask Kadai</h1>
-          <p className="quiet">Questions about products, reviews, your orders, delivery, returns or payment.</p>
+          {!isOff && <Topics />}
+          {!isEmpty && (
+            <Button variant="white" size="small" icon="chat" disabled={isWorking || newChat.isPending}
+              onClick={startAgain}>
+              New chat
+            </Button>
+          )}
         </div>
-        {!isEmpty && (
-          <Button variant="white" size="small" icon="chat" disabled={isWorking || newChat.isPending}
-            onClick={startAgain}>
-            New chat
-          </Button>
-        )}
-      </div>
-      {isEmpty && !isOff && <Welcome onAsk={send} isLocked={newChat.isPending} />}
-      {/* role="log": a screen reader reads new messages */}
-      <div role="log" className="chat">
-        {chat.messages.map(({ question, answer, stoppedText }, index) =>
-          answer ? (
-            <Message key={index} chatId={chat.id} question={question} answer={answer} />
-          ) : (
-            <StoppedMessage key={index} question={question} text={stoppedText} />
-          ),
-        )}
-        {isWorking && <CurrentMessage question={chat.current.question} text={chat.current.text} />}
-      </div>
-      {isOff ? (
-        <p className="notice">
-          Ask Kadai is switched off at the moment. You can still <Link to="/search">search the products</Link> or{" "}
-          <AskTeamLink>ask our team</AskTeamLink>.
-        </p>
-      ) : (
-        <div className="chat-dock">
-          <AssistantError error={ask.error ?? newChat.error} />
-          <QuestionForm onSubmit={submit} onStop={chat.current?.stop} isLocked={newChat.isPending} />
+        <div className="chat-notes">
+          <p>
+            Kadai is an AI and can make mistakes. The product cards, the orders and the texts from our help pages are
+            always right.
+          </p>
+          {usage && !isOff && <Usage usage={usage} />}
         </div>
-      )}
-      <div className="chat-notes">
-        <p>
-          Kadai is an AI and can make mistakes. The product cards, the orders and the texts from our help pages are
-          always right.
-        </p>
-        {usage && <Usage usage={usage} />}
+      </div>
+      <div className={hasWelcome ? "chat-main chat-start" : "chat-main"}>
+        {hasWelcome && <Welcome />}
+        {/* role="log": a screen reader reads new messages */}
+        <div role="log" className="chat">
+          {chat.messages.map(({ question, answer, stoppedText }, index) =>
+            answer ? (
+              <Message key={index} chatId={chat.id} question={question} answer={answer} />
+            ) : (
+              <StoppedMessage key={index} question={question} text={stoppedText} />
+            ),
+          )}
+          {isWorking && <CurrentMessage question={chat.current.question} text={chat.current.text} />}
+        </div>
+        {isOff ? (
+          <p className="notice">
+            Ask Kadai is switched off at the moment. You can still <Link to="/search">search the products</Link> or{" "}
+            <AskTeamLink>ask our team</AskTeamLink>.
+          </p>
+        ) : (
+          <div className="chat-dock">
+            <AssistantError error={ask.error ?? newChat.error} />
+            <QuestionForm onSubmit={submit} onStop={chat.current?.stop} isLocked={newChat.isPending} />
+          </div>
+        )}
+        {hasWelcome && <Examples onAsk={send} isLocked={newChat.isPending} />}
       </div>
     </div>
   );
 }
 
-function Welcome({ onAsk, isLocked }) {
+function Topics() {
   return (
-    <section className="chat-welcome">
-      <h2>How can I help you?</h2>
-      <p>Ask in your own words, or start with one of these. If you like a product, write "I want to buy it".</p>
+    <div className="chat-topics">
+      <p>You can ask about</p>
       <ul>
-        {EXAMPLES.map(({ icon, text }) => (
+        {TOPICS.map(({ icon, text }) => (
           <li key={text}>
-            <button type="button" disabled={isLocked} onClick={() => onAsk(text)}>
-              <Icon name={icon} /> {text}
-            </button>
+            <Icon name={icon} /> {text}
           </li>
         ))}
       </ul>
-    </section>
+    </div>
+  );
+}
+
+function Welcome() {
+  return (
+    <div className="chat-welcome">
+      <span className="chat-face">
+        <LogoMark />
+      </span>
+      <h2>What can I find for you?</h2>
+      <p>Ask in your own words. If you like a product, write "I want to buy it".</p>
+    </div>
+  );
+}
+
+function Examples({ onAsk, isLocked }) {
+  return (
+    <ul className="chat-examples" aria-label="Examples">
+      {EXAMPLES.map(({ icon, text }) => (
+        <li key={text}>
+          <button type="button" disabled={isLocked} onClick={() => onAsk(text)}>
+            <Icon name={icon} /> {text}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -126,32 +167,41 @@ function QuestionForm({ onSubmit, onStop, isLocked }) {
   const input = useRef(null);
   const [voiceError, setVoiceError] = useState(null);
 
+  /** The field grows with a long question. But the Enter key sends the question, like in every chat. */
+  function sendWithEnter(event) {
+    // isComposing: some languages use the Enter key to choose a word
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      event.target.form.requestSubmit();
+    }
+  }
+
   return (
     <form className="chat-form" onSubmit={onSubmit}>
       <label htmlFor="question" className="visually-hidden">
         Your message
       </label>
-      <div className="search-box">
-        <input ref={input} id="question" name="text" maxLength={500} required autoComplete="off"
-          placeholder="Write your question" readOnly={Boolean(onStop) || isLocked} />
+      <div className="chat-box">
+        <textarea ref={input} id="question" name="text" rows={1} maxLength={500} required autoComplete="off"
+          placeholder="Write your question" readOnly={Boolean(onStop) || isLocked} onKeyDown={sendWithEnter} />
         {SpeechRecognition && !onStop && (
           <VoiceButton disabled={isLocked} onError={setVoiceError} onText={(text) => (input.current.value = text)} />
         )}
         {onStop ? (
-          <Button type="button" onClick={onStop}>
+          <Button type="button" icon="stop" onClick={onStop}>
             Stop
           </Button>
         ) : (
-          <Button disabled={isLocked}>
-            Send <Icon name="arrow" />
+          <Button icon="up" disabled={isLocked}>
+            Send
           </Button>
         )}
       </div>
       {voiceError && <p role="alert">{voiceError}</p>}
-      {SpeechRecognition && (
+      {SpeechRecognition && !onStop && (
         <p className="voice-note">
-          If you click "Speak", your browser may send your voice to its maker (for example Google or Microsoft) to turn
-          it into text. We get only the text.
+          If you click "Speak", your browser may send your voice to its maker, for example Google or Microsoft. We get
+          only the text.
         </p>
       )}
     </form>
@@ -165,7 +215,7 @@ function ChatTurn({ question, children, ...props }) {
       <p className="chat-question">{question}</p>
       <div className="chat-reply">
         <span className="chat-face">
-          <Icon name="chat" />
+          <LogoMark />
         </span>
         <div>{children}</div>
       </div>
@@ -224,7 +274,7 @@ function Message({ chatId, question, answer }) {
 function SupportOffer({ question, answer }) {
   if (answer.isHelpful === false) {
     return (
-      <p>
+      <p className="chat-offer">
         A person can help you: <AskTeamLink text={question} kadaiAnswer={answer.text} />
       </p>
     );
@@ -232,7 +282,7 @@ function SupportOffer({ question, answer }) {
   // Not "if (answer.supportDraft)", because an empty draft is an offer too
   if (typeof answer.supportDraft === "string") {
     return (
-      <p>
+      <p className="chat-offer">
         A person can help you: <AskTeamLink text={answer.supportDraft} />
       </p>
     );
@@ -248,7 +298,9 @@ function Sources({ sources }) {
       {sources.map(({ documentId, title, section, text }) => (
         <blockquote key={text}>
           <p>{text}</p>
-          <Link to={`/help/${documentId}`}>{section ? `${title}: ${section}` : title}</Link>
+          <Link to={`/help/${documentId}`}>
+            <Icon name="document" /> {section ? `${title}: ${section}` : title}
+          </Link>
         </blockquote>
       ))}
     </div>

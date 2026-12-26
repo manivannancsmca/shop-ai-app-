@@ -1,0 +1,138 @@
+/*
+ * The page "Ask Kadai": the title and the notes on the left, the conversation on the right.
+ * On a small window the left side is not there: the title goes to the top, and the notes to the end.
+ */
+.shop {
+  & .chat-page { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: var(--space-6); }
+  & .chat-main { display: flex; flex-direction: column; min-height: calc(100vh - 11.5rem); }
+
+  /* The face of Kadai: the leaves of our logo. They move while Kadai is working */
+  & .chat-face { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--leaf-light); }
+  & .chat-face svg { width: 68%; }
+  & .chat-face path { transform-origin: 50% 90%; }
+
+  /* Left side */
+  & .chat-side { position: sticky; top: var(--space-4); align-self: start; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-5); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--surface-mint); }
+  & .chat-page:has(.chat-dock) .chat-side { min-height: min(36rem, calc(100vh - 11.5rem)); }
+  & .chat-page:has(.chat-start) .chat-side { align-self: stretch; } /* as high as the stage */
+  & .chat-head h1 { margin: 0 0 var(--space-4); }
+  & .chat-head .button { width: 100%; margin-top: var(--space-5); background: var(--surface); }
+  & .chat-topics { font-size: var(--text-sm); }
+  & .chat-topics p { margin: 0 0 var(--space-3); color: var(--text-secondary); }
+  & .chat-topics li { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
+  & .chat-topics .icon { color: var(--primary); }
+  & .chat-notes { color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.45; }
+  & .chat-notes p { margin: 0; }
+  & .chat-notes p + p { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid rgb(5 52 32 / 0.12); }
+  & .chat-notes label { display: block; color: var(--text); font-weight: var(--weight-medium); }
+  & .chat-notes progress { display: block; width: 100%; margin: var(--space-1) 0; background: var(--surface); }
+  & .chat-notes progress::-webkit-progress-bar { background: var(--surface); }
+
+  /* The empty chat is a stage with the colours of the start page */
+  & .chat-start { justify-content: center; min-height: min(44rem, calc(100vh - 11.5rem)); gap: var(--space-5); padding: var(--space-6); border-radius: var(--radius-lg); background: var(--gradient-hero); }
+  & .chat-start .chat { display: none; }
+  & .chat-start > * { width: 100%; max-width: 46rem; margin-inline: auto; }
+  & .chat-welcome { text-align: center; }
+  & .chat-welcome .chat-face { width: 4.5rem; height: 4.5rem; margin: 0 auto var(--space-4); background: var(--surface); box-shadow: var(--shadow-md); }
+  & .chat-welcome h2 { margin: 0 0 var(--space-2); font-size: var(--text-3xl); line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; }
+  & .chat-welcome p { margin: 0; font-size: var(--text-lg); text-wrap: balance; }
+
+  /* Example questions */
+  & .chat-examples { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+  & .chat-examples li { --tone: var(--leaf); --tone-light: var(--leaf-light); }
+  & .chat-examples li:nth-child(2) { --tone: var(--sun); --tone-light: var(--sun-light); }
+  & .chat-examples li:nth-child(3) { --tone: var(--sky); --tone-light: var(--sky-light); }
+  & .chat-examples li:nth-child(4) { --tone: var(--berry); --tone-light: var(--berry-light); }
+  & .chat-examples button { display: flex; flex-direction: column; align-items: start; gap: var(--space-3); width: 100%; height: 100%; padding: var(--space-4); border: 1px solid transparent; border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1.35; text-align: left; cursor: pointer; }
+  & .chat-examples button:hover:not(:disabled) { border-color: var(--tone); }
+  & .chat-examples .icon { box-sizing: content-box; padding: var(--space-2); border-radius: var(--radius-sm); background: var(--tone-light); color: var(--tone); }
+
+  /* The field for the question. It stays at the bottom of the window */
+  & .chat-dock { position: sticky; bottom: 0; z-index: 1; padding: var(--space-4) 0 var(--space-2); background: linear-gradient(transparent, var(--background) 1rem); }
+  & .chat-start .chat-dock { position: static; padding: 0; background: none; }
+  & .chat-box { display: flex; align-items: end; gap: var(--space-1); padding: 0.4rem; border: 1px solid var(--border-input); border-radius: 1.6rem; background: var(--surface); box-shadow: var(--shadow-md); }
+  & .chat-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light), var(--shadow-md); }
+  /* field-sizing: the field grows with the text. An old browser shows one line, and the text scrolls */
+  & .chat-box textarea { flex: 1; min-width: 0; min-height: 2.75rem; max-height: 9rem; padding: 0.6rem var(--space-4); border: 0; background: none; color: inherit; font: inherit; line-height: 1.5; resize: none; field-sizing: content; }
+  & .chat-box textarea:focus-visible { box-shadow: none; } /* the box around it shows the focus */
+  & .chat-box textarea:read-only, & .chat-box textarea::placeholder { color: var(--text-secondary); }
+  & .chat-box .button { flex: none; min-height: 2.75rem; border-radius: var(--radius-round); }
+  & .chat-box .button-white { background: none; }
+  & .chat-box .button[aria-pressed="true"] { background: var(--berry-light); color: var(--berry); }
+  & .chat-form > [role="alert"] { margin: var(--space-2) var(--space-4) 0; color: var(--error); font-size: var(--text-sm); }
+  & .voice-note { margin: var(--space-2) var(--space-4) 0; color: var(--text-secondary); font-size: var(--text-xs); line-height: 1.35; text-align: center; text-wrap: balance; }
+  & .chat-start .voice-note { color: var(--text); }
+  &:has(.chat-dock) .scroll-top { bottom: 8.5rem; } /* above the field */
+
+  /* The conversation */
+  & .chat { flex: 1; }
+  & .chat-main:has(> .notice) .chat { flex: none; } /* switched off: the notice is at the top */
+  & .chat-turn { margin-bottom: var(--space-6); }
+  & .chat-question { width: fit-content; max-width: min(34rem, 85%); margin: 0 0 var(--space-4) auto; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg); background: var(--primary-dark); color: var(--text-on-dark); overflow-wrap: anywhere; }
+  & .chat-reply { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: var(--space-4); }
+  & .chat-reply > div > * { margin: 0 0 var(--space-4); }
+  & .chat-answer { max-width: 42rem; padding-top: 0.35rem; font-size: var(--text-lg); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+  & .chat-current { min-height: 60vh; scroll-margin-top: var(--space-4); }
+  & .chat-working { min-height: 2.25rem; padding-top: 0.45rem; }
+
+  /* What comes from the shop and not from the AI: reviews, help texts, orders */
+  & .sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: var(--space-2); max-width: 46rem; }
+  & .sources > .quiet { grid-column: 1 / -1; margin: 0; font-size: var(--text-sm); }
+  & .sources blockquote { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: var(--space-4); border: 1px solid var(--border-light); border-radius: var(--radius-md); background: var(--surface); font-size: var(--text-sm); white-space: pre-line; overflow-wrap: anywhere; }
+  & .sources blockquote p { margin: 0; }
+  & .sources blockquote a { display: flex; align-items: center; gap: var(--space-2); margin-top: auto; color: var(--primary); font-weight: var(--weight-medium); white-space: normal; }
+  & .chat :is(.order-list, .prepared-order) { max-width: 46rem; }
+  & .prepared-order .summary { margin-bottom: var(--space-4); }
+  & .chat-offer { width: fit-content; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--sun-light); }
+
+  /* "Was this answer helpful?" */
+  & .answer-rating { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
+  & .answer-rating p { width: 100%; margin: 0; }
+  & .answer-rating button { min-height: 2rem; padding: 0 var(--space-3); border: 1px solid var(--border-light); border-radius: var(--radius-round); background: var(--surface); color: var(--text); font: inherit; font-weight: var(--weight-medium); cursor: pointer; }
+  & .answer-rating button:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+}
+
+/* The leaves move and the dot jumps, so everybody sees that Kadai is working. Not for people who switched moving things off */
+@media (prefers-reduced-motion: no-preference) {
+  .shop [aria-busy="true"] .chat-face {
+    & path { animation: chat-leaf 1.4s ease-in-out infinite alternate; }
+    & path + path { animation-direction: alternate-reverse; }
+    & circle { animation: chat-dot 0.7s ease-out infinite alternate; }
+  }
+}
+@keyframes chat-leaf { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+@keyframes chat-dot { from { transform: translateY(5px); } to { transform: translateY(-2px); } }
+
+@media (max-width: 60rem) {
+  .shop {
+    & .chat-page { display: flex; flex-direction: column; gap: var(--space-4); }
+    & .chat-side { display: contents; }
+    & .chat-head { display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem; }
+    & .chat-head h1 { margin: 0; }
+    & .chat-topics { display: none; } /* the examples show the same */
+    & .chat-head .button { width: auto; margin: 0; background: var(--primary-light); }
+    & .chat-notes { order: 1; }
+    & .chat-notes progress, & .chat-notes progress::-webkit-progress-bar { background: var(--border-light); }
+    & .chat-main { min-height: calc(100vh - 16rem); }
+    & .chat-start { min-height: 0; }
+  }
+}
+
+@media (max-width: 40rem) {
+  .shop {
+    & .chat-start { padding: var(--space-5) var(--space-3); }
+    & .chat-welcome .chat-face { width: 3.5rem; height: 3.5rem; margin-bottom: var(--space-3); }
+    & .chat-welcome p { font-size: var(--text-md); }
+    & .chat-examples { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+    & .chat-examples button { gap: var(--space-2); padding: var(--space-3); }
+    & .chat-box textarea { padding-inline: var(--space-3) var(--space-1); }
+    & .chat-box .button { padding-inline: var(--space-3); }
+    & .chat-reply { display: block; } /* the full width for the products */
+    & .chat-reply .chat-face { margin-bottom: var(--space-2); }
+  }
+}
+
+/* The smallest phones: more space for the question */
+@media (max-width: 23rem) {
+  .shop .chat-box .icon { display: none; }
+}

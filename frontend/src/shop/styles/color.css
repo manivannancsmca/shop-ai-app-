@@ -65,8 +65,4 @@
   & .summary { background: linear-gradient(160deg, var(--leaf-light), var(--sea-light)); }
   & .account-links a > .icon:first-child { box-sizing: content-box; padding: var(--space-2); border-radius: var(--radius-md); background: var(--tone-light); color: var(--tone); }
   & .error-links .icon { color: var(--tone); }
-
-  /* Ask Kadai */
-  & .chat-question { background: linear-gradient(120deg, var(--sky), var(--grape)); }
-  & .chat-answer { background: var(--leaf-light); }
 }

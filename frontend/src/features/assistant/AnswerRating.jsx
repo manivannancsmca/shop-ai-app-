@@ -26,7 +26,7 @@ export function AnswerRating({ chatId, answer }) {
         <>
           <p>What is the problem?</p>
           {Object.entries(REASONS).map(([reason, title]) => (
-            <button key={reason} className="link-button" disabled={rate.isPending}
+            <button key={reason} type="button" disabled={rate.isPending}
               onClick={() => rate.mutate({ helpful: false, reason })}>
               {title}
             </button>
@@ -36,10 +36,10 @@ export function AnswerRating({ chatId, answer }) {
       ) : (
         <>
           <span className="quiet">Was this answer helpful?</span>
-          <button className="link-button" disabled={rate.isPending} onClick={() => rate.mutate({ helpful: true })}>
+          <button type="button" disabled={rate.isPending} onClick={() => rate.mutate({ helpful: true })}>
             Yes
           </button>
-          <button className="link-button" disabled={rate.isPending} onClick={() => setAskReason(true)}>
+          <button type="button" disabled={rate.isPending} onClick={() => setAskReason(true)}>
             No
           </button>
         </>
