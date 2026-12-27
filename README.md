@@ -3418,6 +3418,7 @@ The payment does not start? Look into the window of `payment-service`: it says i
 | Problem | What to check |
 |---|---|
 | The application does not start | Read the first `Caused by` line in its window |
+| A service does not start and says `'url' attribute is not specified`, or a call returns error 500 and the log says `Unresolved compilation problems` | The Java extension of VS Code built or deleted files in the same `target` folder. Close the window of the service, delete its `target` folder and start it again. To prevent it, set `"java.autobuild.enabled": false` in the settings of VS Code |
 | A product is not in the search | Is it published? Is the `task` `RUNNING` at http://localhost:18083/connectors/product-outbox/status ? |
 | An order stays `PLACED` | Is `inventory-service` running? Check `order-outbox` and `inventory-outbox` in the same way as above |
 | A paid order is not `CONFIRMED` | Check `payment-outbox` in the same way as above |
