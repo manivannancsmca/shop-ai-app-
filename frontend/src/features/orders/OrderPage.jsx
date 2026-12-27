@@ -9,6 +9,7 @@ import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { usePhotoIds } from "../catalogue/catalogueHooks.js";
+import { paidAt } from "./billTexts.js";
 import { useCancelOrder, useOrder, usePayment } from "./orderHooks.js";
 import { OrderAgain } from "./OrderAgain.jsx";
 import { OrderTotal, Progress } from "./OrderParts.jsx";
@@ -67,6 +68,13 @@ export function OrderPage() {
         <aside className="summary">
           <h2>Order summary</h2>
           <OrderTotal order={order} />
+          {paidAt(order) && (
+            <p className="bill-link">
+              <Link className="more-link" to={`/orders/${order.id}/bill`}>
+                <Icon name="document" /> Bill to print
+              </Link>
+            </p>
+          )}
           {canBeCancelled(order.status) ? <CancelButton order={order} /> : <OrderAgain order={order} />}
         </aside>
       </div>

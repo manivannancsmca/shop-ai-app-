@@ -13,6 +13,7 @@ import { ProductPage } from "../features/catalogue/ProductPage.jsx";
 import { SearchPage } from "../features/catalogue/SearchPage.jsx";
 import { HelpDocumentPage } from "../features/help/HelpDocumentPage.jsx";
 import { HelpPage } from "../features/help/HelpPage.jsx";
+import { BillPage } from "../features/orders/BillPage.jsx";
 import { OrderPage } from "../features/orders/OrderPage.jsx";
 import { OrdersPage } from "../features/orders/OrdersPage.jsx";
 import { SupportPage } from "../features/support/SupportPage.jsx";
@@ -54,6 +55,7 @@ export const router = createBrowserRouter([
         children: [
           { path: "/orders", element: <OrdersPage /> },
           { path: "/orders/:id", element: <OrderPage /> },
+          { path: "/orders/:id/bill", element: <BillPage /> },
           { path: "/wishlist", element: <WishlistPage /> },
           { path: "/support", element: <SupportPage /> },
           { path: "/account", element: <AccountPage /> },

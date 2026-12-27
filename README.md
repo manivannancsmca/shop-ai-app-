@@ -2643,6 +2643,22 @@ The page of an old order has a new button, **Order again**. It puts the products
 
 **Read the code:** `planCart` in `orderAgain.js`, then `useOrderAgain` in `orderHooks.js`.
 
+## Phase 89: a bill to print
+
+The page of a paid order has a new link, **Bill to print**. It opens `/orders/{id}/bill` with the products, the prices, the coupon, the total and the address.
+
+- **"Print or save as PDF"** opens the print window of the browser. There the customer can also choose "Save as PDF", so we need no PDF library and no new service.
+- **On paper there is only the bill.** The rules in `@media print` hide the menu, the bottom of the page and the buttons.
+- **Only a paid order has a bill.** We look for the step `CONFIRMED` in the progress of the order. After a refund, the bill is still there and says "Refunded".
+- **All numbers are from the order**, so the bill never changes when a price in the shop changes.
+- **It is not a tax invoice.** For that, a real shop needs its address, its tax number and the tax of each product. A refund after a return is not on the bill.
+
+No service must be started again for this phase.
+
+**Try it:** open http://localhost:5173/orders, choose a paid order, and click **Bill to print**.
+
+**Read the code:** `BillPage.jsx`, then the end of `bill.css`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
