@@ -23,5 +23,6 @@ public interface RefundRepository extends JpaRepository<Refund, Long> {
     @Query("select coalesce(sum(r.amount), 0) from Refund r join r.payment p where r.status = :refundStatus and "
             + PaymentRepository.FILTER)
     BigDecimal sumAmounts(RefundStatus refundStatus, PaymentStatus status, String customerId, Long orderId,
-                          String referenceStart, Long number, Instant start, Instant end);
+                          String referenceStart, Long number, Instant start, Instant end,
+                          BigDecimal minAmount, BigDecimal maxAmount);
 }

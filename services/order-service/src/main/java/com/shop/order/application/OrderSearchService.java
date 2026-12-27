@@ -38,7 +38,7 @@ public class OrderSearchService {
      * An order number or a tracking number finds exactly this order. Every other text is searched in the name,
      * mobile, city, PIN code and products. Without a choice of the admin, the newest order comes first.
      * @param status null means every status
-     * @param options the days and the order of the list. Of a very common word, it sorts only the newest 1000 orders
+     * @param options the days, the prices and the order of the list. Of a very common word, it sorts only the newest 1000 orders
      */
     @Transactional(readOnly = true)
     public Result search(String text, OrderStatus status, ListOptions options, int page, int size) {
@@ -70,7 +70,8 @@ public class OrderSearchService {
         if (number.matches()) {
             Order order = orderRepository.findById(Long.valueOf(number.group(1))).orElse(null);
             if (order != null) {
-                boolean fits = (status == null || order.getStatus() == status) && options.contains(order.getPlacedAt());
+                boolean fits = (status == null || order.getStatus() == status)
+                        && options.contains(order.getPlacedAt()) && options.containsPrice(order.getTotal());
                 return fits ? List.of(order.getId()) : List.of();
             }
         }

@@ -92,10 +92,11 @@ export function usePayments({ text, status, customerId, page, size, options }, i
   });
 }
 
-export function usePaymentSums({ text, status, customerId, options: { from, to } }, isRefundOpen) {
+export function usePaymentSums({ text, status, customerId, options: { from, to, minPrice, maxPrice } }, isRefundOpen) {
   return useQuery({
-    queryKey: ["admin", "list", "payment-sums", text, status, customerId, from, to],
-    queryFn: () => request("POST", "/api/admin/payments/search/sums", { text, status: status || null, customerId, from, to }),
+    queryKey: ["admin", "list", "payment-sums", text, status, customerId, from, to, minPrice, maxPrice],
+    queryFn: () =>
+      request("POST", "/api/admin/payments/search/sums", { text, status: status || null, customerId, from, to, minPrice, maxPrice }),
     placeholderData: keepPreviousData,
     refetchInterval: isRefundOpen ? 2000 : false,
   });

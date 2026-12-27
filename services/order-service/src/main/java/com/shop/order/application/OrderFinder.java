@@ -11,7 +11,7 @@ public interface OrderFinder {
      * All words must be there. The beginning of a word is enough.
      * @param words from OrderWords.split, at least one
      * @param status null means every status
-     * @param options only its days count here, the order is always the newest first
+     * @param options only its days and prices count here, the order is always the newest first
      * @param limit not more ids than this
      */
     List<Long> findByWords(List<String> words, OrderStatus status, ListOptions options, int limit);

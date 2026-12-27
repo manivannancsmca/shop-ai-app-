@@ -42,7 +42,7 @@ public class AdminOrderController {
     @GetMapping
     public OrderPageResponse list(@RequestParam(required = false) OrderStatus status,
                                   @RequestParam(required = false) String customerId,
-                                  @ParameterObject ListOptions options,
+                                  @Valid @ParameterObject ListOptions options,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return toResponse(shippingService.listOrders(status, customerId, options, page, size), page, size);

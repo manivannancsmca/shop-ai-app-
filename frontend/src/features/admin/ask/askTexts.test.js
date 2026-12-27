@@ -28,7 +28,7 @@ test("writes the price like a person", () => {
   expect(priceText(500, null)).toBe("from ₹500");
   expect(priceText(100, 200)).toBe("from ₹100 up to ₹200");
   expect(priceText(100.01, 199.99)).toBe("above ₹100 and below ₹200");
-  expect(priceText(150, 150)).toBe("that cost ₹150");
+  expect(priceText(150, 150)).toBe("for exactly ₹150");
   expect(priceText(null, null)).toBe("");
   expect(priceText(undefined, undefined)).toBe(""); // from the address of a page without a price
 });

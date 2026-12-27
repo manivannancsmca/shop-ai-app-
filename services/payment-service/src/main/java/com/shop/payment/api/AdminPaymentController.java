@@ -6,6 +6,7 @@ import com.shop.payment.application.PaymentSums;
 import com.shop.payment.domain.Payment;
 import com.shop.payment.domain.PaymentStatus;
 import com.shop.payment.domain.Refund;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -42,7 +43,7 @@ public class AdminPaymentController {
                                     @RequestParam(required = false) PaymentStatus status,
                                     @RequestParam(required = false) String customerId,
                                     @RequestParam(required = false) Long orderId,
-                                    @ParameterObject ListOptions options,
+                                    @Valid @ParameterObject ListOptions options,
                                     @RequestParam(defaultValue = "0") @Min(0) int page,
                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         Page<Payment> result = adminPaymentService.listPayments(q, status, customerId, orderId, options, page, size);
@@ -55,7 +56,7 @@ public class AdminPaymentController {
                            @RequestParam(required = false) PaymentStatus status,
                            @RequestParam(required = false) String customerId,
                            @RequestParam(required = false) Long orderId,
-                           @ParameterObject ListOptions options) {
+                           @Valid @ParameterObject ListOptions options) {
         return adminPaymentService.sumPayments(q, status, customerId, orderId, options);
     }
 

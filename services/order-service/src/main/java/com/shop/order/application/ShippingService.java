@@ -33,7 +33,8 @@ public class ShippingService {
             usual = usual.descending(); // with a status, the oldest order comes first, because it has waited the longest
         }
         PageRequest pageRequest = PageRequest.of(page, size, options.toSort(usual, "id", SORT_COLUMNS));
-        Page<Order> orders = orderRepository.search(status, customerId, options.start(), options.end(), pageRequest);
+        Page<Order> orders = orderRepository.search(status, customerId, options.start(), options.end(),
+                options.minPrice(), options.maxPrice(), pageRequest);
         orders.forEach(this::loadLists);
         return orders;
     }

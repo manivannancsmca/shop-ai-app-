@@ -51,7 +51,7 @@ public class AdminPaymentService {
         String search = text.strip();
         Sort sort = options.toSort(Sort.by("orderId").descending(), "orderId", SORT_COLUMNS);
         return paymentRepository.search(status, customerId, orderId, findReferenceStart(search), findOrderNumber(search),
-                options.start(), options.end(), PageRequest.of(page, size, sort));
+                options.start(), options.end(), options.minPrice(), options.maxPrice(), PageRequest.of(page, size, sort));
     }
 
     /** The sums of all payments that listPayments finds, on all pages. */
@@ -62,12 +62,15 @@ public class AdminPaymentService {
         Long number = findOrderNumber(search);
 
         BigDecimal paid = paymentRepository.sumAmounts(
-                MONEY_ARRIVED, status, customerId, orderId, referenceStart, number, options.start(), options.end());
+                MONEY_ARRIVED, status, customerId, orderId, referenceStart, number,
+                options.start(), options.end(), options.minPrice(), options.maxPrice());
         // A cancelled order: the whole payment is back. Returned products: each one has its own refund
         BigDecimal cancelledOrders = paymentRepository.sumAmounts(
-                List.of(PaymentStatus.REFUNDED), status, customerId, orderId, referenceStart, number, options.start(), options.end());
+                List.of(PaymentStatus.REFUNDED), status, customerId, orderId, referenceStart, number,
+                options.start(), options.end(), options.minPrice(), options.maxPrice());
         BigDecimal returnedProducts = refundRepository.sumAmounts(
-                RefundStatus.DONE, status, customerId, orderId, referenceStart, number, options.start(), options.end());
+                RefundStatus.DONE, status, customerId, orderId, referenceStart, number,
+                options.start(), options.end(), options.minPrice(), options.maxPrice());
         return new PaymentSums(paid, cancelledOrders.add(returnedProducts));
     }
 

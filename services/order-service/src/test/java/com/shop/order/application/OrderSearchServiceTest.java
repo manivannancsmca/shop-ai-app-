@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -82,13 +83,24 @@ class OrderSearchServiceTest {
         when(orders.findById(10001L)).thenReturn(Optional.of(order));
         LocalDate day = LocalDate.of(2026, 12, 10);
 
-        assertEquals(1, service.search("10001", null, new ListOptions(day, day, null, false), 0, 20).total());
-        assertEquals(0, service.search("10001", null, new ListOptions(day.plusDays(1), null, null, false), 0, 20).total());
+        assertEquals(1, service.search("10001", null, new ListOptions(day, day, null, false, null, null), 0, 20).total());
+        assertEquals(0, service.search("10001", null, new ListOptions(day.plusDays(1), null, null, false, null, null), 0, 20).total());
+    }
+
+    @Test
+    void anOrderNumberMustHaveTheChosenPrice() {
+        Order order = placedAt("2026-12-10T05:00:00Z");
+        when(order.getTotal()).thenReturn(new BigDecimal("250.0000"));
+        when(orders.findById(10001L)).thenReturn(Optional.of(order));
+        BigDecimal price = new BigDecimal("250");
+
+        assertEquals(1, service.search("10001", null, new ListOptions(null, null, null, false, price, price), 0, 20).total());
+        assertEquals(0, service.search("10001", null, new ListOptions(null, null, null, false, null, BigDecimal.TEN), 0, 20).total());
     }
 
     @Test
     void theDatabaseSortsAllFoundOrders() {
-        ListOptions highestTotal = new ListOptions(null, null, "total", true);
+        ListOptions highestTotal = new ListOptions(null, null, "total", true, null, null);
         when(finder.findByWords(List.of("w_ravi"), null, highestTotal, 1001)).thenReturn(List.of(5L, 4L, 3L));
         PageRequest secondPage = PageRequest.of(1, 2, Sort.by("total", "id").descending());
         when(orders.findByIdIn(List.of(5L, 4L, 3L), secondPage)).thenReturn(Page.empty());

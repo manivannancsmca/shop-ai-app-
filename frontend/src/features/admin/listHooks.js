@@ -19,9 +19,9 @@ export function useListAddress() {
     }, options);
   }
 
-  // The days and the order. Only what is in the address, so the server gets nothing that the admin did not choose
+  // The days, the prices and the order. Only what is in the address, so the server gets nothing that the admin did not choose
   const options = {};
-  for (const name of ["from", "to", "sort"]) {
+  for (const name of ["from", "to", "sort", "minPrice", "maxPrice"]) {
     if (params.get(name)) options[name] = params.get(name);
   }
   if (params.get("desc") === "true") options.desc = true;

@@ -54,7 +54,7 @@ export function AdminOrdersPage() {
   function chooseTab(tab) {
     // The stuck orders have no search: there should be only a few
     change(tab === STUCK
-      ? { ...NO_DELIVERY, stuck: "true", status: "", q: "", from: "", to: "", sort: "", desc: "" }
+      ? { ...NO_DELIVERY, stuck: "true", status: "", q: "", from: "", to: "", minPrice: "", maxPrice: "", sort: "", desc: "" }
       : { ...NO_DELIVERY, stuck: "", status: tab });
   }
 

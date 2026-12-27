@@ -66,6 +66,14 @@ public class MySqlOrderFinder implements OrderFinder {
             filter += " and placed_at < ?";
             allValues.add(toUtc(options.end()));
         }
+        if (options.minPrice() != null) {
+            filter += " and total >= ?";
+            allValues.add(options.minPrice());
+        }
+        if (options.maxPrice() != null) {
+            filter += " and total <= ?";
+            allValues.add(options.maxPrice());
+        }
         allValues.add(limit);
         return jdbcClient.sql("select id from orders %s %s %s limit ?".formatted(where, filter, order))
                 .params(allValues)

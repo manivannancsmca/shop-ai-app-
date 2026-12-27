@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -51,8 +52,11 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
               and (:customerId is null or o.customerId = :customerId)
               and (:start is null or o.placedAt >= :start)
               and (:end is null or o.placedAt < :end)
+              and (:minTotal is null or o.total >= :minTotal)
+              and (:maxTotal is null or o.total <= :maxTotal)
             """)
-    Page<Order> search(OrderStatus status, String customerId, Instant start, Instant end, Pageable pageable);
+    Page<Order> search(OrderStatus status, String customerId, Instant start, Instant end,
+                       BigDecimal minTotal, BigDecimal maxTotal, Pageable pageable);
 
     /**
      * Orders that wait for another service, and nothing changed since this time. The same rules as in

@@ -101,7 +101,7 @@ public class PaymentFinder {
                 .operator(Operator.And).fuzziness("AUTO:4,8")));
     }
 
-    /** The status, the customer and the days. */
+    /** The status, the customer, the days and the prices. */
     private void chooseTab(BoolQuery.Builder bool, PaymentFilter filter) {
         if (filter.status() != null) {
             bool.filter(f -> f.term(t -> t.field("status").value(filter.status().name())));
@@ -116,6 +116,14 @@ public class PaymentFinder {
         Instant end = filter.options().end();
         if (end != null) {
             bool.filter(f -> f.range(r -> r.number(n -> n.field("startedAt").lt((double) end.toEpochMilli()))));
+        }
+        BigDecimal min = filter.options().minPrice();
+        if (min != null) {
+            bool.filter(f -> f.range(r -> r.number(n -> n.field("amount").gte((double) PaymentIndexService.toUnits(min)))));
+        }
+        BigDecimal max = filter.options().maxPrice();
+        if (max != null) {
+            bool.filter(f -> f.range(r -> r.number(n -> n.field("amount").lte((double) PaymentIndexService.toUnits(max)))));
         }
     }
 

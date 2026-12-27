@@ -80,7 +80,7 @@ export function chooseDays(from, to, status) {
 export function priceText(min, max) {
   const above = min != null && isLastCoin(min, 1);
   const below = max != null && isLastCoin(max, 99);
-  if (min != null && min === max) return `that cost ${formatPrice(min)}`;
+  if (min != null && min === max) return `for exactly ${formatPrice(min)}`;
   const from = min != null && (above ? `above ${formatPrice(roundCoins(min - 0.01))}` : `from ${formatPrice(min)}`);
   const to = max != null && (below ? `below ${formatPrice(roundCoins(max + 0.01))}` : `up to ${formatPrice(max)}`);
   return [from, to].filter(Boolean).join(above && below ? " and " : " ");

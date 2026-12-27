@@ -17,7 +17,7 @@ import java.util.List;
  * @param status for example "SHIPPED", or null. AdminStatusFinder has all of them
  * @param minPrice the lowest price that is right, or null. For "above 100" it is 100.01. See PriceFinder
  * @param maxPrice the highest price that is right, or null. For "below 150" it is 149.99
- * @param priceOrder CHEAPEST or MOST_EXPENSIVE: which products come first. Null if the question does not say it
+ * @param priceOrder CHEAPEST or MOST_EXPENSIVE: what comes first in the list. Null if the question does not say it
  * @param word what we search in the list, for example the name of a product. Empty if there is nothing to search
  * @param unusedNumber a number in the question that no filter uses, for example "5" in "less than 5 pieces",
  *                     or the size "5 kg". Or null

@@ -7,6 +7,7 @@ import com.shop.productcommand.domain.Product;
 import com.shop.productcommand.domain.ProductStatus;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -98,8 +99,8 @@ public class ProductCommandController {
     @GetMapping
     public ProductPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                     @RequestParam(required = false) ProductStatus status,
-                                    @RequestParam(required = false) @DecimalMin("0") BigDecimal minPrice,
-                                    @RequestParam(required = false) @DecimalMin("0") BigDecimal maxPrice,
+                                    @RequestParam(required = false) @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal minPrice,
+                                    @RequestParam(required = false) @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal maxPrice,
                                     @ParameterObject ListOptions options,
                                     @RequestParam(defaultValue = "0") @Min(0) int page,
                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {

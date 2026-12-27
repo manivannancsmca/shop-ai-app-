@@ -48,6 +48,9 @@ public class AdminQuestionService {
             + "|returns?|coupons?|vouchers?|discounts?|sales|sell|sold|revenue|turnover|earn(ed)?|profit|spen[dt]|customers?"
             + "|deliver(y|ies)|ship(ping)?|ai|tokens?)\\b", Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern ORDERS = Pattern.compile("\\borders?\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PAYMENTS = Pattern.compile("\\bpayments?\\b", Pattern.CASE_INSENSITIVE);
+
     /** Not "banana2" or "KD-12". And "the top 5" or "the last 10" is only a wish for a short list. */
     private static final Pattern NUMBER = Pattern.compile(
             "(?<!\\b(top|first|last|newest|best) )(?<![\\p{L}\\d.,-])\\d[\\d.,]*(?![\\p{L}\\d-])", Pattern.CASE_INSENSITIVE);
@@ -61,6 +64,9 @@ public class AdminQuestionService {
     /** Only these lists can search a word. */
     private static final Set<AdminTopic> WITH_SEARCH = Set.of(AdminTopic.ORDERS, AdminTopic.RETURNS, AdminTopic.PAYMENTS,
             AdminTopic.STOCK, AdminTopic.PRODUCTS, AdminTopic.COUPONS, AdminTopic.CUSTOMERS, AdminTopic.REVIEWS);
+
+    /** Only these lists can filter a price. */
+    private static final Set<AdminTopic> WITH_PRICE = Set.of(AdminTopic.PRODUCTS, AdminTopic.ORDERS, AdminTopic.PAYMENTS);
 
     private final TopicFinder topicFinder;
     private final SearchWords searchWords;
@@ -103,7 +109,8 @@ public class AdminQuestionService {
         if (price == null && isMaybeAboutProducts(question, best, earlierTopic)) {
             price = PriceFinder.find(question, true);
         }
-        if (earlierTopic != null && earlierTopic != AdminTopic.OTHER && continues(text, question, best, today)) {
+        if (earlierTopic != null && earlierTopic != AdminTopic.OTHER
+                && (continues(text, question, best, today) || isOnlyPrice(price) && WITH_PRICE.contains(earlierTopic))) {
             // After one order, "and yesterday?" can only mean the list, because it has no order number
             AdminTopic topic = earlierTopic == AdminTopic.ORDER ? AdminTopic.ORDERS : earlierTopic;
             return create(topic, true, getOthers(found, topic), text, today);
@@ -111,21 +118,37 @@ public class AdminQuestionService {
         if (price != null && isAboutProducts(text, best)) {
             return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
         }
+        AdminTopic list = price == null ? null : findListWithPrice(text, best.topic());
+        if (list != null) {
+            return create(list, true, getOthers(found, list), text, today);
+        }
         if (best.similarity() < SURE && SIZE.matcher(text).find() && !isHowTo(text)) { // "rice 5 kg"
             return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
         }
         return create(best.topic(), best.similarity() >= SURE, getOthers(found, best.topic()), text, today);
     }
 
+    /** "Orders with a total above 1000" sounds like the sales, but the sales have no price. Null: the first topic is right. */
+    private AdminTopic findListWithPrice(String text, AdminTopic best) {
+        if (best != AdminTopic.SALES && best != AdminTopic.PRODUCTS && best != AdminTopic.STOCK) return null;
+        if (PAYMENTS.matcher(text).find()) return AdminTopic.PAYMENTS;
+        return ORDERS.matcher(text).find() ? AdminTopic.ORDERS : null;
+    }
+
     /** Then "Is there any soap under 50?" has a price, but "Did the visits go above 500?" has none. */
     private boolean isMaybeAboutProducts(String question, FoundTopic best, AdminTopic earlierTopic) {
         return best.topic() == AdminTopic.STOCK || best.topic() == AdminTopic.PRODUCTS
-                || earlierTopic == AdminTopic.PRODUCTS && question.split("\\s+").length <= SHORT_QUESTION;
+                || earlierTopic != null && WITH_PRICE.contains(earlierTopic) && question.split("\\s+").length <= SHORT_QUESTION;
     }
 
     /** A question with a price. "How many products are below 150 rupees?" sounds like the stock, but that list has no prices. */
     private boolean isAboutProducts(String text, FoundTopic best) {
         return best.topic() == AdminTopic.STOCK || !OTHER_THING_WITH_PRICE.matcher(text).find();
+    }
+
+    /** "below 500 rupees?" after a question about orders means the orders. But "soap below 50?" is something new. */
+    private boolean isOnlyPrice(Price price) {
+        return price != null && price.rest().chars().noneMatch(Character::isLetter);
     }
 
     /** "and last month?", or only "last month?" */
@@ -142,7 +165,7 @@ public class AdminQuestionService {
     private AdminQuestion create(AdminTopic topic, boolean isSure, List<AdminTopic> others, String text,
                                  LocalDate today) {
         Period period = PeriodFinder.find(text, today);
-        Price price = PriceFinder.find(text, topic == AdminTopic.PRODUCTS);
+        Price price = PriceFinder.find(text, WITH_PRICE.contains(topic));
         boolean isHowTo = isHowTo(text);
         String withoutSize = SIZE.matcher(price == null ? text : price.rest()).replaceAll(" ");
         String word = WITH_SEARCH.contains(topic) ? searchWords.find(withoutSize, topic == AdminTopic.PRODUCTS) : "";

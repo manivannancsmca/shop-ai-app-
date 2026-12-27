@@ -36,6 +36,7 @@ const ANSWERS = {
  */
 export function ShopAnswer({ understood, onForgetWord }) {
   const { topic, sure, howTo, word, minPrice, maxPrice, unusedNumber } = understood;
+  const canFilterPrice = ["PRODUCTS", "ORDERS", "PAYMENTS"].includes(topic) && understood.status !== "STUCK";
   const hasPrice = minPrice != null || maxPrice != null;
   if (!sure) {
     return <p className="chat-answer">I am not sure what you mean. I know only this shop. What do you want to see?</p>;
@@ -48,8 +49,8 @@ export function ShopAnswer({ understood, onForgetWord }) {
     <>
       {howTo && <Help topic={topic} />}
       {(!howTo || word) && <Answer {...understood} onForgetWord={onForgetWord} />}
-      {hasPrice && !howTo && topic !== "PRODUCTS" && (
-        <p className="quiet">I can only filter products by price. This answer has all prices.</p>
+      {hasPrice && !howTo && !canFilterPrice && (
+        <p className="quiet">I cannot filter this by price. This answer has all prices.</p>
       )}
       {unusedNumber && <p className="quiet">I could not use "{unusedNumber}". This answer does not look at it.</p>}
     </>

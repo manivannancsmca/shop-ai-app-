@@ -29,6 +29,25 @@ function toParams(values) {
   return new URLSearchParams(Object.entries(values).filter(([, value]) => value || value === 0));
 }
 
+/**
+ * The prices and the order of a list. Without the empty values, because "null" in an address is an error.
+ * @param {{minPrice?: number, maxPrice?: number, priceOrder?: string}} understood
+ * @param {string} column the column with the price
+ */
+function choosePrices({ minPrice, maxPrice, priceOrder }, column) {
+  const sort = priceOrder && { sort: column, ...(priceOrder === "MOST_EXPENSIVE" && { desc: true }) };
+  return { ...(minPrice != null && { minPrice }), ...(maxPrice != null && { maxPrice }), ...sort };
+}
+
+function OrderNote({ priceOrder, total }) {
+  return priceOrder && total > 1 && <p>The {priceOrder === "CHEAPEST" ? "cheapest" : "most expensive"} ones are first.</p>;
+}
+
+/** joinTexts("above ₹500", undefined) -> "above ₹500" */
+function joinTexts(...texts) {
+  return texts.filter(Boolean).join(" ");
+}
+
 const ORDER_WHAT = {
   STOCK_RESERVED: "waiting for the payment",
   CONFIRMED: "to pack",
@@ -41,11 +60,12 @@ const ORDER_WHAT = {
   STUCK: "that are stuck",
 };
 
-export function OrderAnswer({ status, word, from, to, onForgetWord }) {
+export function OrderAnswer({ status, word, from, to, onForgetWord, ...price }) {
   const isStuck = status === "STUCK";
   const days = chooseDays(from, to, status);
-  const answer = useOrders({ text: word, status: isStuck ? "" : (status ?? ""), isStuck, page: 0, size: 5, options: days });
-  const link = `/admin/orders?${toParams(isStuck ? { stuck: "true" } : { q: word, status, ...days })}`;
+  const options = isStuck ? {} : { ...days, ...choosePrices(price, "total") }; // the stuck orders are a list without filters
+  const answer = useOrders({ text: word, status: isStuck ? "" : (status ?? ""), isStuck, page: 0, size: 5, options });
+  const link = `/admin/orders?${toParams(isStuck ? { stuck: "true" } : { q: word, status, ...options })}`;
   const rows = answer.data?.orders.map((order) => ({
     id: order.id,
     title: order.orderNumber,
@@ -55,8 +75,11 @@ export function OrderAnswer({ status, word, from, to, onForgetWord }) {
     badge: <StatusBadge status={order.status} />,
   }));
   return (
-    <AnswerList answer={answer} rows={rows} names={["order", "orders"]} what={ORDER_WHAT[status]} word={word}
-      onForgetWord={onForgetWord} asked={from} days={days} link={link} />
+    <AnswerList answer={answer} rows={rows} names={["order", "orders"]}
+      what={joinTexts(priceText(options.minPrice, options.maxPrice), ORDER_WHAT[status])} word={word}
+      onForgetWord={onForgetWord} asked={from} days={days} link={link}>
+      <OrderNote priceOrder={!isStuck && price.priceOrder} total={answer.data?.total} />
+    </AnswerList>
   );
 }
 
@@ -94,9 +117,10 @@ const PAYMENT_WHAT = {
   REFUNDED: "that we sent back",
 };
 
-export function PaymentAnswer({ status, word, from, to, onForgetWord }) {
+export function PaymentAnswer({ status, word, from, to, onForgetWord, ...price }) {
   const days = chooseDays(from, to, status);
-  const filter = { text: word, status, customerId: null, options: days };
+  const options = { ...days, ...choosePrices(price, "amount") };
+  const filter = { text: word, status, customerId: null, options };
   const answer = usePayments({ ...filter, page: 0, size: 5 }, () => false);
   const customerOf = (payment) => answer.data.customers.find((customer) => customer.id === payment.customerId);
   const rows = answer.data?.payments.map((payment) => ({
@@ -109,9 +133,10 @@ export function PaymentAnswer({ status, word, from, to, onForgetWord }) {
     badge: <Badge tone={PAYMENT_TONES[payment.status]}>{PAYMENT_TITLES[payment.status]}</Badge>,
   }));
   return (
-    <AnswerList answer={answer} rows={rows} names={["payment", "payments"]} what={PAYMENT_WHAT[status]} word={word}
-      onForgetWord={onForgetWord} asked={from} days={days}
-      link={`/admin/payments?${toParams({ q: word, status, ...days })}`}>
+    <AnswerList answer={answer} rows={rows} names={["payment", "payments"]}
+      what={joinTexts(priceText(price.minPrice, price.maxPrice), PAYMENT_WHAT[status])} word={word}
+      onForgetWord={onForgetWord} asked={from} days={days} link={`/admin/payments?${toParams({ q: word, status, ...options })}`}>
+      <OrderNote priceOrder={price.priceOrder} total={answer.data?.total} />
       {answer.data?.similar && <p>Nobody has exactly this name. These customers have a similar one.</p>}
       {word && answer.data?.simple && <p>The full search is not ready, so I cannot find names now.</p>}
       <PaymentSums filter={filter} isRefundOpen={false} />

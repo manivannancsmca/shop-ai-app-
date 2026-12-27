@@ -186,6 +186,52 @@ class AdminQuestionServiceTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
+            "And below 500?       | ORDERS",
+            "below 500?           | ORDERS",
+            "below 500 rupees?    | PAYMENTS"})
+    void aPriceAloneContinuesTheOrdersAndThePayments(String text, AdminTopic earlier) {
+        found(AdminTopic.DELIVERY, 0.5);
+
+        AdminQuestion question = ask(text, null, earlier);
+
+        assertEquals(earlier, question.topic());
+        assertEquals(new BigDecimal("499.99"), question.maxPrice());
+        assertEquals("", question.word());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "orders with a total above 1000 | SALES    | ORDERS",
+            "Which orders cost below 1000?  | PRODUCTS | ORDERS",
+            "payments above 1000            | SALES    | PAYMENTS",
+            "Did we sell for above 1000?    | SALES    | SALES",
+            "How many orders this month?    | SALES    | SALES",
+            "orders with above 3 stars      | REVIEWS  | REVIEWS"})
+    void aPriceOfOrdersAndPaymentsIsNotInTheSales(String text, AdminTopic best, AdminTopic right) {
+        found(best, 0.8);
+
+        assertEquals(right, ask(text, null, null).topic());
+    }
+
+    @Test
+    void aProductWithAPriceIsNewAfterAQuestionAboutOrders() {
+        found(AdminTopic.STOCK, 0.8);
+
+        AdminQuestion question = ask("soap below 200 rupees", null, AdminTopic.ORDERS);
+
+        assertEquals(AdminTopic.PRODUCTS, question.topic());
+        assertEquals("soap", question.word());
+    }
+
+    @Test
+    void whoPaidMoreThan1000HasAPrice() {
+        found(AdminTopic.PAYMENTS, 0.8);
+
+        assertEquals(new BigDecimal("1000.01"), ask("Who paid more than 1000?", null, null).minPrice());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
             "Which products have less than 5 in stock? | 5",
             "Do we have rice in bags of 25 kg?         | 25 kg",
             "What was sold in the last 7 days?         |",
