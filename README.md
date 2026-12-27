@@ -2535,6 +2535,16 @@ Old coupons stay as they are. Both services must be started again for this phase
 
 **Read the code:** `findCategory` in `CouponService`, and `InternalProductController`.
 
+## Phase 81: a service also starts with a broken build folder
+
+Sometimes a service did not start after a change of the code, because `application.yml` was missing in `target/classes`. This was the reason:
+
+1. Maven writes a list of the files that came into `target/classes` while it compiled. After the next change of the code, it deletes these files first.
+2. If another program, for example VS Code, writes `application.yml` there in the same moment, this file is on the list too.
+3. So the next start deletes `application.yml`. The service has no settings and stops.
+
+Now `run-service.cmd` deletes this list (`target\maven-status`) before the build. Then Maven deletes nothing, and it compiles all classes again. This also repairs broken classes.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3539,7 +3549,7 @@ The payment does not start? Look into the window of `payment-service`: it says i
 | Problem | What to check |
 |---|---|
 | The application does not start | Read the first `Caused by` line in its window |
-| A service does not start and says `'url' attribute is not specified`, or a call returns error 500 and the log says `Unresolved compilation problems` | The Java extension of VS Code built or deleted files in the same `target` folder. Close the window of the service, delete its `target` folder and start it again. To prevent it, set `"java.autobuild.enabled": false` in the settings of VS Code |
+| A service does not start and says `'url' attribute is not specified`, or a call returns error 500 and the log says `Unresolved compilation problems` | The Java extension of VS Code built or deleted files in the same `target` folder. Close the window of the service and start it again with `scripts\run-service.cmd`: since phase 81, this repairs the folder. If it does not help, delete the `target` folder of the service. To prevent it, set `"java.autobuild.enabled": false` in the settings of VS Code |
 | A product is not in the search | Is it published? Is the `task` `RUNNING` at http://localhost:18083/connectors/product-outbox/status ? |
 | An order stays `PLACED` | Is `inventory-service` running? Check `order-outbox` and `inventory-outbox` in the same way as above |
 | A paid order is not `CONFIRMED` | Check `payment-outbox` in the same way as above |

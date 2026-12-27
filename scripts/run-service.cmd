@@ -14,6 +14,10 @@ rem Read the passwords from infra\.env (lines starting with # are skipped)
 for /f "usebackq eol=# tokens=1,* delims==" %%a in ("%~dp0..\infra\.env") do set "%%a=%%b"
 
 cd /d "%~dp0..\services\%~1"
+rem Maven has a list of files that it deletes before it compiles again. If another program (VS Code) writes into "target"
+rem at the same time, application.yml can be on this list too, and then the service does not start.
+rem Without the list, Maven deletes nothing and compiles all classes again.
+if exist "target\maven-status" rmdir /s /q "target\maven-status"
 rem Use little memory, because we run many services on one computer
 set "MAVEN_OPTS=-Xmx128m"
 set "JVM_ARGUMENTS=-Xmx256m"
