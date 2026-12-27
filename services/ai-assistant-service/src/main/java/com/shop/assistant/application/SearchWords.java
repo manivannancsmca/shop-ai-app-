@@ -10,7 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.MatchResult;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -24,6 +24,8 @@ public class SearchWords {
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N}.@+&_'-]*");
     /** Not a part of an email address, or of a code like "KD-12". */
     private static final Pattern ONLY_LETTERS = Pattern.compile("(?<![\\p{N}.@+_-])\\b\\p{L}++(?![\\p{N}@+_-])");
+    /** "Test Customer" is a full name. But not "the Customer James Miller" or "Show Ravi Customer Orders". */
+    private static final Pattern NAME_WITH_CUSTOMER = Pattern.compile("\\b(\\p{Lu}[\\p{L}-]*) (Customer)\\b(?! \\p{Lu})");
     private static final int MAX_WORDS = 4;
     /** A category, but also a normal word. Only the product list can search a category. */
     private static final String VEGETABLES = "vegetables";
@@ -45,13 +47,29 @@ public class SearchWords {
      * @param withCategories true if the list can search a category too: "Which vegetables are below 40 rupees?"
      */
     public String find(String question, boolean withCategories) {
-        return WORD.matcher(question.replace('’', '\'')).results()
-                .map(MatchResult::group)
-                .map(word -> word.replaceAll("[.'-]+$|'s$", "")) // "Ravi's" -> "Ravi"
-                .filter(word -> !isCommon(word) || withCategories && word.equalsIgnoreCase(VEGETABLES))
+        String text = question.replace('’', '\'');
+        int customerInName = findCustomerInName(text);
+        return WORD.matcher(text).results()
+                .filter(match -> match.start() == customerInName || isSearchWord(clean(match.group()), withCategories))
+                .map(match -> clean(match.group()))
                 .limit(MAX_WORDS)
                 .map(SearchWords::removePlural)
                 .collect(Collectors.joining(" "));
+    }
+
+    /** The place of the word "Customer" in the question, if it is a part of a name. Else -1. */
+    private int findCustomerInName(String text) {
+        Matcher name = NAME_WITH_CUSTOMER.matcher(text);
+        return name.find() && !isCommon(name.group(1)) ? name.start(2) : -1;
+    }
+
+    /** "Ravi's" -> "Ravi" */
+    private static String clean(String word) {
+        return word.replaceAll("[.'-]+$|'s$", "");
+    }
+
+    private boolean isSearchWord(String word, boolean withCategories) {
+        return !isCommon(word) || withCategories && word.equalsIgnoreCase(VEGETABLES);
     }
 
     private boolean isCommon(String word) {

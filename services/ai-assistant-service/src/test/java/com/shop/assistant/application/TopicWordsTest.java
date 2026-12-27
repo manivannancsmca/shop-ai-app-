@@ -10,7 +10,7 @@ class TopicWordsTest {
 
     @ParameterizedTest
     @CsvSource({
-            "oders, orders", "Oders, orders", "odrers, orders", "orderss, orders", "ordr, order",
+            "oders, orders", "Oders, Orders", "Custmer, Customer", "Costumer, Customer", "odrers, orders", "orderss, orders", "ordr, order",
             "custmers, customers", "custamers, customers", "costumers, customers",
             "paymnets, payments", "stok, stock", "slaes, sales", "coupens, coupons", "reveiws, reviews",
             "retuns, returns", "delivry, delivery", "yesturday, yesterday"})

@@ -29,9 +29,15 @@ final class TopicWords {
             return typed;
         }
         if (OTHER_MISTAKES.containsKey(word)) {
-            return OTHER_MISTAKES.get(word);
+            return keepFirstLetter(typed, OTHER_MISTAKES.get(word));
         }
-        return WORDS.stream().filter(right -> hasOneMistake(word, right)).findFirst().orElse(typed);
+        return WORDS.stream().filter(right -> hasOneMistake(word, right)).findFirst()
+                .map(right -> keepFirstLetter(typed, right)).orElse(typed);
+    }
+
+    /** "Test Custmer" is a name, so it must become "Test Customer" with a big letter. The first letter is always right. */
+    private static String keepFirstLetter(String typed, String right) {
+        return typed.charAt(0) + right.substring(1);
     }
 
     /** We cut off the same letters at the start and at the end. "oders" and "orders" -> "" and "r" */
