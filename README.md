@@ -3015,6 +3015,7 @@ In the admin area, open **Ask Kadai** in the menu, and ask about the shop in you
 | "Which products cost around 100 rupees?" | The products from 80 to 120 rupees |
 | "rice 5 kg" | All products with "rice", and the size of each pack. Kadai cannot search a size, and says so |
 | "rice" or "Ravi Kumar" | The products and the customers with this name |
+| "Which oders must be packed?" | The orders. Kadai knows one typing mistake in words like "orders", "customers" or "payments" |
 | "Has Ravi Kumar paid?" | The payments of this customer |
 | "What do I have to do today?" | All the work that waits |
 | "How do I create a coupon?" | Where you can do it. Kadai cannot change anything |

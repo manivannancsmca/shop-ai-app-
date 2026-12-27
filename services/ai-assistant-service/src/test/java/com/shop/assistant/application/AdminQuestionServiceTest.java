@@ -315,6 +315,19 @@ class AdminQuestionServiceTest {
     }
 
     @Test
+    void aTypingMistakeInATopicIsNoName() {
+        found(AdminTopic.ORDERS, 0.8);
+
+        AdminQuestion question = ask("Show the oders of Ravi", null, null);
+
+        assertEquals("Ravi", question.word());
+        verify(topicFinder).find("Show the orders of Ravi");
+        assertEquals("10023", ask("Where is oder 10023?", null, null).word());
+        assertEquals("oders@example.com", ask("oders@example.com", null, null).word());
+        assertEquals("cinnamon stick", ask("cinnamon sticks", null, null).word());
+    }
+
+    @Test
     void aClearTopicIsNoSearch() {
         found(AdminTopic.STOCK, 0.8);
 

@@ -90,7 +90,8 @@ public class AdminQuestionService {
         return understand(text, chosenTopic, earlierTopic, LocalDate.now(INDIA));
     }
 
-    AdminQuestion understand(String text, AdminTopic chosenTopic, AdminTopic earlierTopic, LocalDate today) {
+    AdminQuestion understand(String typedText, AdminTopic chosenTopic, AdminTopic earlierTopic, LocalDate today) {
+        String text = searchWords.correctTopics(typedText);
         if (chosenTopic != null) {
             return create(chosenTopic, true, List.of(), text, today);
         }

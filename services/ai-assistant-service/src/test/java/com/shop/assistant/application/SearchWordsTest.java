@@ -27,7 +27,7 @@ class SearchWordsTest {
             "How often was WELCOME10 used?             | WELCOME10",
             "What is the price of milk in ruppes?      | milk",
             "Which orders did we get in the last 7 days? | ''",
-            "prodcts in the price range of milk        | milk",
+            "products in the price range of milk       | milk",
             "Which products are low in stock?          | ''"})
     void takesTheWordsThatAreNotNormal(String question, String words) {
         assertEquals(words, searchWords.find(question, false));

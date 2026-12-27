@@ -22,6 +22,8 @@ import java.util.stream.Collectors;
 public class SearchWords {
 
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N}.@+&_'-]*");
+    /** Not a part of an email address, or of a code like "KD-12". */
+    private static final Pattern ONLY_LETTERS = Pattern.compile("(?<![\\p{N}.@+_-])\\b\\p{L}++(?![\\p{N}@+_-])");
     private static final int MAX_WORDS = 4;
     /** A category, but also a normal word. Only the product list can search a category. */
     private static final String VEGETABLES = "vegetables";
@@ -30,6 +32,11 @@ public class SearchWords {
 
     public SearchWords(@Value("classpath:admin/common-words.txt") Resource file) throws IOException {
         commonWords = new HashSet<>(List.of(file.getContentAsString(StandardCharsets.UTF_8).split("\\s+")));
+    }
+
+    /** "How many oders today?" -> "How many orders today?" Else we would search for a customer with the name "oder". */
+    public String correctTopics(String question) {
+        return ONLY_LETTERS.matcher(question).replaceAll(word -> isCommon(word.group()) ? word.group() : TopicWords.correct(word.group()));
     }
 
     /**
