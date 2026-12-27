@@ -1,5 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { request } from "../../shared/httpClient.js";
+import { openPaymentWindow } from "./razorpay.js";
 
 /** Something will happen soon in these statuses, so we ask the server often. */
 export const WAITING = ["PLACED", "STOCK_RESERVED", "REFUND_PENDING"];
@@ -72,15 +74,39 @@ export function useCancelReturn(orderId) {
   });
 }
 
-/** Sends the customer to the payment page of the provider. */
-export function useStartPayment(id) {
-  return useMutation({
-    mutationFn: () => request("POST", `/api/payments/orders/${encodeURIComponent(id)}/start`),
+/**
+ * Opens Razorpay's payment window, or the page of the pretend provider if the shop has no Razorpay keys.
+ * @param {{ id: number, orderNumber: string }} order
+ * @returns start: the mutation for the button. It is "pending" until the window is closed. Call it with the seconds
+ *     that are left to pay. isPaid: the customer has paid, and the order is confirmed in a moment
+ */
+export function usePayment(order) {
+  const queryClient = useQueryClient();
+  const [isPaid, setIsPaid] = useState(false);
+  const path = `/api/payments/orders/${encodeURIComponent(order.id)}`;
+
+  const start = useMutation({
+    mutationFn: () => request("POST", `${path}/start`),
     // payment-service can be a moment behind order-service, so 404 means "not yet"
     retry: (count, error) => error.status === 404 && count < 5,
     retryDelay: 1000,
-    onSuccess: ({ paymentUrl }) => window.location.assign(paymentUrl),
+    onSuccess: async ({ paymentUrl, paymentWindow }, secondsLeft) => {
+      if (paymentUrl) {
+        window.location.assign(paymentUrl);
+        return;
+      }
+      if (await openPaymentWindow(paymentWindow, `Order ${order.orderNumber}`, secondsLeft)) {
+        setIsPaid(true); // only for the text on the page. The order waits until the server has asked Razorpay
+      }
+      // Also if the customer closed the window: maybe they paid in their UPI app before
+      const payment = await request("POST", `${path}/check`);
+      if (payment.status === "SUCCEEDED") {
+        setIsPaid(true);
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
   });
+  return { start, isPaid };
 }
 
 /**

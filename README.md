@@ -8,7 +8,7 @@ We build this shop one application at a time. These applications are ready:
 | 1, 19 | `product-query-service` | **Read**: customers search and view products, by words and by meaning | 8102 | Elasticsearch |
 | 2 | `inventory-service` | Counts the stock, and reserves it for orders | 8104 | MySQL |
 | 2, 15, 18 | `order-service` | Quotes, orders, the order status, returns and coupons | 8105 | MySQL |
-| 3, 21 | `payment-service` | Payments and refunds, with a pretend payment provider | 8106 | MySQL |
+| 3, 21 | `payment-service` | Payments and refunds, with Razorpay or a pretend payment provider | 8106 | MySQL |
 | 4, 21 | `identity-service` | Users, login and tokens. An admin can block a customer | 9000 | MySQL |
 | 4 | `api-gateway` | The front door: all calls from a browser come in here | 8088 | Redis (only counters) |
 | 5, 18 | `cart-service` | The carts of customers and guests, and the wishlists | 8103 | Redis |
@@ -82,7 +82,7 @@ The 15 minutes are the setting `payment-timeout` in the `application.yml` of `or
 ## Phase 3: how a payment works
 
 The customer pays on the page of a payment company (the *provider*), so we never see card data.
-We do not have a real provider yet. The package `sandbox` in `payment-service` pretends to be one.
+Without keys for a real provider, the package `sandbox` in `payment-service` pretends to be one. The real one is in the chapter "Payments with Razorpay".
 
 ```
 inventory: StockReserved  ->  payment-service creates a payment: NEW
@@ -2366,6 +2366,39 @@ Copying all 2 million payments the first time took 14 minutes. The shop works no
 **Read the code in this order.** `SearchQueue`, `SearchQueueListener`, `PaymentIndexService` and `PaymentIndexJob` make the copy. `PaymentFinder` and `PaymentSearchService` search.
 `PaymentDocument` and `elasticsearch/payment-settings.json` say how the words are saved. On the website: `usePayments` in `adminHooks.js`.
 
+## Payments with Razorpay
+
+With the keys of Razorpay in `infra\.env`, customers pay with a card, UPI or net banking. Without keys, the pretend provider of phase 3 is used.
+
+```
+customer: "Pay"        ->  payment-service makes an order at Razorpay        ->  the website opens Razorpay's payment window
+customer pays there    ->  website: POST /api/payments/orders/1/check        ->  payment-service asks Razorpay: SUCCEEDED
+browser closed         ->  PaymentJob asks Razorpay each 30 seconds, for the payments of the last hour
+shop on the internet   ->  Razorpay also calls /api/payments/webhooks/razorpay
+```
+
+After `SUCCEEDED`, nothing changes: the events, the order and the emails work as in phase 3.
+
+| Problem | What happens |
+|---|---|
+| Somebody changes the website and says "it is paid" | Nothing. We never believe the browser. `payment-service` asks Razorpay with our secret key |
+| The customer clicks "Pay" twice | Both clicks open the order that is in our table `razorpay_orders`. Razorpay lets a customer pay it only once |
+| Razorpay made the order, but the answer was lost | The next click makes a new one. Nobody can pay the lost order, because no customer ever saw it |
+| A card is refused | The customer tries another one in the same window. The order waits until the 15 minutes are over |
+| The bank only reserved the money (`authorized`) | We take it (`capture`) when we ask for the result |
+| Razorpay still works on a refund (`pending`) | The payment stays `REFUND_PENDING` until Razorpay says `processed` |
+| There is not enough money in our Razorpay account for a refund | Razorpay says only `invalid request sent`. The payment stays `REFUND_PENDING`, and we try again until there is enough |
+| The answer to a refund was lost | We look at the refunds of the payment first, so the money goes back only once |
+| An order was paid with pretend money before you had the keys | Its refund is pretend too. New pretend payments are switched off |
+
+- **The amount** comes from the order in our database, never from the website. Razorpay counts in paise: 57990 rupees are `5799000`.
+- **The signature** that Razorpay gives to the browser is not used, because we ask Razorpay directly. This also works when the browser is closed.
+- **The webhook** only says that something is new. We check its signature, and then we ask Razorpay for the result too.
+- **Which payment is it at Razorpay?** Look for our `reference` there: it is the *receipt* of the order. A new order can be found there after some seconds.
+
+**Read the code in this order.** `RazorpaySettings`, `RazorpayConfig`, `RazorpayPaymentProvider` and `RazorpayClient` in `payment-service`,
+`PaymentService.checkPayment`, `RazorpayWebhookController`, then `usePayment` in `orderHooks.js` and `razorpay.js` on the website.
+
 ## The patterns, and the problem each one solves
 
 | Pattern | Problem it solves | Where to look |
@@ -2378,7 +2411,7 @@ Copying all 2 million payments the first time took 14 minutes. The shop works no
 | **Saga (choreography)** | An order changes two databases. Each service does its part, and an event undoes it if a later step fails. | `OrderSagaService`, `ReservationService`, `ReturnService` |
 | **Saga history** | In a choreography nobody knows the whole story. The service that sees all events writes them down. | `SagaEvent`, `SagaHistoryService` |
 | **Idempotency key** | The customer clicks "Place order" twice. The browser sends the same key, so there is only one order. | `OrderService.placeOrder` |
-| **Port and adapter** | A real payment company will replace the pretend one. Only the class behind the interface changes. | `PaymentProvider`, `HttpPaymentProvider` |
+| **Port and adapter** | We can change the payment company: Razorpay or the pretend one. Only the class behind the interface is different. | `PaymentProvider`, `RazorpayPaymentProvider`, `HttpPaymentProvider` |
 | **API gateway** | The browser needs only one address. The token check and the rate limit are in one place. | `application.yml` in `api-gateway` |
 | **Signed token (JWT)** | Every service can check who is calling, without asking another service. | `TokenService`, `SecurityConfig` |
 | **Refresh token rotation** | A stolen token must not work for a long time. | `AuthService.refresh` |
@@ -3176,6 +3209,29 @@ Place a new order as above, and wait until it is `STOCK_RESERVED`. You have 15 m
 4. Stop Elasticsearch: `docker stop shop-ai-elasticsearch-1`. Search an order number: it still works. Search a name: the page tells you that the full search is not ready.
 5. Start it again: `docker start shop-ai-elasticsearch-1`. After a minute, the names work again.
 
+## Try it: pay with Razorpay
+
+1. Open the Razorpay dashboard, switch to **Test mode** and make a key pair (Account & Settings, API keys).
+2. Write both into `infra\.env`. The key ID starts with `rzp_test_`. With `rzp_live_`, real money moves:
+
+       RAZORPAY_KEY_ID=rzp_test_...
+       RAZORPAY_KEY_SECRET=...
+
+3. Close the window of `payment-service` and start it again: `scripts\run-service.cmd payment-service`.
+   It says `Payments: Razorpay in TEST mode`.
+4. Place an order on the website and click **Pay**. The window of Razorpay opens. Write a mobile number, choose **Cards**,
+   and use the card `4100 2800 0000 1007` with any later date and any CVV. Click **Maybe later**, and then **Success** in the window of the test bank.
+   A few seconds later the order is **Paid and confirmed**.
+5. Try a new order and click **Failure**. Razorpay lets you try again, and the order is not cancelled. Then pay it.
+6. Cancel one of the two paid orders. The refund is in the Razorpay dashboard, and the order becomes **Refunded**. With only one paid order it waits:
+   Razorpay keeps a small fee, so there is not enough money in the test account for the full amount.
+
+The payment does not start? Look into the window of `payment-service`: it says if Razorpay does not accept the keys.
+
+**The webhook** needs a shop on the internet, because Razorpay does not call `localhost`. Then add the address
+`https://YOUR-SHOP/api/payments/webhooks/razorpay` in the dashboard, with the events `payment.authorized` and `payment.captured`, and write its secret into
+`RAZORPAY_WEBHOOK_SECRET`. Without it, everything works too, only a little later if the customer closes the browser.
+
 ## Try it: cart and shipping
 
 1. Without login (**Authorize**, then **Logout**), choose `cart` and call `PUT /api/cart/items/1` with
@@ -3260,11 +3316,11 @@ A restore brings the shop back to one moment. Orders and payments after the back
 a restore. If a backup fails, the email comes after one hour. If you never made one, only the page **Alerts** says it. The alert knows only that the file is there, so still try a restore sometimes.
 
 All applications accept calls only from this computer, and without HTTPS. Emails go only
-to the pretend mailbox. The payment provider is only pretend: before
+to the pretend mailbox. Without Razorpay keys, the payment provider is only pretend. Before
 production, delete the package `sandbox`, `sandbox-pay.html` and the tables `sandbox_payments` and `sandbox_refunds`.
 
-The website runs only with the development server of Vite. The payment page goes back to the shop with the
-browser history. A real provider needs a return address.
+The website runs only with the development server of Vite. The pretend payment page goes back to the shop with the
+browser history. Razorpay opens on top of our page, so it needs no return address.
 
 An admin cannot change the name or email of a customer, and cannot delete an account. Only the customer can delete it. The file for the bookkeeping shows the refunds of today. So if you download an old month again, a later refund changes its numbers. There is only one kind of admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
 

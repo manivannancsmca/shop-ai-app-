@@ -26,10 +26,17 @@ public class PaymentController {
         return PaymentResponse.from(paymentService.getPayment(login.getSubject(), orderId));
     }
 
-    /** Gives the address of the payment page. The customer pays there, so we never see card data. */
+    /** Says where the customer pays: a page or a window of the provider. So we never see card data. */
     @PostMapping("/start")
     public StartPaymentResponse start(@AuthenticationPrincipal Jwt login,
                                       @PathVariable Long orderId) {
-        return new StartPaymentResponse(paymentService.startPayment(login.getSubject(), orderId));
+        return StartPaymentResponse.from(paymentService.startPayment(login.getSubject(), orderId));
+    }
+
+    /** The website calls this when the payment window closes, so the customer does not wait for PaymentJob. */
+    @PostMapping("/check")
+    public PaymentResponse check(@AuthenticationPrincipal Jwt login,
+                                 @PathVariable Long orderId) {
+        return PaymentResponse.from(paymentService.checkPayment(login.getSubject(), orderId));
     }
 }

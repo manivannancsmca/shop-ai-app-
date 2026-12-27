@@ -44,6 +44,12 @@ payment:
   # Our pretend provider runs inside this application. A real one has its own address.
   provider-url: http://localhost:8106/sandbox
   webhook-secret: ${PAYMENT_WEBHOOK_SECRET}   # comes from infra\.env
+  # Real payments. The keys come from infra\.env too. Without keys, the pretend provider is used.
+  razorpay:
+    url: https://api.razorpay.com/v1
+    key-id: ${RAZORPAY_KEY_ID:}
+    key-secret: ${RAZORPAY_KEY_SECRET:}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}   # only needed when the shop is on the internet
 
 # Has the names of the customers, for the search
 services:

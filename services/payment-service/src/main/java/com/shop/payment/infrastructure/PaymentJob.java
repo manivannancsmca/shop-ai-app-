@@ -39,15 +39,25 @@ public class PaymentJob {
     /**
      * A webhook can get lost. So we ask the provider about every payment that started
      * more than 1 minute ago and has no result. We also ask about cancelled ones,
-     * because the customer may have paid at the last moment. After one day we stop asking.
+     * because the customer may have paid at the last moment.
      */
     @Scheduled(fixedDelayString = "30s")
     public void askForMissingResults() {
-        List<PaymentStatus> open = List.of(PaymentStatus.STARTED, PaymentStatus.UNKNOWN, PaymentStatus.CANCELLED);
-        Instant oneDayAgo = Instant.now().minus(Duration.ofDays(1));
-        Instant oneMinuteAgo = Instant.now().minus(Duration.ofMinutes(1));
+        askForResults(Duration.ofHours(1), Duration.ofMinutes(1));
+    }
 
-        for (Payment payment : paymentRepository.findByStatusInAndStartedAtBetween(open, oneDayAgo, oneMinuteAgo)) {
+    /** Later than one hour, a payment is very rare, so we do not ask so often. After one day we stop asking. */
+    @Scheduled(fixedDelayString = "15m")
+    public void askForOldResults() {
+        askForResults(Duration.ofDays(1), Duration.ofHours(1));
+    }
+
+    private void askForResults(Duration oldest, Duration newest) {
+        List<PaymentStatus> open = List.of(PaymentStatus.STARTED, PaymentStatus.UNKNOWN, PaymentStatus.CANCELLED);
+        Instant from = Instant.now().minus(oldest);
+        Instant to = Instant.now().minus(newest);
+
+        for (Payment payment : paymentRepository.findByStatusInAndStartedAtBetween(open, from, to)) {
             try {
                 paymentUpdateService.saveResult(
                         payment.getReference(), paymentProvider.getStatus(payment.getReference()));
@@ -57,13 +67,14 @@ public class PaymentJob {
         }
     }
 
-    /** If a refund does not work, it stays REFUND_PENDING and we try again in 10 seconds. */
+    /** If a refund does not work, or the provider still works on it, it stays REFUND_PENDING. We ask again in 10 seconds. */
     @Scheduled(fixedDelayString = "10s")
     public void sendRefunds() {
         for (Payment payment : paymentRepository.findByStatus(PaymentStatus.REFUND_PENDING)) {
             try {
-                paymentProvider.refund(payment.getReference());
-                paymentUpdateService.markRefunded(payment.getReference());
+                if (paymentProvider.refund(payment.getReference())) {
+                    paymentUpdateService.markRefunded(payment.getReference());
+                }
             } catch (RuntimeException exception) {
                 log.warn("Could not refund order {}. We try again later", payment.getOrderId(), exception);
             }
@@ -75,9 +86,10 @@ public class PaymentJob {
     public void sendReturnRefunds() {
         for (Refund refund : refundRepository.findByStatus(RefundStatus.PENDING)) {
             try {
-                paymentProvider.refundPart(
-                        refund.getPayment().getReference(), refund.getReference(), refund.getAmount());
-                paymentUpdateService.markReturnRefunded(refund.getId());
+                if (paymentProvider.refundPart(
+                        refund.getPayment().getReference(), refund.getReference(), refund.getAmount())) {
+                    paymentUpdateService.markReturnRefunded(refund.getId());
+                }
             } catch (RuntimeException exception) {
                 log.warn("Could not refund return {}. We try again later", refund.getReturnId(), exception);
             }

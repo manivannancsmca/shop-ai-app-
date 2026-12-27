@@ -5,6 +5,7 @@ import com.shop.payment.application.ProviderStatus;
 import com.shop.payment.application.WebhookMessage;
 import com.shop.payment.application.WebhookSignature;
 import com.shop.payment.domain.BusinessRuleException;
+import com.shop.payment.razorpay.RazorpaySettings;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -47,19 +48,23 @@ public class SandboxProviderController {
     private final WebhookSignature webhookSignature;
     private final ObjectMapper objectMapper;
     private final RestClient restClient;
+    private final RazorpaySettings razorpaySettings;
 
     public SandboxProviderController(SandboxPaymentRepository repository, SandboxRefundRepository refundRepository,
-                                     WebhookSignature webhookSignature, ObjectMapper objectMapper, RestClient.Builder builder) {
+                                     WebhookSignature webhookSignature, ObjectMapper objectMapper, RestClient.Builder builder,
+                                     RazorpaySettings razorpaySettings) {
         this.repository = repository;
         this.refundRepository = refundRepository;
         this.webhookSignature = webhookSignature;
         this.objectMapper = objectMapper;
+        this.razorpaySettings = razorpaySettings;
         this.restClient = builder.baseUrl(OUR_ADDRESS).build();
     }
 
     /** The shop prepares a payment. The same reference always means the same payment. */
     @PostMapping
     public Map<String, String> create(@RequestBody CreateRequest request) {
+        checkIsUsed();
         if (!repository.existsById(request.reference())) {
             repository.save(new SandboxPayment(request.reference(), request.amount(), request.currency()));
         }
@@ -98,6 +103,7 @@ public class SandboxProviderController {
     public SandboxPayment finish(@PathVariable String reference,
                                  @RequestParam boolean success,
                                  @RequestParam(defaultValue = "true") boolean sendWebhook) {
+        checkIsUsed();
         SandboxPayment payment = find(reference);
         if (payment.getStatus() != ProviderStatus.PENDING) {
             throw new BusinessRuleException("ALREADY_FINISHED", "This payment is already finished.");
@@ -108,6 +114,13 @@ public class SandboxProviderController {
             sendWebhook(payment);
         }
         return payment;
+    }
+
+    /** With real payments, nobody may pay with pretend money. Refunds of old test orders still work. */
+    private void checkIsUsed() {
+        if (razorpaySettings.isOn()) {
+            throw new BusinessRuleException("SANDBOX_OFF", "The shop uses Razorpay now. Go back to your order and pay there.");
+        }
     }
 
     private void sendWebhook(SandboxPayment payment) {

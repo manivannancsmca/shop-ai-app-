@@ -9,7 +9,7 @@ import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { usePhotoIds } from "../catalogue/catalogueHooks.js";
-import { useCancelOrder, useOrder, useStartPayment } from "./orderHooks.js";
+import { useCancelOrder, useOrder, usePayment } from "./orderHooks.js";
 import { OrderTotal, Progress } from "./OrderParts.jsx";
 import { Returns } from "./Returns.jsx";
 import { canBeCancelled, isOnItsWay, STATUS_TITLES } from "./statusTexts.js";
@@ -112,9 +112,16 @@ function PayBox({ order }) {
 
 /** The button to pay, and the time until the server cancels the order. After that time there is no button. */
 function PayInTime({ order }) {
-  const startPayment = useStartPayment(order.id);
+  const { start, isPaid } = usePayment(order);
   const timeLeft = useTimeLeft(new Date(order.placedAt).getTime() + TIME_TO_PAY);
 
+  if (isPaid) {
+    return (
+      <p className="notice" role="status">
+        Thank you for your payment. We confirm your order in a moment.
+      </p>
+    );
+  }
   if (timeLeft <= 0) {
     return <p className="notice">The time to pay is over. We cancel this order in a moment.</p>;
   }
@@ -127,10 +134,10 @@ function PayInTime({ order }) {
         </span>{" "}
         After that, we cancel the order.
       </p>
-      <Button icon="card" onClick={() => startPayment.mutate()} disabled={startPayment.isPending}>
+      <Button icon="card" onClick={() => start.mutate(Math.floor(timeLeft / 1000))} disabled={start.isPending}>
         Pay {formatPrice(order.total, order.currency)}
       </Button>
-      <ErrorMessage error={startPayment.error} />
+      <ErrorMessage error={start.error} />
     </div>
   );
 }
