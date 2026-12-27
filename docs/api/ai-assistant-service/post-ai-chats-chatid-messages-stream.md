@@ -150,6 +150,7 @@ The complete data of `answer`:
   "reviews": [],
   "quoteId": null,
   "supportDraft": null,
+  "comparison": [],
   "usedPercent": 6
 }
 ```

@@ -43,7 +43,7 @@ function RatingText({ rating }) {
 }
 
 /** Adds one piece. It is next to the link and not inside, because a link must not contain a button. */
-function AddButton({ product, stock }) {
+export function AddButton({ product, stock }) {
   const { add, canAdd, inCart, error } = useAddToCart(product.id);
   const isOutOfStock = stock && !stock.get(product.id);
   return (

@@ -116,6 +116,7 @@ So one question can use the model more than once.
 | Kind | Example | Asks | Model? |
 |---|---|---|---|
 | Buy | "I want to buy two of these" | [find_products](../commerce-mcp-server/post-mcp-find-products.md), [prepare_order](../commerce-mcp-server/post-mcp-prepare-order.md) | No |
+| Compare | "Compare your teas" | `find_products`, once for each product | No, our code writes the table |
 | Goes well with | "What goes well with the rice?" | `find_products`, [find_matching_products](../commerce-mcp-server/post-mcp-find-matching-products.md) | No |
 | My returns | "Where is my return?" | [get_my_returns](../commerce-mcp-server/post-mcp-get-my-returns.md), `get_my_orders` for the cards of the orders | No, our code writes the status |
 | My orders | "Where is my order?" | [get_my_orders](../commerce-mcp-server/post-mcp-get-my-orders.md) | Only for a question about one order. A list of orders needs none |
@@ -176,6 +177,7 @@ For reviews we check numbers, prices and words, and the name is always `WRONG_SU
   "reviews": [],
   "quoteId": null,
   "supportDraft": null,
+  "comparison": [],
   "usedPercent": 4
 }
 ```
@@ -186,6 +188,7 @@ For reviews we check numbers, prices and words, and the name is always `WRONG_SU
 | `products`, `orders`, `reviews` | Real data of the shop, not written by the model. The fields are on the pages of the MCP tools |
 | `quoteId` | A prepared order. Only the customer can place it, with [POST /api/orders](../order-service/post-orders.md) |
 | `supportDraft` | Not `null`: the customer can send this text to our team |
+| `comparison` | The rows of the table if the customer compares products, for example `{ "title": "Price", "values": ["₹68", "₹54"] }`. The values have the same order as `products` |
 | `usedPercent` | How much of the tokens for today is used, 0 to 100 |
 
 | Status | Code | When |
@@ -206,10 +209,11 @@ A `429` without a code comes from the gateway: more than 10 questions in a minut
 
 1. [AssistantController](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/api/AssistantController.java) `ask`, `createAnswer`
 2. [AssistantService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/AssistantService.java) `ask`, `answerFromOrders`, `answerFromRulesOrProducts`, `answerFromProducts`
-3. [ModelService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/ModelService.java) `askOnce`, `askAboutProducts`, `call`
-4. [ProductTools](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/ProductTools.java) `findProducts`
-5. [McpCommerceClient](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/infrastructure/McpCommerceClient.java) `call`
-6. [KnowledgeService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/KnowledgeService.java) `findRules`
-7. [AnswerChecker](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/AnswerChecker.java) `findProblem`, `hasOnlyKnownNumbers`
-8. [UsageService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/UsageService.java) `record`
-9. [RatingService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/RatingService.java) `remember`
+3. [CompareAnswerService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/CompareAnswerService.java) `answer`, `findEach`, `compare`
+4. [ModelService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/ModelService.java) `askOnce`, `askAboutProducts`, `call`
+5. [ProductTools](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/ProductTools.java) `findProducts`
+6. [McpCommerceClient](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/infrastructure/McpCommerceClient.java) `call`
+7. [KnowledgeService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/KnowledgeService.java) `findRules`
+8. [AnswerChecker](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/AnswerChecker.java) `findProblem`, `hasOnlyKnownNumbers`
+9. [UsageService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/UsageService.java) `record`
+10. [RatingService](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/application/RatingService.java) `remember`

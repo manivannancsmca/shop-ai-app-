@@ -9,32 +9,37 @@ import java.util.List;
  * reviews are the original texts behind a summary of reviews.
  * quoteId is the prepared order that the customer can confirm, or null.
  * supportDraft is the prepared question to our team. The customer can change and send it. It is null if we offer no support.
+ * comparison has the lines of the table if the customer compares the products. Else it is empty.
  */
 public record Answer(String text, List<Product> products, List<Source> sources, List<Order> orders,
-                     List<Review> reviews, String quoteId, String supportDraft) {
+                     List<Review> reviews, String quoteId, String supportDraft, List<ComparisonRow> comparison) {
 
     public static Answer withProducts(String text, List<Product> products) {
-        return new Answer(text, products, List.of(), List.of(), List.of(), null, null);
+        return new Answer(text, products, List.of(), List.of(), List.of(), null, null, List.of());
+    }
+
+    public static Answer withComparison(String text, List<Product> products, List<ComparisonRow> comparison) {
+        return new Answer(text, products, List.of(), List.of(), List.of(), null, null, comparison);
     }
 
     public static Answer withReviews(String text, Product product, List<Review> reviews) {
-        return new Answer(text, List.of(product), List.of(), List.of(), reviews, null, null);
+        return new Answer(text, List.of(product), List.of(), List.of(), reviews, null, null, List.of());
     }
 
     public static Answer withSources(String text, List<Source> sources) {
-        return new Answer(text, List.of(), sources, List.of(), List.of(), null, null);
+        return new Answer(text, List.of(), sources, List.of(), List.of(), null, null, List.of());
     }
 
     public static Answer withOrders(String text, List<Order> orders) {
-        return new Answer(text, List.of(), List.of(), orders, List.of(), null, null);
+        return new Answer(text, List.of(), List.of(), orders, List.of(), null, null, List.of());
     }
 
     public static Answer withPreparedOrder(String text, String quoteId) {
-        return new Answer(text, List.of(), List.of(), List.of(), List.of(), quoteId, null);
+        return new Answer(text, List.of(), List.of(), List.of(), List.of(), quoteId, null, List.of());
     }
 
     /** The same answer, and the customer can also ask our team. */
     public Answer withSupport(String draft) {
-        return new Answer(text, products, sources, orders, reviews, quoteId, draft);
+        return new Answer(text, products, sources, orders, reviews, quoteId, draft, comparison);
     }
 }

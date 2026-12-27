@@ -13,6 +13,7 @@ import { AnswerActions } from "./AnswerActions.jsx";
 import { AnswerRating } from "./AnswerRating.jsx";
 import { useAsk, useChat, useNewChat, useUsage } from "./assistantHooks.js";
 import { ChatTurn } from "./ChatTurn.jsx";
+import { ComparisonTable } from "./ComparisonTable.jsx";
 import { QuestionForm, readQuestion } from "./QuestionForm.jsx";
 
 /** For an empty chat. A click sends the question. */
@@ -202,7 +203,11 @@ function Message({ chatId, question, answer }) {
   return (
     <ChatTurn question={question}>
       <p className="chat-answer">{answer.text}</p>
-      {answer.products.length > 0 && <ProductGrid products={answer.products} stock={stock} />}
+      {answer.comparison?.length > 0 ? (
+        <ComparisonTable products={answer.products} rows={answer.comparison} stock={stock} />
+      ) : (
+        answer.products.length > 0 && <ProductGrid products={answer.products} stock={stock} />
+      )}
       {answer.reviews.length > 0 && <CustomerReviews reviews={answer.reviews} />}
       {answer.quoteId && <PreparedOrder quoteId={answer.quoteId} />}
       {answer.orders.length > 0 && <OrderList orders={answer.orders} />}

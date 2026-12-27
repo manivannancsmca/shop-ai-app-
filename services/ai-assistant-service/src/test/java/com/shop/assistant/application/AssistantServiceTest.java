@@ -65,7 +65,7 @@ class AssistantServiceTest {
     private final AssistantService service =
             new AssistantService(model, shop, products, new OrderPreparer(shop, products, settings),
                     new ReviewAnswerService(products, shop, model, settings, usage, checker, safety),
-                    new MatchAnswerService(products, shop), new ReturnAnswerService(shop, settings),
+                    new CompareAnswerService(products, shop), new MatchAnswerService(products, shop), new ReturnAnswerService(shop, settings),
                     new KnowledgeService(documents), chats, allowance, settings, usage, checker, safety);
 
     private final Set<String> shown = new LinkedHashSet<>(); // what the customer saw while the model was writing
@@ -408,6 +408,19 @@ class AssistantServiceTest {
         doThrow(new LimitReachedException("ALLOWANCE_USED", "")).when(allowance).check("customer-1");
 
         assertThrows(LimitReachedException.class, () -> ask("quiet laptop"));
+        verifyNoInteractions(model);
+    }
+
+    @Test
+    void aComparisonNeedsNoModel() {
+        when(shop.findProducts(any(), eq("arulon book"), any(), any())).thenReturn(List.of(LAPTOP));
+        when(shop.findProducts(any(), eq("tessera slim"), any(), any())).thenReturn(List.of(OTHER));
+
+        Answer answer = ask("Compare the Arulon Book and the Tessera Slim");
+
+        assertEquals(List.of(LAPTOP, OTHER), answer.products());
+        assertEquals(List.of("₹57,990", "₹54,490"), answer.comparison().getFirst().values());
+        verify(chats).saveLastProducts("customer-1", "chat-1", List.of("Arulon Book 14", "Tessera Slim 15"));
         verifyNoInteractions(model);
     }
 

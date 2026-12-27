@@ -1,6 +1,7 @@
 package com.shop.assistant.application;
 
 import com.shop.assistant.domain.Product;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -8,6 +9,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class ProductWordsTest {
 
@@ -46,6 +48,28 @@ class ProductWordsTest {
         Product liquid = product("Laundry Liquid", "Good liquid for the washing machine.");
 
         assertEquals(expected, ProductWords.isDescribedBy(liquid, question));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Assam Tea, teas, true",
+            "Alphonso Mangoes, mango, true",
+            "Rice Flour, rice, false"})
+    void theLastWordSaysWhatItIs(String name, String words, boolean expected) {
+        assertEquals(expected, ProductWords.endsWith(name, words));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "Yogurt Cup, yogurt, true",
+            "Steel Water Bottle, water, false"})
+    void aWordInTheMiddleSaysLittle(String name, String words, boolean expected) {
+        assertEquals(expected, ProductWords.startsOrEndsWithWordOf(name, words));
+    }
+
+    @Test
+    void withoutWordsNothingFits() {
+        assertFalse(ProductWords.hasAllWords("Assam Tea", " ?"));
     }
 
     private static Product product(String name, String description) {

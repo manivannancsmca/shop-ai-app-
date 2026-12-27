@@ -25,9 +25,7 @@ final class ProductWords {
 
     /** "red rice" does not fit to "Basmati Rice", because we do not know if it is red. Short words count too. */
     static boolean hasAllWords(Product product, String words) {
-        List<String> name = splitWords(product.name());
-        return splitWords(words).stream()
-                .allMatch(word -> name.stream().anyMatch(part -> isSame(part, word)));
+        return hasAllWords(product.name(), words);
     }
 
     /** "wash" is in "for the washing machine". */
@@ -36,6 +34,28 @@ final class ProductWords {
         return getWords(question).stream()
                 .filter(word -> !SMALL_WORDS.contains(word))
                 .anyMatch(word -> description.stream().anyMatch(text -> text.startsWith(word)));
+    }
+
+    /** "teas" fits to "Assam Tea", and "assam tea" too. But "oat milk" does not fit to "Fresh Milk". */
+    static boolean hasAllWords(String name, String text) {
+        List<String> nameWords = getAllWords(name);
+        List<String> words = getAllWords(text);
+        return !words.isEmpty() && words.stream()
+                .allMatch(word -> nameWords.stream().anyMatch(nameWord -> isSame(nameWord, word)));
+    }
+
+    /** "Basmati Rice" ends with "rice", but "Rice Flour" does not. */
+    static boolean endsWith(String name, String text) {
+        List<String> nameWords = getAllWords(name);
+        List<String> words = getAllWords(text);
+        return !words.isEmpty() && !nameWords.isEmpty() && isSame(nameWords.getLast(), words.getLast());
+    }
+
+    /** "yogurt" fits to "Yogurt Cup", but "water" does not fit to "Steel Water Bottle". */
+    static boolean startsOrEndsWithWordOf(String name, String text) {
+        List<String> nameWords = getAllWords(name);
+        return !nameWords.isEmpty() && getAllWords(text).stream()
+                .anyMatch(word -> isSame(nameWords.getFirst(), word) || isSame(nameWords.getLast(), word));
     }
 
     /** Long words may have one typing mistake: "choclate" is "chocolate". But "better" is not "butter". */
@@ -60,17 +80,18 @@ final class ProductWords {
         return longer - sameAtStart - sameAtEnd <= 1; // only one letter is different
     }
 
+    /** Here short words count too, for example "tea" and "dal". "mangoes" is "mango", and "teas" is "tea". */
+    private static List<String> getAllWords(String text) {
+        return Arrays.stream(text.toLowerCase().split("[^\\p{L}\\p{M}\\p{N}]+"))
+                .filter(word -> !word.isEmpty())
+                .map(word -> word.replaceAll("(?<=o)es$|s$", ""))
+                .toList();
+    }
+
     /** Without short words, and without the "s" at the end. */
     private static List<String> getWords(String text) {
         return Arrays.stream(text.toLowerCase().split("[^a-z]+"))
                 .filter(word -> word.length() > 3)
-                .map(word -> word.replaceAll("s$", ""))
-                .toList();
-    }
-
-    /** All words, also "tea" and "egg", without the "s" at the end. */
-    private static List<String> splitWords(String text) {
-        return Arrays.stream(text.toLowerCase().split("[^a-z]+"))
                 .map(word -> word.replaceAll("s$", ""))
                 .toList();
     }

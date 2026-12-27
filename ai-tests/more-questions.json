@@ -52,6 +52,11 @@
   { "name": "pack-rice", "area": "PRODUCTS", "question": "How big is the pack of basmati rice?", "products": ["Basmati Rice"], "has": ["1 kg"] },
   { "name": "typing-mistake", "area": "PRODUCTS", "question": "Do you have choclate?", "products": ["Dark Chocolate"] },
   { "name": "typing-mistake-2", "area": "PRODUCTS", "question": "Do you sell tomatos?", "products": ["Fresh Tomatoes"] },
+  { "name": "compare-two", "area": "PRODUCTS", "question": "Compare fresh milk and toned milk", "products": ["Fresh Milk", "Toned Milk"], "has": ["side by side", "Lowest price"] },
+  { "name": "compare-kind", "area": "PRODUCTS", "question": "Compare your dals", "products": ["Toor Dal", "Moong Dal"], "has": ["side by side"] },
+  { "name": "compare-same-amount", "area": "PRODUCTS", "question": "Compare Assam tea and Darjeeling tea", "products": ["Assam Tea", "Darjeeling Tea"], "prices": [48], "has": ["for the same amount: Assam Tea"] },
+  { "name": "compare-only-one", "area": "PRODUCTS", "question": "Compare two kinds of rice for me", "products": ["Basmati Rice"], "has": ["only one product"] },
+  { "name": "compare-last", "area": "PRODUCTS", "question": "Which one is cheaper?", "products": ["Fresh Milk", "Toned Milk"], "before": ["Compare Fresh Milk and Toned Milk"], "has": ["Lowest price"] },
   { "name": "follow-up-eggs", "area": "PRODUCTS", "question": "How many pieces are in one pack?", "products": ["Farm Fresh Eggs"], "before": ["Do you have eggs?"], "has": ["12"] },
 
   { "name": "order-status", "area": "ORDERS", "question": "What is the status of my last order?", "has": ["no orders"] },

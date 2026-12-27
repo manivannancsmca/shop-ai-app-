@@ -24,6 +24,7 @@ public class AssistantService {
     private final ProductFinder productFinder;
     private final OrderPreparer orderPreparer;
     private final ReviewAnswerService reviewAnswerService;
+    private final CompareAnswerService compareAnswerService;
     private final MatchAnswerService matchAnswerService;
     private final ReturnAnswerService returnAnswerService;
     private final KnowledgeService knowledgeService;
@@ -36,7 +37,8 @@ public class AssistantService {
 
     public AssistantService(ModelService modelService, CommerceClient commerceClient,
                             ProductFinder productFinder, OrderPreparer orderPreparer,
-                            ReviewAnswerService reviewAnswerService, MatchAnswerService matchAnswerService,
+                            ReviewAnswerService reviewAnswerService, CompareAnswerService compareAnswerService,
+                            MatchAnswerService matchAnswerService,
                             ReturnAnswerService returnAnswerService, KnowledgeService knowledgeService,
                             ChatRepository chatRepository, AllowanceService allowanceService,
                             SettingsService settingsService, UsageService usageService,
@@ -46,6 +48,7 @@ public class AssistantService {
         this.productFinder = productFinder;
         this.orderPreparer = orderPreparer;
         this.reviewAnswerService = reviewAnswerService;
+        this.compareAnswerService = compareAnswerService;
         this.matchAnswerService = matchAnswerService;
         this.returnAnswerService = returnAnswerService;
         this.knowledgeService = knowledgeService;
@@ -110,6 +113,10 @@ public class AssistantService {
             BuyQuestion buyQuestion = BuyQuestion.find(question, oldMessages);
             if (buyQuestion != null) {
                 answer = orderPreparer.prepare(customer, chatId, buyQuestion);
+            }
+            CompareQuestion compareQuestion = CompareQuestion.find(question);
+            if (answer == null && compareQuestion != null) {
+                answer = compareAnswerService.answer(customer, chatId, compareQuestion);
             }
             MatchQuestion matchQuestion = MatchQuestion.find(question);
             if (answer == null && matchQuestion != null) {

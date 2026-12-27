@@ -2867,6 +2867,30 @@ ProductIndexSetup, every 5 seconds: is the index there?
 
 **Read the code:** `ProductIndexSetup`, `KafkaProductEventReader`, and `searchOrBackup` in `CatalogueService`.
 
+## Phase 99: compare products
+
+A customer can ask Ask Kadai: "Compare Assam tea and Darjeeling tea". The answer is a table with the products side by side, and a button to add each one to the cart.
+
+```
+"Compare Assam tea and Darjeeling tea"
+   --> CompareQuestion       finds the names in the question
+   --> find_products         once for each name, through the commerce-mcp-server
+   --> CompareAnswerService  writes the rows of the table and two or three sentences
+```
+
+- **Our code writes the answer, not the model.** All facts are in our database. So the answer is fast, and it cannot have a wrong price.
+- **It also shows the price for the same amount.** Packs are often different. So the table says "₹48 for 100 g", and the customer sees which tea really costs less.
+- **"Compare your teas" works too.** The last word of a name says what a product is: "Basmati Rice" is rice, but "Rice Flour" is not. The table has up to 4 products.
+- **After an answer with products**, the customer can ask "Compare them" or "Which one is cheaper?".
+- **We do not have one of the products?** Then Kadai says it, and does not take another product.
+- **"Which one is better?"** Kadai shows the facts: the price, the rating and the stock. It does not choose for the customer.
+
+`ai-assistant-service` must be started again for this phase.
+
+**Try it:** sign in, open **Ask Kadai** and ask "Compare your teas". Then ask "Which one is cheaper?".
+
+**Read the code:** `CompareQuestion`, `CompareAnswerService` and `PackSize`, then `ComparisonTable.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
