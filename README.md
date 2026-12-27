@@ -2364,6 +2364,27 @@ admin chooses the days --> GET /api/admin/reports/returns?from=...&to=... --> or
 
 **Read the code in this order.** `AdminReturnReportPage.jsx`, then `ReturnReportService` and `OrderReturnRepository.countProducts` in `order-service`.
 
+## Phase 70: products that are no longer sold, in the stock list
+
+If you retire a product, there can still be pieces in the warehouse. Until now, the page **Stock** showed them like all others. Now they
+have the label "No longer sold", and there is a tab for them. So the admin sees what to give back or to throw away.
+
+```
+admin retires a product --> product-command-service --> ProductRetired --> Kafka --> inventory-service: sold = false
+```
+
+- **Nothing else changes.** The pieces stay, and the admin can still correct the number. Customers could not buy the product before either.
+- **No call to `product-command-service`.** The event already had the status, but `inventory-service` read only the name.
+- **Products that you retired before this phase** have no label yet, because their event was read long ago. So read all product events once more:
+
+1. Stop `inventory-service` and wait a minute.
+2. Write this in one line:
+   `docker exec shop-ai-kafka-1 kafka-consumer-groups --bootstrap-server kafka:29092 --group inventory-service --topic product.events.v1 --reset-offsets --to-earliest --execute`
+3. Start `inventory-service` again. It is safe: the version of the product decides, so an old event does not change a newer name.
+
+**Read the code in this order.** `V4__add_sold_to_stock.sql`, `ProductEventListener`, `StockItem.update` and `StockFilter` in
+`inventory-service`, then `AdminStockPage.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3417,7 +3438,7 @@ production, delete the package `sandbox`, `sandbox-pay.html` and the tables `san
 The website runs only with the development server of Vite. The pretend payment page goes back to the shop with the
 browser history. Razorpay opens on top of our page, so it needs no return address.
 
-An admin cannot change the name or email of a customer, and cannot delete an account. Only the customer can delete it. The file for the bookkeeping shows the refunds of today. So if you download an old month again, a later refund changes its numbers. There is only one kind of admin. The product list and the stock list are in two services, so a product that you stopped selling stays in the stock list.
+An admin cannot change the name or email of a customer, and cannot delete an account. Only the customer can delete it. The file for the bookkeeping shows the refunds of today. So if you download an old month again, a later refund changes its numbers. There is only one kind of admin.
 
 "Ask Kadai" can prepare an order for one product only, and only with the address of the last order. For the first order,
 for several products or for another address, use the cart. It cannot change or cancel an order. The model is small: it can misunderstand a rule, choose a bad

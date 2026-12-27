@@ -26,15 +26,14 @@ public class StockService {
         this.stockMovementRepository = stockMovementRepository;
     }
 
-    /** A product was published or changed. Create its stock row, or update the name. */
+    /** A product was published, changed or retired. Create its stock row, or update it. */
     @Transactional
-    public void saveProduct(Long productId, String sku, String name, long productVersion) {
+    public void saveProduct(Long productId, String sku, String name, long productVersion, boolean sold) {
         List<StockItem> found = stockItemRepository.findAndLock(List.of(productId));
-        if (found.isEmpty()) {
-            stockItemRepository.save(new StockItem(productId, sku, name, productVersion));
-        } else {
-            found.get(0).rename(name, productVersion);
-        }
+        StockItem stockItem = found.isEmpty()
+                ? stockItemRepository.save(new StockItem(productId, sku, name, productVersion))
+                : found.get(0);
+        stockItem.update(name, productVersion, sold);
     }
 
     @Transactional
@@ -49,12 +48,12 @@ public class StockService {
         return stockItem;
     }
 
-    /** For the text, see StockFilter. low = only products that are almost or completely sold out. */
-    public Page<StockItem> listStock(String text, boolean low, ListOptions options, int page, int size) {
+    /** For the text, see StockFilter. low = only products that are almost or completely sold out. unsold = only retired products. */
+    public Page<StockItem> listStock(String text, boolean low, boolean unsold, ListOptions options, int page, int size) {
         Sort byName = Sort.by("name", "productId"); // the id, so two equal names never change their places
         Sort sort = options.toSort(byName, "productId", "name", "available", "reserved");
         return stockItemRepository.findAll(
-                StockFilter.of(text, low ? LOW_STOCK : null), PageRequest.of(page, size, sort));
+                StockFilter.of(text, low ? LOW_STOCK : null, unsold), PageRequest.of(page, size, sort));
     }
 
     public List<StockItem> getStock(List<Long> productIds) {

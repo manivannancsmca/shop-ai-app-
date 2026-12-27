@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { useAdminList } from "./adminHooks.js";
+import { Badge } from "./Badge.jsx";
 import { ChangeStock } from "./ChangeStock.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
@@ -11,7 +12,7 @@ import { StockLevel } from "./StockLevel.jsx";
 import { ALL_REASONS } from "./stockTexts.js";
 import { useWaitingTabs } from "./waitingTabs.js";
 
-const TABS = [["", "All"], ["true", "Low or out of stock"]];
+const TABS = [["", "All"], ["low", "Low or out of stock"], ["unsold", "No longer sold"]];
 
 const COLUMNS = [
   { title: "Product", sort: "name", kind: "text" },
@@ -25,13 +26,18 @@ const COLUMNS = [
 export function AdminStockPage() {
   const address = useListAddress();
   const { params, text, page, size } = address;
-  const low = params.get("low") === "true" ? "true" : "";
+  // Each tab is its own word in the address, for example "?low=true"
+  const tab = ["low", "unsold"].find((name) => params.get(name) === "true") ?? "";
   const filter = new URLSearchParams({ q: text, page, size, ...address.options });
-  if (low) filter.set("low", low);
+  if (tab) filter.set(tab, "true");
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/stock", filter);
   const [chosen, setChosen] = useState(null);
   const [saved, setSaved] = useState("");
-  const tabs = useWaitingTabs(TABS, (tab) => `/admin/stock?low=${tab}`);
+  const tabs = useWaitingTabs(TABS, (name) => `/admin/stock?${name}=true`);
+
+  function chooseTab(name) {
+    address.change({ low: name === "low" && "true", unsold: name === "unsold" && "true" });
+  }
 
   function choose(item) {
     setSaved("");
@@ -50,8 +56,8 @@ export function AdminStockPage() {
       </div>
       <div className="safety-layout with-side">
         <div className="safety-main">
-          <ListBox name="Stock" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={tabs} tabName="low"
-            columns={COLUMNS}
+          <ListBox name="Stock" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={tabs} chosen={tab}
+            onChoose={chooseTab} columns={COLUMNS}
             list={data} placeholder="Name or model number" emptyText="There are no products here.">
             <StockRows address={address} stock={data?.stock} isOld={isPlaceholderData} onChoose={choose} />
           </ListBox>
@@ -88,7 +94,7 @@ function StockRows({ address, stock, isOld, onChoose }) {
               <td className="number">{item.available}</td>
               <td className="number">{item.reserved}</td>
               <td>
-                <StockLevel available={item.available} />
+                {item.sold ? <StockLevel available={item.available} /> : <Badge>No longer sold</Badge>}
               </td>
               <td>
                 <button className="link-button" aria-label={`Change ${item.name}`} onClick={() => onChoose(item)}>

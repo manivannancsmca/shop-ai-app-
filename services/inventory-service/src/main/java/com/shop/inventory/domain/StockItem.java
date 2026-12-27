@@ -18,6 +18,9 @@ public class StockItem {
     private int available;
     private int reserved;
 
+    /** False if the admin retired the product. */
+    private boolean sold;
+
     protected StockItem() {
         // JPA needs an empty constructor
     }
@@ -30,13 +33,15 @@ public class StockItem {
         this.productVersion = productVersion;
         this.available = 0;
         this.reserved = 0;
+        this.sold = true;
     }
 
-    /** An older event can arrive late. It must not bring the old name back. */
-    public void rename(String name, long productVersion) {
-        if (productVersion > this.productVersion) {
+    /** An older event can arrive late. It must not bring the old name back. The same event twice changes nothing. */
+    public void update(String name, long productVersion, boolean sold) {
+        if (productVersion >= this.productVersion) {
             this.name = name;
             this.productVersion = productVersion;
+            this.sold = sold;
         }
     }
 
@@ -91,5 +96,9 @@ public class StockItem {
 
     public int getReserved() {
         return reserved;
+    }
+
+    public boolean isSold() {
+        return sold;
     }
 }

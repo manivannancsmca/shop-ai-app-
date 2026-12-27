@@ -30,14 +30,15 @@ public class StockAdminController {
         this.stockService = stockService;
     }
 
-    /** q = words from the name or SKU. A part of a word is enough. */
+    /** q = words from the name or SKU. A part of a word is enough. low = almost sold out, unsold = no longer sold. */
     @GetMapping
     public StockPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                   @RequestParam(defaultValue = "false") boolean low,
+                                  @RequestParam(defaultValue = "false") boolean unsold,
                                   @ParameterObject ListOptions options,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        Page<StockItem> result = stockService.listStock(q, low, options, page, size);
+        Page<StockItem> result = stockService.listStock(q, low, unsold, options, page, size);
         List<StockResponse> stock = result.getContent().stream().map(StockResponse::from).toList();
         return new StockPageResponse(stock, page, size, result.getTotalElements());
     }

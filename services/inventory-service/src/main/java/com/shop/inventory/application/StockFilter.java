@@ -17,8 +17,9 @@ final class StockFilter {
     /**
      * Every word must be in the name or SKU. A part of a word is enough. An empty text finds every product.
      * @param availableLessThan null means every number
+     * @param onlyUnsold only products that the admin retired
      */
-    static Specification<StockItem> of(String text, Integer availableLessThan) {
+    static Specification<StockItem> of(String text, Integer availableLessThan, boolean onlyUnsold) {
         return (item, query, builder) -> {
             Expression<String> nameAndSku = builder.concat(builder.concat(item.get("name"), " "), item.get("sku"));
             List<Predicate> rules = new ArrayList<>();
@@ -27,6 +28,9 @@ final class StockFilter {
             }
             if (availableLessThan != null) {
                 rules.add(builder.lessThan(item.get("available"), availableLessThan));
+            }
+            if (onlyUnsold) {
+                rules.add(builder.isFalse(item.get("sold")));
             }
             return builder.and(rules.toArray(new Predicate[0]));
         };

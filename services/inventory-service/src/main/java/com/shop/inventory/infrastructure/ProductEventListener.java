@@ -22,6 +22,7 @@ public class ProductEventListener {
     @KafkaListener(topics = TOPIC)
     public void onProductEvent(byte[] message) {
         ProductEvent event = (ProductEvent) avroEventReader.read(TOPIC, message);
-        stockService.saveProduct(event.getProductId(), event.getSku(), event.getName(), event.getVersion());
+        stockService.saveProduct(event.getProductId(), event.getSku(), event.getName(), event.getVersion(),
+                event.getStatus().equals("PUBLISHED"));
     }
 }
