@@ -2966,6 +2966,7 @@ In the admin area, open **Ask Kadai** in the menu, and ask about the shop in you
 | "How many products are below 150 rupees?", then "And above 500?" | The number of products with this price, the first five, and a link to the complete list |
 | "What is the cheapest oil?" | The products with this word, the cheapest first |
 | "Which products cost around 100 rupees?" | The products from 80 to 120 rupees |
+| "rice 5 kg" | All products with "rice", and the size of each pack. Kadai cannot search a size, and says so |
 | "Has Ravi Kumar paid?" | The payments of this customer |
 | "What do I have to do today?" | All the work that waits |
 | "How do I create a coupon?" | Where you can do it. Kadai cannot change anything |

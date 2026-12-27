@@ -51,7 +51,7 @@ export function ShopAnswer({ understood, onForgetWord }) {
       {hasPrice && !howTo && topic !== "PRODUCTS" && (
         <p className="quiet">I can only filter products by price. This answer has all prices.</p>
       )}
-      {unusedNumber && <p className="quiet">I could not use the number {unusedNumber}. This answer does not look at it.</p>}
+      {unusedNumber && <p className="quiet">I could not use "{unusedNumber}". This answer does not look at it.</p>}
     </>
   );
 }

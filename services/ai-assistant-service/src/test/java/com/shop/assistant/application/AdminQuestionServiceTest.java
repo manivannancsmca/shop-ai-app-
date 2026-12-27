@@ -187,7 +187,7 @@ class AdminQuestionServiceTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "Which products have less than 5 in stock? | 5",
-            "Do we have rice in bags of 25 kg?         | 25",
+            "Do we have rice in bags of 25 kg?         | 25 kg",
             "What was sold in the last 7 days?         |",
             "Is soap below 50 rupees in stock?         |",
             "Show the top 5 products                   |",
@@ -196,6 +196,44 @@ class AdminQuestionServiceTest {
         found(AdminTopic.STOCK, 0.8);
 
         assertEquals(number, ask(text, null, null).unusedNumber());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "rice 5 kg                         | rice         | 5 kg",
+            "sugar 1kg                         | sugar        | 1kg",
+            "1.5 litre oil                     | oil          | 1.5 litre",
+            "Basmati Rice 500 g                | Basmati Rice | 500 g",
+            "Is there rice in 5 kg bags?       | rice         | 5 kg",
+            "Is there rice in bags of 25 kg?   | rice         | 25 kg",
+            "rice 5 kg below 300 rupees        | rice         | 5 kg"})
+    void aSizeIsAboutProducts(String text, String word, String size) {
+        found(AdminTopic.ORDERS, 0.5); // not sure
+
+        AdminQuestion question = ask(text, null, null);
+
+        assertEquals(AdminTopic.PRODUCTS, question.topic());
+        assertTrue(question.sure());
+        assertEquals(word, question.word());
+        assertEquals(size, question.unusedNumber());
+    }
+
+    @Test
+    void cookingRiceIsNoProductQuestion() {
+        found(AdminTopic.OTHER, 0.5);
+
+        assertFalse(ask("How do I cook 5 kg rice?", null, null).sure());
+    }
+
+    @Test
+    void aClearTopicIsMoreImportantThanTheSize() {
+        found(AdminTopic.STOCK, 0.8);
+
+        AdminQuestion question = ask("How much 5 kg rice do we have?", null, null);
+
+        assertEquals(AdminTopic.STOCK, question.topic());
+        assertEquals("rice", question.word());
+        assertEquals("5 kg", question.unusedNumber());
     }
 
     @Test

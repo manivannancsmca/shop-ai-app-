@@ -51,6 +51,11 @@ public class AdminQuestionService {
     /** Not "banana2" or "KD-12". And "the top 5" or "the last 10" is only a wish for a short list. */
     private static final Pattern NUMBER = Pattern.compile(
             "(?<!\\b(top|first|last|newest|best) )(?<![\\p{L}\\d.,-])\\d[\\d.,]*(?![\\p{L}\\d-])", Pattern.CASE_INSENSITIVE);
+    private static final String PACK_WORD = "(?:bags?|packs?|packets?|bottles?|box(?:es)?|tins?)";
+    /** The size of a product: "5 kg", "500ml", "5 kg bags" or "bags of 5 kg". */
+    private static final Pattern SIZE = Pattern.compile("(?:\\b" + PACK_WORD + " of )?"
+            + "\\b(\\d+(?:[.,]\\d+)? ?(?:kgs?|kilos?|g|gms?|grams?|ml|l|ltrs?|lit(?:re|er)s?))\\b"
+            + "(?: " + PACK_WORD + "\\b)?", Pattern.CASE_INSENSITIVE);
     private static final int SHORT_QUESTION = 3;
 
     /** Only these lists can search a word. */
@@ -106,6 +111,9 @@ public class AdminQuestionService {
         if (price != null && isAboutProducts(text, best)) {
             return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
         }
+        if (best.similarity() < SURE && SIZE.matcher(text).find() && !isHowTo(text)) { // "rice 5 kg"
+            return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
+        }
         return create(best.topic(), best.similarity() >= SURE, getOthers(found, best.topic()), text, today);
     }
 
@@ -136,10 +144,10 @@ public class AdminQuestionService {
         Period period = PeriodFinder.find(text, today);
         Price price = PriceFinder.find(text, topic == AdminTopic.PRODUCTS);
         boolean isHowTo = isHowTo(text);
-        String word = WITH_SEARCH.contains(topic)
-                ? searchWords.find(price == null ? text : price.rest(), topic == AdminTopic.PRODUCTS) : "";
+        String withoutSize = SIZE.matcher(price == null ? text : price.rest()).replaceAll(" ");
+        String word = WITH_SEARCH.contains(topic) ? searchWords.find(withoutSize, topic == AdminTopic.PRODUCTS) : "";
         String status = isHowTo ? null : AdminStatusFinder.find(topic, text); // "block Ravi" does not ask for blocked customers
-        boolean usesNumber = isHowTo || period != null || price != null && (price.min() != null || price.max() != null)
+        boolean usesNumber = period != null || price != null && (price.min() != null || price.max() != null)
                 || topic == AdminTopic.REVIEWS && status != null; // "2 stars"
         return new AdminQuestion(topic, isSure, others, isHowTo,
                 period == null ? null : period.from(),
@@ -149,11 +157,18 @@ public class AdminQuestionService {
                 price == null ? null : price.max(),
                 price == null ? null : price.order(),
                 word,
-                usesNumber || !WITH_SEARCH.contains(topic) ? null : findUnusedNumber(text, word));
+                isHowTo || !WITH_SEARCH.contains(topic) ? null : findUnusedNumber(text, word, usesNumber));
     }
 
     /** "Which products have less than 5 in stock?" -> "5". No list can filter it, and the admin must know that. */
-    private String findUnusedNumber(String text, String word) {
+    private String findUnusedNumber(String text, String word, boolean usesNumber) {
+        Matcher size = SIZE.matcher(text);
+        if (size.find()) {
+            return size.group(1);
+        }
+        if (usesNumber) {
+            return null;
+        }
         return NUMBER.matcher(text).results()
                 .map(number -> number.group().replaceAll("[.,]+$", ""))
                 .filter(number -> !word.contains(number))

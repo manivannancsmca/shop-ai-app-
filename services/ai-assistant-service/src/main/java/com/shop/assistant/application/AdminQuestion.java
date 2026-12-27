@@ -19,7 +19,8 @@ import java.util.List;
  * @param maxPrice the highest price that is right, or null. For "below 150" it is 149.99
  * @param priceOrder CHEAPEST or MOST_EXPENSIVE: which products come first. Null if the question does not say it
  * @param word what we search in the list, for example the name of a product. Empty if there is nothing to search
- * @param unusedNumber a number in the question that no filter uses, for example "5" in "less than 5 pieces". Or null
+ * @param unusedNumber a number in the question that no filter uses, for example "5" in "less than 5 pieces",
+ *                     or the size "5 kg". Or null
  */
 public record AdminQuestion(AdminTopic topic, boolean sure, List<AdminTopic> others, boolean howTo,
                             LocalDate from, LocalDate to, String status,

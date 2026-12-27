@@ -152,7 +152,7 @@ export function ProductAnswer({ status, word, minPrice, maxPrice, priceOrder, on
     id: product.id,
     title: product.name,
     to: `/admin/products/${product.id}`,
-    text: product.sku,
+    text: [product.sku, product.attributes?.Pack].filter(Boolean).join(", "), // "GRO-5001, 1 kg"
     end: formatPrice(product.price, product.currency),
     badge: <Badge tone={PRODUCT_STATUS_TONES[product.status]}>{PRODUCT_STATUS_TITLES[product.status]}</Badge>,
     picture: <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />,
