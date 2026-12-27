@@ -1101,11 +1101,14 @@ admin:   GET /api/admin/reports/sales?from=...&to=...  --> order-service: adds u
 | Counting the visitors | `features/visits/visits.js`, `VisitController`, `V6__add_visits.sql` |
 | The dashboard and its charts | `features/admin/dashboard`. The charts are plain HTML and SVG, without a library |
 | The charts of the sales report | `ColumnChart.jsx` (also for the AI usage), `SalesChart.jsx`, `OrderRing.jsx`, `Funnel.jsx`, `charts.css` |
+| The charts above the order list | `OrderCharts.jsx`, `orderCharts.js`. They use the same call as the sales report |
 | The menu and the bar at the top | `AdminMenu.jsx`, `AdminTopBar.jsx`, `waitingWork.js` |
 | The colours | `shop/styles/tokens.css`, the same file as for the shop. Only for the admin area: `admin.css` |
 
 - **What is revenue?** The total of all orders that are paid and not cancelled. A returned product is not subtracted. For the best
   sellers, we use the price before a coupon.
+- **The charts above the order list** have the days of the list, or the last 30 days. They always count all orders of these days. A click on
+  a status or on a product filters the list. **Hide charts** closes them, and this browser remembers it.
 - **What is a day?** A day in India (`ShopTime`). The database saves the time in UTC.
 - **What do we save about a visitor?** Only a number for each day, step and source. No name, no address and no cookie. One
   browser tab counts once for each step.

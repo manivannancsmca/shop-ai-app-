@@ -56,7 +56,7 @@ export function findTicks(highest) {
  * The 8 order statuses are too many for one chart, so we show 5 groups.
  * The colours are tested for colour-blind people in this order. Do not change the order.
  */
-const ORDER_GROUPS = [
+export const ORDER_GROUPS = [
   { title: "Delivered", color: "var(--chart-1)", statuses: ["DELIVERED"] },
   { title: "Shipped", color: "var(--chart-2)", statuses: ["SHIPPED"] },
   { title: "To pack", color: "var(--chart-3)", statuses: ["CONFIRMED"] },

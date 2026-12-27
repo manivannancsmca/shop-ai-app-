@@ -3,14 +3,14 @@ import { formatNumber, formatPrice } from "../../../shared/formatters.js";
 import { findTicks } from "./reportMath.js";
 import { formatDay, formatDays, formatShortPrice } from "./texts.js";
 
-const HEIGHT = 165;
 const SPACE = { top: 12, right: 24, bottom: 28, left: 56 }; // for the texts around the chart
 
 /**
  * A line of the revenue. Point at it, or use the arrow keys, to read one point.
- * @param {{groups: {from: string, to: string, revenue: number, orders: number}[]}} props see groupDays
+ * @param {{groups: {from: string, to: string, revenue: number, orders: number}[], height?: number}} props
+ *   groups: see groupDays. height: in pixels
  */
-export function RevenueChart({ groups }) {
+export function RevenueChart({ groups, height = 165 }) {
   const box = useRef(null);
   const width = useWidth(box);
   const [selected, setSelected] = useState(null); // the position in the list, or null
@@ -19,7 +19,7 @@ export function RevenueChart({ groups }) {
 
   // From a value to a place in the picture. In SVG, y = 0 is at the top.
   const innerWidth = width - SPACE.left - SPACE.right;
-  const bottom = HEIGHT - SPACE.bottom;
+  const bottom = height - SPACE.bottom;
   const findX = (index) => SPACE.left + (last === 0 ? innerWidth / 2 : (index / last) * innerWidth);
   const findY = (revenue) => bottom - (revenue / ticks.at(-1)) * (bottom - SPACE.top);
 
@@ -43,7 +43,7 @@ export function RevenueChart({ groups }) {
       aria-label="Chart of the revenue. Use the left and right arrow keys to read it."
       onPointerMove={selectNearest} onPointerDown={selectNearest} onPointerLeave={() => setSelected(null)}
       onKeyDown={selectWithKeys} onBlur={() => setSelected(null)}>
-      <svg width={width} height={HEIGHT} aria-hidden="true">
+      <svg width={width} height={height} aria-hidden="true">
         {ticks.map((tick) => (
           <g key={tick}>
             <line className="grid" x1={SPACE.left} x2={width - SPACE.right} y1={findY(tick)} y2={findY(tick)} />
@@ -53,7 +53,7 @@ export function RevenueChart({ groups }) {
           </g>
         ))}
         {findLabels(last, innerWidth).map((index) => (
-          <text key={index} x={findX(index)} y={HEIGHT - 6} textAnchor="middle">
+          <text key={index} x={findX(index)} y={height - 6} textAnchor="middle">
             {formatDay(groups[index].from, false)}
           </text>
         ))}

@@ -1,19 +1,25 @@
+import { useState } from "react";
 import { useNavigate, useOutlet } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
+import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { StatusBadge } from "../orders/StatusBadge.jsx";
 import { isOnItsWay, STATUS_TITLES } from "../orders/statusTexts.js";
 import { useOrders } from "./adminHooks.js";
-import { formatDay } from "./dashboard/texts.js";
+import { today } from "./dashboard/period.js";
+import { formatDay, formatDays } from "./dashboard/texts.js";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
+import { chooseChartDays } from "./orderCharts.js";
+import { OrderCharts } from "./OrderCharts.jsx";
 import { TableHead } from "./TableHead.jsx";
 import { PanelLink } from "./RoutePanel.jsx";
 import { useWaitingTabs } from "./waitingTabs.js";
 
 const STUCK = "STUCK"; // not a status: the order waits too long for another service
 const NO_DELIVERY = { window: "", day: "", time: "" };
+const CHARTS_NOTE = "kadai-admin-order-charts"; // "open" or "closed", so the next visit looks the same
 const TABS = [["", "All"], [STUCK, "Stuck"], ...Object.entries(STATUS_TITLES)];
 
 const COLUMNS = [
@@ -38,6 +44,9 @@ export function AdminOrdersPage() {
   const isOwnList = isStuck || delivery !== null;
   const options = isOwnList ? {} : address.options;
   const columns = isOwnList ? COLUMNS.map(({ title, className }) => ({ title, className })) : COLUMNS;
+  const [hasCharts, setHasCharts] = useState(readChartsNote);
+  const chartDays = isOwnList ? null : chooseChartDays(options.from, options.to, today());
+  const showsCharts = hasCharts && chartDays !== null;
   const { data, error, isPlaceholderData } = useOrders({ text, status, isStuck, delivery, page, size, options });
 
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/orders?${tab === STUCK ? "stuck=true" : `status=${tab}`}`);
@@ -47,6 +56,11 @@ export function AdminOrdersPage() {
     change(tab === STUCK
       ? { ...NO_DELIVERY, stuck: "true", status: "", q: "", from: "", to: "", sort: "", desc: "" }
       : { ...NO_DELIVERY, stuck: "", status: tab });
+  }
+
+  function switchCharts() {
+    localStorage.setItem(CHARTS_NOTE, hasCharts ? "closed" : "open");
+    setHasCharts(!hasCharts);
   }
 
   /** "KD-12" and Enter opens the order. */
@@ -61,7 +75,22 @@ export function AdminOrdersPage() {
       {panel ?? <title>Orders | Kadai admin</title>}
       <div className="ai-head">
         <h1>Orders</h1>
+        {showsCharts && (
+          <p className="quiet ai-note">
+            Charts: all orders, {formatDays(chartDays.from, chartDays.to)}, compared with the same number of days before
+          </p>
+        )}
+        {chartDays && (
+          <Button type="button" variant="white" size="small" icon="chart" aria-expanded={hasCharts} onClick={switchCharts}>
+            {hasCharts ? "Hide charts" : "Show charts"}
+          </Button>
+        )}
       </div>
+      {showsCharts && (
+        // The list gets the days of the charts too, so it shows as many orders as the bar
+        <OrderCharts days={chartDays} status={status} text={text}
+          onStatus={(chosen) => change({ status: chosen, ...chartDays })} onProduct={(name) => change({ q: name, ...chartDays })} />
+      )}
       {delivery && (
         <p className="delivery-filter">
           <Icon name="truck" /> <strong>To bring on {formatDay(delivery.day)}</strong> {params.get("time")}
@@ -80,6 +109,12 @@ export function AdminOrdersPage() {
       </ListBox>
     </div>
   );
+}
+
+/** On a phone the charts are closed at first, because the list would be far below them. */
+function readChartsNote() {
+  const note = localStorage.getItem(CHARTS_NOTE);
+  return note ? note === "open" : window.matchMedia("(width > 48rem)").matches;
 }
 
 function OrderRows({ address, columns, orders, isOld }) {
