@@ -492,6 +492,9 @@
   & .report .scroll-table { max-height: 22rem; }
   & .report .best-sellers .picture { width: 2.4rem; }
   & .report .bars li { padding: var(--space-1) 0; }
+  & .return-totals { margin: 0 0 var(--space-4); }
+  & .return-totals div { display: flex; justify-content: space-between; padding: var(--space-2) 0; border-bottom: 1px solid var(--border-light); }
+  & .return-totals dd { margin: 0; font-weight: var(--weight-bold); }
   & .report .funnel-result { margin-top: var(--space-3); padding-top: var(--space-3); }
   & #how-we-count { inset-block-start: calc(var(--bar-height) + 6.2rem); width: 24rem; }
   & #how-we-count li { margin-bottom: var(--space-2); font-size: var(--text-sm); }

@@ -2347,6 +2347,23 @@ Then click **Write back** as the customer, and open the new question as the admi
 **Read the code in this order.** `V6__add_follow_up_questions.sql`, `SupportRequest.followUp`, `SupportService.followUp` and
 `SupportRequestRepository` in `notification-service`. On the website: `WriteBack` in `SupportPage.jsx` and `EarlierTexts` in `AnswerQuestion.jsx`.
 
+## Phase 69: a report of the returns
+
+http://localhost:5173/admin/returns/report shows which products come back, how many pieces were damaged, and how much money went back.
+The page **Returns** has a link to it.
+
+```
+admin chooses the days --> GET /api/admin/reports/returns?from=...&to=... --> order-service: adds up the table order_returns
+```
+
+- **Which day counts?** The day when the money went back. There is no extra column for it: a refunded return never changes again, so
+  `updated_at` is this day. "New returns" counts the day when the customer asked.
+- **The list has at most 20 products**, but the sums on the right count all of them.
+- **The sales report stays as it is.** It still does not subtract returned products. Compare the two pages for the same days.
+- **`ReportPeriod`** checks the days for both reports, so the rule "at most 366 days" is in one place.
+
+**Read the code in this order.** `AdminReturnReportPage.jsx`, then `ReturnReportService` and `OrderReturnRepository.countProducts` in `order-service`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.

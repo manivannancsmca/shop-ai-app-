@@ -46,6 +46,11 @@ export function useSalesReport({ from, to }) {
   return useAdminList("/api/admin/reports/sales", new URLSearchParams({ from, to }));
 }
 
+/** @param {{from: string, to: string}} period */
+export function useReturnReport({ from, to }) {
+  return useAdminList("/api/admin/reports/returns", new URLSearchParams({ from, to }));
+}
+
 /**
  * One page of the order list.
  * With a text, it is a POST and not a GET, for the same reason as in useCustomers: the text can be a name.

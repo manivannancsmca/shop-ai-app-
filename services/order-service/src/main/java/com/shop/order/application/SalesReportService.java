@@ -4,7 +4,6 @@ import com.shop.order.application.SalesReport.Day;
 import com.shop.order.application.SalesReport.Totals;
 import com.shop.order.application.SalesRepository.OrderLine;
 import com.shop.order.application.VisitRepository.VisitCount;
-import com.shop.order.domain.BusinessRuleException;
 import com.shop.order.domain.OrderStatus;
 import com.shop.order.domain.ShopTime;
 import com.shop.order.domain.TrafficSource;
@@ -16,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -29,7 +27,6 @@ public class SalesReportService {
     private static final List<OrderStatus> PAID =
             List.of(OrderStatus.CONFIRMED, OrderStatus.SHIPPED, OrderStatus.DELIVERED);
 
-    private static final int LONGEST_REPORT = 366; // days
     private static final int BEST_SELLERS = 20;
 
     private final SalesRepository salesRepository;
@@ -47,11 +44,7 @@ public class SalesReportService {
     /** Both days are included. */
     @Transactional(readOnly = true)
     public SalesReport create(LocalDate from, LocalDate to) {
-        long length = ChronoUnit.DAYS.between(from, to) + 1;
-        if (length < 1 || length > LONGEST_REPORT) {
-            throw new BusinessRuleException("WRONG_PERIOD",
-                    "Choose a first and a last day, with at most " + LONGEST_REPORT + " days.");
-        }
+        long length = ReportPeriod.check(from, to);
         List<OrderLine> orders = findOrders(from, to);
         List<VisitCount> visits = visitRepository.count(from, to);
 

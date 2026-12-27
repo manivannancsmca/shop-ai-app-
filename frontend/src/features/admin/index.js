@@ -18,6 +18,7 @@ export { AdminOrdersPage } from "./AdminOrdersPage.jsx";
 export { AdminPaymentsPage } from "./AdminPaymentsPage.jsx";
 export { AdminProductsPage } from "./AdminProductsPage.jsx";
 export { AdminReportPage } from "./AdminReportPage.jsx";
+export { AdminReturnReportPage } from "./AdminReturnReportPage.jsx";
 export { AdminReturnsPage } from "./AdminReturnsPage.jsx";
 export { AdminReviewsPage } from "./AdminReviewsPage.jsx";
 export { AdminSearchPage } from "./AdminSearchPage.jsx";

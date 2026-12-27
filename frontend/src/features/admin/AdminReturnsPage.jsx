@@ -46,7 +46,8 @@ export function AdminReturnsPage() {
         <div>
           <h1>Returns</h1>
           <p className="quiet ai-note">
-            Check the product when the parcel arrives. The refund starts at once, and the good pieces can be sold again.
+            Check the product when the parcel arrives. The refund starts at once, and the good pieces can be sold again.{" "}
+            <Link to="/admin/returns/report">See which products come back</Link>
           </p>
         </div>
       </div>
