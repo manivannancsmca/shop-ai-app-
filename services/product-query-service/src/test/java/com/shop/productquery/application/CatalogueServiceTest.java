@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,18 +51,27 @@ class CatalogueServiceTest {
 
     @Test
     void theFiltersStillWork() {
-        SearchFilter cheap = new SearchFilter("Bakery", List.of("Oven House"), null, new BigDecimal("100"), false);
+        SearchFilter cheap = new SearchFilter("Bakery", List.of("Oven House"), null, new BigDecimal("100"), false, null);
         assertEquals(List.of("Rolls"), names(service.search(null, cheap, SortOption.PRICE_LOW_TO_HIGH, 0, 20)));
 
-        SearchFilter from50 = new SearchFilter("Bakery", null, new BigDecimal("50"), null, false);
+        SearchFilter from50 = new SearchFilter("Bakery", null, new BigDecimal("50"), null, false, null);
         assertEquals(List.of("Bread", "Cake"), names(service.search(null, from50, SortOption.PRICE_LOW_TO_HIGH, 0, 20)));
+
+        SearchFilter withStars = new SearchFilter("Bakery", null, null, null, false, List.of(2L, 7L));
+        assertEquals(List.of("Cake"), names(service.search(null, withStars, SortOption.BEST_MATCH, 0, 20)));
+    }
+
+    @Test
+    void withoutStarsWeDoNotAskForTheReviews() {
+        assertNull(service.findRatedProducts(null));
+        verifyNoInteractions(backup);
     }
 
     @Test
     void theNewestProductsHaveTheHighestIds() {
         when(backup.find(null, "Bakery")).thenReturn(LongStream.rangeClosed(1, 60)
                 .mapToObj(id -> product(id, "Cake " + id, "Oven House", 40)).toList());
-        SearchFilter onlyNew = new SearchFilter("Bakery", null, null, null, true);
+        SearchFilter onlyNew = new SearchFilter("Bakery", null, null, null, true, null);
 
         CataloguePage page = service.search(null, onlyNew, SortOption.NEWEST_FIRST, 0, 2);
 

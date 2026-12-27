@@ -113,6 +113,14 @@ public class ReviewService {
         return reviewRepository.findRatings(productIds, ReviewStatus.VISIBLE);
     }
 
+    /** The products with at least so many stars. We compare the rounded number, because the customer sees this one. */
+    public List<Long> findRatedProducts(int minRating) {
+        return reviewRepository.findAllRatings(ReviewStatus.VISIBLE).stream()
+                .filter(rating -> rating.averageRating() >= minRating)
+                .map(RatingSummary::productId)
+                .toList();
+    }
+
     /** For the admin, see ReviewFinder. A null status means all reviews. */
     @Transactional(readOnly = true)
     public Found<Review> listReviews(String text, ReviewStatus status, ListOptions options, int page, int size) {

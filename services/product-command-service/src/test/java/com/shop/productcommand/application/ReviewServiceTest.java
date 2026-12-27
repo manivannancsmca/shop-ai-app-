@@ -72,6 +72,14 @@ class ReviewServiceTest {
     }
 
     @Test
+    void theStarFilterUsesTheNumberThatTheCustomerSees() {
+        when(reviewRepository.findAllRatings(ReviewStatus.VISIBLE)).thenReturn(List.of(
+                new RatingSummary(1L, 5, 1), new RatingSummary(2L, 3.96, 50), new RatingSummary(3L, 3.9, 10)));
+
+        assertEquals(List.of(1L, 2L), reviewService.findRatedProducts(4)); // 3.96 is shown as 4.0
+    }
+
+    @Test
     void aCustomerCanDeleteTheOwnReview() {
         Review review = new Review(PRODUCT, "customer-1", 5, "Great");
         when(reviewRepository.findByProductIdAndCustomerId(1L, "customer-1")).thenReturn(Optional.of(review));

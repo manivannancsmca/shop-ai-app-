@@ -9,9 +9,10 @@ import { CATEGORIES } from "./categories.js";
 const LOWEST_PRICE = 0; // at this end of the slider there is no limit
 const HIGHEST_PRICE = 1000; // here too, so it also finds products that cost more
 const PRICE_STEP = 50;
+const STARS = [4, 3, 2];
 
 /**
- * The filters next to the results: product, category, price, new items and brand.
+ * The filters next to the results: product, category, price, stars, new items and brand.
  * They are all in the address, see SearchPage. This component only shows and changes them.
  */
 export function SearchFilters({ q, category, params, setFilters }) {
@@ -84,6 +85,16 @@ export function SearchFilters({ q, category, params, setFilters }) {
         <PriceSlider title="Highest price" saved={maxPrice} noLimit={HIGHEST_PRICE}
           min={PRICE_STEP} max={HIGHEST_PRICE} limit={(price) => Math.max(price, minPrice + PRICE_STEP)}
           onSave={(price) => setFilters({ maxPrice: price < HIGHEST_PRICE ? [price] : [] })} />
+        <label className="filter-field">
+          Customer rating
+          <select value={params.get("minRating") ?? ""}
+            onChange={(event) => setFilters({ minRating: event.target.value ? [event.target.value] : [] })}>
+            <option value="">All products</option>
+            {STARS.map((stars) => (
+              <option key={stars} value={stars}>{starsText(stars)}</option>
+            ))}
+          </select>
+        </label>
         <label className="checkbox filter-new">
           <input type="checkbox" checked={onlyNew} onChange={() => setFilters({ onlyNew: onlyNew ? [] : ["true"] })} />
           New items only
@@ -159,6 +170,10 @@ export function ChosenFilters({ params, setFilters }) {
   );
 }
 
+function starsText(stars) {
+  return `${stars}+ stars`;
+}
+
 /**
  * What the customer chose, without the text of the search: that is the title of the page.
  * @returns {{text: string, without: Record<string, string[]>}[]} without: the change that removes this filter
@@ -167,6 +182,7 @@ export function getChosenFilters(params) {
   const category = params.get("category");
   const minPrice = params.get("minPrice");
   const maxPrice = params.get("maxPrice");
+  const minRating = params.get("minRating");
   const brands = params.getAll("brand");
 
   const chosen = [];
@@ -175,6 +191,7 @@ export function getChosenFilters(params) {
   if (params.get("onlyNew") === "true") chosen.push({ text: "New items", without: { onlyNew: [] } });
   if (minPrice) chosen.push({ text: `From ${formatPrice(Number(minPrice))}`, without: { minPrice: [] } });
   if (maxPrice) chosen.push({ text: `Up to ${formatPrice(Number(maxPrice))}`, without: { maxPrice: [] } });
+  if (minRating) chosen.push({ text: starsText(minRating), without: { minRating: [] } });
   for (const brand of brands) {
     chosen.push({ text: brand, without: { brand: brands.filter((other) => other !== brand) } });
   }

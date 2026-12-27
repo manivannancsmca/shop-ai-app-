@@ -50,6 +50,12 @@ public class ReviewController {
         return reviewService.getRatings(productIds);
     }
 
+    /** For the star filter of the search: product-query-service asks for the ids. */
+    @GetMapping("/rated-products")
+    public List<Long> findRatedProducts(@RequestParam @Min(1) @Max(5) int minRating) {
+        return reviewService.findRatedProducts(minRating);
+    }
+
     /** The customer id comes from the token. So nobody can write a review for another person. */
     @GetMapping("/mine")
     public OwnReviewResponse getOwn(@AuthenticationPrincipal Jwt login, @RequestParam Long productId) {

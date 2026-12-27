@@ -31,5 +31,13 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             """)
     List<RatingSummary> findRatings(List<Long> productIds, ReviewStatus status);
 
+    @Query("""
+            select new com.shop.productcommand.application.RatingSummary(r.product.id, avg(r.rating), count(r))
+            from Review r
+            where r.status = :status
+            group by r.product.id
+            """)
+    List<RatingSummary> findAllRatings(ReviewStatus status);
+
     List<Review> findByCustomerId(String customerId);
 }

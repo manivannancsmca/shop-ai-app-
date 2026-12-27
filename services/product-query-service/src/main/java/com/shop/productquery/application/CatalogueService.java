@@ -51,6 +51,11 @@ public class CatalogueService {
                 () -> searchBackup(text, filter, sort, page, size));
     }
 
+    /** Null if the customer did not choose any stars. Then the search does not need the reviews. */
+    public List<Long> findRatedProducts(Integer minRating) {
+        return minRating == null ? null : backupClient.findRatedProducts(minRating);
+    }
+
     public List<String> findBrands(String text, String category) {
         return searchOrBackup(
                 () -> searchService.findBrands(text, category),
@@ -102,6 +107,7 @@ public class CatalogueService {
                 .sorted(toComparator(SortOption.NEWEST_FIRST))
                 .limit(filter.onlyNew() ? ProductSearchService.NEW_PRODUCTS : Long.MAX_VALUE)
                 .filter(product -> brands == null || brands.isEmpty() || brands.contains(product.brand()))
+                .filter(product -> filter.productIds() == null || filter.productIds().contains(product.id()))
                 .filter(product -> filter.minPrice() == null || product.price().compareTo(filter.minPrice()) >= 0)
                 .filter(product -> filter.maxPrice() == null || product.price().compareTo(filter.maxPrice()) <= 0)
                 .sorted(toComparator(sort))

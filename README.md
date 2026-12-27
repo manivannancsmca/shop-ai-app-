@@ -2545,6 +2545,27 @@ Sometimes a service did not start after a change of the code, because `applicati
 
 Now `run-service.cmd` deletes this list (`target\maven-status`) before the build. Then Maven deletes nothing, and it compiles all classes again. This also repairs broken classes.
 
+## Phase 82: a filter for the customer rating
+
+The filters of the page http://localhost:5173/search have a new list, **Customer rating**: 4+, 3+ or 2+ stars. In the address it is `minRating=4`.
+
+```
+browser  -- minRating=4 -->  product-query-service  -- which products have 4 stars? -->  product-command-service (reviews in MySQL)
+                                     |<------------------ 3, 17, 42 ----------------------------'
+                                     '-- only products 3, 17 and 42 -->  Elasticsearch
+```
+
+- **The stars are not in Elasticsearch.** So a new review counts at once, and we need no new event and no new field in the index. For a shop with very many reviews,
+  the average should be saved in the index.
+- **We compare the number that the customer sees.** An average of 3.96 is shown as 4.0, so it is in "4+ stars".
+- **A product without reviews** has no stars, so this filter does not find it. A hidden review does not count.
+- **Without this filter** nobody asks for the reviews, and the search works as before.
+- **If `product-command-service` does not answer**, the customer reads "We cannot filter by stars now. Please remove this filter." (`503`).
+
+`product-command-service` and `product-query-service` must be started again for this phase.
+
+**Read the code:** `ReviewService.findRatedProducts`, then `CatalogueService.findRatedProducts` and `createFilters` in `ProductSearchService`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3636,7 +3657,7 @@ Help documents are only text: no PDF files and no pictures. Nobody checks them f
 before you publish. The search works for English. The search in a knowledge graph is not built yet.
 
 Reviews show the text "Verified buyer" and no name. They have no photos. The search
-cannot sort by stars. Ask Kadai reads only the 10 newest reviews of a product, and its filter knows only English.
+can filter by stars, but not sort by them. Ask Kadai reads only the 10 newest reviews of a product, and its filter knows only English.
 
 The saga history starts with phase 24, so older orders have no events there. It shows only the events between the services, not the emails and
 not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An

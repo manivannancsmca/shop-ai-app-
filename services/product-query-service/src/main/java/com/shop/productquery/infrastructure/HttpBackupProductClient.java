@@ -3,11 +3,13 @@ package com.shop.productquery.infrastructure;
 import com.shop.productquery.application.BackupProduct;
 import com.shop.productquery.application.BackupProductClient;
 import com.shop.productquery.application.NotFoundException;
+import com.shop.productquery.application.ServiceUnavailableException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
 import java.util.Optional;
@@ -40,6 +42,18 @@ public class HttpBackupProductClient implements BackupProductClient {
             return restClient.get().uri("/api/published-products/{id}", id).retrieve().body(BackupProduct.class);
         } catch (HttpClientErrorException.NotFound exception) {
             throw new NotFoundException("Product " + id + " was not found.");
+        }
+    }
+
+    @Override
+    public List<Long> findRatedProducts(int minRating) {
+        try {
+            return restClient.get()
+                    .uri("/api/reviews/rated-products?minRating={minRating}", minRating)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<Long>>() { });
+        } catch (RestClientException exception) {
+            throw new ServiceUnavailableException("We cannot filter by stars now. Please remove this filter.", exception);
         }
     }
 

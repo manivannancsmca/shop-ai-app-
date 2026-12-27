@@ -126,6 +126,10 @@ public class ProductSearchService {
         if (filter.maxPrice() != null) {
             filters.add(QueryBuilders.range(r -> r.number(n -> n.field("price").lte(filter.maxPrice().doubleValue()))));
         }
+        if (filter.productIds() != null) {
+            List<String> ids = filter.productIds().stream().map(String::valueOf).toList();
+            filters.add(QueryBuilders.ids(i -> i.values(ids)));
+        }
         if (filter.onlyNew()) {
             double firstNewId = findFirstNewId();
             filters.add(QueryBuilders.range(r -> r.number(n -> n.field("id").gte(firstNewId))));
