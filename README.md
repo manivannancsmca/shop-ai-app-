@@ -2825,13 +2825,15 @@ Elasticsearch has only a copy of the help documents. What if this copy gets lost
 
 ```
 IndexJob, every 5 seconds: is the index there?
-      no --> 1. MySQL: "no document is in the search"     (indexed_version = NULL)
+      no --> 1. MySQL: "no document is in the search"     (indexed_version = 0)
              2. create the index
              3. bring all published documents to the search, the same way as after "Publish"
 ```
 
 - **It also works while the service is running**, because the job looks for the index each time.
 - **Why first MySQL and then the index?** If the service stops between the two steps, the index is still missing. So the next run does both steps again.
+- **Why 0 and not NULL?** An admin can unpublish a document in the same seconds. Then `published_version` is NULL. If `indexed_version` were NULL too, the job would see no difference, and the text
+  would stay in the search. With 0, the job sees the document again and takes the text out.
 - **For some seconds, Ask Kadai finds only a part of the rules.** Ollama needs this time for the numbers of all texts.
 
 `rag-service` must be started again for this phase.

@@ -14,7 +14,6 @@ import org.springframework.data.elasticsearch.core.IndexOperations;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.inOrder;
@@ -67,7 +66,7 @@ class IndexJobTest {
         job.updateSearch();
 
         verify(chunks, never()).saveAll(any());
-        assertNull(document.getIndexedVersion());
+        assertEquals(0, document.getIndexedVersion());
     }
 
     @Test
@@ -87,7 +86,7 @@ class IndexJobTest {
 
         job.updateSearch();
 
-        assertNull(document.getIndexedVersion());
+        assertEquals(0, document.getIndexedVersion());
         InOrder order = inOrder(documents, index);
         order.verify(documents).save(document);
         order.verify(index).createWithMapping();

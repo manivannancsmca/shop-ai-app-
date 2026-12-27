@@ -25,7 +25,11 @@ public class Document {
     /** The version that customers can read, or null. */
     private Integer publishedVersion;
 
-    /** The version that is in the search, or null. */
+    /**
+     * The version that is in the search. null = this document is not in the search, and that is right.
+     * 0 = IndexJob has to look at it. An admin can unpublish a document while the job is still bringing it to the search.
+     * With null, the job would then think that there is nothing to do, and the text would stay in the search.
+     */
     private Integer indexedVersion;
 
     /** Only for the database: two changes at the same moment cannot overwrite each other. */
@@ -50,6 +54,9 @@ public class Document {
     public void publish(int version) {
         checkIsLatest(version);
         this.publishedVersion = latestVersion;
+        if (indexedVersion == null) {
+            markNotIndexed();
+        }
     }
 
     public void unpublish(int version) {
@@ -64,7 +71,7 @@ public class Document {
 
     /** The search is empty. IndexJob brings the document there again. */
     public void markNotIndexed() {
-        this.indexedVersion = null;
+        this.indexedVersion = 0;
     }
 
     public boolean isPublished() {

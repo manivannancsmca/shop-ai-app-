@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DocumentTest {
@@ -28,6 +29,16 @@ class DocumentTest {
         document.unpublish(1);
 
         assertFalse(document.isPublished());
+    }
+
+    @Test
+    void ifTheJobWasNotFinishedItMustLookAgainAfterUnpublish() {
+        document.publish(1);
+        document.unpublish(1);
+        assertNotEquals(document.getPublishedVersion(), document.getIndexedVersion());
+
+        document.markIndexed();
+        assertEquals(document.getPublishedVersion(), document.getIndexedVersion());
     }
 
     @Test
