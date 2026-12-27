@@ -2548,6 +2548,8 @@ Sometimes a service did not start after a change of the code, because `applicati
 
 Now `run-service.cmd` deletes this list (`target\maven-status`) before the build. Then Maven deletes nothing, and it compiles all classes again. This also repairs broken classes.
 
+Since phase 96, it deletes `target\classes` too.
+
 ## Phase 82: a filter for the customer rating
 
 The filters of the page http://localhost:5173/search have a new list, **Customer rating**: 4+, 3+ or 2+ stars. In the address it is `minRating=4`.
@@ -2798,6 +2800,23 @@ Since phase 40, customers can buy without Elasticsearch. But this worked only if
 **Try it:** do "Try it: Ask Kadai without the help documents", and start `rag-service` again while Elasticsearch hangs.
 
 **Read the code:** `updateSearch` and `createIndexIfMissing` in `IndexJob`.
+
+## Phase 96: no old classes in a service
+
+In phase 94 we deleted the file `NewFieldJob.java`. But the service still used it. This was the reason:
+
+1. Java does not run `NewFieldJob.java`. It runs the compiled file `NewFieldJob.class` in `target\classes`.
+2. Since phase 81, Maven does not delete anything there. So the class of a deleted Java file stays.
+3. Spring looks for all classes in this folder, and starts the old one too.
+
+- **Now `run-service.cmd` deletes `target\classes` before each build.** Maven compiles all classes again, as before, so the start is not slower.
+- **You start a service twice by mistake?** Then the script says `is already running` and stops. This is important: without the classes, the first one could get errors. The script finds the port in `application.yml`.
+
+No service must be started again for this phase. The next start uses the new script.
+
+**Try it:** run `scripts\run-service.cmd rag-service` while `rag-service` is running. You see the message, and the service still works.
+
+**Read the code:** `run-service.cmd`.
 
 ## The search of the payments
 
@@ -3845,6 +3864,7 @@ The payment does not start? Look into the window of `payment-service`: it says i
 | Grafana shows no data, or not all services | A service must start after Grafana. Its window says "The monitoring is on". Close it and start it again |
 | A trace of an order ends in `order-service` | Run `scripts\register-connectors.cmd` again, when all applications are running |
 | The windows say `Failed to export` | Grafana stopped. Start it with `scripts\start-monitoring.cmd`, or start the applications again without it |
+| `run-service.cmd` says that a service `is already running`, but you see no window | Another program uses its port. `netstat -ano` shows the process id in the last column. Look for it in the Task Manager |
 | A service starts a second time after you changed `run-service.cmd` | Windows reads this file while it runs. Close all application windows before you change it or get a new version |
 | The shop hangs, and a backup was stopped in the middle | Run `docker compose --project-directory infra unpause` |
 | The search page says "Our search has a problem at the moment" | Is Elasticsearch running? Run `scripts\start-infra.cmd` |
