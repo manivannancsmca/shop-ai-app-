@@ -25,13 +25,21 @@ export function AskPage() {
   const ask = useAskAdmin();
   const startAgain = useNewAskChat();
   const isWorking = ask.isPending && !ask.variables.turn; // with "turn", the admin only corrects an answer
+  const isSending = useRef(false);
+
+  function send(question, onSuccess) {
+    // ask.isPending changes only when React draws the page again. The Enter key can be faster, and would send it twice
+    if (isSending.current) return;
+    isSending.current = true;
+    ask.mutate(question, { onSuccess, onSettled: () => (isSending.current = false) });
+  }
 
   function submit(event) {
     event.preventDefault();
     const form = event.target;
     const text = readQuestion(form);
-    if (text && !ask.isPending) {
-      ask.mutate({ text }, { onSuccess: () => form.reset() }); // after an error the text stays there
+    if (text) {
+      send({ text }, () => form.reset()); // after an error the text stays there
     }
   }
 
@@ -51,11 +59,12 @@ export function AskPage() {
           </Button>
         )}
       </div>
-      {turns.length === 0 && !isWorking && <Examples onAsk={(text) => ask.mutate({ text })} />}
+      {turns.length === 0 && !isWorking && <Examples onAsk={(text) => send({ text })} />}
       {/* role="log": a screen reader reads new messages */}
       <div role="log" className="chat">
         {turns.map((turn, index) => (
-          <Turn key={turn.id} turn={turn} isLast={index === turns.length - 1 && !isWorking} ask={ask} />
+          <Turn key={turn.id} turn={turn} isLast={index === turns.length - 1 && !isWorking}
+            isLocked={ask.isPending} onAsk={send} />
         ))}
         {isWorking && <WorkingTurn question={ask.variables.text} />}
       </div>
@@ -85,14 +94,14 @@ function Examples({ onAsk }) {
 }
 
 /** "chat-current" is high, so the new question can be at the top of the window. */
-function Turn({ turn, isLast, ask }) {
+function Turn({ turn, isLast, isLocked, onAsk }) {
   const forgetWord = useForgetWord(turn.id);
   return (
     <div className={isLast ? "chat-current" : undefined}>
       <ChatTurn question={turn.question}>
         <ShopAnswer understood={turn.understood} onForgetWord={forgetWord} />
         <AnswerActions>
-          <OtherTopics turn={turn} ask={ask} />
+          <OtherTopics turn={turn} isLocked={isLocked} onAsk={onAsk} />
         </AnswerActions>
       </ChatTurn>
     </div>
@@ -100,7 +109,7 @@ function Turn({ turn, isLast, ask }) {
 }
 
 /** The AI can understand a question wrong. Then one click shows the right answer. */
-function OtherTopics({ turn, ask }) {
+function OtherTopics({ turn, isLocked, onAsk }) {
   const { topic, sure, others } = turn.understood;
   const topics = sure || topic === "OTHER" ? others : [topic, ...others];
   if (topics.length === 0) {
@@ -110,8 +119,8 @@ function OtherTopics({ turn, ask }) {
     <div className="ask-topics">
       {sure && topic !== "OTHER" && <span className="quiet">Or did you mean</span>}
       {topics.map((other) => (
-        <button key={other} type="button" disabled={ask.isPending}
-          onClick={() => ask.mutate({ text: turn.question, turn, topic: other })}>
+        <button key={other} type="button" disabled={isLocked}
+          onClick={() => onAsk({ text: turn.question, turn, topic: other })}>
           {TOPIC_TITLES[other]}
         </button>
       ))}

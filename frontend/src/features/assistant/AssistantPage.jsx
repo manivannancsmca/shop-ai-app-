@@ -43,12 +43,16 @@ function Chat({ chat }) {
   const { data: usage } = useUsage();
   // From the chat and not from "ask", so it is still true when the customer opens a product and comes back
   const isWorking = chat.current !== undefined;
+  const isSending = useRef(false);
 
   function send(text, onSuccess) {
     // The Enter key works even if there is no Send button.
     // And while "New chat" is working, a question would go to the old chat and disappear.
     if (isWorking || newChat.isPending) return;
-    ask.mutate(text, { onSuccess });
+    // isWorking changes only when React draws the page again. The Enter key can be faster, and would send it twice
+    if (isSending.current) return;
+    isSending.current = true;
+    ask.mutate(text, { onSuccess, onSettled: () => (isSending.current = false) });
   }
 
   function submit(event) {
