@@ -4,6 +4,7 @@ import com.shop.events.ProductEvent;
 import com.shop.productquery.domain.ProductDocument;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -18,9 +19,11 @@ public class ProductIndexService {
     private static final Logger log = LoggerFactory.getLogger(ProductIndexService.class);
 
     private final ProductDocumentRepository repository;
+    private final ProductIndexSetup indexSetup;
 
-    public ProductIndexService(ProductDocumentRepository repository) {
+    public ProductIndexService(ProductDocumentRepository repository, ProductIndexSetup indexSetup) {
         this.repository = repository;
+        this.indexSetup = indexSetup;
     }
 
     /**
@@ -28,6 +31,10 @@ public class ProductIndexService {
      * skip an event that is not newer, so a repeated event does no harm.
      */
     public synchronized void apply(ProductEvent event) {
+        if (!indexSetup.isReady()) {
+            // KafkaErrorConfig knows this exception: the event waits, and nothing is lost
+            throw new DataAccessResourceFailureException("The search index is not ready yet");
+        }
         Optional<ProductDocument> existing = repository.findById(event.getProductId());
         if (existing.isPresent() && existing.get().productVersion() >= event.getVersion()) {
             log.info("Skipped old {} for product {} version {}",

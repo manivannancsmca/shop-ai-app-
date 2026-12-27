@@ -2,13 +2,16 @@ package com.shop.productquery.application;
 
 import com.shop.events.ProductEvent;
 import com.shop.productquery.domain.ProductDocument;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -19,7 +22,13 @@ import static org.mockito.Mockito.when;
 class ProductIndexServiceTest {
 
     private final ProductDocumentRepository repository = mock(ProductDocumentRepository.class);
-    private final ProductIndexService service = new ProductIndexService(repository);
+    private final ProductIndexSetup indexSetup = mock(ProductIndexSetup.class);
+    private final ProductIndexService service = new ProductIndexService(repository, indexSetup);
+
+    @BeforeEach
+    void indexIsReady() {
+        when(indexSetup.isReady()).thenReturn(true);
+    }
 
     @Test
     void savesNewProduct() {
@@ -53,6 +62,16 @@ class ProductIndexServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(documentWithVersion(3)));
 
         service.apply(eventWithVersion(2));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void anEventWaitsUntilTheIndexIsReady() {
+        when(indexSetup.isReady()).thenReturn(false);
+
+        // KafkaErrorConfig tries again as long as it gets this exception
+        assertThrows(DataAccessResourceFailureException.class, () -> service.apply(eventWithVersion(1)));
 
         verify(repository, never()).save(any());
     }

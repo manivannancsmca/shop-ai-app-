@@ -20,16 +20,21 @@ public class EmbeddingJob {
     private final ElasticsearchOperations elasticsearch;
     private final ProductIndexService productIndexService;
     private final TextEmbedder textEmbedder;
+    private final ProductIndexSetup indexSetup;
 
     public EmbeddingJob(ElasticsearchOperations elasticsearch, ProductIndexService productIndexService,
-                        TextEmbedder textEmbedder) {
+                        TextEmbedder textEmbedder, ProductIndexSetup indexSetup) {
         this.elasticsearch = elasticsearch;
         this.productIndexService = productIndexService;
         this.textEmbedder = textEmbedder;
+        this.indexSetup = indexSetup;
     }
 
     @Scheduled(fixedDelayString = "5s")
     public void addMissingEmbeddings() {
+        if (!indexSetup.isReady()) {
+            return;
+        }
         NativeQuery withoutEmbedding = NativeQuery.builder()
                 .withQuery(q -> q.bool(b -> b
                         .filter(f -> f.term(t -> t.field("status").value("PUBLISHED")))

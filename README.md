@@ -794,7 +794,7 @@ EmbeddingJob, every 5 seconds  <--> Ollama                best products first
 | Ollama is off | Search by words works. After an error we do not ask Ollama for 30 seconds, so not every customer waits |
 | Ollama hangs | One customer waits 2 seconds, then the same pause |
 | A product changes while the job makes its vector | `saveEmbedding` compares the version and saves nothing. The job takes the new version next time |
-| The index is from an older phase | At the start it gets the new field (`alwaysWriteMapping`), and the job adds the vectors |
+| The index is from an older phase | At the start it gets the new field (`ProductIndexSetup`), and the job adds the vectors |
 
 **How good is it?** We measured it with 22 products and 25 questions. A right product was first for 14 questions with words
 only, and for 23 with words and meaning. The number `min-similarity` comes from this test. It is a balance: a higher number
@@ -1480,10 +1480,10 @@ missing. Try it: http://localhost:5173/search?q=choclate
 **Only words with 6 letters or more may have a mistake in `name.words`.** In our first try, "**Do** you have choclate?" also found the laptop "Tessera
 **Go** 2", because "do" and "go" differ in only one letter.
 
-**A new field is empty in old products.** Elasticsearch fills it only when a product is saved. So `NewFieldJob` asks Elasticsearch once after the start to
+**A new field is empty in old products.** Elasticsearch fills it only when a product is saved. So `ProductIndexSetup` asks Elasticsearch once after the start to
 save the old products again. This needs no Kafka and no new vectors of the AI model.
 
-**Read the code in this order.** `ProductDocument`, `byWords` in `ProductSearchService`, and `NewFieldJob`.
+**Read the code in this order.** `ProductDocument`, `byWords` in `ProductSearchService`, and `ProductIndexSetup`.
 
 ### Suggestions while you type
 
@@ -2769,6 +2769,22 @@ The wishlist has a new button, **Move all to cart**, as soon as there are two pr
 
 **Read the code:** `moveAll.js`, then `useMoveAll` in `wishlistHooks.js`.
 
+## Phase 94: the search service starts without Elasticsearch
+
+Since phase 40, customers can buy without Elasticsearch. But this worked only if Elasticsearch stopped **later**. If it was slow or off at the start of `product-query-service`, the whole service stopped, and nobody started it again. This can happen when you start everything at once, because then the computer is very busy.
+
+- **The reason:** Spring asked Elasticsearch for the index while it built the application. One error there stops everything.
+- **Now a small job does it.** `ProductIndexSetup` creates the index, or adds the new fields to an old one. If Elasticsearch does not answer, it tries again every 5 seconds.
+- **Until then, customers get the list from MySQL**, the same as in phase 40.
+- **No product change is lost.** The events wait in Kafka until the index is ready. This is important: if a product is saved before that, Elasticsearch creates an index by itself and guesses the types of the fields. Then the search does not work correctly.
+- **`payment-service` does the same** for its index (`createIndexIfMissing`).
+
+`product-query-service` must be started again for this phase.
+
+**Try it:** do "Try it: the shop without Elasticsearch", and start `product-query-service` again while Elasticsearch is off.
+
+**Read the code:** `ProductIndexSetup`, then `apply` in `ProductIndexService`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3393,6 +3409,8 @@ You can run the same on your computer. Close the window of a service first, then
 7. Start it again: `docker compose --project-directory infra start elasticsearch`. After about one minute, load the page again. The text is gone, and `mlik` finds milk.
 
 With Swagger: choose `products` and call `/api/search/products`. The answer has `"limited": true` while Elasticsearch is down.
+
+Since phase 94, you can also start `product-query-service` while Elasticsearch is down. Do it between step 2 and step 3, and the rest is the same.
 
 ## Try it: Ask Kadai without the help documents
 

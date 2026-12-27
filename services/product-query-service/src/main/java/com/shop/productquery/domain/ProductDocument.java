@@ -27,9 +27,9 @@ import java.util.Map;
  * embedding is the meaning of the product as a list of 768 numbers. Products with a similar meaning have similar numbers.
  * FLAT = compare with every product. This is exact, and fast enough for some thousand products.
  *
- * alwaysWriteMapping: when we add a field, an old index gets it at the next start.
+ * createIndex = false: ProductIndexSetup creates the index. When we add a field, it adds it to an old index too.
  */
-@Document(indexName = "products", alwaysWriteMapping = true)
+@Document(indexName = "products", createIndex = false)
 public record ProductDocument(
         @Id Long id,
         @Field(type = FieldType.Long) Long productVersion,
