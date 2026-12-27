@@ -77,10 +77,27 @@ public class AnswerChecker {
         if (!findDenied(answer, products).isEmpty()) {
             return Guardrail.DENIED_PRODUCT;
         }
+        if (claimsUnknownProduct(answer, products, question)) {
+            return Guardrail.UNKNOWN_PRODUCT;
+        }
         if (findNamed(answer, products).isEmpty() && !products.isEmpty() && !saysNo(answer)) {
             return Guardrail.UNKNOWN_PRODUCT;
         }
         return null;
+    }
+
+    /** "Do you have washing machines?" The model said "We have washing machines", but it found only a detergent. */
+    private boolean claimsUnknownProduct(String answer, List<Product> products, String question) {
+        String wanted = HaveQuestion.findProduct(question);
+        if (wanted == null || products.stream().anyMatch(product -> ProductWords.isKindOf(product, wanted))) {
+            return false;
+        }
+        // "We sell a washing machine" too, but not "We have the Laundry Liquid for washing machines"
+        String oneOrMany = wanted.replaceAll("s$", "") + "s?";
+        Pattern weHave = Pattern.compile("\\b(?:have|sell|offer) (?:(?!for\\b)\\w+ ){0,4}" + oneOrMany + "\\b",
+                Pattern.CASE_INSENSITIVE);
+        return Arrays.stream(answer.split("[.!?]"))
+                .anyMatch(sentence -> weHave.matcher(sentence).find() && !saysNo(sentence.replace('’', '\'')));
     }
 
     /** The products that the answer writes about. */

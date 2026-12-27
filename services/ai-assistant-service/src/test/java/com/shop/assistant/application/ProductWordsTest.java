@@ -41,6 +41,33 @@ class ProductWordsTest {
 
     @ParameterizedTest
     @CsvSource({
+            "sweets, Indian Sweets",
+            "vegetables, Fruits & Vegetables",
+            "frozen food, Frozen Food",
+            "rice,",
+            "cat food,"})   // only one of the words is in "Frozen Food"
+    void findsOurCategory(String words, String category) {
+        assertEquals(category, ProductWords.findCategory(words));
+    }
+
+    /** The name, the category and the start of the description say what a product is. After "for" is only its use. */
+    @ParameterizedTest
+    @CsvSource({
+            "washing machines, false",
+            "detergent, true",
+            "household essentials, true",
+            "strong liquid, true",      // only the last word says what the customer wants
+            "cold drinks, true",        // our category has the name "Beverages", so we cannot check this word
+            "liquid soap, false"})
+    void knowsWhatAProductIs(String words, boolean expected) {
+        Product liquid = new Product(1L, "Laundry Liquid", "Liquid detergent for the washing machine.", "Brand",
+                "Household Essentials", new BigDecimal("390"), "INR", Map.of(), 10, 4.3, 12);
+
+        assertEquals(expected, ProductWords.isKindOf(liquid, words));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
             "I need something to wash my clothes, true",
             "I need something good, false",
             "I need a new phone, false"})

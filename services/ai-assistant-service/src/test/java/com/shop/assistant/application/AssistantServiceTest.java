@@ -161,6 +161,19 @@ class AssistantServiceTest {
         verifyNoInteractions(model);
     }
 
+    /** No product has the name "vegetables", but it is a word of our category. */
+    @Test
+    void doYouHaveVegetablesShowsOurCategory() {
+        Product tomatoes = food(8L, "Fresh Tomatoes", 10);
+        when(shop.findProducts("token-1", "vegetables", "Fruits & Vegetables", null)).thenReturn(List.of(tomatoes));
+
+        Answer answer = ask("Do you have vegetables?");
+
+        assertEquals("Yes. Here are some products of our category \"Fruits & Vegetables\".", answer.text());
+        assertEquals(List.of(tomatoes), answer.products());
+        verifyNoInteractions(model);
+    }
+
     /** "We have it" is wrong if the customer cannot buy it. */
     @Test
     void doYouHaveAsksTheModelIfTheProductIsSoldOut() {
@@ -170,6 +183,20 @@ class AssistantServiceTest {
         ask("Do you have rice?");
 
         verify(model).askAboutProducts(any(), any(), any(), any());
+    }
+
+    @Test
+    void theModelCannotSayThatWeHaveSomethingThatWeDoNotSell() {
+        Product liquid = new Product(7L, "Laundry Liquid", "Liquid detergent for the washing machine.", "Brand",
+                "Household Essentials", new BigDecimal("390"), "INR", Map.of(), 10, null, 0);
+        when(shop.findProducts(any(), any(), any(), any())).thenReturn(List.of(liquid, OTHER));
+        modelAnswers("We have washing machines in Household Essentials. The Laundry Liquid costs ₹390.");
+
+        Answer answer = ask("Do you have washing machines?");
+
+        assertEquals("I found no product with the name \"washing machines\". Perhaps this helps you.", answer.text());
+        assertEquals(List.of(liquid), answer.products());
+        assertEquals(Set.of(""), shown); // nothing, also while the model is writing
     }
 
     @Test

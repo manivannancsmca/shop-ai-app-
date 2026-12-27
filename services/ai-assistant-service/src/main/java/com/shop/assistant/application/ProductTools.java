@@ -23,7 +23,7 @@ public class ProductTools {
 
     private static final Logger log = LoggerFactory.getLogger(ProductTools.class);
 
-    private static final List<String> CATEGORIES =
+    static final List<String> CATEGORIES =
             List.of("Fruits & Vegetables", "Dairy & Eggs", "Bakery", "Meat & Seafood", "Pantry & Staples",
                     "Snacks & Chocolates", "Beverages", "Household Essentials", "Frozen Food", "Breakfast & Cereals",
                     "Spices & Masala", "Pulses & Beans", "Flour & Sugar", "Noodles & Pasta", "Sauces & Spreads",

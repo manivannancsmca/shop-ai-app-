@@ -136,7 +136,7 @@ The admin can switch off orders (with the returns), reviews and buying. Then the
 | Products: every price and rating is real, or it is in the question. Rules and orders: every number is in the facts that the model got | `WRONG_NUMBER` |
 | An answer about products says nothing about returns, refunds, warranty or delivery | `INVENTED_RULE` |
 | It does not say "we do not have it" about a product that we have | `DENIED_PRODUCT` |
-| If we found products: it names one of them, or it says no | `UNKNOWN_PRODUCT` |
+| If we found products: it names one of them, or it says no. And it does not say "We have washing machines" if we found only a detergent | `UNKNOWN_PRODUCT` |
 | The summary uses the words of the reviews | `WRONG_SUMMARY` |
 | It does not write about our tools | `ATTACK` |
 | There is a text. After 45 seconds we start no new round | `NOT_FINISHED` |

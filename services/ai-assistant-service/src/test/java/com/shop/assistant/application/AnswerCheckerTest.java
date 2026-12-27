@@ -1,5 +1,6 @@
 package com.shop.assistant.application;
 
+import com.shop.assistant.domain.Guardrail;
 import com.shop.assistant.domain.Product;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,6 +12,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AnswerCheckerTest {
@@ -66,6 +68,28 @@ class AnswerCheckerTest {
         assertTrue(checker.hasOnlyRealRatings("It has 4.3 out of 5 stars from 12 reviews.", FOUND, "good laptop"));
         assertFalse(checker.hasOnlyRealRatings("It has 4.9 stars.", FOUND, "good laptop"));
         assertFalse(checker.hasOnlyRealRatings("It has 300 reviews.", FOUND, "good laptop"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"We have washing machines in Household Essentials. The Arulon Book 14 costs ₹57,990.",
+            "Yes, we sell a washing machine. Look at the Arulon Book 14.",
+            "We have a variety of washing machines, like the Arulon Book 14."})
+    void findsAProductThatWeDoNotHave(String answer) {
+        assertEquals(Guardrail.UNKNOWN_PRODUCT, checker.findProblem(answer, FOUND, "Do you have washing machines?"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"We do not have washing machines. But we have the Arulon Book 14.",
+            "We don't currently have washing machines.", "We have no washing machines.",
+            "We have the Arulon Book 14 for washing machines."})
+    void anHonestNoIsFine(String answer) {
+        assertNull(checker.findProblem(answer, FOUND, "Do you have washing machines?"));
+    }
+
+    @Test
+    void anAnswerAboutWhatWeHaveIsFine() {
+        assertNull(checker.findProblem("We have a laptop: the Arulon Book 14.", FOUND, "Do you have a laptop?"));
+        assertNull(checker.findProblem("We have new products, like the Arulon Book 14.", FOUND, "Do you have new products?"));
     }
 
     @ParameterizedTest

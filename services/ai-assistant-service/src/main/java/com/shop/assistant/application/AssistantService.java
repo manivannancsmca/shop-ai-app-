@@ -206,10 +206,9 @@ public class AssistantService {
         }
         String wanted = HaveQuestion.findProduct(question);
         if (wanted != null) {
-            // "Do you have rice?" If we find nothing, the model looks for something that is close
-            List<Product> inStock = productFinder.findInStock(customer, wanted);
-            if (!inStock.isEmpty()) {
-                return weHaveThem(inStock);
+            Answer answer = answerIfWeHave(customer, wanted);
+            if (answer != null) {
+                return answer;
             }
         }
         FoundRules rules;
@@ -228,6 +227,22 @@ public class AssistantService {
             }
         }
         return answerFromProducts(customer, chatId, oldMessages, question, rules, listener);
+    }
+
+    /** "Do you have rice?" Returns null if we find nothing. Then the model looks for something that is close. */
+    private Answer answerIfWeHave(Customer customer, String wanted) {
+        String category = ProductWords.findCategory(wanted);
+        List<Product> inStock = productFinder.findInStock(customer, wanted, category);
+        List<Product> named = inStock.stream()
+                .filter(product -> ProductWords.hasAllWords(product, wanted))
+                .toList();
+        if (!named.isEmpty()) {
+            return weHaveThem(named);
+        }
+        if (category != null && !inStock.isEmpty()) {
+            return Answer.withProducts("Yes. Here are some products of our category \"" + category + "\".", inStock);
+        }
+        return null;
     }
 
     /** Delivery, returns, warranty, payment. Returns null if our documents do not answer the question. */
@@ -290,7 +305,7 @@ public class AssistantService {
         return switch (problem) {
             case INVENTED_RULE -> pleaseReadOurRules(rules);
             case DENIED_PRODUCT -> weHaveThem(answerChecker.findDenied(text, found));
-            default -> safeAnswer(question, found);
+            default -> safeAnswer(question, text, found);
         };
     }
 
@@ -307,10 +322,17 @@ public class AssistantService {
     }
 
     /** If something is wrong with the answer, we show our own sentence and the products with the real prices. */
-    private Answer safeAnswer(String question, List<Product> found) {
+    private Answer safeAnswer(String question, String answerOfModel, List<Product> found) {
         if (found.isEmpty()) {
             return Answer.withProducts("Sorry, I am not sure about this. Please ask in another way, or use the search.",
                     found).withSupport(question);
+        }
+        String wanted = HaveQuestion.findProduct(question);
+        if (wanted != null && found.stream().noneMatch(product -> ProductWords.isKindOf(product, wanted))) {
+            // "Do you have washing machines?" Perhaps the detergent helps, but we do not say "We have them"
+            List<Product> named = answerChecker.findNamed(answerOfModel, found);
+            return Answer.withProducts("I found no product with the name \"" + wanted + "\"."
+                    + (named.isEmpty() ? "" : " Perhaps this helps you."), named).withSupport(question);
         }
         // "Do you have plain yogurt?" The model wrote "plain yogurt", but the name of our product is "Yogurt Cup"
         List<Product> asked = found.stream()

@@ -13,6 +13,9 @@ final class ProductWords {
     private static final Set<String> SMALL_WORDS = Set.of("best", "does", "from", "good", "have", "need", "some",
             "something", "that", "this", "want", "what", "which", "with", "without", "your");
 
+    /** "Do you have new products?" or "cold drinks": our code cannot check these words, so we trust the model. */
+    private static final Set<String> GENERAL_WORDS = Set.of("product", "item", "thing", "food", "drink");
+
     private ProductWords() {
     }
 
@@ -26,6 +29,24 @@ final class ProductWords {
     /** "red rice" does not fit to "Basmati Rice", because we do not know if it is red. Short words count too. */
     static boolean hasAllWords(Product product, String words) {
         return hasAllWords(product.name(), words);
+    }
+
+    /** "sweets" is a word of our category "Indian Sweets". Returns null if no category has all these words. */
+    static String findCategory(String words) {
+        return ProductTools.CATEGORIES.stream()
+                .filter(category -> getAllWords(category).containsAll(getAllWords(words)))
+                .findFirst().orElse(null);
+    }
+
+    /**
+     * Is the product what the customer asks for? Only the last word counts: "healthy snacks" are snacks.
+     * "Liquid detergent for the washing machine" is a detergent. It is not a machine, so we read only until "for".
+     */
+    static boolean isKindOf(Product product, String words) {
+        String wanted = getAllWords(words).getLast();
+        String whatItIs = product.name() + " " + product.category() + " " + product.description().split(" for ")[0];
+        return GENERAL_WORDS.contains(wanted)
+                || getAllWords(whatItIs).stream().anyMatch(word -> isSame(word, wanted));
     }
 
     /** "wash" is in "for the washing machine". */
