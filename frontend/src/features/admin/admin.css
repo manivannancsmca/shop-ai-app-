@@ -686,7 +686,7 @@
 }
 /* Each delivery time in one line */
 @media (width > 48rem) {
-  .admin :is(.delivery-list, .booked-list, .closed-list) {
+  .admin :is(.delivery-list, .booked-list, .closed-list, .category-rows) {
     & :is(th, td) { white-space: nowrap; }
     & progress { display: inline-block; width: 6rem; margin: 0 0 0 var(--space-2); vertical-align: middle; }
     & .error-row td { white-space: normal; }
@@ -976,6 +976,12 @@
     & .booked-list td:nth-child(4) { grid-area: orders; }
     & .booked-list td:nth-child(5) { grid-area: action; }
     & .closed-list tr { grid-template-columns: 1fr auto; }
+    /* Name and button, number of products */
+    & .category-rows tr { grid-template: "name action" "products action" / 1fr auto; }
+    & .category-rows td:nth-child(1) { grid-area: name; }
+    & .category-rows td:nth-child(2) { grid-area: products; font-size: var(--text-sm); }
+    & .category-rows td:nth-child(2)::before { content: "Products: "; }
+    & .category-rows td:nth-child(3) { grid-area: action; align-self: center; }
     /* What and result, customer and time, trace ID */
     & .tool-list tr { grid-template: "what result" "customer time" "trace trace" / 1fr auto; }
     & .tool-list td { font-size: var(--text-sm); overflow-wrap: anywhere; }

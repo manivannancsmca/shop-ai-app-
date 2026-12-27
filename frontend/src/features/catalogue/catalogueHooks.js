@@ -1,6 +1,7 @@
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { request } from "../../shared/httpClient.js";
 import { useDelayed } from "../../shared/useDelayed.js";
+import { addNewCategories } from "./categories.js";
 
 /**
  * @param {URLSearchParams} params for example q=milk&sort=PRICE_LOW_TO_HIGH
@@ -12,6 +13,17 @@ export function useProductSearch(params) {
     queryFn: () => request("GET", `/api/search/products?${text}`),
     placeholderData: keepPreviousData, // keep the old list until the new one is there
   });
+}
+
+/** The names of all categories. If the server does not answer, only the new ones from an admin are missing. */
+export function useCategoryNames() {
+  const { data } = useQuery({
+    queryKey: ["products", "categories"],
+    queryFn: () => request("GET", "/api/categories"),
+    staleTime: 5 * 60_000, // a new category is rare
+    retry: false,
+  });
+  return addNewCategories(data ?? []);
 }
 
 /** The brands of all results, without looking at the other filters. An empty list until we know them. */

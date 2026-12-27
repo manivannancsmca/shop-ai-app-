@@ -4,8 +4,8 @@ import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { Pagination } from "../../shop/Pagination.jsx";
 import { SectionTitle } from "../../shop/SectionTitle.jsx";
-import { useProductSearch, useStock } from "./catalogueHooks.js";
-import { CATEGORY_LOOKS, MAIN_CATEGORIES } from "./categories.js";
+import { useCategoryNames, useProductSearch, useStock } from "./catalogueHooks.js";
+import { getCategoryLook, MAIN_CATEGORIES } from "./categories.js";
 import { CategoryHero } from "./CategoryHero.jsx";
 import { CategoryList } from "./CategoryList.jsx";
 import { DidYouMean } from "./DidYouMean.jsx";
@@ -50,9 +50,10 @@ export function SearchPage() {
     setParams(next);
   }
 
+  const categories = useCategoryNames();
   const title = q || category || "All products";
   // Only a category without search words has its own look. Undefined for all other searches
-  const look = q ? undefined : CATEGORY_LOOKS[category];
+  const look = q || !categories.includes(category) ? undefined : getCategoryLook(category);
   return (
     <div className={look ? `search-layout category-page tone-${look.tone}` : "search-layout"}>
       <title>{`${title} | Kadai`}</title>

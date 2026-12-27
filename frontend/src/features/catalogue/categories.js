@@ -1,6 +1,7 @@
 /**
- * The same names as in the categories table of product-command-service
- * (see V5__change_to_grocery_categories.sql and V12__add_more_categories.sql).
+ * The first categories of the shop, in the order that customers see. The same names as in the categories table of
+ * product-command-service (see V5__change_to_grocery_categories.sql and V12__add_more_categories.sql).
+ * An admin can add more of them, see addNewCategories.
  */
 export const CATEGORIES = [
   "Fruits & Vegetables",
@@ -37,7 +38,7 @@ export const CATEGORIES = [
 export const MAIN_CATEGORIES = CATEGORIES.slice(0, 8);
 
 /**
- * How each category page looks. A new category needs an entry here too.
+ * How each category page looks. A category from an admin has no entry here, see getCategoryLook.
  * tone: the colour family (see the end of tokens.css). text: one sentence below the title.
  * goods: the drawings on the counter, names from productDrawings.jsx.
  */
@@ -71,6 +72,13 @@ export const CATEGORY_LOOKS = {
   "Paper & Party": { tone: "sky", text: "Tissues, foil and everything for a birthday.", goods: ["tissue"] },
   "Puja & Festival": { tone: "sun", text: "Lamps, incense and colours for special days.", goods: ["diya"] },
 };
+
+const NEW_LOOK = { tone: "leaf", text: "New in our shop.", goods: ["basket"] };
+
+export const getCategoryLook = (category) => CATEGORY_LOOKS[category] ?? NEW_LOOK;
+
+/** @param {string[]} names all categories with products, from the server */
+export const addNewCategories = (names) => [...CATEGORIES, ...names.filter((name) => !CATEGORIES.includes(name))];
 
 /** encodeURIComponent is important here: without it, everything after "&" in "Dairy & Eggs" would be lost. */
 export const categoryLink = (category) => `/search?category=${encodeURIComponent(category)}`;

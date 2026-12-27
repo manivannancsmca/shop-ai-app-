@@ -14,7 +14,7 @@ import { Stars } from "../reviews/Stars.jsx";
 import { countStep } from "../visits/visits.js";
 import { WishlistButton } from "../wishlist/WishlistButton.jsx";
 import { useMatches, useProduct, useStock } from "./catalogueHooks.js";
-import { CATEGORY_LOOKS, categoryLink } from "./categories.js";
+import { categoryLink, getCategoryLook } from "./categories.js";
 import { ProductGallery } from "./ProductGallery.jsx";
 import { ProductGrid } from "./ProductGrid.jsx";
 import { saveRecentId } from "./recentProducts.js";
@@ -38,7 +38,7 @@ export function ProductPage() {
     return <Loading shape="product" />;
   }
   // Each category has its own colour, the same as on the page of the category
-  const tone = CATEGORY_LOOKS[product.category]?.tone ?? "leaf";
+  const tone = getCategoryLook(product.category).tone;
   return (
     <div className={`product-page tone-${tone}`}>
       <title>{`${product.name} | Kadai`}</title>

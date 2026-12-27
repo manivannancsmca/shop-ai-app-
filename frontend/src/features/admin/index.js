@@ -7,6 +7,7 @@ import "./ask/ask.css";
 
 export { AdminAiPage } from "./AdminAiPage.jsx";
 export { AdminAlertsPage } from "./AdminAlertsPage.jsx";
+export { AdminCategoriesPage } from "./AdminCategoriesPage.jsx";
 export { AdminCouponsPage } from "./AdminCouponsPage.jsx";
 export { AdminCustomersPage } from "./AdminCustomersPage.jsx";
 export { AdminDeliveryPage } from "./AdminDeliveryPage.jsx";

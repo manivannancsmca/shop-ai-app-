@@ -3,8 +3,7 @@ import { useLocation } from "react-router";
 import { formatPrice } from "../../shared/formatters.js";
 import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
-import { useBrands } from "./catalogueHooks.js";
-import { CATEGORIES } from "./categories.js";
+import { useBrands, useCategoryNames } from "./catalogueHooks.js";
 
 const LOWEST_PRICE = 0; // at this end of the slider there is no limit
 const HIGHEST_PRICE = 1000; // here too, so it also finds products that cost more
@@ -18,6 +17,7 @@ const STARS = [4, 3, 2];
 export function SearchFilters({ q, category, params, setFilters }) {
   const { state } = useLocation();
   const brands = useBrands(q, category);
+  const categories = useCategoryNames();
   const chosenBrands = params.getAll("brand");
   const minPrice = Number(params.get("minPrice") ?? LOWEST_PRICE);
   const maxPrice = Number(params.get("maxPrice") ?? HIGHEST_PRICE);
@@ -75,7 +75,7 @@ export function SearchFilters({ q, category, params, setFilters }) {
           Category
           <select value={category} onChange={changeCategory}>
             <option value="">All categories</option>
-            {CATEGORIES.map((name) => (
+            {categories.map((name) => (
               <option key={name}>{name}</option>
             ))}
           </select>

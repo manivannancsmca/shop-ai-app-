@@ -13,6 +13,8 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     boolean existsBySku(String sku);
 
+    boolean existsByCategoryId(Long categoryId);
+
     List<Product> findByIdInAndStatus(List<Long> ids, ProductStatus status);
 
     List<Product> findByIdInAndStatusNotAndPhotoIdIsNotNull(List<Long> ids, ProductStatus status);

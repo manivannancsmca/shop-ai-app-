@@ -21,6 +21,7 @@ const GROUPS = [
     title: "Products",
     links: [
       { to: "/admin/products", text: "Products", icon: "box" },
+      { to: "/admin/categories", text: "Categories", icon: "menu" },
       { to: "/admin/stock", text: "Stock", icon: "shelf" },
       { to: "/admin/coupons", text: "Coupons", icon: "coupon" },
     ],

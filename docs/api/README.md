@@ -1,7 +1,7 @@
 # How each API works
 
 One page for each API: who calls it, what it needs, a flow diagram, the answer and the errors.
-There are 197 APIs in 13 services.
+There are 200 APIs in 13 services.
 
 **Read these two pages first:**
 
@@ -161,6 +161,7 @@ To try an API, use Swagger, see "Test the APIs in the browser" in the [README](.
 
 | API | What it does |
 |---|---|
+| [`GET /api/categories`](product-command-service/get-categories.md) | List the categories for customers |
 | [`GET /api/product-photos/extra`](product-command-service/get-product-photos-extra.md) | List the extra photos of a product for customers |
 | [`GET /api/product-matches`](product-command-service/get-product-matches.md) | List products that go well with a product |
 | [`GET /api/product-photos`](product-command-service/get-product-photos.md) | Find the photos that some products have now |
@@ -181,6 +182,8 @@ To try an API, use Swagger, see "Test the APIs in the browser" in the [README](.
 | [`POST /api/admin/reviews/{id}/hide`](product-command-service/post-admin-reviews-id-hide.md) | Hide a review |
 | [`POST /api/admin/reviews/{id}/show`](product-command-service/post-admin-reviews-id-show.md) | Show a hidden review again |
 | [`GET /api/admin/categories`](product-command-service/get-admin-categories.md) | List all categories for the admin |
+| [`POST /api/admin/categories`](product-command-service/post-admin-categories.md) | Add a new category |
+| [`PUT /api/admin/categories/{id}`](product-command-service/put-admin-categories-id.md) | Change the name of a category |
 | [`GET /api/admin/products/{id}/extra-photos`](product-command-service/get-admin-products-id-extra-photos.md) | List the extra photos of a product for the admin |
 | [`POST /api/admin/products/{id}/extra-photos`](product-command-service/post-admin-products-id-extra-photos.md) | Add an extra photo to a product |
 | [`PUT /api/admin/products/{id}/extra-photos`](product-command-service/put-admin-products-id-extra-photos.md) | Change the order of the extra photos |

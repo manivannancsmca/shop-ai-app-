@@ -1,9 +1,9 @@
 import { Small } from "../../shared/productDrawings.jsx";
-import { CATEGORY_LOOKS } from "./categories.js";
+import { getCategoryLook } from "./categories.js";
 
 /** The top of a category page: a small shop with an awning, and some products on the counter. */
 export function CategoryHero({ category }) {
-  const { text, goods } = CATEGORY_LOOKS[category];
+  const { text, goods } = getCategoryLook(category);
   return (
     <header className="category-hero">
       <div className="category-hero-text">

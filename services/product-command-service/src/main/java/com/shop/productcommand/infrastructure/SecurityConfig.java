@@ -28,7 +28,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/reviews/ratings",
                         "/api/reviews/rated-products", "/api/reviews/all-ratings").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/product-photos", "/api/product-photos/*").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/product-matches").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/product-matches", "/api/categories").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/published-products/**").permitAll()
                 .requestMatchers("/internal/**").hasRole("SERVICE") // only our own services
                 .anyRequest().denyAll());

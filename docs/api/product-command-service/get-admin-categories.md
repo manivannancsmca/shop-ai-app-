@@ -2,13 +2,13 @@
 
 `GET /api/admin/categories`
 
-Gives the id and the name of every category, for the forms of the admin. No API can add or change a category: the
-database migrations of the service do it.
+Gives every category with its id, its name and the number of its products. The admin page **Categories** shows them, and the
+forms of the admin use them.
 
 | | |
 |---|---|
 | Who can call it | An admin |
-| Called from | `useCategories` in [adminHooks.js](../../../frontend/src/features/admin/adminHooks.js), for [DetailsFields.jsx](../../../frontend/src/features/admin/DetailsFields.jsx) and [NewCoupon.jsx](../../../frontend/src/features/admin/NewCoupon.jsx). Also [add-groceries.mjs](../../../scripts/groceries/add-groceries.mjs) |
+| Called from | `useCategories` in [adminHooks.js](../../../frontend/src/features/admin/adminHooks.js), for [AdminCategoriesPage.jsx](../../../frontend/src/features/admin/AdminCategoriesPage.jsx), [DetailsFields.jsx](../../../frontend/src/features/admin/DetailsFields.jsx) and [NewCoupon.jsx](../../../frontend/src/features/admin/NewCoupon.jsx). Also [add-groceries.mjs](../../../scripts/groceries/add-groceries.mjs) |
 | Service | `product-command-service` (8101), MySQL |
 | Limit | 120 calls per minute (route `products-admin`) |
 
@@ -23,11 +23,11 @@ sequenceDiagram
     autonumber
     participant B as Browser
     participant C as CategoryController
-    participant S as ProductCommandService
+    participant S as CategoryService
     participant D as MySQL (product_command)
     B->>C: GET /api/admin/categories
-    C->>S: listCategories()
-    S->>D: Read all categories, sorted by name
+    C->>S: listWithCount()
+    S->>D: Read all categories, sorted by name, and count their products
     S-->>C: Categories
     C-->>B: 200 with the list
 ```
@@ -38,16 +38,19 @@ sequenceDiagram
 
 ```json
 [
-  { "id": 9, "name": "Bakery" },
-  { "id": 13, "name": "Beverages" }
+  { "id": 9, "name": "Bakery", "products": 2 },
+  { "id": 13, "name": "Beverages", "products": 0 }
 ]
 ```
+
+`products` counts drafts and retired products too. With 0, the admin can
+[change the name](put-admin-categories-id.md).
 
 No special errors.
 
 ## Read the code
 
 1. [CategoryController](../../../services/product-command-service/src/main/java/com/shop/productcommand/api/CategoryController.java) `list`
-2. [ProductCommandService](../../../services/product-command-service/src/main/java/com/shop/productcommand/application/ProductCommandService.java) `listCategories`
-3. [CategoryResponse](../../../services/product-command-service/src/main/java/com/shop/productcommand/api/CategoryResponse.java) `from`
-4. [V12__add_more_categories.sql](../../../services/product-command-service/src/main/resources/db/migration/V12__add_more_categories.sql): how new categories come in
+2. [CategoryService](../../../services/product-command-service/src/main/java/com/shop/productcommand/application/CategoryService.java) `listWithCount`
+3. [CategoryRepository](../../../services/product-command-service/src/main/java/com/shop/productcommand/application/CategoryRepository.java) `findAllWithCount`
+4. [CategoryResponse](../../../services/product-command-service/src/main/java/com/shop/productcommand/api/CategoryResponse.java) `from`

@@ -1081,8 +1081,8 @@ In the first phases Kadai sold laptops and phones, so you still see them in some
 - **How does a product get its picture?** If an admin uploaded a photo, we show it. If not, `findDrawing` looks for a word from the
   name: "Fresh Bananas" gets the banana. If we do not know a word, we take the drawing of the category.
 - **A new product:** add it on the admin page, or write it in `products.json` and run `scripts\add-groceries.cmd` again.
-- **A new category:** add it at all the places in the first three lines of the table. Write a new `V..__...sql` with the next number, because Flyway does
-  not allow changes in a file that already ran. It also needs a drawing in `productDrawings.jsx`.
+- **A new category:** add it on the admin page **Categories**, see phase 101. It gets a green page with a basket. For its own colour, text and drawing, add it to
+  `CATEGORY_LOOKS` in `categories.js` and to `CATEGORY_DRAWINGS` in `productDrawings.jsx`. For "Ask Kadai", add it at the places in the third line of the table.
 - **Many products, to test the search and the pages:** start the shop and run `scripts\add-more-groceries.cmd`. It adds 200 products in
   22 categories. It takes some minutes, because the api-gateway allows only 2 calls per second. "Fruits & Vegetables" then has
   2 pages and "All products" has 10. Two products are sold out, and four cost more than ₹1,000. It is safe to run it again.
@@ -2893,6 +2893,34 @@ A customer can ask Ask Kadai: "Compare Assam tea and Darjeeling tea". The answer
 
 **Read the code:** `CompareQuestion`, `CompareAnswerService` and `PackSize`, then `ComparisonTable.jsx`.
 
+## Phase 101: an admin can add categories
+
+Before, a new category needed a developer: the names were only in a file for the database and in `categories.js`. Now the admin page **Categories** does it.
+
+```
+Admin:     New category "Garden"  -->  product-command-service saves it in MySQL
+Admin:     new product in "Garden", then "Publish"
+Customer:  "All categories" and the filter of the search show "Garden" too
+```
+
+- **When do customers see it?** When it has at least one product for sale. Nobody likes to open an empty shelf. The website remembers the list for 5 minutes, so load the page again to see it at once.
+- **The first 28 categories stay in `categories.js`.** They have their own order, colours and drawings. The website only adds the new ones after them. If `product-command-service` does not answer, only the new ones are missing.
+- **Why can I change a name only while the category has no products?** The search, the coupons and the links know a category by its name. With a new name, the coupon "10% off Bakery" would fit no product any more. So it is only for a typing mistake.
+- **"bakery" and "Bakery" are the same.** The shop does not save a name twice, also not with small letters or with more spaces.
+
+| API | What it does |
+|---|---|
+| `GET /api/categories` | The names of the categories with products for sale. Everybody can call it |
+| `GET /api/admin/categories` | All categories, now also with the number of products |
+| `POST /api/admin/categories` | A new category |
+| `PUT /api/admin/categories/{id}` | Another name, only without products: otherwise `409`, `CATEGORY_HAS_PRODUCTS` |
+
+`product-command-service` and `api-gateway` must be started again for this phase.
+
+**Try it:** sign in as the admin and open **Categories**. Create "Garden", then choose it for a new product and publish the product. Now open **More** in the menu of the shop: "Garden" is the last one.
+
+**Read the code:** `CategoryService` and `CategoryRepository`, then `AdminCategoriesPage.jsx` and `addNewCategories` in `categories.js`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3967,6 +3995,9 @@ If the mail server is down for a moment, the warning about a new email address c
 A deleted account is still in old backups, until you delete them. An access token that is already open works for up to 15 minutes after the deletion. If the mail server is down in that moment, the customer gets no email about it.
 
 The file with the token keys is not encrypted. In production, a key store should keep them. All services must be new before the first change of the key: an older `identity-service` cannot read the file with two keys.
+
+The name of a category with products cannot change, and nobody can delete a category. If you make a coupon for a category without products and then change the name of the category, the coupon keeps the old name and does not work any more: stop it and create a new one.
+"Ask Kadai" has its own fixed list of the first 28 categories. It finds the products of a new category by their names, but it does not know the category.
 
 Without Elasticsearch, a customer sees at most 100 products in each category or search. Without `product-command-service` too, there is no product list.
 Ask Kadai cannot read our documents then, so it only says this, and sends the customer to the page Help. It looks for words like "pay" to see that a question is about our rules, so it misses some questions.
