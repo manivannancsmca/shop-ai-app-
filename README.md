@@ -2645,7 +2645,7 @@ AI assistant:
 Questions to our team:
 
 - A customer can have at most 5 questions without an answer.
-- Each question gets one answer, and nobody can change it later. The customer can send a new question.
+- Each question gets one answer, and nobody can change it later. After the answer, the customer can write back. This is a new question in the same conversation.
 - The admin sees the oldest open question first.
 
 Alerts:
@@ -2712,7 +2712,7 @@ Use the Windows Command Prompt, in this folder.
        scripts\start-website.cmd
 
 4. Connect Debezium. Do this once, when all applications are running.
-   You should see `HTTP 201` four times:
+   You should see `HTTP 201` five times. If you run it again, it shows `HTTP 200`:
 
        scripts\register-connectors.cmd
 
@@ -3471,7 +3471,7 @@ The saga history starts with phase 24, so older orders have no events there. It 
 not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An
 unpaid order is cancelled after 15 minutes, so it is normally never stuck.
 
-A customer can write back to our team only after an answer, and the page shows a new answer only when you come back to it. The admins get an email about open questions only once a day, and an alert if one waits too long. If `notification-service` is not running at 8:00, there is no email on this day. A customer can write personal data into a question, so we delete it 180 days after our answer. Our answer stays in the messages of the customer. The text "Ask Kadai said" comes
+A customer can write back to our team only after an answer, and the page shows a new answer only when you come back to it. The admins get an email about open questions only once a day, and an alert if one waits too long. If `notification-service` is not running at 8:00, there is no email on this day. A customer can write personal data into a question, so we delete the conversation 180 days after our last answer. Our answers stay in the messages of the customer. The text "Ask Kadai said" comes
 from the browser of the customer, so it is a help for the admin and not a proof. A product can have only 6 products in "Goes well with", and the admin can choose only from the newest 100. Kadai knows only English words for "a person".
 
 Alerts are emails only, no SMS. If `notification-service`, `identity-service` (it knows who the
