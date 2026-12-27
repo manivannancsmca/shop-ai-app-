@@ -25,6 +25,7 @@ public class AssistantService {
     private final OrderPreparer orderPreparer;
     private final ReviewAnswerService reviewAnswerService;
     private final MatchAnswerService matchAnswerService;
+    private final ReturnAnswerService returnAnswerService;
     private final KnowledgeService knowledgeService;
     private final ChatRepository chatRepository;
     private final AllowanceService allowanceService;
@@ -36,7 +37,7 @@ public class AssistantService {
     public AssistantService(ModelService modelService, CommerceClient commerceClient,
                             ProductFinder productFinder, OrderPreparer orderPreparer,
                             ReviewAnswerService reviewAnswerService, MatchAnswerService matchAnswerService,
-                            KnowledgeService knowledgeService,
+                            ReturnAnswerService returnAnswerService, KnowledgeService knowledgeService,
                             ChatRepository chatRepository, AllowanceService allowanceService,
                             SettingsService settingsService, UsageService usageService,
                             AnswerChecker answerChecker, SafetyPublisher safetyPublisher) {
@@ -46,6 +47,7 @@ public class AssistantService {
         this.orderPreparer = orderPreparer;
         this.reviewAnswerService = reviewAnswerService;
         this.matchAnswerService = matchAnswerService;
+        this.returnAnswerService = returnAnswerService;
         this.knowledgeService = knowledgeService;
         this.chatRepository = chatRepository;
         this.allowanceService = allowanceService;
@@ -112,6 +114,10 @@ public class AssistantService {
             MatchQuestion matchQuestion = MatchQuestion.find(question);
             if (answer == null && matchQuestion != null) {
                 answer = matchAnswerService.answer(customer, chatId, matchQuestion);
+            }
+            ReturnStatusQuestion returnQuestion = ReturnStatusQuestion.find(question);
+            if (answer == null && returnQuestion != null) {
+                answer = returnAnswerService.answer(customer, returnQuestion);
             }
             OrderQuestion orderQuestion = OrderQuestion.find(question, oldMessages);
             if (answer == null && orderQuestion != null) {

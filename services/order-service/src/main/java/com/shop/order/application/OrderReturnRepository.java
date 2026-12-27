@@ -21,6 +21,8 @@ public interface OrderReturnRepository extends JpaRepository<OrderReturn, Long>,
 
     List<OrderReturn> findByCustomerId(String customerId);
 
+    List<OrderReturn> findTop10ByCustomerIdOrderByIdDesc(String customerId);
+
     long countByCustomerIdAndStatusNotIn(String customerId, List<ReturnStatus> statuses);
 
     /** One line of the report about returns. */

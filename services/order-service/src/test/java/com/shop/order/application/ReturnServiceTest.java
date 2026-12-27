@@ -61,6 +61,16 @@ class ReturnServiceTest {
     }
 
     @Test
+    void theCustomerSeesOnlyTheirOwnReturns() {
+        order.markDelivered();
+        OrderReturn orderReturn = service.requestReturn("customer-1", 1L, 2L, 1, "Too slow");
+        when(returns.findTop10ByCustomerIdOrderByIdDesc("customer-1")).thenReturn(List.of(orderReturn));
+
+        assertEquals(List.of(orderReturn), service.listLastReturns("customer-1"));
+        assertEquals(List.of(), service.listLastReturns("customer-2"));
+    }
+
+    @Test
     void aCancelledReturnIsDeletedAndTheOthersAreTold() {
         order.markDelivered();
         OrderReturn orderReturn = service.requestReturn("customer-1", 1L, 2L, 1, "Too slow");

@@ -5,6 +5,7 @@ import com.shop.assistant.domain.ChatMessage;
 import com.shop.assistant.domain.Evidence;
 import com.shop.assistant.domain.Guardrail;
 import com.shop.assistant.domain.Order;
+import com.shop.assistant.domain.OrderReturn;
 import com.shop.assistant.domain.Product;
 import com.shop.assistant.domain.Source;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,8 +65,8 @@ class AssistantServiceTest {
     private final AssistantService service =
             new AssistantService(model, shop, products, new OrderPreparer(shop, products, settings),
                     new ReviewAnswerService(products, shop, model, settings, usage, checker, safety),
-                    new MatchAnswerService(products, shop), new KnowledgeService(documents), chats, allowance,
-                    settings, usage, checker, safety);
+                    new MatchAnswerService(products, shop), new ReturnAnswerService(shop, settings),
+                    new KnowledgeService(documents), chats, allowance, settings, usage, checker, safety);
 
     private final Set<String> shown = new LinkedHashSet<>(); // what the customer saw while the model was writing
 
@@ -328,6 +329,19 @@ class AssistantServiceTest {
 
         assertFalse(answer.text().contains("28"));
         assertEquals(List.of(NEW_ORDER), answer.orders());
+    }
+
+    @Test
+    void whereIsMyReturnNeedsNoModel() {
+        when(shop.getMyReturns("token-1")).thenReturn(List.of(new OrderReturn("R-1", "KD-11", "Drift mouse", 1,
+                "REFUND_PENDING", new BigDecimal("1299.00"), "INR", null, null, null)));
+        when(shop.getMyOrders("token-1", "KD-11")).thenReturn(List.of(OLD_ORDER));
+
+        Answer answer = ask("Where is my return?");
+
+        assertEquals("Your return R-1 (1 x Drift mouse): The product arrived. We are sending you ₹1299.", answer.text());
+        assertEquals(List.of(OLD_ORDER), answer.orders());
+        verifyNoInteractions(model);
     }
 
     @Test

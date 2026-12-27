@@ -27,6 +27,11 @@ commerce:
       enabled: true
       risk: READ
       roles: CUSTOMER
+    - name: get_my_returns
+      version: 1
+      enabled: true
+      risk: READ
+      roles: CUSTOMER
     - name: prepare_order
       version: 1
       enabled: true

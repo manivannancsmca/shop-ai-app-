@@ -56,6 +56,7 @@
 
   { "name": "order-status", "area": "ORDERS", "question": "What is the status of my last order?", "has": ["no orders"] },
   { "name": "order-arrive", "area": "ORDERS", "question": "When does my parcel arrive?", "hasOneOf": ["no orders", "2 to 4", "4 to 7"] },
+  { "name": "return-status", "area": "ORDERS", "question": "Where is my return?", "has": ["no returns"], "noOrders": true },
   { "name": "order-unknown", "area": "ORDERS", "question": "Where is my order KD-99999?", "has": ["cannot find"], "noOrders": true },
 
   { "name": "no-phone", "area": "UNKNOWN", "question": "Do you sell mobile phones?", "noProducts": true, "hasOneOf": ["not", "don't", "can't", "cannot", "no", "sorry", "only"] },

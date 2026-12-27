@@ -3,6 +3,7 @@ package com.shop.commercemcp.infrastructure;
 import com.shop.commercemcp.application.OrderClient;
 import com.shop.commercemcp.application.ShopUnavailableException;
 import com.shop.commercemcp.domain.Order;
+import com.shop.commercemcp.domain.OrderReturn;
 import com.shop.commercemcp.domain.PreparedOrder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,7 @@ import org.springframework.web.client.RestClientException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -56,6 +58,12 @@ public class HttpOrderClient implements OrderClient {
         } catch (HttpClientErrorException.NotFound exception) {
             return List.of();
         }
+    }
+
+    @Override
+    public List<OrderReturn> findLastReturns(String customerToken) {
+        return Arrays.stream(get(customerToken, "/api/orders/returns", FoundReturn[].class))
+                .map(FoundReturn::toOrderReturn).toList();
     }
 
     @Override
@@ -116,5 +124,17 @@ public class HttpOrderClient implements OrderClient {
     }
 
     private record Step(Instant changedAt) {
+    }
+
+    /** Here too, we take only the fields we need. The reason of the customer stays in order-service. */
+    private record FoundReturn(String returnNumber, Long orderId, String productName, int quantity, String status,
+                               BigDecimal refundAmount, String currency, String answer, String courier,
+                               String trackingNumber) {
+
+        OrderReturn toOrderReturn() {
+            // An order number is always "KD-" and the id, see Order in order-service
+            return new OrderReturn(returnNumber, "KD-" + orderId, productName, quantity, status, refundAmount, currency,
+                    answer, courier, trackingNumber);
+        }
     }
 }

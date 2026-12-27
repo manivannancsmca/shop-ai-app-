@@ -87,6 +87,12 @@ public class ReturnService {
         return returnRepository.findByOrderIdOrderById(findOrder(customerId, orderId).getId());
     }
 
+    /** From all orders of the customer, the newest first. */
+    @Transactional(readOnly = true)
+    public List<OrderReturn> listLastReturns(String customerId) {
+        return returnRepository.findTop10ByCustomerIdOrderByIdDesc(customerId);
+    }
+
     /** Null if the order is not delivered. The website shows no form after this moment. */
     @Transactional(readOnly = true)
     public Instant getLastMomentToReturn(String customerId, Long orderId) {

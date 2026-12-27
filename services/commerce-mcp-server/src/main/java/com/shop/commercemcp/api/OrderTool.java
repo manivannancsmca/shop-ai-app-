@@ -2,6 +2,7 @@ package com.shop.commercemcp.api;
 
 import com.shop.commercemcp.application.OrderClient;
 import com.shop.commercemcp.domain.Order;
+import com.shop.commercemcp.domain.OrderReturn;
 import com.shop.commercemcp.domain.PreparedOrder;
 import com.shop.commercemcp.infrastructure.McpConfig;
 import org.springframework.ai.mcp.annotation.McpTool;
@@ -23,6 +24,9 @@ public class OrderTool {
     private static final Pattern ORDER_NUMBER = Pattern.compile("KD-(\\d{1,18})", Pattern.CASE_INSENSITIVE);
 
     public record OrderList(List<Order> orders) {
+    }
+
+    public record ReturnList(List<OrderReturn> returns) {
     }
 
     private final OrderClient orderClient;
@@ -48,6 +52,18 @@ public class OrderTool {
             return new OrderList(List.of());
         }
         return new OrderList(orderClient.findOrder(customerToken, Long.parseLong(number.group(1))));
+    }
+
+    @McpTool(name = "get_my_returns", generateOutputSchema = true,
+            description = """
+                    Reads the last 10 returns of the signed-in customer, with the status.
+                    REQUESTED: our team has not answered yet. ACCEPTED: the customer can send the product.
+                    REFUND_PENDING: the product arrived, and the money is on its way. REFUNDED: the money was paid back.
+                    REFUSED: our team said no.""",
+            annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                    idempotentHint = true, openWorldHint = false))
+    public ReturnList getMyReturns(McpModernRequestContext context) {
+        return new ReturnList(orderClient.findLastReturns(McpConfig.getLogin(context.context()).getTokenValue()));
     }
 
     @McpTool(name = "prepare_order", generateOutputSchema = true,

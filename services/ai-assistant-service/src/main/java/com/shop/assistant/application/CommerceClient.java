@@ -1,6 +1,7 @@
 package com.shop.assistant.application;
 
 import com.shop.assistant.domain.Order;
+import com.shop.assistant.domain.OrderReturn;
 import com.shop.assistant.domain.PreparedOrder;
 import com.shop.assistant.domain.Product;
 import com.shop.assistant.domain.ProductReviews;
@@ -22,6 +23,9 @@ public interface CommerceClient {
 
     /** One order, or the last orders if orderNumber is null. Empty if this customer has no such order. */
     List<Order> getMyOrders(String customerToken, String orderNumber);
+
+    /** The last 10 returns of this customer, the newest first. */
+    List<OrderReturn> getMyReturns(String customerToken);
 
     /** This does not place the order. Only the customer can do that, on the website. */
     PreparedOrder prepareOrder(String customerToken, Long productId, int quantity);

@@ -3,6 +3,7 @@ package com.shop.assistant.infrastructure;
 import com.shop.assistant.application.CommerceClient;
 import com.shop.assistant.application.ServiceUnavailableException;
 import com.shop.assistant.domain.Order;
+import com.shop.assistant.domain.OrderReturn;
 import com.shop.assistant.domain.PreparedOrder;
 import com.shop.assistant.domain.Product;
 import com.shop.assistant.domain.ProductReviews;
@@ -33,6 +34,9 @@ public class McpCommerceClient implements CommerceClient {
     }
 
     private record OrderList(List<Order> orders) {
+    }
+
+    private record ReturnList(List<OrderReturn> returns) {
     }
 
     private final HttpClientMcpTransport transport;
@@ -79,6 +83,11 @@ public class McpCommerceClient implements CommerceClient {
         Map<String, Object> input = new HashMap<>();
         input.put("orderNumber", orderNumber);
         return call(customerToken, "get_my_orders", input, OrderList.class).orders();
+    }
+
+    @Override
+    public List<OrderReturn> getMyReturns(String customerToken) {
+        return call(customerToken, "get_my_returns", new HashMap<>(), ReturnList.class).returns();
     }
 
     @Override
