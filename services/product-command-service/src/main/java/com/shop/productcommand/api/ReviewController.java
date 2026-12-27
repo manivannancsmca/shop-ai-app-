@@ -52,6 +52,12 @@ public class ReviewController {
         return reviewService.getRatings(productIds);
     }
 
+    /** For the order "Best rated" of the search. */
+    @GetMapping("/all-ratings")
+    public List<RatingSummary> getAllRatings() {
+        return reviewService.getAllRatings();
+    }
+
     /** For the star filter of the search: product-query-service asks for the ids. */
     @GetMapping("/rated-products")
     public List<Long> findRatedProducts(@RequestParam @Min(1) @Max(5) int minRating) {

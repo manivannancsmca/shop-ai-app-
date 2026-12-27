@@ -25,7 +25,8 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/reviews/mine").hasRole("CUSTOMER")
-                .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/reviews/ratings", "/api/reviews/rated-products").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/reviews", "/api/reviews/ratings",
+                        "/api/reviews/rated-products", "/api/reviews/all-ratings").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/product-photos", "/api/product-photos/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/product-matches").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/published-products/**").permitAll()

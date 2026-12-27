@@ -11,7 +11,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * Asks Elasticsearch first. If it does not answer, we use the simple list from MySQL.
@@ -48,9 +50,16 @@ public class CatalogueService {
     }
 
     public CataloguePage search(String text, SearchFilter filter, SortOption sort, int page, int size) {
+        Map<Long, Double> stars = sort == SortOption.BEST_RATED ? getStars() : Map.of();
         return searchOrBackup(
-                () -> toPage(searchService.search(text, filter, sort, page, size)),
-                () -> searchBackup(text, filter, sort, page, size));
+                () -> toPage(searchService.search(text, filter, sort, stars, page, size)),
+                () -> searchBackup(text, filter, sort, stars, page, size));
+    }
+
+    /** Product id -> average stars. A product without reviews is missing. */
+    private Map<Long, Double> getStars() {
+        return backupClient.getAllRatings().stream()
+                .collect(Collectors.toMap(ProductRating::productId, ProductRating::averageRating));
     }
 
     /**
@@ -113,28 +122,31 @@ public class CatalogueService {
      * The list is short, so we can do the other filters and the pages here.
      * It does not have all products, so "only new" means here: the newest products of this list.
      */
-    private CataloguePage searchBackup(String text, SearchFilter filter, SortOption sort, int page, int size) {
+    private CataloguePage searchBackup(String text, SearchFilter filter, SortOption sort, Map<Long, Double> stars,
+                                       int page, int size) {
         List<String> brands = filter.brands();
         List<ProductDocument> found = backupClient.find(text, filter.category()).stream()
                 .map(BackupProduct::toDocument)
-                .sorted(toComparator(SortOption.NEWEST_FIRST))
+                .sorted(toComparator(SortOption.NEWEST_FIRST, stars))
                 .limit(filter.onlyNew() ? ProductSearchService.NEW_PRODUCTS : Long.MAX_VALUE)
                 .filter(product -> brands == null || brands.isEmpty() || brands.contains(product.brand()))
                 .filter(product -> filter.productIds() == null || filter.productIds().contains(product.id()))
                 .filter(product -> filter.minPrice() == null || product.price().compareTo(filter.minPrice()) >= 0)
                 .filter(product -> filter.maxPrice() == null || product.price().compareTo(filter.maxPrice()) <= 0)
-                .sorted(toComparator(sort))
+                .sorted(toComparator(sort, stars))
                 .toList();
         List<ProductDocument> onePage = found.stream().skip((long) page * size).limit(size).toList();
         return new CataloguePage(onePage, found.size(), false, true);
     }
 
-    private Comparator<ProductDocument> toComparator(SortOption sort) {
+    private Comparator<ProductDocument> toComparator(SortOption sort, Map<Long, Double> stars) {
         return switch (sort) {
             case BEST_MATCH -> Comparator.comparing(ProductDocument::name);
             case PRICE_LOW_TO_HIGH -> Comparator.comparing(ProductDocument::price);
             case PRICE_HIGH_TO_LOW -> Comparator.comparing(ProductDocument::price).reversed();
             case NEWEST_FIRST -> Comparator.comparing(ProductDocument::id).reversed();
+            // The list is sorted by id already, so with the same stars the newest product stays first
+            case BEST_RATED -> Comparator.comparing((ProductDocument product) -> stars.getOrDefault(product.id(), 0.0)).reversed();
         };
     }
 }

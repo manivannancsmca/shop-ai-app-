@@ -110,9 +110,14 @@ public class ReviewService {
         return reviewRepository.findRatings(productIds, ReviewStatus.VISIBLE);
     }
 
+    /** For the order "Best rated" of the search. */
+    public List<RatingSummary> getAllRatings() {
+        return reviewRepository.findAllRatings(ReviewStatus.VISIBLE);
+    }
+
     /** The products with at least so many stars. We compare the rounded number, because the customer sees this one. */
     public List<Long> findRatedProducts(int minRating) {
-        return reviewRepository.findAllRatings(ReviewStatus.VISIBLE).stream()
+        return getAllRatings().stream()
                 .filter(rating -> rating.averageRating() >= minRating)
                 .map(RatingSummary::productId)
                 .toList();

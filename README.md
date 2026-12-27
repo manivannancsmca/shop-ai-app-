@@ -2599,6 +2599,21 @@ If `inventory-service` does not answer, the customer reads "We cannot check the 
 
 **Read the code:** `findAllowedProducts` in `CatalogueService`, and `HttpStockClient`.
 
+## Phase 85: sort the search by stars
+
+"Sort by" on the page http://localhost:5173/search has a new choice, **Best rated**. In the address it is `sort=BEST_RATED`.
+
+- **The stars are not in Elasticsearch** (see phase 82). So `product-query-service` gets the average of all products with reviews (`GET /api/reviews/all-ratings`) and sends
+  these numbers with the search. Elasticsearch sorts by them with a small script.
+- **Products without reviews** come last. With the same stars, the newest product is first.
+- **All other orders** need no stars and work as before.
+- **If `product-command-service` does not answer**, the customer reads "We cannot sort by stars now. Please choose another order." (`503`).
+- For a shop with many thousand rated products, the average should be saved in the index.
+
+`product-command-service` and `product-query-service` must be started again for this phase.
+
+**Read the code:** `CatalogueService.getStars`, then `addStars` in `ProductSearchService`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3689,8 +3704,8 @@ English. We cannot find names in a text, so a name can stay there until the text
 Help documents are only text: no PDF files and no pictures. Nobody checks them for secret or personal data, so read them
 before you publish. The search works for English. The search in a knowledge graph is not built yet.
 
-Reviews show the text "Verified buyer" and no name. They have no photos. The search
-can filter by stars, but not sort by them. Ask Kadai reads only the 10 newest reviews of a product, and its filter knows only English.
+Reviews show the text "Verified buyer" and no name. They have no photos. "Best rated"
+looks only at the average, not at the number of reviews. Ask Kadai reads only the 10 newest reviews of a product, and its filter knows only English.
 
 The saga history starts with phase 24, so older orders have no events there. It shows only the events between the services, not the emails and
 not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An

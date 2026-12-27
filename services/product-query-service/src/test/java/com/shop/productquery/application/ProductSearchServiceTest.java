@@ -67,7 +67,7 @@ class ProductSearchServiceTest {
         when(lastNewProduct.stream()).thenReturn(Stream.of(hit));
         elasticsearchFinds(lastNewProduct, twoProducts);
 
-        service.search(null, new SearchFilter(null, null, null, null, true, null), SortOption.BEST_MATCH, 0, 20);
+        service.search(null, new SearchFilter(null, null, null, null, true, null), SortOption.BEST_MATCH, Map.of(), 0, 20);
 
         ArgumentCaptor<NativeQuery> queries = ArgumentCaptor.forClass(NativeQuery.class);
         verify(elasticsearch, times(2)).search(queries.capture(), eq(ProductDocument.class));
@@ -82,7 +82,7 @@ class ProductSearchServiceTest {
     }
 
     private ProductSearchResult search(String text) {
-        return service.search(text, SearchFilter.onlyCategory(null), SortOption.BEST_MATCH, 0, 20);
+        return service.search(text, SearchFilter.onlyCategory(null), SortOption.BEST_MATCH, Map.of(), 0, 20);
     }
 
     private void elasticsearchFinds(SearchHits<ProductDocument> first, SearchHits<ProductDocument> second) {

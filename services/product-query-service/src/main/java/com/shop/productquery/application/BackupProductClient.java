@@ -13,4 +13,7 @@ public interface BackupProductClient {
 
     /** The ids of the products with at least so many stars. The reviews are only in MySQL, so we also need this when Elasticsearch works. */
     List<Long> findRatedProducts(int minRating);
+
+    /** One entry for each product that has reviews. */
+    List<ProductRating> getAllRatings();
 }

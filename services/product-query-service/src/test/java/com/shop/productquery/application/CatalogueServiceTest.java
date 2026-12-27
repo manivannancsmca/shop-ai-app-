@@ -34,7 +34,7 @@ class CatalogueServiceTest {
 
     @BeforeEach
     void elasticsearchIsDown() {
-        when(search.search(any(), any(), any(), anyInt(), anyInt()))
+        when(search.search(any(), any(), any(), any(), anyInt(), anyInt()))
                 .thenThrow(new DataAccessResourceFailureException("Connection refused"));
         when(backup.find(null, "Bakery")).thenReturn(List.of(
                 product(1, "Rolls", "Oven House", 40), product(2, "Cake", "Oven House", 300),
@@ -91,6 +91,15 @@ class CatalogueServiceTest {
     }
 
     @Test
+    void productsWithoutReviewsAreAfterTheBestRatedOnes() {
+        when(backup.getAllRatings()).thenReturn(List.of(new ProductRating(1L, 3.5), new ProductRating(3L, 4.8)));
+
+        CataloguePage page = service.search(null, SearchFilter.onlyCategory("Bakery"), SortOption.BEST_RATED, 0, 20);
+
+        assertEquals(List.of("Bread", "Rolls", "Cake"), names(page));
+    }
+
+    @Test
     void theBrandsAlsoComeFromMySql() {
         when(search.findBrands(null, "Bakery")).thenThrow(new DataAccessResourceFailureException("Connection refused"));
 
@@ -102,7 +111,7 @@ class CatalogueServiceTest {
         service.search(null, SearchFilter.onlyCategory("Bakery"), SortOption.BEST_MATCH, 0, 20);
         service.search(null, SearchFilter.onlyCategory("Bakery"), SortOption.BEST_MATCH, 0, 20);
 
-        verify(search, times(1)).search(any(), any(), any(), anyInt(), anyInt());
+        verify(search, times(1)).search(any(), any(), any(), any(), anyInt(), anyInt());
         assertEquals(List.of(), service.suggest("bre"));
     }
 
@@ -110,7 +119,7 @@ class CatalogueServiceTest {
     void oneBadSearchDoesNotStopTheSearchForTheOthers() {
         SearchFilter filter = SearchFilter.onlyCategory("Bakery");
         doThrow(new UncategorizedElasticsearchException("Bad request", 400, "", null))
-                .when(search).search("bad", filter, SortOption.BEST_MATCH, 0, 20);
+                .when(search).search("bad", filter, SortOption.BEST_MATCH, Map.of(), 0, 20);
         when(suggestions.suggest("bre")).thenReturn(List.of(new Suggestion(SuggestionType.PRODUCT, "Bread", false)));
 
         assertTrue(service.search("bad", filter, SortOption.BEST_MATCH, 0, 20).limited());

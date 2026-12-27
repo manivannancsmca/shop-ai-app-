@@ -1,11 +1,16 @@
 package com.shop.productquery.application;
 
+import co.elastic.clients.elasticsearch._types.ScriptSortType;
+import co.elastic.clients.elasticsearch._types.SortOptions;
+import co.elastic.clients.elasticsearch._types.SortOrder;
 import co.elastic.clients.elasticsearch._types.aggregations.AggregationBuilders;
+import co.elastic.clients.elasticsearch._types.mapping.FieldType;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Operator;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch._types.query_dsl.QueryBuilders;
 import co.elastic.clients.elasticsearch._types.query_dsl.TextQueryType;
+import co.elastic.clients.json.JsonData;
 import com.shop.productquery.domain.ProductDocument;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
@@ -20,6 +25,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Finds products for customers. It only reads and never changes anything.
@@ -59,16 +65,21 @@ public class ProductSearchService {
                 .orElseThrow(() -> new NotFoundException("Product " + id + " was not found."));
     }
 
-    /** All filters are optional. A null filter is not used. */
-    public ProductSearchResult search(String text, SearchFilter filter, SortOption sort, int page, int size) {
+    /**
+     * All filters are optional. A null filter is not used.
+     *
+     * @param stars product id -> average stars, only for the order BEST_RATED
+     */
+    public ProductSearchResult search(String text, SearchFilter filter, SortOption sort, Map<Long, Double> stars,
+                                      int page, int size) {
         List<Query> filters = createFilters(filter);
         PageRequest pageRequest = PageRequest.of(page, size, toSort(sort));
 
         if (text == null || text.isBlank()) {
-            return new ProductSearchResult(find(allProducts(filters), pageRequest), false);
+            return new ProductSearchResult(find(addStars(allProducts(filters), sort, stars), pageRequest), false);
         }
         String searchText = text.trim();
-        SearchHits<ProductDocument> byWords = find(byWords(searchText, filters), pageRequest);
+        SearchHits<ProductDocument> byWords = find(addStars(byWords(searchText, filters), sort, stars), pageRequest);
 
         boolean foundNothing = byWords.getTotalHits() == 0;
         if (!foundNothing && !isQuestion(searchText)) {
@@ -79,7 +90,7 @@ public class ProductSearchService {
             return new ProductSearchResult(byWords, false); // the model is not there, but the search still works
         }
         SearchHits<ProductDocument> byBoth =
-                find(byWords(searchText, filters).withKnnSearches(knn -> knn
+                find(addStars(byWords(searchText, filters), sort, stars).withKnnSearches(knn -> knn
                         .field("embedding")
                         .queryVector(toList(vector))
                         .k(MAX_SIMILAR_PRODUCTS)
@@ -96,7 +107,7 @@ public class ProductSearchService {
 
     /** The brands of all products that this search finds, not only of one page. Elasticsearch counts them for us. */
     public List<String> findBrands(String text, String category) {
-        ProductSearchResult result = search(text, SearchFilter.onlyCategory(category), SortOption.BEST_MATCH, 0, 1);
+        ProductSearchResult result = search(text, SearchFilter.onlyCategory(category), SortOption.BEST_MATCH, Map.of(), 0, 1);
         ElasticsearchAggregations aggregations = (ElasticsearchAggregations) result.hits().getAggregations();
         return aggregations.get("brands").aggregation().getAggregate().sterms().buckets().array().stream()
                 .map(bucket -> bucket.key().stringValue())
@@ -188,11 +199,31 @@ public class ProductSearchService {
     private Sort toSort(SortOption sort) {
         return switch (sort) {
             case BEST_MATCH -> Sort.unsorted(); // Elasticsearch puts the most points first
+            case BEST_RATED -> Sort.unsorted(); // see addStars
             case PRICE_LOW_TO_HIGH -> Sort.by("price").ascending();
             case PRICE_HIGH_TO_LOW -> Sort.by("price").descending();
             // Elasticsearch knows the field "id" only after the first product. Without this, an empty shop gives an error
             case NEWEST_FIRST -> Sort.by(new Order(Sort.Direction.DESC, "id").withUnmappedType("long"));
         };
+    }
+
+    /**
+     * Only for the order BEST_RATED. The stars are not in Elasticsearch, so we send them with the search.
+     * A product without reviews gets 0 and comes last. With the same stars, the newest product is first.
+     */
+    private NativeQueryBuilder addStars(NativeQueryBuilder query, SortOption sort, Map<Long, Double> stars) {
+        if (sort != SortOption.BEST_RATED) {
+            return query;
+        }
+        SortOptions byStars = SortOptions.of(s -> s.script(best -> best
+                .type(ScriptSortType.Number)
+                .order(SortOrder.Desc)
+                .script(script -> script
+                        .source(source -> source.scriptString(
+                                "params.stars.getOrDefault(String.valueOf(doc['id'].value), 0.0)"))
+                        .params("stars", JsonData.of(stars)))));
+        SortOptions byId = SortOptions.of(s -> s.field(f -> f.field("id").order(SortOrder.Desc).unmappedType(FieldType.Long)));
+        return query.withSort(byStars, byId);
     }
 
     private List<Float> toList(float[] vector) {

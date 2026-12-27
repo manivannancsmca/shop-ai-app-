@@ -71,6 +71,7 @@ export function SearchPage() {
             <select value={params.get("sort") ?? "BEST_MATCH"} onChange={(event) => setFilters({ sort: [event.target.value] })}>
               <option value="BEST_MATCH">Best match</option>
               <option value="NEWEST_FIRST">Newest first</option>
+              <option value="BEST_RATED">Best rated</option>
               <option value="PRICE_LOW_TO_HIGH">Price: low to high</option>
               <option value="PRICE_HIGH_TO_LOW">Price: high to low</option>
             </select>
