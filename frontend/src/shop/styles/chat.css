@@ -1,8 +1,9 @@
 /*
  * The page "Ask Kadai": the title and the notes on the left, the conversation on the right.
  * On a small window the left side is not there: the title goes to the top, and the notes to the end.
+ * The admin area uses the conversation and the field too, see features/admin/ask.
  */
-.shop {
+:is(.shop, .admin) {
   & .chat-page { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); gap: var(--space-6); }
   & .chat-main { display: flex; flex-direction: column; min-height: calc(100vh - 11.5rem); }
 
@@ -94,7 +95,7 @@
 
 /* The leaves move and the dot jumps, so everybody sees that Kadai is working. Not for people who switched moving things off */
 @media (prefers-reduced-motion: no-preference) {
-  .shop [aria-busy="true"] .chat-face {
+  :is(.shop, .admin) [aria-busy="true"] .chat-face {
     & path { animation: chat-leaf 1.4s ease-in-out infinite alternate; }
     & path + path { animation-direction: alternate-reverse; }
     & circle { animation: chat-dot 0.7s ease-out infinite alternate; }
@@ -104,7 +105,7 @@
 @keyframes chat-dot { from { transform: translateY(5px); } to { transform: translateY(-2px); } }
 
 @media (max-width: 60rem) {
-  .shop {
+  :is(.shop, .admin) {
     & .chat-page { display: flex; flex-direction: column; gap: var(--space-4); }
     & .chat-side { display: contents; }
     & .chat-head { display: flex; align-items: center; justify-content: space-between; min-height: 2.5rem; }
@@ -119,7 +120,7 @@
 }
 
 @media (max-width: 40rem) {
-  .shop {
+  :is(.shop, .admin) {
     & .chat-start { padding: var(--space-5) var(--space-3); }
     & .chat-welcome .chat-face { width: 3.5rem; height: 3.5rem; margin-bottom: var(--space-3); }
     & .chat-welcome p { font-size: var(--text-md); }
@@ -134,5 +135,5 @@
 
 /* The smallest phones: more space for the question */
 @media (max-width: 23rem) {
-  .shop .chat-box .icon { display: none; }
+  :is(.shop, .admin) .chat-box .icon { display: none; }
 }

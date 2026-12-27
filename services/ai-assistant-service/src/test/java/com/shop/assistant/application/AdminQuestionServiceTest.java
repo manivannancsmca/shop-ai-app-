@@ -1,0 +1,129 @@
+package com.shop.assistant.application;
+
+import com.shop.assistant.application.TopicFinder.FoundTopic;
+import com.shop.assistant.domain.AdminTopic;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.core.io.ClassPathResource;
+
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+class AdminQuestionServiceTest {
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 27);
+
+    private final TopicFinder topicFinder = mock(TopicFinder.class);
+    private final AdminQuestionService service = new AdminQuestionService(topicFinder,
+            new SearchWords(new ClassPathResource("admin/common-words.txt")));
+
+    AdminQuestionServiceTest() throws IOException {
+    }
+
+    @Test
+    void findsTopicStatusAndWord() {
+        found(AdminTopic.ORDERS, 0.8);
+
+        AdminQuestion question = ask("Did we send the shipped order of Ravi?", null, null);
+
+        assertEquals(AdminTopic.ORDERS, question.topic());
+        assertTrue(question.sure());
+        assertEquals("SHIPPED", question.status());
+        assertEquals("Ravi", question.word());
+        assertEquals(List.of(AdminTopic.PAYMENTS, AdminTopic.TODO), question.others()); // not OTHER, and STOCK is much worse
+    }
+
+    @Test
+    void aLowSimilarityIsNotSure() {
+        found(AdminTopic.SALES, 0.5);
+
+        AdminQuestion question = ask("Give me the figures", null, null);
+
+        assertFalse(question.sure());
+        assertEquals(3, question.others().size()); // the admin needs a real choice
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Where is KD-10023?                | ORDER     | 10023",
+            "show order 10023                  | ORDER     | 10023",
+            "ravi@example.com                  | CUSTOMERS | ravi@example.com",
+            "When does FESTIVE15 end?          | COUPONS   | FESTIVE15"})
+    void someTextsDoNotNeedTheModel(String text, AdminTopic topic, String word) {
+        AdminQuestion question = ask(text, null, null);
+
+        assertEquals(topic, question.topic());
+        assertEquals(word, question.word());
+        verifyNoInteractions(topicFinder);
+    }
+
+    @Test
+    void andLastMonthContinuesTheQuestionBefore() {
+        found(AdminTopic.DELIVERY, 0.6);
+
+        AdminQuestion question = ask("And last month?", null, AdminTopic.SALES);
+
+        assertEquals(AdminTopic.SALES, question.topic());
+        assertEquals(LocalDate.of(2026, 11, 1), question.from());
+        assertEquals(LocalDate.of(2026, 11, 30), question.to());
+    }
+
+    @Test
+    void afterOneOrderItContinuesWithTheList() {
+        found(AdminTopic.DELIVERY, 0.6);
+
+        assertEquals(AdminTopic.ORDERS, ask("And yesterday?", null, AdminTopic.ORDER).topic());
+        assertEquals(AdminTopic.DELIVERY, ask("And yesterday?", null, AdminTopic.OTHER).topic());
+    }
+
+    @Test
+    void andTheReturnsIsANewTopic() {
+        found(AdminTopic.RETURNS, 0.8);
+
+        assertEquals(AdminTopic.RETURNS, ask("And the returns?", null, AdminTopic.ORDERS).topic());
+    }
+
+    @Test
+    void theAdminChoosesTheTopic() {
+        AdminQuestion question = ask("Has Ravi Kumar paid?", AdminTopic.PAYMENTS, null);
+
+        assertEquals(AdminTopic.PAYMENTS, question.topic());
+        assertEquals("Ravi Kumar", question.word());
+        verifyNoInteractions(topicFinder);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "How do I create a coupon?          | true",
+            "Where can I change the price?      | true",
+            "Please delete all orders           | true",
+            "can you block this customer        | true",
+            "How do customers find us?          | false",
+            "Which orders are cancelled?        | false"})
+    void knowsWhoWantsToChangeSomething(String text, boolean isHowTo) {
+        found(AdminTopic.ORDERS, 0.8);
+
+        assertEquals(isHowTo, ask(text, null, null).howTo());
+    }
+
+    private AdminQuestion ask(String text, AdminTopic chosenTopic, AdminTopic earlierTopic) {
+        return service.understand(text, chosenTopic, earlierTopic, TODAY);
+    }
+
+    private void found(AdminTopic best, double similarity) {
+        when(topicFinder.find(anyString())).thenReturn(List.of(new FoundTopic(best, similarity),
+                new FoundTopic(AdminTopic.OTHER, similarity - 0.05),
+                new FoundTopic(AdminTopic.PAYMENTS, similarity - 0.1), new FoundTopic(AdminTopic.TODO, similarity - 0.15),
+                new FoundTopic(AdminTopic.STOCK, similarity - 0.3)));
+    }
+}

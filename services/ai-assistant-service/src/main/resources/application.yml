@@ -5,6 +5,10 @@ server:
 spring:
   application:
     name: ai-assistant-service
+  task:
+    scheduling:
+      pool:
+        size: 2   # TopicFinder can need a minute, and SettingsService must not wait for it
   security:
     oauth2:
       resourceserver:
@@ -40,6 +44,8 @@ spring:
         temperature: 0       # always choose the most likely word. Good for facts, bad for poems
         num-predict: 400     # the longest answer, in tokens
         num-ctx: 8192        # how many tokens the model can read at once
+      embedding:
+        model: nomic-embed-text   # compares the questions of admins. rag-service uses it too
     retry:
       max-attempts: 1        # the customer is waiting. They can ask again
 
@@ -49,6 +55,7 @@ assistant:
   read-settings-every: 5s    # the switches and limits of the admin, from ai-governance-service
   check-percent: 2           # so many of 100 answers go to the admin, who checks them
   chat-valid-for: 1d         # Redis deletes a chat that was not used for this time
+  prepare-topics-every: 20s  # for admins. After it worked once, this does nothing
 
 # Our other services
 services:

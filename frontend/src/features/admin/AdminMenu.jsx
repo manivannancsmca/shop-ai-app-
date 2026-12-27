@@ -7,6 +7,7 @@ const GROUPS = [
     title: "Sales",
     links: [
       { to: "/admin", text: "Dashboard", icon: "home" },
+      { to: "/admin/ask", text: "Ask Kadai", icon: "chat" },
       { to: "/admin/alerts", text: "Alerts", icon: "alert" },
       { to: "/admin/failed-messages", text: "Failed messages", icon: "repeat" },
       { to: "/admin/orders", text: "Orders", icon: "cart" },
@@ -31,7 +32,7 @@ const GROUPS = [
       { to: "/admin/support", text: "Questions", icon: "question" },
       { to: "/admin/reviews", text: "Reviews", icon: "star" },
       { to: "/admin/documents", text: "Help documents", icon: "document" },
-      { to: "/admin/ai", text: "AI assistant", icon: "chat" },
+      { to: "/admin/ai", text: "AI assistant", icon: "filter" },
       { to: "/admin/ai-safety", text: "AI safety", icon: "shield" },
     ],
   },

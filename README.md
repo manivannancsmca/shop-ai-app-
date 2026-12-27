@@ -2820,6 +2820,46 @@ there before the others. Ask again, and click **Stop** while Kadai writes. Then 
 
 To see the plain JSON, open http://localhost:8088/swagger-ui.html, choose `assistant` and use a customer token.
 
+## Try it: Ask Kadai for admins
+
+In the admin area, open **Ask Kadai** in the menu, and ask about the shop in your own words. It needs the AI
+(`scripts\start-ai.cmd`).
+
+| Ask | You see |
+|---|---|
+| "How much did we sell last week?", then "And last month?" | The revenue and the orders. The second question continues the first one |
+| "Which orders must be packed?" | The number of orders, the first five, and a link to the complete list |
+| "How much rice do we have?" | The stock of this product |
+| "Has Ravi Kumar paid?" | The payments of this customer |
+| "What do I have to do today?" | All the work that waits |
+| "How do I create a coupon?" | Where you can do it. Kadai cannot change anything |
+
+If Kadai understood you wrong, click the right topic below the answer.
+
+**How it works: the AI understands the question, and the shop gives the answer.**
+
+1. `TopicFinder` turns the question into a vector (a list of numbers for its meaning) and compares it with the example
+   questions in `admin/topics.txt`. The most similar example gives the topic, for example `ORDERS`.
+2. Normal code finds the days ("last week"), the filter ("must be packed") and the name of a product or a customer.
+3. The website reads the data from the same admin APIs as all other pages, with the login of the admin.
+
+So the AI never sees an order or a customer, it cannot invent a number, and it cannot change anything.
+
+**Why no chat model?** We tried `llama3.2:3b` first. It needed about 4 seconds, and it chose a wrong topic for 2 of 6
+questions. The vectors need less than 0.1 seconds. With 42 new questions, the first topic was right for 37, and for 41
+the right topic was the answer or one of the buttons.
+
+**Good to know**
+
+- If Kadai often chooses a wrong topic, add the question to `admin/topics.txt` in ai-assistant-service, and restart the
+  service. A word that it takes for a name by mistake goes into `admin/common-words.txt`.
+- "Orders of last week" shows only these days. "Which orders were cancelled last week?" shows all days, and says so. The list knows
+  when an order came in, but not when it was cancelled.
+- After a start of ai-assistant-service, the page needs some seconds until it can answer. On a busy computer it can be a
+  minute. Until then it says so.
+- The switch "Ask Kadai answers questions" is only for customers. This page works without it.
+- We save no question. The chat is only in the memory of the browser, and it is gone after a reload.
+
 ## Try it: ask our team
 
 1. Sign in as a customer, and ask Kadai `When does your store in Mumbai open?` Below the answer you see **Ask our team**.

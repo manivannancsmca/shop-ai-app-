@@ -75,6 +75,7 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <></>, // nothing: index.html shows the leaves until the first page is here
     children: [
       { index: true, lazy: adminPage("DashboardPage") },
+      { path: "ask", lazy: adminPage("AskPage") },
       { path: "alerts", lazy: adminPage("AdminAlertsPage") },
       { path: "failed-messages", lazy: adminPage("AdminFailedMessagesPage") },
       {

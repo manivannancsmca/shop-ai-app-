@@ -3,6 +3,7 @@ import "./admin.css";
 import "./color.css"; // after admin.css, because it changes its colours
 import "./tabs.css";
 import "./charts.css";
+import "./ask/ask.css";
 
 export { AdminAiPage } from "./AdminAiPage.jsx";
 export { AdminAlertsPage } from "./AdminAlertsPage.jsx";
@@ -25,6 +26,7 @@ export { AdminSupportPage } from "./AdminSupportPage.jsx";
 export { CustomerPanel } from "./CustomerPanel.jsx";
 export { DocumentPanel } from "./DocumentPanel.jsx";
 export { ProductPanel } from "./ProductPanel.jsx";
+export { AskPage } from "./ask/AskPage.jsx";
 export { DashboardPage } from "./dashboard/DashboardPage.jsx";
 export { BlocksPage } from "./safety/BlocksPage.jsx";
 export { FlaggedAnswersPage } from "./safety/FlaggedAnswersPage.jsx";

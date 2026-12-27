@@ -1,0 +1,59 @@
+package com.shop.assistant.application;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/**
+ * Finds what the admin is looking for: "How many bananas do we have?" -> "banana".
+ * We cannot know all products and customers here. So we know the normal words (admin/common-words.txt), and take the rest.
+ */
+@Component
+public class SearchWords {
+
+    private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N}.@+&_'-]*");
+    private static final int MAX_WORDS = 4;
+
+    private final Set<String> commonWords;
+
+    public SearchWords(@Value("classpath:admin/common-words.txt") Resource file) throws IOException {
+        commonWords = new HashSet<>(List.of(file.getContentAsString(StandardCharsets.UTF_8).split("\\s+")));
+    }
+
+    /** Returns an empty text if there is nothing to search. */
+    public String find(String question) {
+        return WORD.matcher(question.replace('’', '\'')).results()
+                .map(MatchResult::group)
+                .map(word -> word.replaceAll("[.'-]+$|'s$", "")) // "Ravi's" -> "Ravi"
+                .filter(word -> !isCommon(word))
+                .limit(MAX_WORDS)
+                .map(SearchWords::removePlural)
+                .collect(Collectors.joining(" "));
+    }
+
+    private boolean isCommon(String word) {
+        return commonWords.contains(word.toLowerCase(Locale.ROOT)) || word.matches("\\d{1,3}(st|nd|rd|th)?|20\\d{2}");
+    }
+
+    /**
+     * The lists find a part of a name, so "banana" finds "Bananas", but not the other way round.
+     * A word with a big letter is often a name, and "James" must stay "James".
+     */
+    private static String removePlural(String word) {
+        if (word.length() < 4 || !word.equals(word.toLowerCase(Locale.ROOT)) || word.contains("@")) return word;
+        if (word.endsWith("ies")) return word.substring(0, word.length() - 3); // "berries" -> "berr"
+        if (word.endsWith("oes")) return word.substring(0, word.length() - 2); // "mangoes" -> "mango"
+        if (word.endsWith("s") && !word.endsWith("ss")) return word.substring(0, word.length() - 1);
+        return word;
+    }
+}

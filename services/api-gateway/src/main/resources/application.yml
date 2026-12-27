@@ -160,7 +160,7 @@ spring:
             - id: assistant
               uri: http://localhost:8201
               predicates:
-                - Path=/api/ai/**
+                - Path=/api/ai/**,/api/admin/assistant/**
               filters:
                 - *normal-limit
 

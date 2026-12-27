@@ -1,0 +1,64 @@
+import { Link } from "react-router";
+import { HELP } from "./askTexts.js";
+import {
+  AlertAnswer, CouponAnswer, CustomerAnswer, DeliveryAnswer, DocumentAnswer, MessageAnswer, OrderAnswer, PaymentAnswer,
+  ProductAnswer, QuestionAnswer, ReturnAnswer, ReviewAnswer, StockAnswer,
+} from "./ListAnswers.jsx";
+import {
+  AiAnswer, BestSellerAnswer, OneOrderAnswer, SalesAnswer, TodoAnswer, VisitorAnswer,
+} from "./NumberAnswers.jsx";
+
+const ANSWERS = {
+  SALES: SalesAnswer,
+  BEST_SELLERS: BestSellerAnswer,
+  VISITORS: VisitorAnswer,
+  TODO: TodoAnswer,
+  ORDER: OneOrderAnswer,
+  ORDERS: OrderAnswer,
+  RETURNS: ReturnAnswer,
+  PAYMENTS: PaymentAnswer,
+  STOCK: StockAnswer,
+  PRODUCTS: ProductAnswer,
+  COUPONS: CouponAnswer,
+  CUSTOMERS: CustomerAnswer,
+  QUESTIONS: QuestionAnswer,
+  REVIEWS: ReviewAnswer,
+  DELIVERY: DeliveryAnswer,
+  ALERTS: AlertAnswer,
+  MESSAGES: MessageAnswer,
+  AI: AiAnswer,
+  DOCUMENTS: DocumentAnswer,
+};
+
+/**
+ * Our AI only understood the question. Every number and every name here comes from the shop, with the login of the admin.
+ * @param {{understood: object, onForgetWord: () => void}} props understood: see AdminQuestion.java
+ */
+export function ShopAnswer({ understood, onForgetWord }) {
+  const { topic, sure, howTo, word } = understood;
+  if (!sure) {
+    return <p className="chat-answer">I am not sure what you mean. I know only this shop. What do you want to see?</p>;
+  }
+  if (topic === "OTHER") {
+    return <p className="chat-answer">I can only answer questions about this shop, for example about sales, orders or the stock.</p>;
+  }
+  const Answer = ANSWERS[topic];
+  return (
+    <>
+      {howTo && <Help topic={topic} />}
+      {(!howTo || word) && <Answer {...understood} onForgetWord={onForgetWord} />}
+    </>
+  );
+}
+
+function Help({ topic }) {
+  const { text, link, page } = HELP[topic];
+  return (
+    <>
+      <p className="chat-answer">I cannot change anything, but you can. {text}</p>
+      <p className="ask-links">
+        <Link to={link}>Open "{page}"</Link>
+      </p>
+    </>
+  );
+}

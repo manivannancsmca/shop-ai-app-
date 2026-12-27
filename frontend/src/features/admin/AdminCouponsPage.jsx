@@ -3,8 +3,7 @@ import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDate, formatNumber, formatPrice } from "../../shared/formatters.js";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
-import { Badge } from "./Badge.jsx";
-import { today } from "./dashboard/period.js";
+import { CouponStatus } from "./CouponStatus.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
 import { TableHead } from "./TableHead.jsx";
@@ -101,7 +100,7 @@ function CouponRow({ coupon }) {
         </td>
         <td>{formatDate(coupon.lastDay)}</td>
         <td>
-          <Badge tone={statusText(coupon) === "Active" ? "success" : undefined}>{statusText(coupon)}</Badge>
+          <CouponStatus coupon={coupon} />
         </td>
         <td>
           <button className="link-button" aria-label={`${action} ${coupon.code}`} disabled={change.isPending}
@@ -119,17 +118,4 @@ function CouponRow({ coupon }) {
       )}
     </>
   );
-}
-
-function statusText(coupon) {
-  if (!coupon.active) {
-    return "Stopped";
-  }
-  if (coupon.lastDay < today()) {
-    return "Ended";
-  }
-  if (coupon.firstDay > today()) { // also false if there is no first day
-    return `Starts on ${formatDate(coupon.firstDay)}`;
-  }
-  return coupon.uses >= coupon.maxUses ? "Used up" : "Active";
 }
