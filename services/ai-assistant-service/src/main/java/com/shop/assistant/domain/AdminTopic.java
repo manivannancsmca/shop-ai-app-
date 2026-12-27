@@ -21,5 +21,6 @@ public enum AdminTopic {
     MESSAGES,     // Kafka messages that failed
     AI,           // how much customers use Ask Kadai
     DOCUMENTS,
+    SEARCH,       // only a name, like "rice" or "Ravi Kumar". It can be a product or a customer
     OTHER         // nothing about our shop
 }

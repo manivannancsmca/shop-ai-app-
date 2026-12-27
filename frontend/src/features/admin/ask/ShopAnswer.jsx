@@ -7,6 +7,7 @@ import {
 import {
   AiAnswer, BestSellerAnswer, OneOrderAnswer, SalesAnswer, TodoAnswer, VisitorAnswer,
 } from "./NumberAnswers.jsx";
+import { SearchAnswer } from "./SearchAnswer.jsx";
 
 const ANSWERS = {
   SALES: SalesAnswer,
@@ -28,6 +29,7 @@ const ANSWERS = {
   MESSAGES: MessageAnswer,
   AI: AiAnswer,
   DOCUMENTS: DocumentAnswer,
+  SEARCH: SearchAnswer,
 };
 
 /**

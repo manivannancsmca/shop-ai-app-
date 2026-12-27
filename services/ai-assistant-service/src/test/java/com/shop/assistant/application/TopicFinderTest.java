@@ -82,8 +82,8 @@ class TopicFinderTest {
 
         List<FoundTopic> found = realFinder.find("sales");
 
-        // Not ORDER: AdminQuestionService finds it with the order number
-        assertEquals(AdminTopic.values().length - 1, found.size());
-        assertTrue(found.stream().noneMatch(topic -> topic.topic() == AdminTopic.ORDER));
+        // Not ORDER and SEARCH: AdminQuestionService finds them without the model
+        assertEquals(AdminTopic.values().length - 2, found.size());
+        assertTrue(found.stream().noneMatch(topic -> topic.topic() == AdminTopic.ORDER || topic.topic() == AdminTopic.SEARCH));
     }
 }

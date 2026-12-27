@@ -63,7 +63,13 @@ public class AdminQuestionService {
 
     /** Only these lists can search a word. */
     private static final Set<AdminTopic> WITH_SEARCH = Set.of(AdminTopic.ORDERS, AdminTopic.RETURNS, AdminTopic.PAYMENTS,
-            AdminTopic.STOCK, AdminTopic.PRODUCTS, AdminTopic.COUPONS, AdminTopic.CUSTOMERS, AdminTopic.REVIEWS);
+            AdminTopic.STOCK, AdminTopic.PRODUCTS, AdminTopic.COUPONS, AdminTopic.CUSTOMERS, AdminTopic.REVIEWS,
+            AdminTopic.SEARCH);
+    /** The buttons below the answer to "rice" or "Ravi Kumar". */
+    private static final List<AdminTopic> AFTER_SEARCH = List.of(AdminTopic.STOCK, AdminTopic.ORDERS, AdminTopic.PAYMENTS);
+
+    /** These lists find a product by its category too. */
+    private static final Set<AdminTopic> WITH_CATEGORIES = Set.of(AdminTopic.PRODUCTS, AdminTopic.SEARCH);
 
     /** Only these lists can filter a price. */
     private static final Set<AdminTopic> WITH_PRICE = Set.of(AdminTopic.PRODUCTS, AdminTopic.ORDERS, AdminTopic.PAYMENTS);
@@ -109,7 +115,8 @@ public class AdminQuestionService {
         if (price == null && isMaybeAboutProducts(question, best, earlierTopic)) {
             price = PriceFinder.find(question, true);
         }
-        if (earlierTopic != null && earlierTopic != AdminTopic.OTHER
+        // After "rice", "and milk?" is only a name too, and "and last month?" has no answer. So a search never continues
+        if (earlierTopic != null && earlierTopic != AdminTopic.OTHER && earlierTopic != AdminTopic.SEARCH
                 && (continues(text, question, best, today) || isOnlyPrice(price) && WITH_PRICE.contains(earlierTopic))) {
             // After one order, "and yesterday?" can only mean the list, because it has no order number
             AdminTopic topic = earlierTopic == AdminTopic.ORDER ? AdminTopic.ORDERS : earlierTopic;
@@ -125,6 +132,10 @@ public class AdminQuestionService {
         if (best.similarity() < SURE && SIZE.matcher(text).find() && !isHowTo(text)) { // "rice 5 kg"
             return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
         }
+        if (price == null && isOnlyAName(question, best, today)) {
+            boolean hasPrice = PriceFinder.find(question, true) != null; // "rice below 100"
+            return create(hasPrice ? AdminTopic.PRODUCTS : AdminTopic.SEARCH, true, AFTER_SEARCH, text, today);
+        }
         return create(best.topic(), best.similarity() >= SURE, getOthers(found, best.topic()), text, today);
     }
 
@@ -138,7 +149,8 @@ public class AdminQuestionService {
     /** Then "Is there any soap under 50?" has a price, but "Did the visits go above 500?" has none. */
     private boolean isMaybeAboutProducts(String question, FoundTopic best, AdminTopic earlierTopic) {
         return best.topic() == AdminTopic.STOCK || best.topic() == AdminTopic.PRODUCTS
-                || earlierTopic != null && WITH_PRICE.contains(earlierTopic) && question.split("\\s+").length <= SHORT_QUESTION;
+                || earlierTopic != null && (WITH_PRICE.contains(earlierTopic) || earlierTopic == AdminTopic.SEARCH)
+                && question.split("\\s+").length <= SHORT_QUESTION;
     }
 
     /** A question with a price. "How many products are below 150 rupees?" sounds like the stock, but that list has no prices. */
@@ -149,6 +161,17 @@ public class AdminQuestionService {
     /** "below 500 rupees?" after a question about orders means the orders. But "soap below 50?" is something new. */
     private boolean isOnlyPrice(Price price) {
         return price != null && price.rest().chars().noneMatch(Character::isLetter);
+    }
+
+    /** "rice", "Ravi Kumar" or "show me rice". The website then looks in the products and in the customers. */
+    private boolean isOnlyAName(String question, FoundTopic best, LocalDate today) {
+        String word = searchWords.find(question, true);
+        if (word.isEmpty() || isHowTo(question) || PeriodFinder.find(question, today) != null) {
+            return false;
+        }
+        int words = question.strip().split("\\s+").length;
+        boolean hasNoOtherWords = words == word.split(" ").length;
+        return hasNoOtherWords || best.similarity() < SURE && words <= SHORT_QUESTION;
     }
 
     /** "and last month?", or only "last month?" */
@@ -168,7 +191,7 @@ public class AdminQuestionService {
         Price price = PriceFinder.find(text, WITH_PRICE.contains(topic));
         boolean isHowTo = isHowTo(text);
         String withoutSize = SIZE.matcher(price == null ? text : price.rest()).replaceAll(" ");
-        String word = WITH_SEARCH.contains(topic) ? searchWords.find(withoutSize, topic == AdminTopic.PRODUCTS) : "";
+        String word = WITH_SEARCH.contains(topic) ? searchWords.find(withoutSize, WITH_CATEGORIES.contains(topic)) : "";
         String status = isHowTo ? null : AdminStatusFinder.find(topic, text); // "block Ravi" does not ask for blocked customers
         boolean usesNumber = period != null || price != null && (price.min() != null || price.max() != null)
                 || topic == AdminTopic.REVIEWS && status != null; // "2 stars"

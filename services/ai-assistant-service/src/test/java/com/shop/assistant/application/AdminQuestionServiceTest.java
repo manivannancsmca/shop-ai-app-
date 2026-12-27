@@ -282,6 +282,55 @@ class AdminQuestionServiceTest {
         assertEquals("5 kg", question.unusedNumber());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "rice              | rice",
+            "Basmati Rice?     | Basmati Rice",
+            "Ravi Kumar        | Ravi Kumar",
+            "vegetables        | vegetable",
+            "show me bananas   | banana"})
+    void onlyANameIsASearch(String text, String word) {
+        found(AdminTopic.ALERTS, 0.5);
+
+        AdminQuestion question = ask(text, null, null);
+
+        assertEquals(AdminTopic.SEARCH, question.topic());
+        assertTrue(question.sure());
+        assertEquals(word, question.word());
+        assertEquals(List.of(AdminTopic.STOCK, AdminTopic.ORDERS, AdminTopic.PAYMENTS), question.others());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "hello                             | ALERTS",
+            "Ravi yesterday                    | ALERTS", // the search has no days
+            "Is Ravi happy with our shop?      | ALERTS",
+            "Refund Ravi                       | ALERTS",
+            "rice below 100                    | PRODUCTS",
+            "rice 5 kg                         | PRODUCTS"})
+    void moreThanANameIsNoSearch(String text, AdminTopic topic) {
+        found(AdminTopic.ALERTS, 0.5);
+
+        assertEquals(topic, ask(text, null, null).topic());
+    }
+
+    @Test
+    void aClearTopicIsNoSearch() {
+        found(AdminTopic.STOCK, 0.8);
+
+        assertEquals(AdminTopic.STOCK, ask("rice stock", null, null).topic());
+    }
+
+    @Test
+    void afterASearchOnlyANewNameContinues() {
+        found(AdminTopic.ALERTS, 0.5);
+
+        assertEquals(AdminTopic.SEARCH, ask("And milk?", null, AdminTopic.SEARCH).topic());
+        assertEquals(AdminTopic.STOCK, ask("And milk?", null, AdminTopic.STOCK).topic());
+        assertEquals(AdminTopic.PRODUCTS, ask("And below 100?", null, AdminTopic.SEARCH).topic());
+        assertFalse(ask("And last month?", null, AdminTopic.SEARCH).sure());
+    }
+
     @Test
     void theNumberOfStarsIsUsed() {
         found(AdminTopic.REVIEWS, 0.8);
