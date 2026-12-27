@@ -2657,7 +2657,22 @@ No service must be started again for this phase.
 
 **Try it:** open http://localhost:5173/orders, choose a paid order, and click **Bill to print**.
 
-**Read the code:** `BillPage.jsx`, then the end of `bill.css`.
+**Read the code:** `BillPage.jsx`, then the end of `print.css`.
+
+## Phase 90: a label for a return
+
+When our team accepts a return, the customer had to write the return number on the box by hand. Now the page of the order also has the link **print a label**.
+
+- **The label** has the return number in very big letters, the product, the order number and the address of the customer. The customer puts it on the box, and our team sees at once which return it is.
+- **Only an accepted return has a label.** Before that, the customer must keep the product. After the parcel arrived, nobody needs it.
+- **The page prints like the bill** of phase 89. The rules for both are in `print.css`, and both use `PrintActions.jsx`.
+- **Without a printer**, the customer can still write the number on the box.
+
+No service must be started again for this phase.
+
+**Try it:** ask for a return on the page of a delivered order, accept it in the admin area under **Returns**, then open the order again and click **print a label**.
+
+**Read the code:** `ReturnLabelPage.jsx`, then `print.css`.
 
 ## The search of the payments
 
@@ -3770,7 +3785,7 @@ The checkout numbers start at 0 after a restart of the gateway. If you rename a 
 "Failed messages" shows the reason in the words of Java, so you need a developer to understand some of them. You cannot change a message. "Send all again" does not know if the reason is repaired. If five services could not handle a
 message, it is five times in the list and goes out five times: that is safe, but if it fails again, there are 25. An email that comes from a late message can be out of date, for example "Please pay within 15 minutes".
 
-Returns have no label to print. We do not ask the courier where a parcel is: we only show the number. If a customer cancels a return
+The label of a return has no address, because our sample shop has none: a real shop writes the address of its warehouse into `ReturnLabelPage.jsx`. We do not ask the courier where a parcel is: we only show the number. If a customer cancels a return
 and sends the parcel anyway, the admin finds no return with this number. The customer must ask again. If an admin writes a wrong number
 of damaged pieces, they must correct the stock on the page **Stock**. Our code does not know which products cannot
 be returned, for example fresh food: the admin decides. Ask Kadai knows the rules, but not the status of a return.

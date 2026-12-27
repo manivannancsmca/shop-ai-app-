@@ -16,6 +16,7 @@ import { HelpPage } from "../features/help/HelpPage.jsx";
 import { BillPage } from "../features/orders/BillPage.jsx";
 import { OrderPage } from "../features/orders/OrderPage.jsx";
 import { OrdersPage } from "../features/orders/OrdersPage.jsx";
+import { ReturnLabelPage } from "../features/orders/ReturnLabelPage.jsx";
 import { SupportPage } from "../features/support/SupportPage.jsx";
 import { WishlistPage } from "../features/wishlist/WishlistPage.jsx";
 import { ErrorPage } from "./ErrorPage.jsx";
@@ -56,6 +57,7 @@ export const router = createBrowserRouter([
           { path: "/orders", element: <OrdersPage /> },
           { path: "/orders/:id", element: <OrderPage /> },
           { path: "/orders/:id/bill", element: <BillPage /> },
+          { path: "/orders/:id/returns/:returnId/label", element: <ReturnLabelPage /> },
           { path: "/wishlist", element: <WishlistPage /> },
           { path: "/support", element: <SupportPage /> },
           { path: "/account", element: <AccountPage /> },

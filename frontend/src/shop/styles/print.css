@@ -1,15 +1,17 @@
-/* The bill of an order, on the screen and on paper */
+/* Pages for paper: the bill of an order, and the label for a return */
 .shop {
-  & .bill-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: 50rem; margin: 0 auto var(--space-4); }
-  & .bill { max-width: 50rem; margin: 0 auto; padding: var(--space-5); }
+  & .print-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); max-width: 50rem; margin: 0 auto var(--space-4); }
+  & .print-page { max-width: 50rem; margin: 0 auto; padding: var(--space-5); }
+  & .print-page address { font-style: normal; overflow-wrap: anywhere; }
+  & .print-page .print-shop { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--primary-dark); font-size: var(--text-xl); font-weight: var(--weight-heavy); }
+  & .print-shop svg { width: 2.25rem; height: 2.25rem; }
+
+  /* The bill */
   & .bill header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); padding-bottom: var(--space-3); border-bottom: 2px solid var(--primary); }
   & .bill h1 { margin: 0; }
   & .bill h2 { margin: 0 0 var(--space-1); font-size: var(--text-md); }
-  & .bill .bill-shop { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--primary-dark); font-size: var(--text-xl); font-weight: var(--weight-heavy); }
-  & .bill-shop svg { width: 2.25rem; height: 2.25rem; }
   & .bill-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5); }
   & .bill-facts section { flex: 1 1 14rem; margin: 0; }
-  & .bill address { font-style: normal; overflow-wrap: anywhere; }
   & .bill dl { display: grid; grid-template-columns: auto auto; align-content: start; gap: var(--space-1) var(--space-4); margin: 0; }
   & .bill dt { color: var(--text-secondary); }
   & .bill dd { margin: 0; font-weight: var(--weight-medium); text-align: right; }
@@ -19,15 +21,22 @@
   & .bill td small { display: block; color: var(--text-secondary); }
   & .bill tfoot :is(th, td) { border: 0; }
   & .bill tfoot tr:last-child :is(th, td) { border-top: 2px solid var(--primary); font-size: var(--text-lg); font-weight: var(--weight-bold); }
-  & .bill p { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
+  & .bill > p { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
   & .bill-link { margin: 0 0 var(--space-3); }
+
+  /* The label. People read it from far away, so the number is very big */
+  & .return-label { max-width: 32rem; border: 2px dashed var(--border-input); text-align: center; }
+  & .return-label .print-shop { justify-content: center; }
+  & .return-label h1 { margin: var(--space-3) 0; font-size: 5rem; line-height: 1.1; }
+  & .return-label h2 { margin: var(--space-4) 0 var(--space-1); font-size: var(--text-md); }
 }
 
-/* On paper: only the bill, without the top, the bottom and the buttons of the website */
+/* On paper: only this page, without the top, the bottom and the buttons of the website */
 @media print {
-  .shop:has(.bill) {
-    & > :not(main), & .breadcrumb, & .bill-actions { display: none; }
-    & .page, & .bill { max-width: none; margin: 0; padding: 0; border: 0; box-shadow: none; }
+  .shop:has(.print-page) {
+    & > :not(main), & .breadcrumb, & .print-actions { display: none; }
+    & .page, & .bill { max-width: none; margin: 0; padding: 0; border: 0; }
+    & .print-page { box-shadow: none; }
     & .bill tr { break-inside: avoid; }
   }
 }

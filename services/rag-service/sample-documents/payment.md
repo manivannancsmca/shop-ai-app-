@@ -22,4 +22,4 @@ You can cancel an order on its page until we ship it. After it was shipped you c
 If you already paid, the refund starts automatically when you cancel. The bank needs 5 to 7 working days.
 
 ## Invoice
-You get the invoice by email after the payment. Taxes are included in all prices.
+You can print the bill or save it as a PDF on the page of your order, as soon as it is paid. Taxes are included in all prices.

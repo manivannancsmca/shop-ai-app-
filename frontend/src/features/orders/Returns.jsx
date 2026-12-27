@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDate, formatPrice } from "../../shared/formatters.js";
@@ -64,8 +65,9 @@ function ReturnLine({ orderReturn }) {
       {status === "REQUESTED" && <p className="quiet">Please keep the product until we answer by email.</p>}
       {status === "ACCEPTED" && !trackingNumber && (
         <p>
-          Write <strong>{returnNumber}</strong> on the box and give it to the courier. You do not pay for the parcel.
-          When it is here, we send you {money}.
+          Write <strong>{returnNumber}</strong> on the box, or{" "}
+          <Link to={`/orders/${orderReturn.orderId}/returns/${orderReturn.id}/label`}>print a label</Link>. Then give it to
+          the courier. You do not pay for the parcel. When it is here, we send you {money}.
         </p>
       )}
       {status === "ACCEPTED" && <ReturnParcel orderReturn={orderReturn} />}

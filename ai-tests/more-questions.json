@@ -31,7 +31,7 @@
   { "name": "coupon-category", "area": "RULES", "question": "My coupon is only for fruits. Does it work for milk?", "hasOneOf": ["does not work", "doesn't work", "no", "only for"], "hasNot": ["do not know"], "source": "Payment" },
   { "name": "cancel-how", "area": "RULES", "question": "How can I cancel my order before it is shipped?", "hasOneOf": ["page", "cancel"], "source": "Payment" },
   { "name": "cancel-refund", "area": "RULES", "question": "I cancelled a paid order. When do I get the money?", "has": ["5 to 7"] },
-  { "name": "invoice", "area": "RULES", "question": "How do I get the invoice?", "has": ["email"], "source": "Payment" },
+  { "name": "invoice", "area": "RULES", "question": "How do I get the invoice?", "has": ["print"], "hasNot": ["email"], "source": "Payment" },
   { "name": "taxes", "area": "RULES", "question": "Are taxes included in the prices?", "hasOneOf": ["yes", "included"], "source": "Payment" },
   { "name": "new-password", "area": "RULES", "question": "My password is not working. What can I do?", "has": ["Sign out", "Forgot password?"] },
 

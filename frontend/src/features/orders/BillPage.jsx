@@ -2,15 +2,14 @@ import { Link, useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatDate } from "../../shared/formatters.js";
 import { Breadcrumb } from "../../shop/Breadcrumb.jsx";
-import { Button } from "../../shop/Button.jsx";
-import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { LogoMark } from "../../shop/Logo.jsx";
 import { formatAmount, paidAt } from "./billTexts.js";
 import { useOrder } from "./orderHooks.js";
+import { PrintActions } from "./PrintActions.jsx";
 import { STATUS_TITLES } from "./statusTexts.js";
 
-/** The browser prints this page, or saves it as a PDF. On paper there is only the bill (see bill.css). */
+/** The browser prints this page, or saves it as a PDF. On paper there is only the bill (see print.css). */
 export function BillPage() {
   const { id } = useParams();
   const { data: order, error } = useOrder(id);
@@ -29,14 +28,7 @@ export function BillPage() {
       <Breadcrumb links={[{ to: "/orders", text: "Orders" }, { to: orderPage, text: order.orderNumber }]} current="Bill" />
       {paidAt(order) ? (
         <>
-          <div className="bill-actions">
-            <Button icon="document" onClick={() => window.print()}>
-              Print or save as PDF
-            </Button>
-            <Link className="more-link" to={orderPage}>
-              Back to the order <Icon name="arrow" />
-            </Link>
-          </div>
+          <PrintActions orderId={order.id} />
           <Bill order={order} />
         </>
       ) : (
@@ -52,9 +44,9 @@ function Bill({ order }) {
   const { address, currency } = order;
   const isRefund = order.status === "REFUND_PENDING" || order.status === "REFUNDED";
   return (
-    <article className="card bill">
+    <article className="card print-page bill">
       <header>
-        <p className="bill-shop">
+        <p className="print-shop">
           <LogoMark /> Kadai
         </p>
         <h1>Bill</h1>
