@@ -2,6 +2,7 @@ package com.shop.productcommand.api;
 
 import com.shop.productcommand.application.RatingSummary;
 import com.shop.productcommand.application.ReviewService;
+import com.shop.productcommand.application.ReviewSort;
 import com.shop.productcommand.domain.Review;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -35,9 +36,10 @@ public class ReviewController {
 
     @GetMapping
     public ReviewPageResponse list(@RequestParam Long productId,
+                                   @RequestParam(defaultValue = "NEWEST_FIRST") ReviewSort sort,
                                    @RequestParam(defaultValue = "0") @Min(0) int page,
                                    @RequestParam(defaultValue = "5") @Min(1) @Max(50) int size) {
-        Page<Review> result = reviewService.listVisibleReviews(productId, page, size);
+        Page<Review> result = reviewService.listVisibleReviews(productId, sort, page, size);
         List<ReviewResponse> reviews = result.getContent().stream().map(ReviewResponse::from).toList();
         List<RatingSummary> ratings = reviewService.getRatings(List.of(productId));
         Double averageRating = ratings.isEmpty() ? null : ratings.getFirst().averageRating();

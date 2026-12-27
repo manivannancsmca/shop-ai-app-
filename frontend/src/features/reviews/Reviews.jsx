@@ -10,7 +10,8 @@ import { Stars } from "./Stars.jsx";
 /** The reviews on the product page. If they cannot be loaded, the rest of the page still works. */
 export function Reviews({ productId }) {
   const [page, setPage] = useState(0);
-  const { data, error } = useReviews(productId, page);
+  const [sort, setSort] = useState("NEWEST_FIRST");
+  const { data, error } = useReviews(productId, sort, page);
   const { isSignedIn } = useAuth();
   const section = useRef(null);
   const { hash } = useLocation();
@@ -23,6 +24,12 @@ export function Reviews({ productId }) {
     }
   }, [hash, isLoaded]);
 
+  function changeSort(event) {
+    setSort(event.target.value);
+    setPage(0);
+  }
+
+  const newestFirst = sort === "NEWEST_FIRST";
   return (
     <section id="reviews" ref={section}>
       <div className="reviews-head">
@@ -32,6 +39,16 @@ export function Reviews({ productId }) {
             <strong>{data.averageRating}</strong> <Stars rating={data.averageRating} />{" "}
             <span className="quiet">{data.total === 1 ? "1 review" : `${data.total} reviews`}</span>
           </p>
+        )}
+        {data?.total > 1 && (
+          <label className="reviews-sort">
+            Sort by{" "}
+            <select value={sort} onChange={changeSort}>
+              <option value="NEWEST_FIRST">Newest first</option>
+              <option value="BEST_FIRST">Best first</option>
+              <option value="WORST_FIRST">Worst first</option>
+            </select>
+          </label>
         )}
       </div>
       {error && !data && <p>We cannot show the reviews now. Please try again later.</p>}
@@ -51,7 +68,7 @@ export function Reviews({ productId }) {
             ))}
           </ul>
           <Pagination label="Pages of reviews" page={data.page} size={data.size} total={data.total} onChange={setPage}
-            previousText="Newer" nextText="Older" />
+            previousText={newestFirst ? "Newer" : "Previous"} nextText={newestFirst ? "Older" : "Next"} />
         </>
       )}
     </section>

@@ -69,6 +69,7 @@
   /* The reviews */
   & .reviews-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-4); margin-bottom: var(--space-3); }
   & .reviews-head > :is(h2, p) { margin: 0; }
+  & .reviews-head .reviews-sort { margin-left: auto; }
   & .reviews-head strong { font-size: var(--text-xl); line-height: 1; }
   & #reviews > p { margin: 0 0 var(--space-2); }
   & .review-list { display: grid; gap: var(--space-2); max-width: none; }

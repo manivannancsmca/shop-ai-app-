@@ -72,6 +72,13 @@ class ReviewServiceTest {
     }
 
     @Test
+    void withTheSameStarsTheNewestReviewIsFirst() {
+        assertEquals("updatedAt: DESC,id: DESC", ReviewSort.NEWEST_FIRST.toSort().toString());
+        assertEquals("rating: DESC,updatedAt: DESC,id: DESC", ReviewSort.BEST_FIRST.toSort().toString());
+        assertEquals("rating: ASC,updatedAt: DESC,id: DESC", ReviewSort.WORST_FIRST.toSort().toString());
+    }
+
+    @Test
     void theStarFilterUsesTheNumberThatTheCustomerSees() {
         when(reviewRepository.findAllRatings(ReviewStatus.VISIBLE)).thenReturn(List.of(
                 new RatingSummary(1L, 5, 1), new RatingSummary(2L, 3.96, 50), new RatingSummary(3L, 3.9, 10)));

@@ -2566,6 +2566,19 @@ browser  -- minRating=4 -->  product-query-service  -- which products have 4 sta
 
 **Read the code:** `ReviewService.findRatedProducts`, then `CatalogueService.findRatedProducts` and `createFilters` in `ProductSearchService`.
 
+## Phase 83: sort the reviews of a product
+
+On the page of a product, the reviews had only one order: the newest first. Now the customer can choose **Newest first**, **Best first** or **Worst first**.
+In the API it is `GET /api/reviews?productId=1&sort=WORST_FIRST`.
+
+- **Without `sort`** the answer is the same as before. So Ask Kadai still reads the newest reviews.
+- **With the same stars**, the newest review comes first.
+- **The list to choose is there only with two or more reviews.** With another order, the buttons below are "Previous" and "Next" and not "Newer" and "Older".
+
+`product-command-service` must be started again for this phase.
+
+**Read the code:** `ReviewSort`, then `Reviews.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.

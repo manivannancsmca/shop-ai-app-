@@ -9,7 +9,6 @@ import com.shop.productcommand.domain.ReviewStatus;
 import com.shop.productcommand.domain.VerifiedPurchase;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,8 +21,6 @@ import java.util.stream.Collectors;
 /** Product reviews. Only a customer who received the product can write one. */
 @Service
 public class ReviewService {
-
-    private static final Sort NEWEST_FIRST = Sort.by("updatedAt", "id").descending();
 
     private final ReviewRepository reviewRepository;
     private final VerifiedPurchaseRepository verifiedPurchaseRepository;
@@ -103,9 +100,9 @@ public class ReviewService {
         return reviewRepository.findByProductIdAndCustomerId(productId, customerId);
     }
 
-    public Page<Review> listVisibleReviews(Long productId, int page, int size) {
+    public Page<Review> listVisibleReviews(Long productId, ReviewSort sort, int page, int size) {
         return reviewRepository.findByProductIdAndStatus(
-                productId, ReviewStatus.VISIBLE, PageRequest.of(page, size, NEWEST_FIRST));
+                productId, ReviewStatus.VISIBLE, PageRequest.of(page, size, sort.toSort()));
     }
 
     /** Hidden reviews do not count. A product without reviews is missing in the result. */

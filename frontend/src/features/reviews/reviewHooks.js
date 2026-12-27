@@ -1,11 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "../../shared/httpClient.js";
 
-/** One page of the reviews that everybody can see, and the average rating. */
-export function useReviews(productId, page) {
+/**
+ * One page of the reviews that everybody can see, and the average rating.
+ * @param {"NEWEST_FIRST"|"BEST_FIRST"|"WORST_FIRST"} sort
+ */
+export function useReviews(productId, sort, page) {
   return useQuery({
-    queryKey: ["reviews", productId, page],
-    queryFn: () => request("GET", `/api/reviews?productId=${productId}&page=${page}`),
+    queryKey: ["reviews", productId, sort, page],
+    queryFn: () => request("GET", `/api/reviews?productId=${productId}&sort=${sort}&page=${page}`),
     placeholderData: keepPreviousData,
   });
 }
