@@ -32,6 +32,26 @@ class PriceFinderTest {
             "products between 200 and 100 rupees            | 100    | 200",
             "products above 100 but below 200 rupees        | 100.01 | 199.99",
             "products that cost 150 rupees                  | 150    | 150",
+            "products of 99 rupees                          | 99     | 99",
+            "show me everything below ₹ 75                  |        | 74.99",
+            "below 150/-                                    |        | 149.99",
+            "products under 50 bucks                        |        | 49.99",
+            "products bellow 150 rupees                     |        | 149.99",
+            "products lessthan 150 rupees                   |        | 149.99",
+            "prodcts under 150                              |        | 149.99",
+            "products below one hundred rupees              |        | 99.99",
+            "products under two hundred and fifty rupees    |        | 249.99",
+            "products above a thousand rupees               | 1000.01 |",
+            "products under fifty rupees                    |        | 49.99",
+            "products in the range of 100 to 200            | 100    | 200",
+            "products from 100 to 200                       | 100    | 200",
+            "products with a price range of 100-200         | 100    | 200",
+            "products around 100 rupees                     | 80     | 120",
+            "What about 100 rupees?                         | 100    | 100",
+            "products that do not cost more than 100 rupees |        | 100",
+            "products that don't cost more than 100         |        | 100",
+            "payments over 500 this month                   | 500.01 |",
+            "orders above 500 from Ravi                     | 500.01 |",
             "products below 100 or above 500                |        | 99.99"}) // together nothing: the first one counts
     void findsTheLimits(String question, BigDecimal min, BigDecimal max) {
         Price price = PriceFinder.find(question, false);
@@ -53,6 +73,11 @@ class PriceFinderTest {
             "Show the orders of the last 7 days",
             "orders between 1 and 5 december",
             "Which customers registered before 2026?",
+            "deliveries around 5 pm",
+            "Which orders came in around 10 december?",
+            "twenty orders",
+            "orders from 2025 to 2026",
+            "orders from 1 to 5",
             "How much rice do we have?"})
     void otherNumbersAreNoPrice(String question) {
         assertNull(PriceFinder.find(question, false));
@@ -69,12 +94,24 @@ class PriceFinderTest {
             "What is the cheapest rice?            | CHEAPEST       | What is the rice?",
             "Which product has the lowest price?   | CHEAPEST       | Which product has the ?",
             "most expensive products               | MOST_EXPENSIVE | products",
+            "low price products                    | CHEAPEST       | products",
+            "Do we have cheap rice?                | CHEAPEST       | Do we have rice?",
+            "high-priced products                  | MOST_EXPENSIVE | products",
+            "costly items                          | MOST_EXPENSIVE | items",
             "Which product has the highest price?  | MOST_EXPENSIVE | Which product has the ?"})
     void findsTheOrder(String question, String order, String rest) {
         Price price = PriceFinder.find(question, false);
 
         assertEquals(order, price.order());
         assertEquals(rest, price.rest());
+    }
+
+    @Test
+    void moreExpensiveThanIsALimit() {
+        Price price = PriceFinder.find("products more expensive than 500 rupees", false);
+
+        assertEquals(new BigDecimal("500.01"), price.min());
+        assertNull(price.order());
     }
 
     @Test

@@ -154,6 +154,59 @@ class AdminQuestionServiceTest {
     }
 
     @Test
+    void aLimitWithoutRupeesIsAPriceIfTheTopicIsTheStock() {
+        found(AdminTopic.STOCK, 0.8);
+
+        AdminQuestion question = ask("Is there any soap under 50?", null, null);
+
+        assertEquals(AdminTopic.PRODUCTS, question.topic());
+        assertEquals(new BigDecimal("49.99"), question.maxPrice());
+        assertEquals("soap", question.word());
+    }
+
+    @Test
+    void aLimitOfAnotherTopicIsNoPrice() {
+        found(AdminTopic.VISITORS, 0.8);
+
+        AdminQuestion question = ask("Did the visits go above 500?", null, null);
+
+        assertEquals(AdminTopic.VISITORS, question.topic());
+        assertNull(question.minPrice());
+    }
+
+    @Test
+    void below100ContinuesTheProducts() {
+        found(AdminTopic.DELIVERY, 0.5);
+
+        AdminQuestion question = ask("below 100", null, AdminTopic.PRODUCTS);
+
+        assertEquals(AdminTopic.PRODUCTS, question.topic());
+        assertEquals(new BigDecimal("99.99"), question.maxPrice());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Which products have less than 5 in stock? | 5",
+            "Do we have rice in bags of 25 kg?         | 25",
+            "What was sold in the last 7 days?         |",
+            "Is soap below 50 rupees in stock?         |",
+            "Show the top 5 products                   |",
+            "Which products are low in stock?          |"})
+    void saysWhichNumberItDidNotUse(String text, String number) {
+        found(AdminTopic.STOCK, 0.8);
+
+        assertEquals(number, ask(text, null, null).unusedNumber());
+    }
+
+    @Test
+    void theNumberOfStarsIsUsed() {
+        found(AdminTopic.REVIEWS, 0.8);
+
+        assertNull(ask("Show me 2 star reviews", null, null).unusedNumber());
+        assertEquals("3", ask("Show reviews below 3 stars", null, null).unusedNumber());
+    }
+
+    @Test
     void theAdminChoosesTheTopic() {
         AdminQuestion question = ask("Has Ravi Kumar paid?", AdminTopic.PAYMENTS, null);
 

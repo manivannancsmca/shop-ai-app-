@@ -48,6 +48,11 @@ public class AdminQuestionService {
             + "|returns?|coupons?|vouchers?|discounts?|sales|sell|sold|revenue|turnover|earn(ed)?|profit|spen[dt]|customers?"
             + "|deliver(y|ies)|ship(ping)?|ai|tokens?)\\b", Pattern.CASE_INSENSITIVE);
 
+    /** Not "banana2" or "KD-12". And "the top 5" or "the last 10" is only a wish for a short list. */
+    private static final Pattern NUMBER = Pattern.compile(
+            "(?<!\\b(top|first|last|newest|best) )(?<![\\p{L}\\d.,-])\\d[\\d.,]*(?![\\p{L}\\d-])", Pattern.CASE_INSENSITIVE);
+    private static final int SHORT_QUESTION = 3;
+
     /** Only these lists can search a word. */
     private static final Set<AdminTopic> WITH_SEARCH = Set.of(AdminTopic.ORDERS, AdminTopic.RETURNS, AdminTopic.PAYMENTS,
             AdminTopic.STOCK, AdminTopic.PRODUCTS, AdminTopic.COUPONS, AdminTopic.CUSTOMERS, AdminTopic.REVIEWS);
@@ -76,7 +81,7 @@ public class AdminQuestionService {
         if (orderNumber.find()) {
             String number = orderNumber.group(1) != null ? orderNumber.group(1) : orderNumber.group(2);
             return new AdminQuestion(AdminTopic.ORDER, true, List.of(), isHowTo(text), null, null, null,
-                    null, null, null, number);
+                    null, null, null, number, null);
         }
         if (EMAIL.matcher(text).find()) {
             return create(AdminTopic.CUSTOMERS, true, List.of(), text, today);
@@ -90,6 +95,9 @@ public class AdminQuestionService {
         String forModel = price == null ? question : price.rest(); // numbers like "100 and 200" confuse the model
         List<FoundTopic> found = topicFinder.find(forModel.isBlank() ? text : forModel);
         FoundTopic best = found.getFirst();
+        if (price == null && isMaybeAboutProducts(question, best, earlierTopic)) {
+            price = PriceFinder.find(question, true);
+        }
         if (earlierTopic != null && earlierTopic != AdminTopic.OTHER && continues(text, question, best, today)) {
             // After one order, "and yesterday?" can only mean the list, because it has no order number
             AdminTopic topic = earlierTopic == AdminTopic.ORDER ? AdminTopic.ORDERS : earlierTopic;
@@ -99,6 +107,12 @@ public class AdminQuestionService {
             return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
         }
         return create(best.topic(), best.similarity() >= SURE, getOthers(found, best.topic()), text, today);
+    }
+
+    /** Then "Is there any soap under 50?" has a price, but "Did the visits go above 500?" has none. */
+    private boolean isMaybeAboutProducts(String question, FoundTopic best, AdminTopic earlierTopic) {
+        return best.topic() == AdminTopic.STOCK || best.topic() == AdminTopic.PRODUCTS
+                || earlierTopic == AdminTopic.PRODUCTS && question.split("\\s+").length <= SHORT_QUESTION;
     }
 
     /** A question with a price. "How many products are below 150 rupees?" sounds like the stock, but that list has no prices. */
@@ -122,15 +136,28 @@ public class AdminQuestionService {
         Period period = PeriodFinder.find(text, today);
         Price price = PriceFinder.find(text, topic == AdminTopic.PRODUCTS);
         boolean isHowTo = isHowTo(text);
+        String word = WITH_SEARCH.contains(topic)
+                ? searchWords.find(price == null ? text : price.rest(), topic == AdminTopic.PRODUCTS) : "";
+        String status = isHowTo ? null : AdminStatusFinder.find(topic, text); // "block Ravi" does not ask for blocked customers
+        boolean usesNumber = isHowTo || period != null || price != null && (price.min() != null || price.max() != null)
+                || topic == AdminTopic.REVIEWS && status != null; // "2 stars"
         return new AdminQuestion(topic, isSure, others, isHowTo,
                 period == null ? null : period.from(),
                 period == null ? null : period.to(),
-                isHowTo ? null : AdminStatusFinder.find(topic, text), // "block Ravi" does not ask for blocked customers
+                status,
                 price == null ? null : price.min(),
                 price == null ? null : price.max(),
                 price == null ? null : price.order(),
-                WITH_SEARCH.contains(topic)
-                        ? searchWords.find(price == null ? text : price.rest(), topic == AdminTopic.PRODUCTS) : "");
+                word,
+                usesNumber || !WITH_SEARCH.contains(topic) ? null : findUnusedNumber(text, word));
+    }
+
+    /** "Which products have less than 5 in stock?" -> "5". No list can filter it, and the admin must know that. */
+    private String findUnusedNumber(String text, String word) {
+        return NUMBER.matcher(text).results()
+                .map(number -> number.group().replaceAll("[.,]+$", ""))
+                .filter(number -> !word.contains(number))
+                .findFirst().orElse(null);
     }
 
     private boolean isHowTo(String text) {
