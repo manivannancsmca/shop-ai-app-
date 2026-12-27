@@ -17,6 +17,7 @@ import { useMatches, useProduct, useStock } from "./catalogueHooks.js";
 import { CATEGORY_LOOKS, categoryLink } from "./categories.js";
 import { ProductGallery } from "./ProductGallery.jsx";
 import { ProductGrid } from "./ProductGrid.jsx";
+import { saveRecentId } from "./recentProducts.js";
 import { StockText } from "./StockText.jsx";
 
 export function ProductPage() {
@@ -26,6 +27,7 @@ export function ProductPage() {
   useEffect(() => {
     if (product) {
       countStep("PRODUCT_VIEW");
+      saveRecentId(product.id);
     }
   }, [product]);
 

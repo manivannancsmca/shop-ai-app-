@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState } from "react";
 import { readRole, refreshAccessToken, request, setAccessToken, setOnSessionEnd } from "../../shared/httpClient.js";
+import { clearRecentIds } from "../catalogue/recentProducts.js";
 
 const AuthContext = createContext(null);
 
@@ -21,6 +22,7 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     setOnSessionEnd(() => {
       localStorage.removeItem(SIGNED_IN_NOTE);
+      clearRecentIds();
       setRole(null);
     });
 
@@ -75,6 +77,7 @@ export function AuthProvider({ children }) {
   function forgetLogin() {
     setAccessToken(null);
     localStorage.removeItem(SIGNED_IN_NOTE);
+    clearRecentIds(); // the next person at this computer must not see what this customer looked at
     setRole(null);
     forgetPersonalData();
   }

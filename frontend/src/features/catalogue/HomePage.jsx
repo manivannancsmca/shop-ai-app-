@@ -4,13 +4,16 @@ import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { PromoBanner } from "../../shop/PromoBanner.jsx";
 import { SectionTitle } from "../../shop/SectionTitle.jsx";
+import { useAuth } from "../auth/AuthProvider.jsx";
 import { useProductSearch, useStock } from "./catalogueHooks.js";
 import { categoryLink, MAIN_CATEGORIES } from "./categories.js";
 import { CategoryList } from "./CategoryList.jsx";
 import { Hero } from "./Hero.jsx";
 import { ProductGrid } from "./ProductGrid.jsx";
+import { RecentProducts } from "./RecentProducts.jsx";
 
 export function HomePage() {
+  const { isSignedIn } = useAuth();
   return (
     <>
       <title>Kadai</title>
@@ -32,6 +35,8 @@ export function HomePage() {
           <PromoBanner tone="green" title="Milk, eggs and more" text="The things you need every week."
             to={categoryLink("Dairy & Eggs")} linkText="Shop dairy" picture="Dairy & Eggs" />
         </div>
+        {/* The key makes it read the list again after a sign-out, because the list is empty then */}
+        <RecentProducts key={isSignedIn} />
       </HomeProducts>
       <TrustList />
     </>

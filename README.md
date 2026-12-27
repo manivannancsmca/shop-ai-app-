@@ -2614,6 +2614,21 @@ If `inventory-service` does not answer, the customer reads "We cannot check the 
 
 **Read the code:** `CatalogueService.getStars`, then `addStars` in `ProductSearchService`.
 
+## Phase 86: recently viewed products
+
+The start page http://localhost:5173 has a new row, **Recently viewed**: the last 8 products that the customer opened, the newest first.
+
+- **The list is only in the browser of the customer** (`localStorage`), not on our servers. So it also works for guests, but the customer does not see it on another phone or computer.
+- **We save only the ids.** The website loads the name, the price and the stock each time, so an old price is never shown. A product that is no longer sold is left out.
+- **"Clear"** empties the list. A sign-out does this too, so the next person at the same computer does not see it.
+- A new customer has no list, and then the row is not there.
+
+No service must be started again for this phase.
+
+**Try it:** open some products, then go back to the start page.
+
+**Read the code:** `recentProducts.js`, then `RecentProducts.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.

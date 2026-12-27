@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { request } from "../../shared/httpClient.js";
 import { useDelayed } from "../../shared/useDelayed.js";
 
@@ -45,10 +45,27 @@ export function useSuggestions(typed) {
 }
 
 export function useProduct(id) {
-  return useQuery({
-    queryKey: ["products", id],
+  return useQuery(productQuery(id));
+}
+
+/**
+ * A few products, each with its own call. A product that is no longer sold is left out.
+ * @param {number[]} ids
+ */
+export function useProducts(ids) {
+  // For one minute, use the products that we already have. Else each visit of the start page makes all calls again
+  const answers = useQueries({ queries: ids.map((id) => ({ ...productQuery(id), staleTime: 60_000 })) });
+  return {
+    products: answers.filter((answer) => answer.data).map((answer) => answer.data),
+    isLoading: answers.some((answer) => answer.isPending),
+  };
+}
+
+function productQuery(id) {
+  return {
+    queryKey: ["products", String(id)], // the id in the address of a page is a text
     queryFn: () => request("GET", `/api/products/${encodeURIComponent(id)}`),
-  });
+  };
 }
 
 /** The photos of a product after its main photo. Without an answer, the page shows only the main photo. */
