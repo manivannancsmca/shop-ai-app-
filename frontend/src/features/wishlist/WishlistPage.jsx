@@ -13,7 +13,8 @@ import { useCart, useSetQuantity } from "../cart/cartHooks.js";
 import { useStock } from "../catalogue/catalogueHooks.js";
 import { StockText } from "../catalogue/StockText.jsx";
 import { countStep } from "../visits/visits.js";
-import { useWishlist, useWishlistChange } from "./wishlistHooks.js";
+import { canBeMoved, movedText } from "./moveAll.js";
+import { useMoveAll, useWishlist, useWishlistChange } from "./wishlistHooks.js";
 
 export function WishlistPage() {
   const { data: wishlist, error } = useWishlist();
@@ -46,8 +47,9 @@ function WishlistItems({ items }) {
   const { data: cart } = useCart();
   const setQuantity = useSetQuantity();
   const remove = useWishlistChange("DELETE");
-  const [moved, setMoved] = useState(""); // the name of the product that went to the cart
-  const isChanging = setQuantity.isPending || remove.isPending;
+  const moveAll = useMoveAll();
+  const [message, setMessage] = useState(""); // what went to the cart
+  const isChanging = setQuantity.isPending || remove.isPending || moveAll.isPending;
   const isBusy = !cart || isChanging;
   const area = useRef(null);
   const changedCard = useRef(null); // the place of the clicked product in the list, 0 is the first
@@ -63,14 +65,22 @@ function WishlistItems({ items }) {
     if (document.activeElement === document.body) next.focus();
   }, [items, isChanging]);
 
+  /** Before a new change: the text and the errors of the last one are old. */
+  function clearMessages() {
+    setMessage("");
+    setQuantity.reset();
+    remove.reset();
+    moveAll.reset();
+  }
+
   function removeItem({ productId }) {
-    setMoved("");
+    clearMessages();
     changedCard.current = items.findIndex((item) => item.productId === productId);
     remove.mutate(productId);
   }
 
   function moveToCart({ productId, name }) {
-    setMoved("");
+    clearMessages();
     changedCard.current = items.findIndex((item) => item.productId === productId);
     // If the product is already in the cart, its quantity stays the same
     const quantity = cart.items.find((item) => item.productId === productId)?.quantity ?? 1;
@@ -79,23 +89,39 @@ function WishlistItems({ items }) {
       {
         onSuccess: () => {
           countStep("ADD_TO_CART");
-          setMoved(name);
+          setMessage(`${name} is in your cart now.`);
           remove.mutate(productId);
         },
       },
     );
   }
 
+  function moveAllToCart() {
+    clearMessages();
+    changedCard.current = 0;
+    moveAll.mutate(items.filter((item) => canBeMoved(item, stock)), {
+      onSuccess: ({ moved, isCartFull }) => setMessage(movedText(moved, items.length - moved, isCartFull)),
+    });
+  }
+
   return (
     <div ref={area} tabIndex={-1}>
       <p role="status" className="wish-moved">
-        {moved && (
+        {message && (
           <>
-            {moved} is in your cart now. <Link to="/cart">Open the cart</Link>
+            {message} <Link to="/cart">Open the cart</Link>
           </>
         )}
       </p>
-      <ErrorMessage error={setQuantity.error ?? remove.error} />
+      <ErrorMessage error={setQuantity.error ?? remove.error ?? moveAll.error} />
+      {items.length > 1 && (
+        <p className="wish-all">
+          <Button icon="cart" onClick={moveAllToCart}
+            disabled={isBusy || isStockLoading || !items.some((item) => canBeMoved(item, stock))}>
+            Move all to cart
+          </Button>
+        </p>
+      )}
       {items.length === 0 ? (
         <EmptyState icon="heart" text="Your wishlist is empty." to="/search" linkText="See all products" />
       ) : (
@@ -122,7 +148,6 @@ function useWishlistStock(productIds) {
 }
 
 function WishlistCard({ item, stock, isBusy, isStockLoading, onMove, onRemove }) {
-  const isOutOfStock = stock && !stock.get(item.productId);
   const content = (
     <>
       <ProductPicture name={item.name} photoId={item.photoId} />
@@ -148,7 +173,7 @@ function WishlistCard({ item, stock, isBusy, isStockLoading, onMove, onRemove })
       <DeleteButton className="wish-remove" label={`Remove ${item.name}`} disabled={isBusy} onClick={onRemove} />
       <div className="product-card-action">
         <Button size="small" icon="cart" aria-label={`Move to cart: ${item.name}`}
-          disabled={isBusy || isStockLoading || !item.canBeBought || isOutOfStock} onClick={onMove}>
+          disabled={isBusy || isStockLoading || !canBeMoved(item, stock)} onClick={onMove}>
           Move to cart
         </Button>
       </div>

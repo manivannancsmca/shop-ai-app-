@@ -2753,6 +2753,20 @@ No service must be started again for this phase.
 
 **Read the code:** `PackingListPage.jsx`, then the end of `print.css`.
 
+## Phase 93: move all to the cart
+
+The wishlist has a new button, **Move all to cart**, as soon as there are two products on it. Before, the customer had to click at each product.
+
+- **One piece of each product** goes to the cart, and the product leaves the wishlist. It is the same as "Move to cart" at one product.
+- **If a product is already in the cart**, its quantity stays the same.
+- **What we cannot sell now stays on the wishlist**: a product without stock, or one that is no longer sold. Its card says why.
+- **A cart can have only 10 different products**, but a wishlist 50. If the cart is full, the page says it, and the others stay on the wishlist.
+- The website uses the same calls as before. So all rules of `cart-service` are the same, and no service must be started again for this phase.
+
+**Try it:** put two or more products on the wishlist, open http://localhost:5173/wishlist, and click **Move all to cart**.
+
+**Read the code:** `moveAll.js`, then `useMoveAll` in `wishlistHooks.js`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
