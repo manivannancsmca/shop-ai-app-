@@ -161,6 +161,19 @@ class AssistantServiceTest {
         verifyNoInteractions(model);
     }
 
+    @Test
+    void doYouHaveRedRiceShowsTheRiceThatWeHave() {
+        Product basmati = food(4L, "Basmati Rice", 10);
+        when(shop.findProducts("token-1", "red rice", null, null))
+                .thenReturn(List.of(basmati, food(5L, "Rice Flour", 10), food(9L, "Red Apples", 10)));
+
+        Answer answer = ask("Do you have red rice?");
+
+        assertEquals("I found no product with the name \"red rice\", but we have the Basmati Rice.", answer.text());
+        assertEquals(List.of(basmati), answer.products());
+        verifyNoInteractions(model);
+    }
+
     /** No product has the name "vegetables", but it is a word of our category. */
     @Test
     void doYouHaveVegetablesShowsOurCategory() {

@@ -50,6 +50,18 @@ class ProductWordsTest {
         assertEquals(category, ProductWords.findCategory(words));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "Basmati Rice, red rice, true",
+            "Red Apples, green apples, true",
+            "Rice Flour, red rice, false",          // this is flour
+            "Red Onions, red rice, false",
+            "White Sugar, milk without sugar, false",
+            "Basmati Rice, cheap rice, false"})     // the model can compare the prices
+    void findsAnotherProductOfTheSameKind(String name, String words, boolean expected) {
+        assertEquals(expected, ProductWords.isOtherKind(name, words));
+    }
+
     /** The name, the category and the start of the description say what a product is. After "for" is only its use. */
     @ParameterizedTest
     @CsvSource({

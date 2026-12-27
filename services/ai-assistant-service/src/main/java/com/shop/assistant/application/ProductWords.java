@@ -10,8 +10,9 @@ import java.util.Set;
 final class ProductWords {
 
     /** These words are in many questions and descriptions, and say nothing about the product. */
-    private static final Set<String> SMALL_WORDS = Set.of("best", "does", "from", "good", "have", "need", "some",
-            "something", "that", "this", "want", "what", "which", "with", "without", "your");
+    private static final Set<String> SMALL_WORDS = Set.of("best", "cheap", "cheaper", "cheapest", "does", "from",
+            "good", "have", "more", "need", "new", "other", "some", "something", "that", "this", "want", "what",
+            "which", "with", "without", "your");
 
     /** "Do you have new products?" or "cold drinks": our code cannot check these words, so we trust the model. */
     private static final Set<String> GENERAL_WORDS = Set.of("product", "item", "thing", "food", "drink");
@@ -70,6 +71,15 @@ final class ProductWords {
         List<String> nameWords = getAllWords(name);
         List<String> words = getAllWords(text);
         return !words.isEmpty() && !nameWords.isEmpty() && isSame(nameWords.getLast(), words.getLast());
+    }
+
+    /**
+     * "Basmati Rice" is not "red rice", but it is rice too. Only for two words: with more words, for example
+     * "milk without sugar", the last one is often not the product.
+     */
+    static boolean isOtherKind(String name, String words) {
+        List<String> wanted = getAllWords(words);
+        return wanted.size() == 2 && !SMALL_WORDS.contains(wanted.getFirst()) && endsWith(name, words);
     }
 
     /** "yogurt" fits to "Yogurt Cup", but "water" does not fit to "Steel Water Bottle". */

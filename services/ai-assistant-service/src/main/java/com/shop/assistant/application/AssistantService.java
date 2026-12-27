@@ -242,6 +242,13 @@ public class AssistantService {
         if (category != null && !inStock.isEmpty()) {
             return Answer.withProducts("Yes. Here are some products of our category \"" + category + "\".", inStock);
         }
+        List<Product> otherKinds = inStock.stream()
+                .filter(product -> ProductWords.isOtherKind(product.name(), wanted))
+                .toList();
+        if (!otherKinds.isEmpty()) {
+            return Answer.withProducts("I found no product with the name \"" + wanted + "\", but we have the "
+                    + writeNames(otherKinds) + ".", otherKinds);
+        }
         return null;
     }
 
@@ -310,15 +317,18 @@ public class AssistantService {
     }
 
     private Answer weHaveThem(List<Product> products) {
-        List<String> all = products.stream().map(Product::name).toList();
-        String names = all.getLast();
-        if (all.size() > 1) {
-            // "Fresh Milk, the Toned Milk and the Condensed Milk"
-            names = String.join(", the ", all.subList(0, all.size() - 1)) + " and the " + names;
-        }
-        return Answer.withProducts("We have the " + names + (products.size() == 1
+        return Answer.withProducts("We have the " + writeNames(products) + (products.size() == 1
                 ? ". Its card shows the price and the stock."
                 : ". The cards show the prices and the stock."), products);
+    }
+
+    /** "Fresh Milk, the Toned Milk and the Condensed Milk" */
+    private static String writeNames(List<Product> products) {
+        List<String> names = products.stream().map(Product::name).toList();
+        if (names.size() == 1) {
+            return names.getFirst();
+        }
+        return String.join(", the ", names.subList(0, names.size() - 1)) + " and the " + names.getLast();
     }
 
     /** If something is wrong with the answer, we show our own sentence and the products with the real prices. */

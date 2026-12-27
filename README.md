@@ -1413,6 +1413,7 @@ Often the answer is no, and a few lines of normal code are faster and always rig
 | "How much is the milk?" | The model wrote a sentence without the price | Our code writes the answer: "The Fresh Milk costs ₹190." No model at all | `PriceQuestion` |
 | "Do you have rice?" | The model sometimes did not search, and the customer read "I am not sure" | Our code searches and writes the answer: "We have the Basmati Rice." No model at all | `HaveQuestion` |
 | "Do you have washing machines?" after a question about rice | The model said "We have washing machines", and showed a detergent | If no product is a machine, our code writes: "I found no product with the name ..." | `AnswerChecker`, `ProductWords.isKindOf` |
+| "Do you have red rice?" | The model said "Sorry, I am not sure", or it showed red beans | Our code shows the other rice that we have, and says that no product has the name "red rice" | `ProductWords.isOtherKind` |
 | "I opened the pack of soap. Can I return it?" | The model said yes | The model only finds the rule. Our code shows its full text | `PermissionQuestion` |
 | "When do I get my money after I cancel?" | Only half of the answer | A better prompt | `rules-v3.txt` |
 | "You sent me the wrong product. Can I return it?" | The answer was only "10" | An answer without a word is not shown. The customer gets a link to the rules | `AnswerChecker.hasNoWords` |
