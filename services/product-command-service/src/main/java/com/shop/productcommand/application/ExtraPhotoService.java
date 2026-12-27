@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * More photos for the product page. The search and the cart show only the main photo,
@@ -35,7 +36,7 @@ public class ExtraPhotoService {
     @Transactional(readOnly = true)
     public List<String> getPhotoIds(Long productId) {
         findProduct(productId);
-        return extraPhotoRepository.findByProductIdOrderById(productId).stream().map(ExtraPhoto::getPhotoId).toList();
+        return extraPhotoRepository.findByProductIdOrderByPositionAscIdAsc(productId).stream().map(ExtraPhoto::getPhotoId).toList();
     }
 
     /** For customers. Empty if the product is not for sale. */
@@ -49,13 +50,31 @@ public class ExtraPhotoService {
     @Transactional
     public String add(Long productId, byte[] file) {
         findProduct(productId).checkNotRetired();
-        if (extraPhotoRepository.countByProductId(productId) >= MAX_PHOTOS) {
+        List<ExtraPhoto> extraPhotos = extraPhotoRepository.findByProductIdOrderByPositionAscIdAsc(productId);
+        if (extraPhotos.size() >= MAX_PHOTOS) {
             throw new BusinessRuleException("TOO_MANY_PHOTOS",
                     "This product already has " + MAX_PHOTOS + " more photos. Remove one first.");
         }
         ProductPhoto photo = photoRepository.save(new ProductPhoto(photoCleaner.clean(file)));
-        extraPhotoRepository.save(new ExtraPhoto(productId, photo.getId()));
+        int position = extraPhotos.isEmpty() ? 0 : extraPhotos.getLast().getPosition() + 1; // the new one is the last
+        extraPhotoRepository.save(new ExtraPhoto(productId, photo.getId(), position));
         return photo.getId();
+    }
+
+    /**
+     * The list must have the same photos as the database. If another admin just added or removed one,
+     * this admin did not see it yet, so we change nothing.
+     */
+    @Transactional
+    public void changeOrder(Long productId, List<String> photoIds) {
+        findProduct(productId).checkNotRetired();
+        List<ExtraPhoto> extraPhotos = extraPhotoRepository.findByProductIdOrderByPositionAscIdAsc(productId);
+        List<String> currentIds = extraPhotos.stream().map(ExtraPhoto::getPhotoId).toList();
+        if (photoIds.size() != currentIds.size() || !Set.copyOf(photoIds).equals(Set.copyOf(currentIds))) {
+            throw new BusinessRuleException("PHOTOS_CHANGED",
+                    "The photos of this product just changed. Look at them and try again.");
+        }
+        extraPhotos.forEach(extraPhoto -> extraPhoto.setPosition(photoIds.indexOf(extraPhoto.getPhotoId())));
     }
 
     /** Nothing happens if the photo is already gone, so two clicks are not a problem. */

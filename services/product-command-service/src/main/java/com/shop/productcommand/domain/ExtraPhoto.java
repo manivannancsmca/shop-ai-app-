@@ -17,14 +17,16 @@ public class ExtraPhoto {
 
     private Long productId;
     private String photoId;
+    private int position; // a small number comes first
 
     protected ExtraPhoto() {
         // JPA needs an empty constructor
     }
 
-    public ExtraPhoto(Long productId, String photoId) {
+    public ExtraPhoto(Long productId, String photoId, int position) {
         this.productId = productId;
         this.photoId = photoId;
+        this.position = position;
     }
 
     public Long getProductId() {
@@ -33,5 +35,13 @@ public class ExtraPhoto {
 
     public String getPhotoId() {
         return photoId;
+    }
+
+    public int getPosition() {
+        return position;
+    }
+
+    public void setPosition(int position) {
+        this.position = position;
     }
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { DeleteButton } from "../../shop/DeleteButton.jsx";
+import { Icon } from "../../shop/Icon.jsx";
 import { useAdminChange, useAdminList } from "./adminHooks.js";
 import { shrinkPhoto } from "./shrinkPhoto.js";
 
@@ -18,7 +19,7 @@ export function ExtraPhotosBox({ product }) {
       <ErrorMessage error={error} />
       <ul className="extra-photos">
         {photoIds?.map((photoId, index) => (
-          <ExtraPhoto key={photoId} photoId={photoId} name={`photo ${index + 1}`} path={path} />
+          <ExtraPhoto key={photoId} photoIds={photoIds} index={index} path={path} />
         ))}
       </ul>
       {photoIds?.length < MAX_PHOTOS && <AddPhoto path={path} />}
@@ -26,13 +27,30 @@ export function ExtraPhotosBox({ product }) {
   );
 }
 
-function ExtraPhoto({ photoId, name, path }) {
+function ExtraPhoto({ photoIds, index, path }) {
+  const photoId = photoIds[index];
+  const name = `photo ${index + 1}`;
   const remove = useAdminChange("DELETE", `${path}/${photoId}`);
+  const changeOrder = useAdminChange("PUT", path);
+
+  function moveForward() {
+    const others = photoIds.filter((id) => id !== photoId);
+    changeOrder.mutate({ photoIds: others.toSpliced(index - 1, 0, photoId) });
+  }
+
   return (
     <li>
       <img src={`/api/product-photos/${photoId}`} alt={name} />
-      <DeleteButton label={`Remove ${name}`} disabled={remove.isPending} onClick={() => remove.mutate()} />
-      <ErrorMessage error={remove.error} />
+      <div>
+        {index > 0 && (
+          <button type="button" className="icon-button move-forward" aria-label={`Move ${name} forward`} title="Move forward"
+            disabled={changeOrder.isPending} onClick={moveForward}>
+            <Icon name="arrow" />
+          </button>
+        )}
+        <DeleteButton label={`Remove ${name}`} disabled={remove.isPending} onClick={() => remove.mutate()} />
+      </div>
+      <ErrorMessage error={changeOrder.error ?? remove.error} />
     </li>
   );
 }

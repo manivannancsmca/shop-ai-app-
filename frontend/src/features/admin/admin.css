@@ -249,6 +249,8 @@
   & .photo-box .picture { width: 9rem; margin-bottom: var(--space-3); padding: var(--space-2); }
   & .extra-photos { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); padding: 0; list-style: none; }
   & .extra-photos li { display: grid; justify-items: center; gap: var(--space-1); }
+  & .extra-photos li > div { display: flex; align-items: center; }
+  & .move-forward .icon { rotate: 180deg; } /* the arrow shows to the right */
   & .extra-photos img { width: 5rem; height: 5rem; border-radius: var(--radius-md); object-fit: cover; }
   & .dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-4); }
   & .customer-cell { display: flex; align-items: center; gap: var(--space-3); }

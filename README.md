@@ -2396,6 +2396,18 @@ missing. Now the admin writes a word, for example "olive", and clicks **Add** ne
 
 **Read the code:** `AddMatch`, `FoundProducts` and `FoundProduct` in `MatchBox.jsx`.
 
+## Phase 73: the order of the photos
+
+The admin can now move a photo forward in the box **More photos**. Customers see the same order on the product page.
+
+- **The whole order in one call.** `PUT /api/admin/products/{id}/extra-photos` gets all ids in the new order. A second click with the same list
+  changes nothing.
+- **Two admins:** if the list does not have the same photos as the database, the answer is `409 PHOTOS_CHANGED`, and nothing changes.
+- **Old photos keep their order.** The new column `position` is 0 for all of them, and then the `id` decides as before.
+- **The main photo** is not part of it. To change it, choose another photo in the box **Photo**.
+
+**Read the code in this order.** `V13__add_photo_position.sql`, `ExtraPhotoService.changeOrder` in `product-command-service`, then `ExtraPhotosBox.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3512,7 +3524,7 @@ A coupon is for all products or for one category. There is none for two categori
 category: with Swagger you can write a wrong name, and then the coupon fits no product. Everybody who knows the code can use it, except if the coupon is only for one customer. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin
 changes a price in small steps, the customer gets an email for each step. For many thousand wishlists, looking into all of them would be too slow.
 
-A product has at most 5 photos. You cannot change their order: remove a photo and add it again, then it is the last one. If two admins add a photo at the same moment, there can be one too many. Ask Kadai shows the main photo only in an order, not next to a product. An old order shows the photo of today, not the one from the day of the order. The photos are in MySQL. This is simple
+A product has at most 5 photos. If two admins add a photo at the same moment, there can be one too many. Ask Kadai shows the main photo only in an order, not next to a product. An old order shows the photo of today, not the one from the day of the order. The photos are in MySQL. This is simple
 and good for a small shop. A big shop puts them into a file storage and a CDN. If somebody sends a much too big file
 without the website, for example with Swagger, the answer is `413`, but its text can be missing.
 

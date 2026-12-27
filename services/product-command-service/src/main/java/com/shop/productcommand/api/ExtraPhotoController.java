@@ -1,12 +1,15 @@
 package com.shop.productcommand.api;
 
 import com.shop.productcommand.application.ExtraPhotoService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -41,6 +44,12 @@ public class ExtraPhotoController {
     @ResponseStatus(HttpStatus.CREATED)
     public PhotoIdResponse add(@PathVariable Long id, @RequestPart MultipartFile file) throws IOException {
         return new PhotoIdResponse(id, extraPhotoService.add(id, file.getBytes()));
+    }
+
+    @PutMapping("/api/admin/products/{id}/extra-photos")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changeOrder(@PathVariable Long id, @Valid @RequestBody ChangePhotoOrderRequest request) {
+        extraPhotoService.changeOrder(id, request.photoIds());
     }
 
     @DeleteMapping("/api/admin/products/{id}/extra-photos/{photoId}")

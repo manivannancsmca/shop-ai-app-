@@ -8,9 +8,7 @@ import java.util.Optional;
 
 public interface ExtraPhotoRepository extends JpaRepository<ExtraPhoto, Long> {
 
-    List<ExtraPhoto> findByProductIdOrderById(Long productId);
+    List<ExtraPhoto> findByProductIdOrderByPositionAscIdAsc(Long productId);
 
     Optional<ExtraPhoto> findByProductIdAndPhotoId(Long productId, String photoId);
-
-    int countByProductId(Long productId);
 }
