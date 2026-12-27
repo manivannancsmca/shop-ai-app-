@@ -2809,7 +2809,7 @@ In phase 94 we deleted the file `NewFieldJob.java`. But the service still used i
 2. Since phase 81, Maven does not delete anything there. So the class of a deleted Java file stays.
 3. Spring looks for all classes in this folder, and starts the old one too.
 
-- **Now `run-service.cmd` deletes `target\classes` before each build.** Maven compiles all classes again, as before, so the start is not slower.
+- **Now `run-service.cmd` deletes `target\classes` before each build.** Maven compiles all classes again, the same as before.
 - **You start a service twice by mistake?** Then the script says `is already running` and stops. This is important: without the classes, the first one could get errors. The script finds the port in `application.yml`.
 
 No service must be started again for this phase. The next start uses the new script.
