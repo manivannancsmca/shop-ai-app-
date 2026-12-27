@@ -6,6 +6,9 @@ import com.shop.rag.domain.DocumentVersion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
+import org.springframework.data.elasticsearch.core.IndexOperations;
 
 import java.util.List;
 
@@ -15,6 +18,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -24,12 +28,16 @@ class IndexJobTest {
     private final DocumentVersionRepository versions = mock(DocumentVersionRepository.class);
     private final ChunkRepository chunks = mock(ChunkRepository.class);
     private final TextEmbedder embedder = mock(TextEmbedder.class);
-    private final IndexJob job = new IndexJob(documents, versions, chunks, embedder);
+    private final ElasticsearchOperations elasticsearch = mock(ElasticsearchOperations.class);
+    private final IndexOperations index = mock(IndexOperations.class);
+    private final IndexJob job = new IndexJob(documents, versions, chunks, embedder, elasticsearch);
 
     private final Document document = new Document("Delivery");
 
     @BeforeEach
     void oneDocumentWaits() {
+        when(elasticsearch.indexOps(Chunk.class)).thenReturn(index);
+        when(index.exists()).thenReturn(true);
         when(documents.findNotIndexed()).thenReturn(List.of(document));
         when(versions.findByDocumentIdAndVersion(any(), anyInt()))
                 .thenReturn(new DocumentVersion(document, "Hello\n## Cost\nFree."));
@@ -65,6 +73,36 @@ class IndexJobTest {
     void anUnpublishedDocumentLeavesTheSearch() {
         job.updateSearch();
 
+        verify(chunks).deleteByDocumentId(document.getId());
+    }
+
+    @Test
+    void createsTheIndexWhenItIsMissing() {
+        when(index.exists()).thenReturn(false);
+
+        job.updateSearch();
+
+        verify(index).createWithMapping();
+    }
+
+    @Test
+    void anOldIndexStaysAsItIsAndWeLookOnlyOnce() {
+        job.updateSearch();
+        job.updateSearch();
+
+        verify(index, times(1)).exists();
+        verify(index, never()).createWithMapping();
+    }
+
+    @Test
+    void withoutElasticsearchTheDocumentsWaitForTheIndex() {
+        when(index.exists()).thenThrow(new DataAccessResourceFailureException("no answer")).thenReturn(false);
+
+        job.updateSearch();
+        verify(chunks, never()).deleteByDocumentId(any());
+
+        job.updateSearch();
+        verify(index).createWithMapping();
         verify(chunks).deleteByDocumentId(document.getId());
     }
 }

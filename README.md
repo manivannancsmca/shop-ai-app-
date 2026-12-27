@@ -2785,6 +2785,20 @@ Since phase 40, customers can buy without Elasticsearch. But this worked only if
 
 **Read the code:** `ProductIndexSetup`, then `apply` in `ProductIndexService`.
 
+## Phase 95: the help documents start without Elasticsearch
+
+`rag-service` had the same problem as `product-query-service` in phase 94: it stopped at the start if Elasticsearch was slow or off. Then the page **Help** was empty too, although it needs only MySQL.
+
+- **Now `IndexJob` creates the index.** This job already runs every 5 seconds. If Elasticsearch does not answer, it tries again the next time.
+- **Until then, the page Help works**, and the admin can write and publish documents. A published document waits in MySQL, and comes to the search when the index is ready.
+- **Ask Kadai says that it cannot look into the help documents**, the same as in phase 45.
+
+`rag-service` must be started again for this phase.
+
+**Try it:** do "Try it: Ask Kadai without the help documents", and start `rag-service` again while Elasticsearch hangs.
+
+**Read the code:** `updateSearch` and `createIndexIfMissing` in `IndexJob`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3419,6 +3433,8 @@ Since phase 94, you can also start `product-query-service` while Elasticsearch i
 3. Click "New chat" and ask again. After about 5 seconds, Kadai says that it cannot look into the help documents. Ask a second time: now the answer comes at once.
 4. Open http://localhost:5173/help. The page still shows all documents.
 5. Let it go on: `docker compose --project-directory infra unpause elasticsearch`. After 30 seconds, Kadai knows the rules again.
+
+Since phase 95, you can also start `rag-service` while Elasticsearch hangs. Do it between step 2 and step 3, and the rest is the same.
 
 ## Try it: delete an account
 

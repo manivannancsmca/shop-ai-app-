@@ -14,8 +14,9 @@ import org.springframework.data.elasticsearch.annotations.KnnSimilarity;
  * The id is "document-version-number", so saving the same part twice makes no copy.
  * embedding is the meaning of the text as a list of 768 numbers. Texts with a similar meaning have similar numbers.
  * FLAT = compare with every part. This is exact, and fast enough for some thousand parts.
+ * createIndex = false: IndexJob creates the index. If Spring did it, the service could not start without Elasticsearch.
  */
-@Document(indexName = "knowledge")
+@Document(indexName = "knowledge", createIndex = false)
 public record Chunk(
         @Id String id,
         @Field(type = FieldType.Long) Long documentId,
