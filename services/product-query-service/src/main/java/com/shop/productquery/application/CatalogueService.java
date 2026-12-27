@@ -6,7 +6,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
@@ -44,11 +43,10 @@ public class CatalogueService {
                 () -> backupClient.get(id).toDocument());
     }
 
-    public CataloguePage search(String text, String category, List<String> brands,
-                                BigDecimal maxPrice, SortOption sort, int page, int size) {
+    public CataloguePage search(String text, SearchFilter filter, SortOption sort, int page, int size) {
         return searchOrBackup(
-                () -> toPage(searchService.search(text, category, brands, maxPrice, sort, page, size)),
-                () -> searchBackup(text, category, brands, maxPrice, sort, page, size));
+                () -> toPage(searchService.search(text, filter, sort, page, size)),
+                () -> searchBackup(text, filter, sort, page, size));
     }
 
     public List<String> findBrands(String text, String category) {
@@ -81,13 +79,19 @@ public class CatalogueService {
         return new CataloguePage(products, result.hits().getTotalHits(), result.onlySimilar(), false);
     }
 
-    /** The list is short, so we can do the other filters and the pages here. */
-    private CataloguePage searchBackup(String text, String category, List<String> brands,
-                                       BigDecimal maxPrice, SortOption sort, int page, int size) {
-        List<ProductDocument> found = backupClient.find(text, category).stream()
+    /**
+     * The list is short, so we can do the other filters and the pages here.
+     * It does not have all products, so "only new" means here: the newest products of this list.
+     */
+    private CataloguePage searchBackup(String text, SearchFilter filter, SortOption sort, int page, int size) {
+        List<String> brands = filter.brands();
+        List<ProductDocument> found = backupClient.find(text, filter.category()).stream()
                 .map(BackupProduct::toDocument)
+                .sorted(toComparator(SortOption.NEWEST_FIRST))
+                .limit(filter.onlyNew() ? ProductSearchService.NEW_PRODUCTS : Long.MAX_VALUE)
                 .filter(product -> brands == null || brands.isEmpty() || brands.contains(product.brand()))
-                .filter(product -> maxPrice == null || product.price().compareTo(maxPrice) <= 0)
+                .filter(product -> filter.minPrice() == null || product.price().compareTo(filter.minPrice()) >= 0)
+                .filter(product -> filter.maxPrice() == null || product.price().compareTo(filter.maxPrice()) <= 0)
                 .sorted(toComparator(sort))
                 .toList();
         List<ProductDocument> onePage = found.stream().skip((long) page * size).limit(size).toList();
@@ -99,6 +103,7 @@ public class CatalogueService {
             case BEST_MATCH -> Comparator.comparing(ProductDocument::name);
             case PRICE_LOW_TO_HIGH -> Comparator.comparing(ProductDocument::price);
             case PRICE_HIGH_TO_LOW -> Comparator.comparing(ProductDocument::price).reversed();
+            case NEWEST_FIRST -> Comparator.comparing(ProductDocument::id).reversed();
         };
     }
 }

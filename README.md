@@ -2432,6 +2432,28 @@ The page http://localhost:5173/admin/ai showed the customers in **Top customers*
 
 **Read the code:** `CustomerName` in `AiUsageTable.jsx`.
 
+## Phase 77: more filters for the search
+
+The page http://localhost:5173/search had filters for the highest price and the brand. Now a customer can also filter by:
+
+| Filter | In the address | What it does |
+|---|---|---|
+| **Product** | `q` | Searches words, like the big search box, but keeps the other filters |
+| **Category** | `category` | All 28 categories. A new category removes the chosen brands, because it has other brands |
+| **Lowest price** | `minPrice` | Together with the highest price, for example ₹100 to ₹200. The two sliders cannot cross |
+| **New items only** | `onlyNew` | The 50 products that we added last, in the whole shop |
+
+"Sort by" has a new choice too: **Newest first** (`sort=NEWEST_FIRST`).
+
+- **Old links work as before.** All new filters are optional, and without them `product-query-service` gives the same answer as before.
+- **How do we know what is new?** A product has no date, but a new product always gets a higher id than the older ones. So we need no new field and no migration.
+- **If Elasticsearch is down**, the filters work too, but only in the simple list with at most 100 products. So "New items only" is then not exact.
+- **Website and service belong together:** an old `product-query-service` does not know the new filters. Start it again after you pull this phase.
+
+Try it: open http://localhost:5173/search, choose **New items only** and move **Lowest price** to ₹100. Above the products, each filter has a button that removes it.
+
+**Read the code:** `SearchFilters.jsx`, `SearchFilter` and `createFilters` in `ProductSearchService`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.

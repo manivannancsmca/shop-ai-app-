@@ -8,6 +8,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -29,7 +30,7 @@ class CatalogueServiceTest {
 
     @BeforeEach
     void elasticsearchIsDown() {
-        when(search.search(any(), any(), any(), any(), any(), anyInt(), anyInt()))
+        when(search.search(any(), any(), any(), anyInt(), anyInt()))
                 .thenThrow(new DataAccessResourceFailureException("Connection refused"));
         when(backup.find(null, "Bakery")).thenReturn(List.of(
                 product(1, "Rolls", "Oven House", 40), product(2, "Cake", "Oven House", 300),
@@ -38,7 +39,7 @@ class CatalogueServiceTest {
 
     @Test
     void showsTheListFromMySqlAndSaysThatItIsLimited() {
-        CataloguePage page = service.search(null, "Bakery", null, null, SortOption.BEST_MATCH, 0, 2);
+        CataloguePage page = service.search(null, SearchFilter.onlyCategory("Bakery"), SortOption.BEST_MATCH, 0, 2);
 
         assertEquals(List.of("Bread", "Cake"), names(page));
         assertEquals(3, page.total());
@@ -47,10 +48,23 @@ class CatalogueServiceTest {
 
     @Test
     void theFiltersStillWork() {
-        CataloguePage page = service.search(null, "Bakery", List.of("Oven House"), new BigDecimal("100"),
-                SortOption.PRICE_LOW_TO_HIGH, 0, 20);
+        SearchFilter cheap = new SearchFilter("Bakery", List.of("Oven House"), null, new BigDecimal("100"), false);
+        assertEquals(List.of("Rolls"), names(service.search(null, cheap, SortOption.PRICE_LOW_TO_HIGH, 0, 20)));
 
-        assertEquals(List.of("Rolls"), names(page));
+        SearchFilter from50 = new SearchFilter("Bakery", null, new BigDecimal("50"), null, false);
+        assertEquals(List.of("Bread", "Cake"), names(service.search(null, from50, SortOption.PRICE_LOW_TO_HIGH, 0, 20)));
+    }
+
+    @Test
+    void theNewestProductsHaveTheHighestIds() {
+        when(backup.find(null, "Bakery")).thenReturn(LongStream.rangeClosed(1, 60)
+                .mapToObj(id -> product(id, "Cake " + id, "Oven House", 40)).toList());
+        SearchFilter onlyNew = new SearchFilter("Bakery", null, null, null, true);
+
+        CataloguePage page = service.search(null, onlyNew, SortOption.NEWEST_FIRST, 0, 2);
+
+        assertEquals(List.of("Cake 60", "Cake 59"), names(page));
+        assertEquals(50, page.total());
     }
 
     @Test
@@ -62,10 +76,10 @@ class CatalogueServiceTest {
 
     @Test
     void afterAnErrorItDoesNotAskElasticsearchAgainAtOnce() {
-        service.search(null, "Bakery", null, null, SortOption.BEST_MATCH, 0, 20);
-        service.search(null, "Bakery", null, null, SortOption.BEST_MATCH, 0, 20);
+        service.search(null, SearchFilter.onlyCategory("Bakery"), SortOption.BEST_MATCH, 0, 20);
+        service.search(null, SearchFilter.onlyCategory("Bakery"), SortOption.BEST_MATCH, 0, 20);
 
-        verify(search, times(1)).search(any(), any(), any(), any(), any(), anyInt(), anyInt());
+        verify(search, times(1)).search(any(), any(), any(), anyInt(), anyInt());
         assertEquals(List.of(), service.suggest("bre"));
     }
 

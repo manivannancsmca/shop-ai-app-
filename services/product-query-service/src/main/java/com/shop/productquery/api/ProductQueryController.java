@@ -2,6 +2,7 @@ package com.shop.productquery.api;
 
 import com.shop.productquery.application.CataloguePage;
 import com.shop.productquery.application.CatalogueService;
+import com.shop.productquery.application.SearchFilter;
 import com.shop.productquery.application.SortOption;
 import com.shop.productquery.application.Suggestion;
 import jakarta.validation.constraints.Max;
@@ -42,11 +43,14 @@ public class ProductQueryController {
     public SearchResponse search(@RequestParam(required = false) String q,
                                  @RequestParam(required = false) String category,
                                  @RequestParam(required = false) List<String> brand,
+                                 @RequestParam(required = false) BigDecimal minPrice,
                                  @RequestParam(required = false) BigDecimal maxPrice,
+                                 @RequestParam(defaultValue = "false") boolean onlyNew,
                                  @RequestParam(defaultValue = "BEST_MATCH") SortOption sort,
                                  @RequestParam(defaultValue = "0") @Min(0) @Max(99) int page,
                                  @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        CataloguePage result = catalogueService.search(q, category, brand, maxPrice, sort, page, size);
+        SearchFilter filter = new SearchFilter(category, brand, minPrice, maxPrice, onlyNew);
+        CataloguePage result = catalogueService.search(q, filter, sort, page, size);
 
         List<ProductResponse> products = result.products().stream().map(ProductResponse::from).toList();
         return new SearchResponse(products, page, size, result.total(), result.onlySimilar(), result.limited());

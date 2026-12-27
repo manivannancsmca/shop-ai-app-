@@ -15,9 +15,9 @@ import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.client.elc.NativeQueryBuilder;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.SearchHits;
+import org.springframework.data.elasticsearch.core.query.Order;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +35,8 @@ public class ProductSearchService {
     private static final int WORDS_OF_A_QUESTION = 3;
     private static final int MAX_SIMILAR_PRODUCTS = 5;
     private static final int MAX_BRANDS = 100;
+    // "New items" are the products that we added last. A new product always gets a higher id than the older ones
+    static final int NEW_PRODUCTS = 50;
     // Elasticsearch adds the points of both searches. The points for the meaning are between 0 and 1,
     // the points for words are often above 10. So we make the meaning stronger.
     private static final float MEANING_BOOST = 20;
@@ -58,9 +60,8 @@ public class ProductSearchService {
     }
 
     /** All filters are optional. A null filter is not used. */
-    public ProductSearchResult search(String text, String category, List<String> brands,
-                                      BigDecimal maxPrice, SortOption sort, int page, int size) {
-        List<Query> filters = createFilters(category, brands, maxPrice);
+    public ProductSearchResult search(String text, SearchFilter filter, SortOption sort, int page, int size) {
+        List<Query> filters = createFilters(filter);
         PageRequest pageRequest = PageRequest.of(page, size, toSort(sort));
 
         if (text == null || text.isBlank()) {
@@ -95,7 +96,7 @@ public class ProductSearchService {
 
     /** The brands of all products that this search finds, not only of one page. Elasticsearch counts them for us. */
     public List<String> findBrands(String text, String category) {
-        ProductSearchResult result = search(text, category, null, null, SortOption.BEST_MATCH, 0, 1);
+        ProductSearchResult result = search(text, SearchFilter.onlyCategory(category), SortOption.BEST_MATCH, 0, 1);
         ElasticsearchAggregations aggregations = (ElasticsearchAggregations) result.hits().getAggregations();
         return aggregations.get("brands").aggregation().getAggregate().sterms().buckets().array().stream()
                 .map(bucket -> bucket.key().stringValue())
@@ -110,19 +111,36 @@ public class ProductSearchService {
     }
 
     /** A product must pass all of them. They do not change the points. */
-    private List<Query> createFilters(String category, List<String> brands, BigDecimal maxPrice) {
+    private List<Query> createFilters(SearchFilter filter) {
         List<Query> filters = new ArrayList<>();
         filters.add(QueryBuilders.term(t -> t.field("status").value(PUBLISHED)));
-        if (category != null) {
-            filters.add(QueryBuilders.term(t -> t.field("category").value(category)));
+        if (filter.category() != null) {
+            filters.add(QueryBuilders.term(t -> t.field("category").value(filter.category())));
         }
-        if (brands != null && !brands.isEmpty()) {
-            filters.add(anyBrand(brands)._toQuery());
+        if (filter.brands() != null && !filter.brands().isEmpty()) {
+            filters.add(anyBrand(filter.brands())._toQuery());
         }
-        if (maxPrice != null) {
-            filters.add(QueryBuilders.range(r -> r.number(n -> n.field("price").lte(maxPrice.doubleValue()))));
+        if (filter.minPrice() != null) {
+            filters.add(QueryBuilders.range(r -> r.number(n -> n.field("price").gte(filter.minPrice().doubleValue()))));
+        }
+        if (filter.maxPrice() != null) {
+            filters.add(QueryBuilders.range(r -> r.number(n -> n.field("price").lte(filter.maxPrice().doubleValue()))));
+        }
+        if (filter.onlyNew()) {
+            double firstNewId = findFirstNewId();
+            filters.add(QueryBuilders.range(r -> r.number(n -> n.field("id").gte(firstNewId))));
         }
         return filters;
+    }
+
+    /** Looks at all products, not only at the chosen category. 0 if the shop has so few products that all of them are new. */
+    private long findFirstNewId() {
+        Query published = QueryBuilders.term(t -> t.field("status").value(PUBLISHED));
+        PageRequest lastNewProduct = PageRequest.of(NEW_PRODUCTS - 1, 1, toSort(SortOption.NEWEST_FIRST));
+        return find(allProducts(List.of(published)), lastNewProduct).stream()
+                .findFirst()
+                .map(hit -> hit.getContent().id())
+                .orElse(0L);
     }
 
     private NativeQueryBuilder allProducts(List<Query> filters) {
@@ -168,6 +186,8 @@ public class ProductSearchService {
             case BEST_MATCH -> Sort.unsorted(); // Elasticsearch puts the most points first
             case PRICE_LOW_TO_HIGH -> Sort.by("price").ascending();
             case PRICE_HIGH_TO_LOW -> Sort.by("price").descending();
+            // Elasticsearch knows the field "id" only after the first product. Without this, an empty shop gives an error
+            case NEWEST_FIRST -> Sort.by(new Order(Sort.Direction.DESC, "id").withUnmappedType("long"));
         };
     }
 
