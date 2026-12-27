@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { chooseDays, countText, daysText, readDays } from "./askTexts.js";
+import { chooseDays, countText, daysText, priceText, readDays } from "./askTexts.js";
 
 const ORDERS = ["order", "orders"];
 const NOW = "2026-12-27";
@@ -19,6 +19,18 @@ test("a list has the days of the question only without a status", () => {
 test("without days in the question, it takes the last 30", () => {
   expect(readDays({ from: null, to: null }, NOW)).toEqual({ from: "2026-11-28", to: NOW });
   expect(readDays({ from: "2026-11-01", to: "2026-11-30" }, NOW)).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+});
+
+test("writes the price like a person", () => {
+  expect(priceText(null, 149.99)).toBe("below ₹150");
+  expect(priceText(null, 150)).toBe("up to ₹150");
+  expect(priceText(500.01, null)).toBe("above ₹500");
+  expect(priceText(500, null)).toBe("from ₹500");
+  expect(priceText(100, 200)).toBe("from ₹100 up to ₹200");
+  expect(priceText(100.01, 199.99)).toBe("above ₹100 and below ₹200");
+  expect(priceText(150, 150)).toBe("that cost ₹150");
+  expect(priceText(null, null)).toBe("");
+  expect(priceText(undefined, undefined)).toBe(""); // from the address of a page without a price
 });
 
 test("writes the days like a person", () => {

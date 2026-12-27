@@ -8,14 +8,17 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -91,6 +94,63 @@ class AdminQuestionServiceTest {
         found(AdminTopic.RETURNS, 0.8);
 
         assertEquals(AdminTopic.RETURNS, ask("And the returns?", null, AdminTopic.ORDERS).topic());
+    }
+
+    @Test
+    void aPriceLimitIsAboutProductsAndNotAboutTheStock() {
+        found(AdminTopic.STOCK, 0.8);
+
+        AdminQuestion question = ask("how many product below 150 ruppes ?", null, null);
+
+        assertEquals(AdminTopic.PRODUCTS, question.topic());
+        assertTrue(question.sure());
+        assertNull(question.minPrice());
+        assertEquals(new BigDecimal("149.99"), question.maxPrice());
+        assertEquals("", question.word());
+    }
+
+    @Test
+    void aPriceLimitAndAProduct() {
+        found(AdminTopic.BEST_SELLERS, 0.5); // wrong and not sure, but a price without "orders" or "payments" is clear
+
+        AdminQuestion question = ask("Which rice products are above 100 rupees?", null, null);
+
+        assertTrue(question.sure());
+        assertEquals("rice", question.word());
+        assertEquals(new BigDecimal("100.01"), question.minPrice());
+    }
+
+    @Test
+    void ordersWithAnAmountStayOrders() {
+        found(AdminTopic.ORDERS, 0.8);
+
+        AdminQuestion question = ask("Which orders are above 1500 rupees?", null, null);
+
+        assertEquals(AdminTopic.ORDERS, question.topic());
+        assertEquals("", question.word());
+        assertEquals(new BigDecimal("1500.01"), question.minPrice());
+        verify(topicFinder).find("Which orders are ?"); // the number confuses the model
+    }
+
+    @Test
+    void aNumberOfPiecesIsNoPrice() {
+        found(AdminTopic.STOCK, 0.8);
+
+        AdminQuestion question = ask("How many products are below 5 in stock?", null, null);
+
+        assertEquals(AdminTopic.STOCK, question.topic());
+        assertNull(question.maxPrice());
+        assertEquals("", question.word());
+    }
+
+    @Test
+    void andBelow100ContinuesTheProducts() {
+        found(AdminTopic.DELIVERY, 0.6);
+
+        AdminQuestion question = ask("And below 100?", null, AdminTopic.PRODUCTS);
+
+        assertEquals(AdminTopic.PRODUCTS, question.topic());
+        assertEquals(new BigDecimal("99.99"), question.maxPrice());
     }
 
     @Test

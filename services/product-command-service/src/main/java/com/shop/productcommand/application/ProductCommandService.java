@@ -8,6 +8,7 @@ import com.shop.productcommand.domain.ProductStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -135,14 +136,17 @@ public class ProductCommandService {
      * If nothing has these words, maybe there is a typing mistake. Then we search again with the closest words.
      */
     @Transactional(readOnly = true)
-    public CorrectedPage<Product> listProducts(String text, ProductStatus status, ListOptions options, int page, int size) {
+    public CorrectedPage<Product> listProducts(String text, ProductStatus status, BigDecimal minPrice, BigDecimal maxPrice,
+                                               ListOptions options, int page, int size) {
         Sort sort = options.toSort(Sort.by("id").descending(), "id", "name", "category.name", "price", "status");
         PageRequest pageRequest = PageRequest.of(page, size, sort);
-        Page<Product> products = productRepository.findAll(ProductFilter.of(text, status), pageRequest);
+        Specification<Product> price = ProductFilter.ofPrice(minPrice, maxPrice);
+        Page<Product> products = productRepository.findAll(ProductFilter.of(text, status).and(price), pageRequest);
         String correctedText = null;
         if (products.getTotalElements() == 0) {
             String closestText = correctTypingMistakes(text);
-            Page<Product> closest = productRepository.findAll(ProductFilter.of(closestText, status), pageRequest);
+            Page<Product> closest = productRepository.findAll(ProductFilter.of(closestText, status).and(price),
+                    pageRequest);
             if (closest.getTotalElements() > 0) {
                 products = closest;
                 correctedText = closestText;

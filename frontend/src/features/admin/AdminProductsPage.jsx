@@ -3,6 +3,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatPrice } from "../../shared/formatters.js";
 import { ProductPicture } from "../../shared/ProductPicture.jsx";
 import { useAdminList } from "./adminHooks.js";
+import { priceText } from "./ask/askTexts.js";
 import { Badge } from "./Badge.jsx";
 import { ListBox } from "./ListBox.jsx";
 import { useListAddress } from "./listHooks.js";
@@ -30,6 +31,10 @@ export function AdminProductsPage() {
   const { text, status, page, size } = address;
   const filter = new URLSearchParams({ q: text, page, size, ...address.options });
   if (status) filter.set("status", status);
+  // Ask Kadai opens this page with a price, for example ?maxPrice=149.99
+  const [minPrice, maxPrice] = ["minPrice", "maxPrice"].map((name) => address.params.get(name));
+  if (minPrice) filter.set("minPrice", minPrice);
+  if (maxPrice) filter.set("maxPrice", maxPrice);
   const { data, error, isPlaceholderData } = useAdminList("/api/admin/products", filter);
 
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/products?status=${tab}`);
@@ -44,7 +49,7 @@ export function AdminProductsPage() {
         </PanelLink>
       </div>
       <ListBox name="Products" total={data?.total} isOld={isPlaceholderData} error={error} address={address} tabs={tabs}
-        columns={COLUMNS}
+        columns={COLUMNS} onlyPrice={priceText(minPrice && Number(minPrice), maxPrice && Number(maxPrice))}
         list={data} placeholder="Name, model number, brand or category" emptyText="There are no products here.">
         <ProductRows address={address} products={data?.products} isOld={isPlaceholderData} />
       </ListBox>

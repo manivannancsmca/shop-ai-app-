@@ -2927,6 +2927,8 @@ In the admin area, open **Ask Kadai** in the menu, and ask about the shop in you
 | "How much did we sell last week?", then "And last month?" | The revenue and the orders. The second question continues the first one |
 | "Which orders must be packed?" | The number of orders, the first five, and a link to the complete list |
 | "How much rice do we have?" | The stock of this product |
+| "How many products are below 150 rupees?", then "And above 500?" | The number of products with this price, the first five, and a link to the complete list |
+| "What is the cheapest oil?" | The products with this word, the cheapest first |
 | "Has Ravi Kumar paid?" | The payments of this customer |
 | "What do I have to do today?" | All the work that waits |
 | "How do I create a coupon?" | Where you can do it. Kadai cannot change anything |
@@ -2954,6 +2956,7 @@ the right topic was the answer or one of the buttons.
   when an order came in, but not when it was cancelled.
 - After a start of ai-assistant-service, the page needs some seconds until it can answer. On a busy computer it can be a
   minute. Until then it says so.
+- Only products have a filter for the price. "Orders above 1500 rupees" shows all orders, and says so.
 - The switch "Ask Kadai answers questions" is only for customers. This page works without it.
 - We save no question. The chat is only in the memory of the browser, and it is gone after a reload.
 

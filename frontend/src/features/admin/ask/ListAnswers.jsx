@@ -20,13 +20,13 @@ import { PRODUCT_STATUS_TITLES, PRODUCT_STATUS_TONES } from "../productTexts.js"
 import { ReviewStatus } from "../ReviewStatus.jsx";
 import { StockLevel } from "../StockLevel.jsx";
 import { AnswerList } from "./AnswerList.jsx";
-import { chooseDays, countText, daysText } from "./askTexts.js";
+import { chooseDays, countText, daysText, priceText } from "./askTexts.js";
 
 // One component for each list of the shop. They all get what our AI understood: status, word, from and to.
 
 /** Removes the empty values, so the address of a list stays short. */
 function toParams(values) {
-  return new URLSearchParams(Object.entries(values).filter(([, value]) => value));
+  return new URLSearchParams(Object.entries(values).filter(([, value]) => value || value === 0));
 }
 
 const ORDER_WHAT = {
@@ -144,8 +144,9 @@ const PRODUCT_WHAT = {
   RETIRED: "that we no longer sell",
 };
 
-export function ProductAnswer({ status, word, onForgetWord }) {
-  const filter = { q: word, status };
+export function ProductAnswer({ status, word, minPrice, maxPrice, priceOrder, onForgetWord }) {
+  const order = priceOrder && { sort: "price", desc: priceOrder === "MOST_EXPENSIVE" && "true" };
+  const filter = { q: word, status, minPrice, maxPrice, ...order };
   const answer = useAdminList("/api/admin/products", toParams({ ...filter, size: 5 }));
   const rows = answer.data?.products.map((product) => ({
     id: product.id,
@@ -157,8 +158,11 @@ export function ProductAnswer({ status, word, onForgetWord }) {
     picture: <ProductPicture name={product.name} category={product.category} photoId={product.photoId} />,
   }));
   return (
-    <AnswerList answer={answer} rows={rows} names={["product", "products"]} what={PRODUCT_WHAT[status]} word={word}
-      onForgetWord={onForgetWord} link={`/admin/products?${toParams(filter)}`} />
+    <AnswerList answer={answer} rows={rows} names={["product", "products"]} 
+      what={[PRODUCT_WHAT[status], priceText(minPrice, maxPrice)].filter(Boolean).join(" ")} word={word}
+      onForgetWord={onForgetWord} link={`/admin/products?${toParams(filter)}`}>
+      {order && answer.data?.total > 1 && <p>The {order.desc ? "most expensive" : "cheapest"} ones are first.</p>}
+    </AnswerList>
   );
 }
 

@@ -6,6 +6,7 @@ import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +36,20 @@ final class ProductFilter {
             }
             if (status != null) {
                 rules.add(builder.equal(product.get("status"), status));
+            }
+            return builder.and(rules.toArray(new Predicate[0]));
+        };
+    }
+
+    /** Both prices are included. Null means no limit. */
+    static Specification<Product> ofPrice(BigDecimal min, BigDecimal max) {
+        return (product, query, builder) -> {
+            List<Predicate> rules = new ArrayList<>();
+            if (min != null) {
+                rules.add(builder.greaterThanOrEqualTo(product.get("price"), min));
+            }
+            if (max != null) {
+                rules.add(builder.lessThanOrEqualTo(product.get("price"), max));
             }
             return builder.and(rules.toArray(new Predicate[0]));
         };

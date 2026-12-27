@@ -35,7 +35,8 @@ const ANSWERS = {
  * @param {{understood: object, onForgetWord: () => void}} props understood: see AdminQuestion.java
  */
 export function ShopAnswer({ understood, onForgetWord }) {
-  const { topic, sure, howTo, word } = understood;
+  const { topic, sure, howTo, word, minPrice, maxPrice } = understood;
+  const hasPrice = minPrice != null || maxPrice != null;
   if (!sure) {
     return <p className="chat-answer">I am not sure what you mean. I know only this shop. What do you want to see?</p>;
   }
@@ -47,6 +48,9 @@ export function ShopAnswer({ understood, onForgetWord }) {
     <>
       {howTo && <Help topic={topic} />}
       {(!howTo || word) && <Answer {...understood} onForgetWord={onForgetWord} />}
+      {hasPrice && !howTo && topic !== "PRODUCTS" && (
+        <p className="quiet">I can only filter products by price. This answer has all prices.</p>
+      )}
     </>
   );
 }

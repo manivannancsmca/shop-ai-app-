@@ -6,6 +6,7 @@ import com.shop.productcommand.application.ProductCommandService;
 import com.shop.productcommand.domain.Product;
 import com.shop.productcommand.domain.ProductStatus;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
 
 /** Admin API. SecurityConfig allows only users with the role ADMIN. */
@@ -91,15 +93,18 @@ public class ProductCommandController {
 
     /**
      * q = words from the name, SKU, brand or category. A part of a word is enough, and typing mistakes are allowed.
-     * A product has no date, so from and to do nothing.
+     * minPrice and maxPrice are included. A product has no date, so from and to do nothing.
      */
     @GetMapping
     public ProductPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                     @RequestParam(required = false) ProductStatus status,
+                                    @RequestParam(required = false) @DecimalMin("0") BigDecimal minPrice,
+                                    @RequestParam(required = false) @DecimalMin("0") BigDecimal maxPrice,
                                     @ParameterObject ListOptions options,
                                     @RequestParam(defaultValue = "0") @Min(0) int page,
                                     @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        CorrectedPage<Product> result = productCommandService.listProducts(q, status, options, page, size);
+        CorrectedPage<Product> result = productCommandService.listProducts(q, status, minPrice, maxPrice,
+                options, page, size);
         List<ProductResponse> products = result.page().getContent().stream().map(ProductResponse::from).toList();
         return new ProductPageResponse(products, page, size, result.page().getTotalElements(), result.correctedText());
     }

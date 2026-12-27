@@ -1,5 +1,6 @@
 package com.shop.assistant.application;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.core.io.ClassPathResource;
@@ -24,9 +25,16 @@ class SearchWordsTest {
             "Show me the customer James Miller         | James Miller",
             "find ravi@example.com                     | ravi@example.com",
             "How often was WELCOME10 used?             | WELCOME10",
+            "What is the price of milk in ruppes?      | milk",
             "Which orders did we get in the last 7 days? | ''",
             "Which products are low in stock?          | ''"})
     void takesTheWordsThatAreNotNormal(String question, String words) {
-        assertEquals(words, searchWords.find(question));
+        assertEquals(words, searchWords.find(question, false));
+    }
+
+    @Test
+    void onlyTheProductListFindsVegetables() {
+        assertEquals("vegetable", searchWords.find("Which vegetables do we have?", true));
+        assertEquals("", searchWords.find("Which vegetables do we have?", false));
     }
 }

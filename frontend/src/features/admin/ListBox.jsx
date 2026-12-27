@@ -16,24 +16,25 @@ const MAX_TABS = 5;
  * The white box around a list: search and filters at the top, page numbers at the bottom. All lists of the admin area use it.
  * @param {{name: string, total?: number, isOld?: boolean, error: Error | null, address: object, tabs?: [string, string, number?][],
  *   tabName?: string, isOwnList?: boolean, chosen?: string, onChoose?: (tab: string) => void, placeholder?: string, onSearch?: (text: string) => void,
- *   onEnter?: (text: string) => boolean, onlyCustomer?: any, days?: string, isComing?: boolean, columns?: object[],
+ *   onEnter?: (text: string) => boolean, onlyCustomer?: any, onlyPrice?: string, days?: string, isComing?: boolean, columns?: object[],
  *   note?: string, emptyText: string, list?: object, children: any}} props
  *   name: for example "Reviews". address: from useListAddress. tabs: see ListTabs. Without a choice, the first one counts.
  *   tabName: the part of the address that the tabs change. chosen, onChoose, onSearch: only if a list needs its own rules.
  *   isOwnList: each tab has its own list, so an empty one has no button "Show all".
  *   placeholder: only if the list has a search. onEnter: see ListSearch. onlyCustomer: a text, if the list shows only one customer.
+ *   onlyPrice: a text, if the list shows only some prices.
  *   days, isComing: only if the list has a date, see DaysFilter. columns: see TableHead.
  *   note: one sentence about the search, for example that it found only similar names.
  *   list: page, size, total and hasMore, only if the list has pages
  */
-export function ListBox({ name, total, isOld, error, address, tabs, tabName = "status", isOwnList, placeholder, onEnter, onlyCustomer,
+export function ListBox({ name, total, isOld, error, address, tabs, tabName = "status", isOwnList, placeholder, onEnter, onlyCustomer, onlyPrice,
   days, isComing, columns, note, emptyText, list, children, ...own }) {
   const { params, text, options, change, clear } = address;
   const firstTab = tabs?.[0][0] ?? "";
   const chosen = own.chosen ?? params.get(tabName) ?? firstTab;
   const choose = own.onChoose ?? ((tab) => change({ [tabName]: tab }));
   const search = own.onSearch ?? ((q) => change({ q }, { replace: true }));
-  const isFiltered = Boolean(text || (chosen !== firstTab && !isOwnList) || onlyCustomer || options.from || options.to);
+  const isFiltered = Boolean(text || (chosen !== firstTab && !isOwnList) || onlyCustomer || onlyPrice || options.from || options.to);
   const hasManyTabs = tabs?.length > MAX_TABS;
   const box = useRef(null);
   const now = params.toString();
@@ -59,12 +60,11 @@ export function ListBox({ name, total, isOld, error, address, tabs, tabName = "s
                 onChoose={choose} label={hasManyTabs ? "Waiting work" : "Status"} />
             )}
             {onlyCustomer && (
-              <p className="only-customer">
-                {onlyCustomer}
-                <button className="clear-button" aria-label="Show all customers" onClick={() => change({ customerId: "" })}>
-                  <Icon name="close" />
-                </button>
-              </p>
+              <OnlyThese text={onlyCustomer} label="Show all customers" onRemove={() => change({ customerId: "" })} />
+            )}
+            {onlyPrice && (
+              <OnlyThese text={`Only products ${onlyPrice}`} label="Show all prices"
+                onRemove={() => change({ minPrice: "", maxPrice: "" })} />
             )}
             <div className={isFiltered ? "list-found" : "visually-hidden"}>
               <p role="status">
@@ -97,6 +97,18 @@ export function ListBox({ name, total, isOld, error, address, tabs, tabName = "s
       </section>
       {list?.hasMore && <p className="quiet">The search shows only {total} results. Write one more word to find the others.</p>}
     </>
+  );
+}
+
+/** A filter that another page has chosen, with a button that removes it. */
+function OnlyThese({ text, label, onRemove }) {
+  return (
+    <p className="only-customer">
+      {text}
+      <button className="clear-button" aria-label={label} onClick={onRemove}>
+        <Icon name="close" />
+      </button>
+    </p>
   );
 }
 

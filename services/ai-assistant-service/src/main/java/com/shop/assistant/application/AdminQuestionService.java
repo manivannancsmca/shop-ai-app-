@@ -1,6 +1,7 @@
 package com.shop.assistant.application;
 
 import com.shop.assistant.application.PeriodFinder.Period;
+import com.shop.assistant.application.PriceFinder.Price;
 import com.shop.assistant.application.TopicFinder.FoundTopic;
 import com.shop.assistant.domain.AdminTopic;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,11 @@ public class AdminQuestionService {
                     + "|set|stop|start|switch|approve|accept|refuse|ship|pack|upload|increase|reduce|make|write|put)\\b",
             Pattern.CASE_INSENSITIVE);
 
+    /** Without one of these words, a question with a price is about products. */
+    private static final Pattern OTHER_THING_WITH_PRICE = Pattern.compile("\\b(orders?|carts?|baskets?|payments?|pay|paid|refund(s|ed)?"
+            + "|returns?|coupons?|vouchers?|discounts?|sales|sell|sold|revenue|turnover|earn(ed)?|profit|spen[dt]|customers?"
+            + "|deliver(y|ies)|ship(ping)?|ai|tokens?)\\b", Pattern.CASE_INSENSITIVE);
+
     /** Only these lists can search a word. */
     private static final Set<AdminTopic> WITH_SEARCH = Set.of(AdminTopic.ORDERS, AdminTopic.RETURNS, AdminTopic.PAYMENTS,
             AdminTopic.STOCK, AdminTopic.PRODUCTS, AdminTopic.COUPONS, AdminTopic.CUSTOMERS, AdminTopic.REVIEWS);
@@ -69,7 +75,8 @@ public class AdminQuestionService {
         Matcher orderNumber = ORDER_NUMBER.matcher(text);
         if (orderNumber.find()) {
             String number = orderNumber.group(1) != null ? orderNumber.group(1) : orderNumber.group(2);
-            return new AdminQuestion(AdminTopic.ORDER, true, List.of(), isHowTo(text), null, null, null, number);
+            return new AdminQuestion(AdminTopic.ORDER, true, List.of(), isHowTo(text), null, null, null,
+                    null, null, null, number);
         }
         if (EMAIL.matcher(text).find()) {
             return create(AdminTopic.CUSTOMERS, true, List.of(), text, today);
@@ -79,14 +86,24 @@ public class AdminQuestionService {
         }
 
         String question = MORE.matcher(text).replaceFirst("");
-        List<FoundTopic> found = topicFinder.find(question.isBlank() ? text : question);
+        Price price = PriceFinder.find(question, false);
+        String forModel = price == null ? question : price.rest(); // numbers like "100 and 200" confuse the model
+        List<FoundTopic> found = topicFinder.find(forModel.isBlank() ? text : forModel);
         FoundTopic best = found.getFirst();
         if (earlierTopic != null && earlierTopic != AdminTopic.OTHER && continues(text, question, best, today)) {
             // After one order, "and yesterday?" can only mean the list, because it has no order number
             AdminTopic topic = earlierTopic == AdminTopic.ORDER ? AdminTopic.ORDERS : earlierTopic;
             return create(topic, true, getOthers(found, topic), text, today);
         }
+        if (price != null && isAboutProducts(text, best)) {
+            return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
+        }
         return create(best.topic(), best.similarity() >= SURE, getOthers(found, best.topic()), text, today);
+    }
+
+    /** A question with a price. "How many products are below 150 rupees?" sounds like the stock, but that list has no prices. */
+    private boolean isAboutProducts(String text, FoundTopic best) {
+        return best.topic() == AdminTopic.STOCK || !OTHER_THING_WITH_PRICE.matcher(text).find();
     }
 
     /** "and last month?", or only "last month?" */
@@ -103,12 +120,17 @@ public class AdminQuestionService {
     private AdminQuestion create(AdminTopic topic, boolean isSure, List<AdminTopic> others, String text,
                                  LocalDate today) {
         Period period = PeriodFinder.find(text, today);
+        Price price = PriceFinder.find(text, topic == AdminTopic.PRODUCTS);
         boolean isHowTo = isHowTo(text);
         return new AdminQuestion(topic, isSure, others, isHowTo,
                 period == null ? null : period.from(),
                 period == null ? null : period.to(),
                 isHowTo ? null : AdminStatusFinder.find(topic, text), // "block Ravi" does not ask for blocked customers
-                WITH_SEARCH.contains(topic) ? searchWords.find(text) : "");
+                price == null ? null : price.min(),
+                price == null ? null : price.max(),
+                price == null ? null : price.order(),
+                WITH_SEARCH.contains(topic)
+                        ? searchWords.find(price == null ? text : price.rest(), topic == AdminTopic.PRODUCTS) : "");
     }
 
     private boolean isHowTo(String text) {

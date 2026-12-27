@@ -1,4 +1,4 @@
-import { formatNumber } from "../../../shared/formatters.js";
+import { formatNumber, formatPrice } from "../../../shared/formatters.js";
 import { addDays } from "../dashboard/period.js";
 import { formatDays } from "../dashboard/texts.js";
 
@@ -71,6 +71,27 @@ export function countText(total, [one, many], what = "", word = "") {
  */
 export function chooseDays(from, to, status) {
   return from && !status ? { from, to } : {};
+}
+
+/**
+ * priceText(null, 149.99) -> "below ₹150". The AI service sends 149.99, because both limits are included.
+ * Returns an empty text without a limit.
+ */
+export function priceText(min, max) {
+  const above = min != null && isLastCoin(min, 1);
+  const below = max != null && isLastCoin(max, 99);
+  if (min != null && min === max) return `that cost ${formatPrice(min)}`;
+  const from = min != null && (above ? `above ${formatPrice(roundCoins(min - 0.01))}` : `from ${formatPrice(min)}`);
+  const to = max != null && (below ? `below ${formatPrice(roundCoins(max + 0.01))}` : `up to ${formatPrice(max)}`);
+  return [from, to].filter(Boolean).join(above && below ? " and " : " ");
+}
+
+function isLastCoin(price, coins) {
+  return Math.round(price * 100) % 100 === coins;
+}
+
+function roundCoins(price) {
+  return Math.round(price * 100) / 100;
 }
 
 /** The days of the question. Without days, we take the last 30. */

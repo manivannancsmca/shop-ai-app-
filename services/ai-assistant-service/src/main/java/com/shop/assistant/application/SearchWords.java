@@ -23,6 +23,8 @@ public class SearchWords {
 
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N}.@+&_'-]*");
     private static final int MAX_WORDS = 4;
+    /** A category, but also a normal word. Only the product list can search a category. */
+    private static final String VEGETABLES = "vegetables";
 
     private final Set<String> commonWords;
 
@@ -30,19 +32,24 @@ public class SearchWords {
         commonWords = new HashSet<>(List.of(file.getContentAsString(StandardCharsets.UTF_8).split("\\s+")));
     }
 
-    /** Returns an empty text if there is nothing to search. */
-    public String find(String question) {
+    /**
+     * Returns an empty text if there is nothing to search.
+     *
+     * @param withCategories true if the list can search a category too: "Which vegetables are below 40 rupees?"
+     */
+    public String find(String question, boolean withCategories) {
         return WORD.matcher(question.replace('’', '\'')).results()
                 .map(MatchResult::group)
                 .map(word -> word.replaceAll("[.'-]+$|'s$", "")) // "Ravi's" -> "Ravi"
-                .filter(word -> !isCommon(word))
+                .filter(word -> !isCommon(word) || withCategories && word.equalsIgnoreCase(VEGETABLES))
                 .limit(MAX_WORDS)
                 .map(SearchWords::removePlural)
                 .collect(Collectors.joining(" "));
     }
 
     private boolean isCommon(String word) {
-        return commonWords.contains(word.toLowerCase(Locale.ROOT)) || word.matches("\\d{1,3}(st|nd|rd|th)?|20\\d{2}");
+        return commonWords.contains(word.toLowerCase(Locale.ROOT)) || PriceFinder.RUPEES.matcher(word).matches()
+                || word.matches("\\d{1,3}(st|nd|rd|th)?|20\\d{2}");
     }
 
     /**
