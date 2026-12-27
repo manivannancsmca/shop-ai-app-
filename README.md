@@ -2564,7 +2564,7 @@ browser  -- minRating=4 -->  product-query-service  -- which products have 4 sta
 
 `product-command-service` and `product-query-service` must be started again for this phase.
 
-**Read the code:** `ReviewService.findRatedProducts`, then `CatalogueService.findRatedProducts` and `createFilters` in `ProductSearchService`.
+**Read the code:** `ReviewService.findRatedProducts`, then `CatalogueService.findAllowedProducts` and `createFilters` in `ProductSearchService`.
 
 ## Phase 83: sort the reviews of a product
 
@@ -2578,6 +2578,26 @@ In the API it is `GET /api/reviews?productId=1&sort=WORST_FIRST`.
 `product-command-service` must be started again for this phase.
 
 **Read the code:** `ReviewSort`, then `Reviews.jsx`.
+
+## Phase 84: only products in stock
+
+The filters of the page http://localhost:5173/search have a new checkbox, **In stock only**. In the address it is `inStock=true`.
+
+It works like the stars of phase 82: `product-query-service` asks `inventory-service` for the ids of the products that a customer can buy now
+(`GET /api/stock/available-products`), and Elasticsearch shows only these. So the filter always knows the stock of this moment.
+
+| The customer chooses | Who is asked for ids |
+|---|---|
+| Nothing of both | Nobody, the search works as before |
+| In stock only | `inventory-service` |
+| 4+ stars and in stock only | Both. A product must be in both lists |
+
+If `inventory-service` does not answer, the customer reads "We cannot check the stock now. Please remove the filter "In stock"." (`503`). For a shop with many thousand products,
+"in stock" should be saved in the index.
+
+`inventory-service` and `product-query-service` must be started again for this phase.
+
+**Read the code:** `findAllowedProducts` in `CatalogueService`, and `HttpStockClient`.
 
 ## The search of the payments
 

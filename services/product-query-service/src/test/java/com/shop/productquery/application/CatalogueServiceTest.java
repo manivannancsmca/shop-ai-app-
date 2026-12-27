@@ -29,7 +29,8 @@ class CatalogueServiceTest {
     private final ProductSearchService search = mock(ProductSearchService.class);
     private final SuggestionService suggestions = mock(SuggestionService.class);
     private final BackupProductClient backup = mock(BackupProductClient.class);
-    private final CatalogueService service = new CatalogueService(search, suggestions, backup);
+    private final StockClient stock = mock(StockClient.class);
+    private final CatalogueService service = new CatalogueService(search, suggestions, backup, stock);
 
     @BeforeEach
     void elasticsearchIsDown() {
@@ -62,9 +63,19 @@ class CatalogueServiceTest {
     }
 
     @Test
-    void withoutStarsWeDoNotAskForTheReviews() {
-        assertNull(service.findRatedProducts(null));
-        verifyNoInteractions(backup);
+    void withoutTheseFiltersWeAskNoOtherService() {
+        assertNull(service.findAllowedProducts(null, false));
+        verifyNoInteractions(backup, stock);
+    }
+
+    @Test
+    void aProductMustHaveTheStarsAndBeInStock() {
+        when(backup.findRatedProducts(4)).thenReturn(List.of(1L, 2L, 3L));
+        when(stock.findProductsInStock()).thenReturn(List.of(2L, 3L, 4L));
+
+        assertEquals(List.of(1L, 2L, 3L), service.findAllowedProducts(4, false));
+        assertEquals(List.of(2L, 3L, 4L), service.findAllowedProducts(null, true));
+        assertEquals(List.of(2L, 3L), service.findAllowedProducts(4, true));
     }
 
     @Test

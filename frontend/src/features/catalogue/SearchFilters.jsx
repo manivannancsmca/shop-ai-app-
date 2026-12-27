@@ -12,7 +12,7 @@ const PRICE_STEP = 50;
 const STARS = [4, 3, 2];
 
 /**
- * The filters next to the results: product, category, price, stars, new items and brand.
+ * The filters next to the results: product, category, price, stars, stock, new items and brand.
  * They are all in the address, see SearchPage. This component only shows and changes them.
  */
 export function SearchFilters({ q, category, params, setFilters }) {
@@ -21,6 +21,7 @@ export function SearchFilters({ q, category, params, setFilters }) {
   const chosenBrands = params.getAll("brand");
   const minPrice = Number(params.get("minPrice") ?? LOWEST_PRICE);
   const maxPrice = Number(params.get("maxPrice") ?? HIGHEST_PRICE);
+  const inStock = params.get("inStock") === "true";
   const onlyNew = params.get("onlyNew") === "true";
   const [isOpen, setIsOpen] = useState(false); // only for phones. A big screen always shows the filters
   const bodyId = useId();
@@ -95,10 +96,16 @@ export function SearchFilters({ q, category, params, setFilters }) {
             ))}
           </select>
         </label>
-        <label className="checkbox filter-new">
-          <input type="checkbox" checked={onlyNew} onChange={() => setFilters({ onlyNew: onlyNew ? [] : ["true"] })} />
-          New items only
-        </label>
+        <div>
+          <label className="checkbox">
+            <input type="checkbox" checked={inStock} onChange={() => setFilters({ inStock: inStock ? [] : ["true"] })} />
+            In stock only
+          </label>
+          <label className="checkbox">
+            <input type="checkbox" checked={onlyNew} onChange={() => setFilters({ onlyNew: onlyNew ? [] : ["true"] })} />
+            New items only
+          </label>
+        </div>
         {brands.length > 0 && (
           <fieldset>
             <legend>Brand</legend>
@@ -188,6 +195,7 @@ export function getChosenFilters(params) {
   const chosen = [];
   // Without a search text, the category is the title of the page
   if (category && params.get("q")) chosen.push({ text: category, without: { category: [] } });
+  if (params.get("inStock") === "true") chosen.push({ text: "In stock", without: { inStock: [] } });
   if (params.get("onlyNew") === "true") chosen.push({ text: "New items", without: { onlyNew: [] } });
   if (minPrice) chosen.push({ text: `From ${formatPrice(Number(minPrice))}`, without: { minPrice: [] } });
   if (maxPrice) chosen.push({ text: `Up to ${formatPrice(Number(maxPrice))}`, without: { maxPrice: [] } });

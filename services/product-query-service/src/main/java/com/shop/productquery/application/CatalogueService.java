@@ -30,13 +30,15 @@ public class CatalogueService {
     private final ProductSearchService searchService;
     private final SuggestionService suggestionService;
     private final BackupProductClient backupClient;
+    private final StockClient stockClient;
     private volatile Instant pauseUntil = Instant.MIN; // volatile: all threads see the new value at once
 
     public CatalogueService(ProductSearchService searchService, SuggestionService suggestionService,
-                            BackupProductClient backupClient) {
+                            BackupProductClient backupClient, StockClient stockClient) {
         this.searchService = searchService;
         this.suggestionService = suggestionService;
         this.backupClient = backupClient;
+        this.stockClient = stockClient;
     }
 
     public ProductDocument getProduct(Long id) {
@@ -51,9 +53,20 @@ public class CatalogueService {
                 () -> searchBackup(text, filter, sort, page, size));
     }
 
-    /** Null if the customer did not choose any stars. Then the search does not need the reviews. */
-    public List<Long> findRatedProducts(Integer minRating) {
-        return minRating == null ? null : backupClient.findRatedProducts(minRating);
+    /**
+     * The stars and the stock are not in Elasticsearch, so we ask the other services which products fit.
+     * Null if the customer did not choose these filters. Then we ask nobody.
+     */
+    public List<Long> findAllowedProducts(Integer minRating, boolean inStock) {
+        if (minRating == null) {
+            return inStock ? stockClient.findProductsInStock() : null;
+        }
+        List<Long> rated = backupClient.findRatedProducts(minRating);
+        if (!inStock) {
+            return rated;
+        }
+        List<Long> available = stockClient.findProductsInStock();
+        return rated.stream().filter(available::contains).toList();
     }
 
     public List<String> findBrands(String text, String category) {

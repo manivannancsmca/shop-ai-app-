@@ -21,4 +21,7 @@ public interface StockItemRepository extends JpaRepository<StockItem, Long>, Jpa
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from StockItem s where s.productId in :productIds order by s.productId")
     List<StockItem> findAndLock(Collection<Long> productIds);
+
+    @Query("select s.productId from StockItem s where s.available > 0")
+    List<Long> findProductsInStock();
 }

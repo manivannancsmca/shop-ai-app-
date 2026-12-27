@@ -6,6 +6,7 @@ const texts = (address) => getChosenFilters(new URLSearchParams(address)).map(({
 test("each chosen filter gets a button", () => {
   expect(texts("onlyNew=true&brand=Amul&brand=Nestle&sort=NEWEST_FIRST&page=2")).toEqual(["New items", "Amul", "Nestle"]);
   expect(texts("minPrice=50&maxPrice=200")).toHaveLength(2);
+  expect(texts("inStock=true&onlyNew=true")).toEqual(["In stock", "New items"]);
   expect(texts("minRating=4")).toEqual(["4+ stars"]);
   expect(texts("q=milk")).toEqual([]);
 });

@@ -60,6 +60,11 @@ public class StockService {
         return stockItemRepository.findAllById(productIds);
     }
 
+    /** The products that a customer can buy now. */
+    public List<Long> findProductsInStock() {
+        return stockItemRepository.findProductsInStock();
+    }
+
     public List<StockMovement> recentMovements() {
         return stockMovementRepository.findTop20ByOrderByIdDesc();
     }

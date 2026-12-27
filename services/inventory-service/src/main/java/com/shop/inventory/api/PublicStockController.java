@@ -22,4 +22,10 @@ public class PublicStockController {
     public List<PublicStockResponse> getStock(@RequestParam @Size(min = 1, max = 100) List<Long> productIds) {
         return stockService.getStock(productIds).stream().map(PublicStockResponse::from).toList();
     }
+
+    /** For the filter "In stock only" of the search: product-query-service asks for the ids. */
+    @GetMapping("/api/stock/available-products")
+    public List<Long> findProductsInStock() {
+        return stockService.findProductsInStock();
+    }
 }

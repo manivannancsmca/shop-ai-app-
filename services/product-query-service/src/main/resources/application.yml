@@ -35,6 +35,8 @@ spring:
 services:
   product:
     url: http://localhost:8101
+  inventory:   # knows which products are in stock, for the filter of the search
+    url: http://localhost:8104
 
 # Where the Avro schemas are stored
 schema-registry:

@@ -53,12 +53,13 @@ public class ProductQueryController {
                                  @RequestParam(required = false) @DecimalMin("0") @DecimalMax(HIGHEST_PRICE) BigDecimal minPrice,
                                  @RequestParam(required = false) @DecimalMin("0") @DecimalMax(HIGHEST_PRICE) BigDecimal maxPrice,
                                  @RequestParam(required = false) @Min(1) @Max(5) Integer minRating,
+                                 @RequestParam(defaultValue = "false") boolean inStock,
                                  @RequestParam(defaultValue = "false") boolean onlyNew,
                                  @RequestParam(defaultValue = "BEST_MATCH") SortOption sort,
                                  @RequestParam(defaultValue = "0") @Min(0) @Max(99) int page,
                                  @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         SearchFilter filter = new SearchFilter(category, brand, minPrice, maxPrice, onlyNew,
-                catalogueService.findRatedProducts(minRating));
+                catalogueService.findAllowedProducts(minRating, inStock));
         CataloguePage result = catalogueService.search(q, filter, sort, page, size);
 
         List<ProductResponse> products = result.products().stream().map(ProductResponse::from).toList();
