@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDateTime, formatPrice } from "../../shared/formatters.js";
@@ -7,7 +7,7 @@ import { SectionTitle } from "../../shop/SectionTitle.jsx";
 import { OrderItems, Progress } from "../orders/OrderParts.jsx";
 import { WAITING } from "../orders/orderHooks.js";
 import { StatusBadge } from "../orders/StatusBadge.jsx";
-import { canBeCancelled } from "../orders/statusTexts.js";
+import { canBeCancelled, isToSend } from "../orders/statusTexts.js";
 import { useAdminChange, useAdminList, useAdminOrder } from "./adminHooks.js";
 import { isRefundOpen, PAYMENT_TITLES } from "./paymentTexts.js";
 import { RoutePanel } from "./RoutePanel.jsx";
@@ -59,8 +59,13 @@ function OrderDetails({ order }) {
   return (
     <div className="order-panel">
       <div>
+        {isToSend(order.status) && (
+          <p>
+            <Link to={`/admin/orders/${order.id}/packing-list`}>Packing list to print</Link>
+          </p>
+        )}
         {order.status === "CONFIRMED" && <PackedButton order={order} />}
-        {["CONFIRMED", "PACKED"].includes(order.status) && <ShipForm order={order} />}
+        {isToSend(order.status) && <ShipForm order={order} />}
         {order.status === "SHIPPED" && <DeliveredButton order={order} />}
         <OrderItems order={order} />
         <section className="panel-box saga-box">
@@ -179,8 +184,7 @@ function DeliveredButton({ order }) {
 /** A paid order gets a refund. payment-service does it when it receives the event. */
 function CancelButton({ order }) {
   const cancel = useAdminChange("POST", `/api/admin/orders/${order.id}/cancellation`);
-  const isPaid = ["CONFIRMED", "PACKED"].includes(order.status);
-  const text = isPaid ? `Cancel and refund ${formatPrice(order.total, order.currency)}` : "Cancel order";
+  const text = isToSend(order.status) ? `Cancel and refund ${formatPrice(order.total, order.currency)}` : "Cancel order";
 
   function ask() {
     if (window.confirm(`${text}? Order ${order.orderNumber} cannot be opened again.`)) {

@@ -87,6 +87,7 @@ export const router = createBrowserRouter([
         lazy: adminPage("AdminOrdersPage"),
         children: [{ path: ":id", lazy: adminPage("AdminOrderPage") }], // a panel over the list
       },
+      { path: "orders/:id/packing-list", lazy: adminPage("PackingListPage") },
       { path: "delivery", lazy: adminPage("AdminDeliveryPage") },
       { path: "returns", lazy: adminPage("AdminReturnsPage") },
       { path: "returns/report", lazy: adminPage("AdminReturnReportPage") },

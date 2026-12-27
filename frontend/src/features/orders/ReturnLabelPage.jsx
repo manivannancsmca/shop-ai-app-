@@ -27,7 +27,7 @@ export function ReturnLabelPage() {
         current="Return label" />
       {hasLabel ? (
         <>
-          <PrintActions orderId={order.id} />
+          <PrintActions orderPage={orderPage} />
           <Label order={order} orderReturn={orderReturn} />
         </>
       ) : (

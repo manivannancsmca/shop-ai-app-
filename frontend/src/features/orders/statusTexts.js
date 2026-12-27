@@ -36,6 +36,11 @@ export function isOnItsWay(status) {
   return canBeCancelled(status) || status === "SHIPPED";
 }
 
+/** The customer paid, and our team must pack the order and send it. */
+export function isToSend(status) {
+  return ["CONFIRMED", "PACKED"].includes(status);
+}
+
 /** The same rule as in Order.java: until the order is shipped. */
 export function canBeCancelled(status) {
   return ["PLACED", "STOCK_RESERVED", "CONFIRMED", "PACKED"].includes(status);

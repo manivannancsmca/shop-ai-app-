@@ -28,7 +28,7 @@ export function BillPage() {
       <Breadcrumb links={[{ to: "/orders", text: "Orders" }, { to: orderPage, text: order.orderNumber }]} current="Bill" />
       {paidAt(order) ? (
         <>
-          <PrintActions orderId={order.id} />
+          <PrintActions orderPage={orderPage} />
           <Bill order={order} />
         </>
       ) : (

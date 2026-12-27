@@ -26,6 +26,7 @@ export { AdminStockPage } from "./AdminStockPage.jsx";
 export { AdminSupportPage } from "./AdminSupportPage.jsx";
 export { CustomerPanel } from "./CustomerPanel.jsx";
 export { DocumentPanel } from "./DocumentPanel.jsx";
+export { PackingListPage } from "./PackingListPage.jsx";
 export { ProductPanel } from "./ProductPanel.jsx";
 export { AskPage } from "./ask/AskPage.jsx";
 export { DashboardPage } from "./dashboard/DashboardPage.jsx";

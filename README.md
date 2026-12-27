@@ -2737,6 +2737,22 @@ ReturnAnswerService writes the answer + the card of the order
 
 **Read the code:** `ReturnStatusQuestion`, `ReturnAnswerService`, then `getMyReturns` in `OrderTool`.
 
+## Phase 92: a packing list
+
+The page of an order in the admin area has a new link, **Packing list to print**. Our team prints it, takes the products from the shelf and ticks them.
+
+- **The list** has the products with their numbers (SKU), how many pieces, and a box to tick for each product. At the top are the address, the mobile number and the delivery time.
+- **There are no prices on it**, because the parcel can be a present.
+- **Only a paid order that is not sent yet has a list**.
+- **It changes nothing in the order.** To tell the customer that the order is packed, still click **Mark as packed**.
+- **It prints like the bill** of phase 89. The rules in `print.css` now work in the shop and in the admin area.
+
+No service must be started again for this phase.
+
+**Try it:** open http://localhost:5173/admin/orders, choose a paid order, and click **Packing list to print**.
+
+**Read the code:** `PackingListPage.jsx`, then the end of `print.css`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.

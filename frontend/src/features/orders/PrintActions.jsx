@@ -3,13 +3,13 @@ import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 
 /** The line above a page for paper. It is not on the paper itself (see print.css). */
-export function PrintActions({ orderId }) {
+export function PrintActions({ orderPage }) {
   return (
     <div className="print-actions">
       <Button icon="document" onClick={() => window.print()}>
         Print or save as PDF
       </Button>
-      <Link className="more-link" to={`/orders/${orderId}`}>
+      <Link className="more-link" to={orderPage}>
         Back to the order <Icon name="arrow" />
       </Link>
     </div>
