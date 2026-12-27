@@ -243,7 +243,9 @@
   & .status-box .button { width: auto; margin: 0; }
   & .status-box > .error-message { flex-basis: 100%; order: 1; }
   & .match-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) 0; border-bottom: 1px solid var(--border-light); overflow-wrap: anywhere; }
-  & .match-line + form { margin-top: var(--space-4); }
+  & .match-line .button { flex: none; width: auto; margin: 0; }
+  & .add-match { margin-top: var(--space-4); }
+  & .add-match > .list-search { max-width: none; margin-bottom: var(--space-2); }
   & .photo-box .picture { width: 9rem; margin-bottom: var(--space-3); padding: var(--space-2); }
   & .extra-photos { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-3); padding: 0; list-style: none; }
   & .extra-photos li { display: grid; justify-items: center; gap: var(--space-1); }

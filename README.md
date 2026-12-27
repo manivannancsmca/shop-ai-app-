@@ -2385,6 +2385,17 @@ admin retires a product --> product-command-service --> ProductRetired --> Kafka
 **Read the code in this order.** `V4__add_sold_to_stock.sql`, `ProductEventListener`, `StockItem.update` and `StockFilter` in
 `inventory-service`, then `AdminStockPage.jsx`.
 
+## Phase 72: search a product for "goes well with"
+
+Until now, the admin could choose a product for "Goes well with" only from a list with the newest 100. Our shop has more, so the older ones were
+missing. Now the admin writes a word, for example "olive", and clicks **Add** next to the right product.
+
+- **No new address.** `GET /api/admin/products?q=olive&status=PUBLISHED` was already there for the page **Products**. It also finds a word with a typing mistake.
+- **No new search field.** `ListSearch` is the same component as above the lists. It waits for a short pause, so there is not one call for every letter.
+- **The rules stay the same:** a product has at most 6, and a connection counts for both products. A product that is already there shows "Added".
+
+**Read the code:** `AddMatch`, `FoundProducts` and `FoundProduct` in `MatchBox.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -2772,7 +2783,7 @@ A browser can have only one login at a time. Use a private window for the custom
 
 1. Run `scripts\add-groceries.cmd`. It is safe to run it again. If no product has a match yet, it connects 12 pairs, for example rice with chicken.
 2. Open "Basmati Rice" in the shop. "Goes well with" shows the chicken and the fish.
-3. As the admin, in a private window, open http://localhost:5173/admin/products and click "Basmati Rice". In the box "Goes well with", add the Olive Oil.
+3. As the admin, in a private window, open http://localhost:5173/admin/products and click "Basmati Rice". In the box "Goes well with", search "olive" and click **Add** next to the Olive Oil.
 4. Open the Olive Oil in the first window. The rice is there too. (An admin cannot open the pages of the shop.)
 5. Ask Kadai: "What goes well with the rice?", then "What goes well with it?" and "What goes well with the hand soap?".
 
@@ -3472,7 +3483,7 @@ not each try of a payment. An admin can see a stuck order, but there is no butto
 unpaid order is cancelled after 15 minutes, so it is normally never stuck.
 
 A customer can write back to our team only after an answer, and the page shows a new answer only when you come back to it. The admins get an email about open questions only once a day, and an alert if one waits too long. If `notification-service` is not running at 8:00, there is no email on this day. A customer can write personal data into a question, so we delete the conversation 180 days after our last answer. Our answers stay in the messages of the customer. The text "Ask Kadai said" comes
-from the browser of the customer, so it is a help for the admin and not a proof. A product can have only 6 products in "Goes well with", and the admin can choose only from the newest 100. Kadai knows only English words for "a person".
+from the browser of the customer, so it is a help for the admin and not a proof. A product can have only 6 products in "Goes well with". Kadai knows only English words for "a person".
 
 Alerts are emails only, no SMS. If `notification-service`, `identity-service` (it knows who the
 admins are) or the mail server is down, no alert comes. If a second order gets stuck
