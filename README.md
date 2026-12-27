@@ -2421,6 +2421,17 @@ Until now, the customer saw a new answer on the page **Ask our team** only after
 
 **Read the code:** `isWaiting` in `supportTexts.js` and `refetchInterval` in `SupportPage.jsx`.
 
+## Phase 76: the names of the customers who use the AI most
+
+The page http://localhost:5173/admin/ai showed the customers in **Top customers** only with their long id. Now the admin sees the name, and a click opens the customer.
+
+- **`ai-governance-service` still knows only the id.** It needs no names to count tokens, so we do not copy personal data into its database. The website
+  asks `identity-service` for the names. There are at most 10 rows, so these are at most 10 small calls, and only if the admin opens this table.
+- **A deleted account** has no name any more, so the table shows "Deleted customer".
+- **If `identity-service` does not answer**, the table shows the id as before.
+
+**Read the code:** `CustomerName` in `AiUsageTable.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3493,7 +3504,7 @@ model still reads the question, it needs some more seconds until it really stops
 
 Only our own assistant can use `commerce-mcp-server`. Another AI application needs its own login first.
 
-The page about the AI costs shows customers only with their id. It has one price for all models, so write the new price when you
+The page about the AI costs has one price for all models, so write the new price when you
 change the model. It does not count the tokens of `rag-service` for searching, and not an answer that ended with an error.
 
 The rules of the quality tests look for words, so they do not see if an answer is polite. The judge sees it, but it is a small model and makes mistakes. It does not know our

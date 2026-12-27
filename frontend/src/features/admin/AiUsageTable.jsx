@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { formatNumber, formatPrice } from "../../shared/formatters.js";
+import { useCustomer } from "./adminHooks.js";
 import { addUsage } from "./aiUsage.js";
 import { share } from "./dashboard/reportMath.js";
 import { formatDay } from "./dashboard/texts.js";
@@ -52,7 +54,9 @@ export function AiUsageTable({ report }) {
               const percent = share(answers, allAnswers);
               return (
                 <tr key={name}>
-                  <td className={tab === "customers" ? "ai-id" : "ai-name"}>{findName(name)}</td>
+                  <td className={tab === "customers" ? "ai-customer" : "ai-name"}>
+                    {tab === "customers" ? <CustomerName id={name} /> : findName(name)}
+                  </td>
                   <td>
                     <div className="ai-share">
                       <span className="bar-line">
@@ -73,4 +77,11 @@ export function AiUsageTable({ report }) {
       </div>
     </section>
   );
+}
+
+/** The report has only the id. The name is in identity-service. Without an answer from there, the id is still useful. */
+function CustomerName({ id }) {
+  const { data: customer, error } = useCustomer(id);
+  if (error?.status === 404) return "Deleted customer";
+  return <Link to={`/admin/customers/${id}`}>{customer?.fullName ?? id}</Link>;
 }

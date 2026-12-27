@@ -348,7 +348,7 @@
   & .ai-table-card :is(th, td):first-child { padding-left: var(--space-4); }
   & .ai-table-card :is(th, td):last-child { padding-right: var(--space-4); }
   & .ai-name { white-space: nowrap; }
-  & .ai-id { overflow-wrap: anywhere; }
+  & .ai-customer { min-width: 7rem; overflow-wrap: anywhere; }
   & .ai-share { display: grid; grid-template-columns: minmax(3rem, 5rem) 2.5rem; align-items: center; gap: var(--space-2); font-variant-numeric: tabular-nums; }
 
   & .ai-settings > h2 { margin: 0; }
