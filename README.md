@@ -2408,6 +2408,16 @@ The admin can now move a photo forward in the box **More photos**. Customers see
 
 **Read the code in this order.** `V13__add_photo_position.sql`, `ExtraPhotoService.changeOrder` in `product-command-service`, then `ExtraPhotosBox.jsx`.
 
+## Phase 74: the answer appears by itself
+
+Until now, the customer saw a new answer on the page **Ask our team** only after coming back to it. Now the open page asks again every 30 seconds.
+
+- **Only while a question waits.** When all questions on the page have an answer, it stops. It also stops while the customer looks at another tab.
+- **Why not a connection that stays open, as in "Ask Kadai"?** A person needs minutes or hours for an answer. A small call twice a minute is enough, and
+  it is much easier. The page of an order works in the same way.
+
+**Read the code:** `isWaiting` in `supportTexts.js` and `refetchInterval` in `SupportPage.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3494,7 +3504,7 @@ The saga history starts with phase 24, so older orders have no events there. It 
 not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An
 unpaid order is cancelled after 15 minutes, so it is normally never stuck.
 
-A customer can write back to our team only after an answer, and the page shows a new answer only when you come back to it. The admins get an email about open questions only once a day, and an alert if one waits too long. If `notification-service` is not running at 8:00, there is no email on this day. A customer can write personal data into a question, so we delete the conversation 180 days after our last answer. Our answers stay in the messages of the customer. The text "Ask Kadai said" comes
+A customer can write back to our team only after an answer. The admins get an email about open questions only once a day, and an alert if one waits too long. If `notification-service` is not running at 8:00, there is no email on this day. A customer can write personal data into a question, so we delete the conversation 180 days after our last answer. Our answers stay in the messages of the customer. The text "Ask Kadai said" comes
 from the browser of the customer, so it is a help for the admin and not a proof. A product can have only 6 products in "Goes well with". Kadai knows only English words for "a person".
 
 Alerts are emails only, no SMS. If `notification-service`, `identity-service` (it knows who the

@@ -10,7 +10,7 @@ import { EmptyState } from "../../shop/EmptyState.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { Pagination } from "../../shop/Pagination.jsx";
-import { SUPPORT_TITLES, SUPPORT_TONES } from "./supportTexts.js";
+import { getLastText, isWaiting, SUPPORT_TITLES, SUPPORT_TONES } from "./supportTexts.js";
 
 const SUPPORT = ["support"];
 
@@ -112,6 +112,8 @@ function OwnQuestions({ page, onPageChange, onSending, onSent }) {
     queryKey: [...SUPPORT, page],
     queryFn: () => request("GET", `/api/support-requests?page=${page}&size=${PAGE_SIZE}`),
     placeholderData: keepPreviousData, // the old lines stay until the next page is there
+    // While a question waits, ask again every 30 seconds. A person writes the answer, so we do not ask more often
+    refetchInterval: (query) => (query.state.data?.requests.some(isWaiting) ? 30_000 : false),
   });
 
   return (
@@ -137,7 +139,7 @@ function OwnQuestions({ page, onPageChange, onSending, onSent }) {
 
 /** One line with the start of the question. A click shows all of it, the answer, and what the customer wrote later. */
 function QuestionLine({ question, isOpen, onSending, onSent }) {
-  const last = question.followUps.at(-1) ?? question;
+  const last = getLastText(question);
 
   return (
     <details open={isOpen}>
