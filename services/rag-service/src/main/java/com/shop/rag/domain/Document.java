@@ -62,6 +62,11 @@ public class Document {
         this.indexedVersion = publishedVersion;
     }
 
+    /** The search is empty. IndexJob brings the document there again. */
+    public void markNotIndexed() {
+        this.indexedVersion = null;
+    }
+
     public boolean isPublished() {
         return publishedVersion != null;
     }

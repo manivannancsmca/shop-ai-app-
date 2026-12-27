@@ -6,6 +6,7 @@ import com.shop.rag.domain.DocumentVersion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
@@ -16,9 +17,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -77,20 +78,26 @@ class IndexJobTest {
     }
 
     @Test
-    void createsTheIndexWhenItIsMissing() {
+    void aNewIndexGetsAllPublishedDocumentsAgain() {
+        document.publish(1);
+        document.markIndexed();
         when(index.exists()).thenReturn(false);
+        when(documents.findAll()).thenReturn(List.of(document));
+        when(documents.findNotIndexed()).thenReturn(List.of()); // here we check only the first part of the job
 
         job.updateSearch();
 
-        verify(index).createWithMapping();
+        assertNull(document.getIndexedVersion());
+        InOrder order = inOrder(documents, index);
+        order.verify(documents).save(document);
+        order.verify(index).createWithMapping();
     }
 
     @Test
-    void anOldIndexStaysAsItIsAndWeLookOnlyOnce() {
-        job.updateSearch();
+    void anOldIndexStaysAsItIs() {
         job.updateSearch();
 
-        verify(index, times(1)).exists();
+        verify(documents, never()).findAll();
         verify(index, never()).createWithMapping();
     }
 

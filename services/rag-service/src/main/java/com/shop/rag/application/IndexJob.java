@@ -29,7 +29,6 @@ public class IndexJob {
     private final ChunkRepository chunkRepository;
     private final TextEmbedder textEmbedder;
     private final ElasticsearchOperations elasticsearch;
-    private boolean indexReady = false;
 
     public IndexJob(DocumentRepository documentRepository, DocumentVersionRepository versionRepository,
                     ChunkRepository chunkRepository, TextEmbedder textEmbedder,
@@ -43,28 +42,29 @@ public class IndexJob {
 
     @Scheduled(fixedDelayString = "5s")
     public void updateSearch() {
-        // Without our index, Elasticsearch creates one by itself and guesses the types of the fields.
-        // Then the search by meaning does not work. So the documents wait until the index is there
-        if (!indexReady) {
-            createIndexIfMissing();
-        }
-        if (indexReady) {
-            updateDocuments();
-        }
-    }
-
-    /** After it worked once, there is nothing to do until the next start. */
-    private void createIndexIfMissing() {
         try {
-            IndexOperations index = elasticsearch.indexOps(Chunk.class);
-            if (!index.exists()) {
-                index.createWithMapping();
-            }
-            indexReady = true;
-            log.info("The search index for the help documents is ready");
+            createIndexIfMissing();
         } catch (DataAccessException exception) {
+            // Without our index, Elasticsearch creates one by itself and guesses the types of the fields.
+            // Then the search by meaning does not work. So the documents wait until the index is there
             log.warn("The search index is not ready. We try again in 5 seconds. Is Elasticsearch running? Problem: {}",
                     exception.getMessage());
+            return;
+        }
+        updateDocuments();
+    }
+
+    /** The first start, or the index got lost: create it, and bring all published documents there again. */
+    private void createIndexIfMissing() {
+        IndexOperations index = elasticsearch.indexOps(Chunk.class);
+        if (!index.exists()) {
+            // First the documents: if we stop between these two steps, the next run does both again
+            for (Document document : documentRepository.findAll()) {
+                document.markNotIndexed();
+                documentRepository.save(document);
+            }
+            index.createWithMapping();
+            log.info("Created the search index for the help documents");
         }
     }
 

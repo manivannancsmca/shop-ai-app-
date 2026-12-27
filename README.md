@@ -2819,6 +2819,25 @@ No service must be started again for this phase. The next start uses the new scr
 
 **Read the code:** `run-service.cmd`.
 
+## Phase 97: the help documents come back by themselves
+
+Elasticsearch has only a copy of the help documents. What if this copy gets lost? Before, `rag-service` created a new, empty index. But MySQL still said "this document is in the search", so nobody filled it, and Ask Kadai did not know our rules.
+
+```
+IndexJob, every 5 seconds: is the index there?
+      no --> 1. MySQL: "no document is in the search"     (indexed_version = NULL)
+             2. create the index
+             3. bring all published documents to the search, the same way as after "Publish"
+```
+
+- **It also works while the service is running**, because the job looks for the index each time.
+- **Why first MySQL and then the index?** If the service stops between the two steps, the index is still missing. So the next run does both steps again.
+- **For some seconds, Ask Kadai finds only a part of the rules.** Ollama needs this time for the numbers of all texts.
+
+`rag-service` must be started again for this phase.
+
+**Read the code:** `createIndexIfMissing` in `IndexJob`, and `markNotIndexed` in `Document`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3456,6 +3475,12 @@ Since phase 94, you can also start `product-query-service` while Elasticsearch i
 
 Since phase 95, you can also start `rag-service` while Elasticsearch hangs. Do it between step 2 and step 3, and the rest is the same.
 
+## Try it: the help documents come back
+
+1. Delete the copy of the help documents in Elasticsearch: `curl -X DELETE http://localhost:9200/knowledge`. The originals are in MySQL.
+2. The window of `rag-service` says "Created the search index for the help documents", and then "The search is up to date" for each document.
+3. Ask Kadai "How long does the delivery take?". You get the answer from our documents.
+
 ## Try it: delete an account
 
 1. Register a new customer at http://localhost:5173/register in a private window. Place an order, but do not pay.
@@ -3857,6 +3882,7 @@ The payment does not start? Look into the window of `payment-service`: it says i
 | `run-ai-tests.cmd` says that the login failed | It uses `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `infra\.env`. Did you change the password on the website? |
 | Many quality tests about rules fail | Are the help documents published? Without them, Kadai does not know the rules |
 | A document stays at "Ask Kadai gets the change in a few seconds" | Is Ollama running? Run `scripts\start-ai.cmd`. The window of `rag-service` shows the problem |
+| Ask Kadai knows no rule at all, but the page Help shows them | The index can be empty since a time before phase 97. Delete it: `curl -X DELETE http://localhost:9200/knowledge`. Then `rag-service` fills a new one |
 | Ask Kadai does not know a rule | Is the document published? Open the search address from "Try it: help documents and RAG" with your question |
 | A customer received a product, but cannot review it | Load the page again after a few seconds. Is `order-outbox` running? Kafka keeps order events for 30 days, so older orders do not count |
 | A return stays "Refund started" | Is `payment-service` running? Its window shows the reason. After a restart it can take one minute |
