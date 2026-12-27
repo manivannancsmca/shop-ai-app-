@@ -317,8 +317,10 @@
   & .support-questions details > p { margin: 0 var(--space-1) var(--space-3); font-size: var(--text-sm); }
   & .support-questions .pages { margin: 0; padding-top: var(--space-3); border-top: 1px solid var(--border-light); }
   & .support-answer { margin: 0 var(--space-1) var(--space-3); border-top-left-radius: 0; color: var(--text); }
-  & .support-answer p { margin: 0; overflow-wrap: anywhere; }
-  & .support-answer .quiet { margin-top: var(--space-1); font-size: var(--text-xs); }
+  & .support-own { margin: 0 var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--border-light); border-radius: var(--radius-md); font-size: var(--text-sm); }
+  & .support-questions details > :is(.button, .support-write-back) { margin: 0 var(--space-1) var(--space-4); }
+  & :is(.support-answer, .support-own) p { margin: 0; overflow-wrap: anywhere; }
+  & :is(.support-answer, .support-own) .quiet { margin-top: var(--space-1); font-size: var(--text-xs); }
 }
 
 /* The address in two lines */

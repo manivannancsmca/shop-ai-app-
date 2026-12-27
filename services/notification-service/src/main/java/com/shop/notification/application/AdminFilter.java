@@ -49,13 +49,14 @@ final class AdminFilter {
         return status == null ? words : words.and(hasStatus(status));
     }
 
-    /** status is null for all. */
+    /** status is null for all. A number also finds what the customer wrote later in the same conversation. */
     static Specification<SupportRequest> questions(String text, SupportStatus status) {
         Specification<SupportRequest> words = everyWord(text, word -> {
             String id = findNumber(QUESTION_NUMBER, word);
             return id == null
                     ? contains(word, "text", "kadaiAnswer", "answer")
-                    : (question, query, builder) -> builder.equal(question.get("id"), Long.valueOf(id));
+                    : (question, query, builder) -> builder.or(builder.equal(question.get("id"), Long.valueOf(id)),
+                            builder.equal(question.get("firstId"), Long.valueOf(id)));
         });
         return status == null ? words : words.and(hasStatus(status));
     }

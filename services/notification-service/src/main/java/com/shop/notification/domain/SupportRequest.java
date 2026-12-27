@@ -11,7 +11,7 @@ import jakarta.persistence.Version;
 
 import java.time.Instant;
 
-/** A question of a customer to our team. It gets one answer. */
+/** A question of a customer to our team. It gets one answer. The customer can write back: that is a new question. */
 @Entity
 @Table(name = "support_requests")
 public class SupportRequest {
@@ -22,6 +22,9 @@ public class SupportRequest {
 
     private String customerId;
     private String text;
+
+    /** The first question of the conversation. Null if this is the first one. */
+    private Long firstId;
 
     /** What "Ask Kadai" said before, if the customer did not like it. It comes from the browser. */
     private String kadaiAnswer;
@@ -49,6 +52,13 @@ public class SupportRequest {
         this.createdAt = Instant.now();
     }
 
+    /** The customer writes back after our answer. */
+    public static SupportRequest followUp(SupportRequest first, String text) {
+        SupportRequest request = new SupportRequest(first.customerId, text, null);
+        request.firstId = first.id;
+        return request;
+    }
+
     public void answer(String newAnswer) {
         if (status != SupportStatus.OPEN) {
             throw new BusinessRuleException("ALREADY_ANSWERED", "This question already has an answer.");
@@ -58,9 +68,18 @@ public class SupportRequest {
         status = SupportStatus.ANSWERED;
     }
 
-    /** The number that the customer sees. */
+    /** Our team sees this number. */
     public String getNumber() {
         return "S-" + id;
+    }
+
+    /** The customer sees one number for the whole conversation. */
+    public String getFirstNumber() {
+        return firstId == null ? getNumber() : "S-" + firstId;
+    }
+
+    public Long getFirstId() {
+        return firstId;
     }
 
     public Long getId() {

@@ -8,7 +8,16 @@ import java.util.List;
 public record SupportRequestPageResponse(List<SupportRequestResponse> requests, int page, int size, long total) {
 
     public static SupportRequestPageResponse from(Page<SupportRequest> result) {
-        return new SupportRequestPageResponse(result.getContent().stream().map(SupportRequestResponse::from).toList(),
+        return from(result, List.of());
+    }
+
+    /** Puts each follow-up question below its first question. */
+    public static SupportRequestPageResponse from(Page<SupportRequest> result, List<SupportRequest> followUps) {
+        List<SupportRequestResponse> requests = result.getContent().stream()
+                .map(first -> SupportRequestResponse.from(first, followUps.stream()
+                        .filter(followUp -> followUp.getFirstId().equals(first.getId())).toList()))
+                .toList();
+        return new SupportRequestPageResponse(requests,
                 result.getNumber(), result.getSize(), result.getTotalElements());
     }
 }

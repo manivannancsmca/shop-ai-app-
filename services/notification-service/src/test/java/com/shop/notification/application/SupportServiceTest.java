@@ -6,9 +6,11 @@ import com.shop.notification.domain.SupportRequest;
 import com.shop.notification.domain.SupportStatus;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -57,11 +59,69 @@ class SupportServiceTest {
 
     @Test
     void answeredQuestionsAreDeletedAfterHalfAYear() {
+        when(requests.findConversationsAnsweredBefore(any())).thenReturn(List.of(7L));
+
         service.deleteOld();
 
         ArgumentCaptor<Instant> time = ArgumentCaptor.forClass(Instant.class);
-        verify(requests).deleteAnsweredBefore(time.capture());
+        verify(requests).findConversationsAnsweredBefore(time.capture());
+        verify(requests).deleteConversations(List.of(7L));
         assertEquals(180, Duration.between(time.getValue(), Instant.now()).toDays());
+    }
+
+    @Test
+    void aCustomerCanWriteBackAfterOurAnswer() {
+        SupportRequest first = firstQuestion();
+        first.answer("Yes, we do.");
+        when(requests.findConversation(7L)).thenReturn(List.of(first));
+        when(requests.save(any())).thenAnswer(call -> call.getArgument(0));
+
+        SupportRequest followUp = service.followUp("customer-1", 7L, " Also in Pune? ");
+
+        assertEquals("Also in Pune?", followUp.getText());
+        assertEquals(SupportStatus.OPEN, followUp.getStatus());
+        assertEquals("customer-1", followUp.getCustomerId());
+        assertEquals("S-7", followUp.getFirstNumber());
+    }
+
+    @Test
+    void theEmailAboutAFollowUpHasTheNumberOfTheFirstQuestion() {
+        SupportRequest followUp = SupportRequest.followUp(firstQuestion(), "Also in Pune?");
+        when(requests.findById(9L)).thenReturn(Optional.of(followUp));
+
+        service.answer(9L, "Yes.");
+
+        ArgumentCaptor<Email> email = ArgumentCaptor.forClass(Email.class);
+        verify(emails).save(email.capture());
+        assertEquals("We answered your question S-7", email.getValue().getSubject());
+    }
+
+    @Test
+    void aCustomerWaitsForOurAnswerBeforeWritingBack() {
+        SupportRequest first = firstQuestion();
+        when(requests.findConversation(7L)).thenReturn(List.of(first));
+
+        BusinessRuleException exception =
+                assertThrows(BusinessRuleException.class, () -> service.followUp("customer-1", 7L, "Hello?"));
+
+        assertEquals("WAIT_FOR_ANSWER", exception.getCode());
+        verify(requests, never()).save(any());
+    }
+
+    @Test
+    void nobodyCanWriteIntoTheQuestionOfAnotherCustomer() {
+        firstQuestion();
+
+        assertThrows(NotFoundException.class, () -> service.followUp("customer-2", 7L, "Hello?"));
+        verify(requests, never()).save(any());
+    }
+
+    /** The question 7 of customer-1. The database gives the id, so the test must write it. */
+    private SupportRequest firstQuestion() {
+        SupportRequest first = new SupportRequest("customer-1", "Do you deliver on Sunday?", null);
+        ReflectionTestUtils.setField(first, "id", 7L);
+        when(requests.findByIdAndCustomerIdAndFirstIdIsNull(7L, "customer-1")).thenReturn(Optional.of(first));
+        return first;
     }
 
     @Test

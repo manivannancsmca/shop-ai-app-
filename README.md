@@ -2326,6 +2326,27 @@ customer opens the product page --> GET /api/product-photos/extra?productId=1 --
 **Read the code in this order.** `ExtraPhotosBox.jsx`, `ExtraPhotoController` and `ExtraPhotoService` in `product-command-service`,
 then `ProductGallery.jsx`.
 
+## Phase 68: the customer writes back
+
+Until now, a question to our team got one answer, and that was the end. Now the customer can write back on the page **Ask our team**.
+
+```
+customer: question S-7 --> team: answer --> customer: "Write back" --> a new row S-9 with first_id = 7 --> team: answer --> ...
+```
+
+- **A message is a new question.** It is a row in the same table, and `first_id` says to which question it belongs. So the list of the
+  admin, the number in the bell, the email in the morning and the alert after 4 hours work for it without a change.
+- **The customer sees one conversation** with one number, for example S-7, also in the email. The admin sees "More to S-7" in the list, and the
+  earlier texts in the panel. The search for `S-7` finds all of them.
+- **One after the other.** The customer can write again only after our answer (`WAIT_FOR_ANSWER`). The limit of 5 open questions stays the same.
+- **Deleting:** a conversation stays complete until 180 days after its last answer. Then all its rows go together.
+
+**Try it.** As a customer, send a question at http://localhost:5173/support. As the admin, answer it at http://localhost:5173/admin/support.
+Then click **Write back** as the customer, and open the new question as the admin.
+
+**Read the code in this order.** `V6__add_follow_up_questions.sql`, `SupportRequest.followUp`, `SupportService.followUp` and
+`SupportRequestRepository` in `notification-service`. On the website: `WriteBack` in `SupportPage.jsx` and `EarlierTexts` in `AnswerQuestion.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3407,7 +3428,7 @@ The saga history starts with phase 24, so older orders have no events there. It 
 not each try of a payment. An admin can see a stuck order, but there is no button to repair it: start the broken service, and the event is still there. An
 unpaid order is cancelled after 15 minutes, so it is normally never stuck.
 
-A question to our team gets one answer, not a chat. The admins get an email about open questions only once a day, and an alert if one waits too long. If `notification-service` is not running at 8:00, there is no email on this day. A customer can write personal data into a question, so we delete it 180 days after our answer. Our answer stays in the messages of the customer. The text "Ask Kadai said" comes
+A customer can write back to our team only after an answer, and the page shows a new answer only when you come back to it. The admins get an email about open questions only once a day, and an alert if one waits too long. If `notification-service` is not running at 8:00, there is no email on this day. A customer can write personal data into a question, so we delete it 180 days after our answer. Our answer stays in the messages of the customer. The text "Ask Kadai said" comes
 from the browser of the customer, so it is a help for the admin and not a proof. A product can have only 6 products in "Goes well with", and the admin can choose only from the newest 100. Kadai knows only English words for "a person".
 
 Alerts are emails only, no SMS. If `notification-service`, `identity-service` (it knows who the

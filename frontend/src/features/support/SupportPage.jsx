@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
@@ -43,7 +43,7 @@ export function SupportPage() {
           <h1>Ask our team</h1>
           <p className="quiet">
             A person reads your question. You get the answer by email, and you also find it on this page. We delete a
-            question 180 days after our answer.
+            question 180 days after our last answer.
           </p>
         </div>
         <Link className="more-link" to="/help">
@@ -58,7 +58,7 @@ export function SupportPage() {
           {/* "key" makes an empty form after the question was sent */}
           <QuestionForm key={location.key} draft={location.state} onSending={() => setSentNumber(null)} onSent={showSent} />
         </div>
-        <OwnQuestions page={page} onPageChange={setPage} />
+        <OwnQuestions page={page} onPageChange={setPage} onSending={() => setSentNumber(null)} onSent={setSentNumber} />
       </div>
     </>
   );
@@ -107,7 +107,7 @@ function QuestionForm({ draft, onSending, onSent }) {
   );
 }
 
-function OwnQuestions({ page, onPageChange }) {
+function OwnQuestions({ page, onPageChange, onSending, onSent }) {
   const { data, error } = useQuery({
     queryKey: [...SUPPORT, page],
     queryFn: () => request("GET", `/api/support-requests?page=${page}&size=${PAGE_SIZE}`),
@@ -123,7 +123,7 @@ function OwnQuestions({ page, onPageChange }) {
       <ul>
         {data?.requests.map((question, index) => (
           <li key={question.id}>
-            <QuestionLine question={question} isOpen={index === 0} />
+            <QuestionLine question={question} isOpen={index === 0} onSending={onSending} onSent={onSent} />
           </li>
         ))}
       </ul>
@@ -135,27 +135,79 @@ function OwnQuestions({ page, onPageChange }) {
   );
 }
 
-/** One line with the start of the question. A click shows all of it, and the answer. */
-function QuestionLine({ question, isOpen }) {
+/** One line with the start of the question. A click shows all of it, the answer, and what the customer wrote later. */
+function QuestionLine({ question, isOpen, onSending, onSent }) {
+  const last = question.followUps.at(-1) ?? question;
+
   return (
     <details open={isOpen}>
       <summary>
         <h3>{question.text}</h3>
-        <span className={`badge badge-${SUPPORT_TONES[question.status]}`}>{SUPPORT_TITLES[question.status]}</span>
+        <span className={`badge badge-${SUPPORT_TONES[last.status]}`}>{SUPPORT_TITLES[last.status]}</span>
         <Icon name="down" />
         <span className="quiet">
           <span className="question-number">{question.number}, </span>
           {formatDateTime(question.createdAt)}
         </span>
       </summary>
-      {question.answer ? (
-        <div className="support-answer">
-          <p className="review-text">{question.answer}</p>
-          <p className="quiet">Our team, {formatDateTime(question.answeredAt)}</p>
-        </div>
-      ) : (
-        <p className="quiet">Our team did not answer yet. You get an email when the answer is there.</p>
-      )}
+      <TeamAnswer question={question} />
+      {question.followUps.map((followUp) => (
+        <Fragment key={followUp.id}>
+          <div className="support-own">
+            <p className="review-text">{followUp.text}</p>
+            <p className="quiet">You, {formatDateTime(followUp.createdAt)}</p>
+          </div>
+          <TeamAnswer question={followUp} />
+        </Fragment>
+      ))}
+      {last.answer && <WriteBack question={question} onSending={onSending} onSent={onSent} />}
     </details>
+  );
+}
+
+function TeamAnswer({ question }) {
+  if (!question.answer) {
+    return <p className="quiet">Our team did not answer yet. You get an email when the answer is there.</p>;
+  }
+  return (
+    <div className="support-answer">
+      <p className="review-text">{question.answer}</p>
+      <p className="quiet">Our team, {formatDateTime(question.answeredAt)}</p>
+    </div>
+  );
+}
+
+/** A button first, because most customers are happy with the answer. After sending, the line has no button until we answer. */
+function WriteBack({ question, onSending, onSent }) {
+  const [isWriting, setIsWriting] = useState(false);
+  const queryClient = useQueryClient();
+  const send = useMutation({
+    mutationFn: (text) => request("POST", `/api/support-requests/${question.id}/follow-ups`, { text }),
+    onSuccess: () => {
+      onSent(question.number);
+      return queryClient.invalidateQueries({ queryKey: SUPPORT });
+    },
+  });
+
+  function submit(event) {
+    event.preventDefault();
+    onSending();
+    send.mutate(new FormData(event.target).get("text"));
+  }
+
+  if (!isWriting) {
+    return (
+      <Button variant="white" size="small" onClick={() => setIsWriting(true)}>
+        Write back
+      </Button>
+    );
+  }
+  return (
+    <form className="support-write-back" onSubmit={submit}>
+      <Field as="textarea" label="Your message" name="text" rows={3} maxLength={1000} autoFocus
+        error={send.error?.fieldErrors?.text} />
+      <ErrorMessage error={send.error} />
+      <Button size="small" disabled={send.isPending}>Send message</Button>
+    </form>
   );
 }

@@ -85,7 +85,10 @@ function QuestionRows({ address, questions, isOld, onChoose }) {
                   {question.number}
                 </button>
               </td>
-              <td>{question.text}</td>
+              <td>
+                {question.firstId && <span className="quiet">More to S-{question.firstId}: </span>}
+                {question.text}
+              </td>
               <td>{formatDateTime(question.createdAt)}</td>
               <td>
                 <Badge tone={SUPPORT_TONES[question.status]}>{SUPPORT_TITLES[question.status]}</Badge>

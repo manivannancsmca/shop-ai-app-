@@ -186,6 +186,7 @@
   & :is(.question-list, .all-reviews, .alert-list, .failed-list) .link-button { max-width: 100%; overflow: hidden; text-align: start; text-overflow: ellipsis; font-weight: var(--weight-bold); text-decoration: none; }
   & .panel-body > .text-box { margin: 0 0 var(--space-4); }
   & .text-box p { margin: 0; }
+  & .earlier-text { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
   /* The text of a document gets all the free height */
   & .document-form > .panel-body { display: flex; flex-direction: column; gap: var(--space-4); }
   & .document-form > .panel-foot { align-items: center; }

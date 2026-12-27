@@ -3,7 +3,7 @@ import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { formatDateTime } from "../../shared/formatters.js";
 import { SUPPORT_TITLES, SUPPORT_TONES } from "../support/supportTexts.js";
-import { useAdminChange } from "./adminHooks.js";
+import { useAdminChange, useConversation } from "./adminHooks.js";
 import { Badge } from "./Badge.jsx";
 import { markSaved, markUnsaved, PanelHead } from "./SidePanel.jsx";
 
@@ -36,8 +36,9 @@ export function AnswerQuestion({ question, close, onSent }) {
 function QuestionTexts({ question }) {
   return (
     <>
+      {question.firstId && <EarlierTexts question={question} />}
       <section className="panel-box text-box">
-        <h3>Question</h3>
+        <h3>{question.firstId ? "The customer writes back" : "Question"}</h3>
         <p className="review-text">{question.text}</p>
       </section>
       {question.kadaiAnswer && (
@@ -47,6 +48,31 @@ function QuestionTexts({ question }) {
         </section>
       )}
     </>
+  );
+}
+
+/** So the admin knows what the customer writes about. */
+function EarlierTexts({ question }) {
+  const { data, error } = useConversation(question);
+
+  return (
+    <section className="panel-box text-box">
+      <h3>Before that, in S-{question.firstId}</h3>
+      <ErrorMessage error={error} />
+      {!data && !error && <p className="quiet">Loading...</p>}
+      {data
+        ?.filter((earlier) => earlier.id < question.id)
+        .map((earlier) => (
+          <div key={earlier.id} className="earlier-text">
+            <p className="review-text">{earlier.text}</p>
+            <p className="quiet">Customer, {formatDateTime(earlier.createdAt)}</p>
+            <blockquote className="our-answer">
+              <p className="review-text">{earlier.answer}</p>
+              <p className="quiet">Our answer, {formatDateTime(earlier.answeredAt)}</p>
+            </blockquote>
+          </div>
+        ))}
+    </section>
   );
 }
 

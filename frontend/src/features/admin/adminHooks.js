@@ -104,6 +104,15 @@ export function useAdminOrder(id) {
   });
 }
 
+/** What the customer and our team wrote about this question before. It is only asked for a question that is not the first one. */
+export function useConversation(question) {
+  return useQuery({
+    queryKey: ["admin", "list", "conversation", question.id],
+    queryFn: () => request("GET", `/api/admin/support-requests/${question.id}/conversation`),
+    enabled: Boolean(question.firstId),
+  });
+}
+
 /**
  * One page of the questions of the customers. With a text, it is a POST, for the same reason as in useCustomers.
  * @param {{text: string, status: string, page: number, size: number, options: object}} address

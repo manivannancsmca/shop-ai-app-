@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /** Our team reads and answers the questions of all customers. */
 @RestController
 @RequestMapping("/api/admin/support-requests")
@@ -42,6 +44,12 @@ public class AdminSupportController {
     public SupportRequestPageResponse search(@Valid @RequestBody SearchSupportRequest request) {
         return SupportRequestPageResponse.from(supportService.listAll(
                 request.text(), request.status(), request.options(), request.page(), request.size()));
+    }
+
+    /** Everything that the customer and our team wrote about this question, the oldest first. */
+    @GetMapping("/{id}/conversation")
+    public List<SupportRequestResponse> getConversation(@PathVariable Long id) {
+        return supportService.getConversation(id).stream().map(SupportRequestResponse::from).toList();
     }
 
     @PostMapping("/{id}/answer")
