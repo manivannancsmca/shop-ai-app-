@@ -2838,6 +2838,33 @@ IndexJob, every 5 seconds: is the index there?
 
 **Read the code:** `createIndexIfMissing` in `IndexJob`, and `markNotIndexed` in `Document`.
 
+## Phase 98: the products come back by themselves
+
+Phase 97 does this for the help documents. For the products it is even more important: with an empty index, the customers saw a shop **without any products**, and nobody filled it.
+
+Kafka keeps the product events forever. So we do not need a second way to copy the products: we read all events again.
+
+```
+ProductIndexSetup, every 5 seconds: is the index there?
+      no --> 1. Kafka: "we have read nothing yet"     (offset = 0 for our group)
+             2. create the index
+             3. all events arrive again, and ProductIndexService saves the products
+             4. is no event waiting?  -->  the customers get the normal search again
+```
+
+- **What do the customers see meanwhile?** The list from MySQL, the same as in phase 40. We do not show a half list, because a customer would think that we do not sell milk any more.
+- **The offset** is the number of the last event that a group of readers has read. Each service is its own group, so the other services do not read anything again.
+- **Kafka changes the offset only while nobody is reading.** So `KafkaProductEventReader` stops the listener first, and starts it again after that.
+- **The vectors come later.** `EmbeddingJob` makes 50 at a time. Until then, the search finds products only by words.
+- **If Kafka is down too**, the shop still has the list from MySQL, and the job tries again every 5 seconds.
+
+**One new setting for Elasticsearch.** Normally, Elasticsearch creates a missing index by itself when somebody saves something, and it guesses the types of the fields. Then the job thinks that everything is fine, but the search does not work correctly.
+`action.auto_create_index` in `docker-compose.yml` forbids this for our three indexes. It works after the next `scripts\start-infra.cmd`: this makes a new container for Elasticsearch, and the data stays.
+
+`product-query-service` must be started again for this phase.
+
+**Read the code:** `ProductIndexSetup`, `KafkaProductEventReader`, and `searchOrBackup` in `CatalogueService`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3475,6 +3502,13 @@ Since phase 94, you can also start `product-query-service` while Elasticsearch i
 
 Since phase 95, you can also start `rag-service` while Elasticsearch hangs. Do it between step 2 and step 3, and the rest is the same.
 
+## Try it: the products come back
+
+1. Run `scripts\start-infra.cmd` once, so Elasticsearch knows the new setting of phase 98.
+2. Delete the copy of the products in Elasticsearch: `curl -X DELETE http://localhost:9200/products`. The originals are in MySQL.
+3. Load http://localhost:5173/search again. You see the products and the text "Our search has a problem at the moment".
+4. The window of `product-query-service` says "Created the search index for the products", and later "The new search index has all products now". Load the page again: the text is gone.
+
 ## Try it: the help documents come back
 
 1. Delete the copy of the help documents in Elasticsearch: `curl -X DELETE http://localhost:9200/knowledge`. The originals are in MySQL.
@@ -3970,7 +4004,7 @@ It can be wrong if a question is not clear: "Who pays for the parcel?" got "You 
 
 The search by meaning works for English, and it needs good descriptions. It always has some wrong products at the end of the
 list, because "nearest" does not mean "right". After each change of a product, for example its price, it is found only by words
-for some seconds. If you change the embedding model, delete the index `products` and read all events again. The suggestions
+for some seconds. If you change the embedding model, delete the index `products`. Then the service makes a new one (phase 98). The suggestions
 do not know what other customers search for, and they do not find a word with a wrong first letter. In the admin area, only products and customers
 are found with a typing mistake. There is one instance of each service. With two of
 `product-query-service`, `synchronized` would not be enough. With two of `notification-service`, a message would appear at once only on the pages that

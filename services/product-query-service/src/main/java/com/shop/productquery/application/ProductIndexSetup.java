@@ -3,7 +3,6 @@ package com.shop.productquery.application;
 import com.shop.productquery.domain.ProductDocument;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 import org.springframework.data.elasticsearch.client.elc.NativeQuery;
 import org.springframework.data.elasticsearch.core.ElasticsearchOperations;
 import org.springframework.data.elasticsearch.core.IndexOperations;
@@ -22,10 +21,14 @@ public class ProductIndexSetup {
     private static final Logger log = LoggerFactory.getLogger(ProductIndexSetup.class);
 
     private final ElasticsearchOperations elasticsearch;
-    private volatile boolean ready = false; // volatile: all threads see the new value at once
+    private final ProductEventReader eventReader;
+    // volatile: all threads see the new value at once
+    private volatile boolean ready = false;
+    private volatile boolean filling = false;
 
-    public ProductIndexSetup(ElasticsearchOperations elasticsearch) {
+    public ProductIndexSetup(ElasticsearchOperations elasticsearch, ProductEventReader eventReader) {
         this.elasticsearch = elasticsearch;
+        this.eventReader = eventReader;
     }
 
     /** If somebody saves a product before that, Elasticsearch guesses the types of the fields, and the search does not work. */
@@ -33,26 +36,47 @@ public class ProductIndexSetup {
         return ready;
     }
 
-    /** After it worked once, there is nothing to do until the next start. */
+    /** True while a new index does not have all products yet. */
+    public boolean isFilling() {
+        return filling;
+    }
+
+    /** We look each time, because somebody can also delete the index while this service is running. */
     @Scheduled(fixedDelayString = "5s")
     public void prepareIndex() {
-        if (ready) {
-            return;
-        }
         try {
             IndexOperations index = elasticsearch.indexOps(ProductDocument.class);
-            if (index.exists()) {
+            if (!index.exists()) {
+                createAndFill(index);
+            } else if (!ready) {
                 index.putMapping();
-            } else {
-                index.createWithMapping();
+                fillNewFields();
+                ready = true;
+                log.info("The search index for the products is ready");
+                // Perhaps this service stopped while it was filling the index
+                filling = !eventReader.hasReadAll();
             }
-            fillNewFields();
-            ready = true;
-            log.info("The search index for the products is ready");
-        } catch (DataAccessException exception) {
-            log.warn("The search index is not ready. We try again in 5 seconds. Is Elasticsearch running? Problem: {}",
+            if (filling && eventReader.hasReadAll()) {
+                filling = false;
+                log.info("The new search index has all products now");
+            }
+        } catch (RuntimeException exception) {
+            log.warn("The search index is not ready. We try again in 5 seconds. Are Elasticsearch and Kafka running? Problem: {}",
                     exception.getMessage());
         }
+    }
+
+    /**
+     * The first start, or the index got lost. All products are still in Kafka.
+     * First Kafka and then the index: if we stop between these two steps, the next run does both again.
+     */
+    private void createAndFill(IndexOperations index) {
+        ready = false; // the events wait until the index is there
+        filling = true;
+        eventReader.readAllAgain();
+        index.createWithMapping();
+        ready = true;
+        log.info("Created the search index for the products. Now we read all product events again");
     }
 
     /**

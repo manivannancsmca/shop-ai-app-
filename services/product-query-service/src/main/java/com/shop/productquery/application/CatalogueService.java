@@ -33,14 +33,17 @@ public class CatalogueService {
     private final SuggestionService suggestionService;
     private final BackupProductClient backupClient;
     private final StockClient stockClient;
+    private final ProductIndexSetup indexSetup;
     private volatile Instant pauseUntil = Instant.MIN; // volatile: all threads see the new value at once
 
     public CatalogueService(ProductSearchService searchService, SuggestionService suggestionService,
-                            BackupProductClient backupClient, StockClient stockClient) {
+                            BackupProductClient backupClient, StockClient stockClient,
+                            ProductIndexSetup indexSetup) {
         this.searchService = searchService;
         this.suggestionService = suggestionService;
         this.backupClient = backupClient;
         this.stockClient = stockClient;
+        this.indexSetup = indexSetup;
     }
 
     public ProductDocument getProduct(Long id) {
@@ -90,7 +93,8 @@ public class CatalogueService {
     }
 
     private <T> T searchOrBackup(Supplier<T> search, Supplier<T> backup) {
-        if (Instant.now().isBefore(pauseUntil)) {
+        // A new index is empty at first. Without this, the customers would see a shop without products
+        if (indexSetup.isFilling() || Instant.now().isBefore(pauseUntil)) {
             return backup.get();
         }
         try {

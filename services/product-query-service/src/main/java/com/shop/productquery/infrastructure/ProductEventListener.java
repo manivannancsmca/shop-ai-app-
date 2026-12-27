@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProductEventListener {
 
-    private static final String TOPIC = "product.events.v1";
+    static final String TOPIC = "product.events.v1";
 
     private final ProductIndexService productIndexService;
     private final KafkaAvroDeserializer avroDeserializer;

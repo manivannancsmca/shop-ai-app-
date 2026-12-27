@@ -138,6 +138,9 @@ services:
       discovery.type: single-node
       xpack.security.enabled: "false"   # local development only
       ES_JAVA_OPTS: -Xms512m -Xmx512m
+      # Our services create these indexes with the right types. If one gets lost, Elasticsearch must not create
+      # a new one by itself and guess the types. "-" means no, "+*" means: all others are allowed
+      action.auto_create_index: "-products,-knowledge,-payments*,+*"
     volumes:
       - elasticsearch-data:/usr/share/elasticsearch/data
     healthcheck:

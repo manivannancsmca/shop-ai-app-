@@ -30,7 +30,8 @@ class CatalogueServiceTest {
     private final SuggestionService suggestions = mock(SuggestionService.class);
     private final BackupProductClient backup = mock(BackupProductClient.class);
     private final StockClient stock = mock(StockClient.class);
-    private final CatalogueService service = new CatalogueService(search, suggestions, backup, stock);
+    private final ProductIndexSetup indexSetup = mock(ProductIndexSetup.class);
+    private final CatalogueService service = new CatalogueService(search, suggestions, backup, stock, indexSetup);
 
     @BeforeEach
     void elasticsearchIsDown() {
@@ -48,6 +49,14 @@ class CatalogueServiceTest {
         assertEquals(List.of("Bread", "Cake"), names(page));
         assertEquals(3, page.total());
         assertTrue(page.limited());
+    }
+
+    @Test
+    void aHalfFullIndexIsNotUsed() {
+        when(indexSetup.isFilling()).thenReturn(true);
+
+        assertTrue(service.search(null, SearchFilter.onlyCategory("Bakery"), SortOption.BEST_MATCH, 0, 2).limited());
+        verifyNoInteractions(search);
     }
 
     @Test
