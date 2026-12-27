@@ -25,6 +25,20 @@ class ProductWordsTest {
 
     @ParameterizedTest
     @CsvSource({
+            "Basmati Rice, rice, true",
+            "Basmati Rice, red rice, false",       // we do not know if it is red
+            "Farm Fresh Eggs, egg, true",
+            "Eggless Mayonnaise, egg, false",
+            "Green Tea, green tea, true",
+            "Frozen Green Peas, green tea, false",
+            "Dark Chocolate, choclate, true",
+            "Festival Sweets Gift Box, gift cards, false"})
+    void findsAllWordsInTheName(String name, String words, boolean expected) {
+        assertEquals(expected, ProductWords.hasAllWords(product(name, ""), words));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
             "I need something to wash my clothes, true",
             "I need something good, false",
             "I need a new phone, false"})

@@ -23,6 +23,13 @@ final class ProductWords {
                 .anyMatch(name -> words.stream().anyMatch(word -> isSame(name, word)));
     }
 
+    /** "red rice" does not fit to "Basmati Rice", because we do not know if it is red. Short words count too. */
+    static boolean hasAllWords(Product product, String words) {
+        List<String> name = splitWords(product.name());
+        return splitWords(words).stream()
+                .allMatch(word -> name.stream().anyMatch(part -> isSame(part, word)));
+    }
+
     /** "wash" is in "for the washing machine". */
     static boolean isDescribedBy(Product product, String question) {
         List<String> description = getWords(product.description());
@@ -57,6 +64,13 @@ final class ProductWords {
     private static List<String> getWords(String text) {
         return Arrays.stream(text.toLowerCase().split("[^a-z]+"))
                 .filter(word -> word.length() > 3)
+                .map(word -> word.replaceAll("s$", ""))
+                .toList();
+    }
+
+    /** All words, also "tea" and "egg", without the "s" at the end. */
+    private static List<String> splitWords(String text) {
+        return Arrays.stream(text.toLowerCase().split("[^a-z]+"))
                 .map(word -> word.replaceAll("s$", ""))
                 .toList();
     }

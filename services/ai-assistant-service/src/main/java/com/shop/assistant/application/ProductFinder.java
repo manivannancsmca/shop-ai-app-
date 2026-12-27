@@ -47,6 +47,13 @@ public class ProductFinder {
                 .toList();
     }
 
+    /** "Do you have green tea?" Only products that have all these words in the name, and that we can sell now. */
+    public List<Product> findInStock(Customer customer, String words) {
+        return commerceClient.findProducts(customer.token(), words, null, null).stream()
+                .filter(product -> product.available() > 0 && ProductWords.hasAllWords(product, words))
+                .toList();
+    }
+
     static boolean asksIfWeHave(String question) {
         return DO_YOU_HAVE.matcher(question).find();
     }

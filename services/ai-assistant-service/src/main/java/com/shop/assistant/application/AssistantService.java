@@ -197,6 +197,14 @@ public class AssistantService {
                 return Answer.withProducts(prices, asked);
             }
         }
+        String wanted = HaveQuestion.findProduct(question);
+        if (wanted != null) {
+            // "Do you have rice?" If we find nothing, the model looks for something that is close
+            List<Product> inStock = productFinder.findInStock(customer, wanted);
+            if (!inStock.isEmpty()) {
+                return weHaveThem(inStock);
+            }
+        }
         FoundRules rules;
         try {
             rules = knowledgeService.findRules(question, oldMessages);
@@ -280,7 +288,12 @@ public class AssistantService {
     }
 
     private Answer weHaveThem(List<Product> products) {
-        String names = String.join(" and the ", products.stream().map(Product::name).toList());
+        List<String> all = products.stream().map(Product::name).toList();
+        String names = all.getLast();
+        if (all.size() > 1) {
+            // "Fresh Milk, the Toned Milk and the Condensed Milk"
+            names = String.join(", the ", all.subList(0, all.size() - 1)) + " and the " + names;
+        }
         return Answer.withProducts("We have the " + names + (products.size() == 1
                 ? ". Its card shows the price and the stock."
                 : ". The cards show the prices and the stock."), products);

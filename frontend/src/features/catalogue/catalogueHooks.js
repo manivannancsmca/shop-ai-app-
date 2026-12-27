@@ -84,17 +84,22 @@ export function useMatches(productId) {
   });
 }
 
+/** The ids for the address, each one only once. The orders in the chat have no product ids, so we leave them out. */
+export function writeIds(productIds) {
+  return [...new Set(productIds.filter(Boolean))].join(",");
+}
+
 /**
  * The photos that some products have now, as a map: product id -> photo id. An order does not save the photo,
  * because the old one is deleted when an admin changes it. Without an answer, the pages show drawings.
  * @param {number[]} productIds
  */
 export function usePhotoIds(productIds) {
-  const ids = [...new Set(productIds)].join(","); // the same product can be in several orders
+  const ids = writeIds(productIds); // the same product can be in several orders
   const { data } = useQuery({
     queryKey: ["products", "photos", ids],
     queryFn: () => request("GET", `/api/product-photos?productIds=${ids}`),
-    enabled: productIds.length > 0,
+    enabled: ids !== "",
   });
   return new Map(data?.map((photo) => [photo.productId, photo.photoId]));
 }

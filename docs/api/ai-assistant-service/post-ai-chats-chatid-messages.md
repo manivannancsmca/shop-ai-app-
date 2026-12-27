@@ -121,6 +121,7 @@ So one question can use the model more than once.
 | My orders | "Where is my order?" | [get_my_orders](../commerce-mcp-server/post-mcp-get-my-orders.md) | Only for a question about one order. A list of orders needs none |
 | Reviews | "What do customers say about it?" | `find_products`, [get_product_reviews](../commerce-mcp-server/post-mcp-get-product-reviews.md) | Yes, it writes a summary |
 | Price | "How much is the milk?" | `find_products` | No, if one or two products fit |
+| Do we have it | "Do you have rice?" | `find_products` | No, if all words are in the name of a product that we can sell now |
 | Our rules | "How long does the delivery take?" | [GET /api/knowledge/search](../rag-service/get-knowledge-search.md) | Yes, it gets the parts that we found |
 | Products | Everything else | `find_products` | Yes, it can ask for the tool `findProducts` |
 

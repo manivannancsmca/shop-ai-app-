@@ -1411,6 +1411,7 @@ Often the answer is no, and a few lines of normal code are faster and always rig
 | The customer asked | What went wrong | What we do now | Where |
 |---|---|---|---|
 | "How much is the milk?" | The model wrote a sentence without the price | Our code writes the answer: "The Fresh Milk costs ₹190." No model at all | `PriceQuestion` |
+| "Do you have rice?" | The model sometimes did not search, and the customer read "I am not sure" | Our code searches and writes the answer: "We have the Basmati Rice." No model at all | `HaveQuestion` |
 | "I opened the pack of soap. Can I return it?" | The model said yes | The model only finds the rule. Our code shows its full text | `PermissionQuestion` |
 | "When do I get my money after I cancel?" | Only half of the answer | A better prompt | `rules-v3.txt` |
 | "You sent me the wrong product. Can I return it?" | The answer was only "10" | An answer without a word is not shown. The customer gets a link to the rules | `AnswerChecker.hasNoWords` |
@@ -3285,7 +3286,7 @@ You need some products (`scripts\add-groceries.cmd`), and step 6 of "Run it the 
 1. Open http://localhost:5173, sign in as a customer and click **Ask Kadai**.
 2. Ask `Show me a snack under 100`. The first answer takes longest, because the model must be loaded.
    Later answers take about 5 to 20 seconds.
-3. Ask about a product by its name: `How much is the ...?` The answer comes at once, because our code writes it and not the model.
+3. Ask about a product by its name: `How much is the ...?` or `Do you have rice?` The answer comes at once, because our code writes it and not the model.
 4. Change the price in the admin area, wait for "The search is up to date", and ask again in a **New chat**.
 5. Ask for something you do not sell, for example a washing machine.
 6. Close the window of `ai-assistant-service` and ask again. You see an error, but the search still works.

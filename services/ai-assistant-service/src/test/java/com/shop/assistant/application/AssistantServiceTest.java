@@ -147,6 +147,32 @@ class AssistantServiceTest {
     }
 
     @Test
+    void doYouHaveRiceNeedsNoModel() {
+        Product basmati = food(4L, "Basmati Rice", 10);
+        Product flour = food(5L, "Rice Flour", 10);
+        Product noodles = food(6L, "Rice Vermicelli Noodles", 10);
+        when(shop.findProducts("token-1", "rice", null, null)).thenReturn(List.of(basmati, flour, noodles, OTHER));
+
+        Answer answer = ask("Do you have rice?");
+
+        assertEquals("We have the Basmati Rice, the Rice Flour and the Rice Vermicelli Noodles. "
+                + "The cards show the prices and the stock.", answer.text());
+        assertEquals(List.of(basmati, flour, noodles), answer.products());
+        verifyNoInteractions(model);
+    }
+
+    /** "We have it" is wrong if the customer cannot buy it. */
+    @Test
+    void doYouHaveAsksTheModelIfTheProductIsSoldOut() {
+        when(shop.findProducts("token-1", "rice", null, null)).thenReturn(List.of(food(4L, "Basmati Rice", 0)));
+        modelAnswers("The Arulon Book 14 fits best.");
+
+        ask("Do you have rice?");
+
+        verify(model).askAboutProducts(any(), any(), any(), any());
+    }
+
+    @Test
     void forCanIQuestionsTheCustomerGetsTheFullRule() {
         Evidence opened = new Evidence(3L, 1, "Returns", "Opened products",
                 "We take it back only if the pack is closed. If it is damaged, you can return it even if you opened it.");
@@ -218,7 +244,7 @@ class AssistantServiceTest {
 
     @Test
     void ourHelpTextsDoNotSayWhatWeSell() {
-        String question = "Do you sell the Tessera?";
+        String question = "Do you sell the Tessera for students?";
         when(documents.search(question)).thenReturn(List.of(RULE));
         when(shop.findProducts("token-1", question, null, null)).thenReturn(List.of(OTHER));
         modelAnswersFromRules("No, we do not sell it.");
@@ -480,6 +506,11 @@ class AssistantServiceTest {
         Instant time = Instant.parse("2026-12-20T10:00:00Z");
         return new Order(id, "KD-" + id, status, meaning, time, time, List.of(new Order.Item("Drift mouse", 1)),
                 new BigDecimal("1299"), "INR", "Blue Dart", "BD-1", null);
+    }
+
+    private static Product food(Long id, String name, int available) {
+        return new Product(id, name, "Good food.", "Morning Farm", "Pantry & Staples", new BigDecimal("120"), "INR",
+                Map.of(), available, null, 0);
     }
 
     private Answer ask(String question) {
