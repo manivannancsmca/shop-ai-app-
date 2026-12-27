@@ -36,6 +36,7 @@ final class AdminStatusFinder {
         if (has(text, "refund(s)? (is |are )?(not|open|started)|open refunds?")) return "REFUND_PENDING";
         if (has(text, "refund(ed|s)?")) return "REFUNDED";
         if (has(text, "cancel(l)?ed")) return "CANCELLED";
+        if (has(text, "(are|is|already) packed|wait(s|ing)? for (the |a )?courier|packed(,)? (but|and) not")) return "PACKED";
         if (has(text, "not (yet )?(packed|shipped|sent)|pack(ed)?|to ship|be (shipped|sent)|confirmed|paid")) return "CONFIRMED";
         if (has(text, "not (yet )?(delivered|arrived)|shipped|sent|on (the|their|its) (way|road)")) return "SHIPPED";
         if (has(text, "delivered|arrived")) return "DELIVERED";

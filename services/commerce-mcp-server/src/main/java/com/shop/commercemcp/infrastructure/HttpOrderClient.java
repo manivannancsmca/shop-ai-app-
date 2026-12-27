@@ -27,6 +27,7 @@ public class HttpOrderClient implements OrderClient {
             "PLACED", "We received the order and check the stock.",
             "STOCK_RESERVED", "The products are reserved. We wait for the payment.",
             "CONFIRMED", "The order is paid. We pack it now. It is not shipped yet.",
+            "PACKED", "The order is paid and packed. It waits for the courier. It is not shipped yet.",
             "SHIPPED", "The parcel is on the way to the customer. It is not delivered yet.",
             "DELIVERED", "The parcel arrived.",
             "CANCELLED", "The order is cancelled. Nothing will be sent.",

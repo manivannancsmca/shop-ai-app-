@@ -67,6 +67,19 @@ export async function requestEvents(path, body, onEvent, signal) {
   }
 }
 
+/**
+ * Opens a connection that stays open, and the server sends an event when something is new.
+ * @param {(name: string, data: object) => void} onEvent
+ * @param {AbortSignal} signal closes the connection. Then this function throws an error
+ */
+export async function watchEvents(path, onEvent, signal) {
+  const response = await sendWithLogin("GET", path, undefined, { Accept: "text/event-stream, application/json" }, signal);
+  if (!response.ok) {
+    await readAnswer(response); // throws an ApiError
+  }
+  await readEvents(response, onEvent);
+}
+
 async function sendWithLogin(method, path, body, headers, signal) {
   const tokenWeUsed = accessToken;
   let response = await send(method, path, body, headers, true, signal);

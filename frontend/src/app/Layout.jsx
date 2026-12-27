@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { useAuth } from "../features/auth/AuthProvider.jsx";
+import { LiveMessages } from "../features/live/LiveMessages.jsx";
 import { countStep } from "../features/visits/visits.js";
 import { LoadingBar } from "../shop/LoadingBar.jsx";
 import { ScrollToTop } from "../shop/ScrollToTop.jsx";
@@ -9,7 +10,7 @@ import { Header } from "./Header.jsx";
 
 /** The top and bottom of every page. <Outlet /> is the page itself. "shop" switches on the design of src/shop. */
 export function Layout() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isSignedIn } = useAuth();
   const location = useLocation();
 
   useEffect(() => {
@@ -30,6 +31,7 @@ export function Layout() {
         Skip to content
       </a>
       <Header />
+      {isSignedIn && <LiveMessages />}
       <main id="content" className="page" tabIndex={-1}>
         <Outlet />
       </main>

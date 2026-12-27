@@ -4,6 +4,7 @@ import { adminListQuery } from "./adminHooks.js";
 const WORK = [
   { list: "alerts", filter: "open=true", text: "Problems that are still there", icon: "alert" },
   { list: "orders", filter: "status=CONFIRMED", text: "Orders to pack", icon: "box" },
+  { list: "orders", filter: "status=PACKED", text: "Orders to send", icon: "cart" },
   { list: "orders", filter: "status=SHIPPED", text: "Orders on their way", icon: "truck" },
   { list: "orders", filter: "status=REFUND_PENDING", text: "Refunds not finished", icon: "rupee" },
   { list: "orders/stuck", page: "orders", filter: "stuck=true", text: "Orders that are stuck", icon: "alert" },

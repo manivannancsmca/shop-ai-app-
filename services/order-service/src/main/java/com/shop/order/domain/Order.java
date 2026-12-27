@@ -109,8 +109,15 @@ public class Order {
         changeStatus(OrderStatus.CONFIRMED, "Payment received. We are packing your order.");
     }
 
-    public void ship(String courier, String trackingNumber) {
+    public void pack() {
         if (status != OrderStatus.CONFIRMED) {
+            throw new BusinessRuleException("WRONG_ORDER_STATUS", "Only a confirmed order can be packed.");
+        }
+        changeStatus(OrderStatus.PACKED, "Your order is packed. We send it soon.");
+    }
+
+    public void ship(String courier, String trackingNumber) {
+        if (!isPaidAndStillHere()) {
             throw new BusinessRuleException("WRONG_ORDER_STATUS", "Only a confirmed order can be shipped.");
         }
         this.courier = courier;
@@ -127,7 +134,7 @@ public class Order {
 
     /** A paid order needs a refund. An order that is not paid is simply cancelled. */
     public void cancel(String reason) {
-        if (status == OrderStatus.CONFIRMED) {
+        if (isPaidAndStillHere()) {
             changeStatus(OrderStatus.REFUND_PENDING, reason + " We are sending your money back.");
         } else if (isWaitingForPayment()) {
             changeStatus(OrderStatus.CANCELLED, reason);
@@ -154,6 +161,10 @@ public class Order {
 
     public boolean isWaitingForPayment() {
         return status == OrderStatus.PLACED || status == OrderStatus.STOCK_RESERVED;
+    }
+
+    private boolean isPaidAndStillHere() {
+        return status == OrderStatus.CONFIRMED || status == OrderStatus.PACKED;
     }
 
     /**

@@ -25,7 +25,7 @@ public class SalesReportService {
 
     /** The customer paid, and we did not send the money back. Only these orders are a sale. */
     private static final List<OrderStatus> PAID =
-            List.of(OrderStatus.CONFIRMED, OrderStatus.SHIPPED, OrderStatus.DELIVERED);
+            List.of(OrderStatus.CONFIRMED, OrderStatus.PACKED, OrderStatus.SHIPPED, OrderStatus.DELIVERED);
 
     private static final int BEST_SELLERS = 20;
 

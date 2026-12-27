@@ -7,6 +7,7 @@ import com.shop.events.WishlistEvent;
 import com.shop.notification.domain.Email;
 import com.shop.notification.domain.Notification;
 import com.shop.notification.domain.ProcessedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -23,12 +24,14 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final EmailRepository emailRepository;
     private final ProcessedEventRepository processedEventRepository;
+    private final ApplicationEventPublisher publisher;
 
     public NotificationService(NotificationRepository notificationRepository, EmailRepository emailRepository,
-                               ProcessedEventRepository processedEventRepository) {
+                               ProcessedEventRepository processedEventRepository, ApplicationEventPublisher publisher) {
         this.notificationRepository = notificationRepository;
         this.emailRepository = emailRepository;
         this.processedEventRepository = processedEventRepository;
+        this.publisher = publisher;
     }
 
     @Transactional
@@ -46,6 +49,10 @@ public class NotificationService {
             case "OrderConfirmed" -> {
                 title = "Your order " + order + " is confirmed";
                 text = "We received your payment and are packing your order." + deliveryText(event);
+            }
+            case "OrderPacked" -> {
+                title = "Your order " + order + " is packed";
+                text = "We send it soon. Then you get the tracking number." + deliveryText(event);
             }
             case "OrderShipped" -> {
                 title = "Your order " + order + " is on its way";
@@ -83,7 +90,7 @@ public class NotificationService {
                 return; // not interesting for the customer, or a new kind of event that we do not know yet
             }
         }
-        saveMessage(event.getEventId(), event.getCustomerId(), title, text);
+        saveMessage(event.getEventId(), event.getCustomerId(), event.getOrderId(), title, text);
     }
 
     /** Empty for the normal delivery with a courier. */
@@ -93,7 +100,7 @@ public class NotificationService {
 
     @Transactional
     public void refundCompleted(PaymentEvent event) {
-        saveMessage(event.getEventId(), event.getCustomerId(),
+        saveMessage(event.getEventId(), event.getCustomerId(), event.getOrderId(),
                 "We sent your money back for order KD-" + event.getOrderId(),
                 "The amount is " + money(event.getAmount(), event.getCurrency()) + ".");
     }
@@ -101,20 +108,20 @@ public class NotificationService {
     /** The customer notices it if somebody else changed the password. */
     @Transactional
     public void passwordChanged(CustomerEvent event) {
-        saveMessage(event.getEventId(), event.getCustomerId(), "Your password was changed",
+        saveMessage(event.getEventId(), event.getCustomerId(), null, "Your password was changed",
                 "Did you not do this? Then choose a new password with \"Forgot password\" on the sign-in page.");
     }
 
     /** EmailJob asks for the address when it sends. This is still the old one, because the link was not used yet. */
     @Transactional
     public void emailChangeRequested(CustomerEvent event) {
-        saveMessage(event.getEventId(), event.getCustomerId(), "Somebody wants to change your email address",
+        saveMessage(event.getEventId(), event.getCustomerId(), null, "Somebody wants to change your email address",
                 "We sent a link to the new address. Did you not do this? Then change your password now, and the link stops working.");
     }
 
     @Transactional
     public void priceDropped(WishlistEvent event) {
-        saveMessage(event.getEventId(), event.getCustomerId(), event.getProductName() + " is cheaper now",
+        saveMessage(event.getEventId(), event.getCustomerId(), null, event.getProductName() + " is cheaper now",
                 "It costs " + money(event.getNewPrice(), event.getCurrency()) + " instead of "
                         + money(event.getOldPrice(), event.getCurrency()) + ". You get this message because the product is on "
                         + "your wishlist. If you do not want it, remove the product from the wishlist.");
@@ -124,13 +131,14 @@ public class NotificationService {
      * Saves the message for the shop and the email together. We do not send the email here:
      * if the mail server is down, the message is safe in the database, and EmailJob tries again.
      */
-    private void saveMessage(String eventId, String customerId, String title, String text) {
+    private void saveMessage(String eventId, String customerId, Long orderId, String title, String text) {
         if (processedEventRepository.existsById(eventId)) {
             return; // Kafka can deliver an event twice, but the customer gets only one email
         }
         processedEventRepository.save(new ProcessedEvent(eventId));
         notificationRepository.save(new Notification(customerId, title, text));
         emailRepository.save(new Email(customerId, title, text));
+        publisher.publishEvent(new MessageSaved(customerId, orderId, title, text));
     }
 
     private String money(BigDecimal amount, String currency) {

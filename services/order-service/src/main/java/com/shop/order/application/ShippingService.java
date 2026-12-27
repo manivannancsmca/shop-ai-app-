@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
-/** What an admin can do with orders: find the paid ones, send them, mark them as delivered, and cancel them. */
+/** What an admin can do with orders: find the paid ones, pack them, send them, mark them as delivered, and cancel them. */
 @Service
 public class ShippingService {
 
@@ -45,6 +45,15 @@ public class ShippingService {
                 DeliveryService.CANCELLED, PageRequest.of(page, size, Sort.by("id")));
         orders.forEach(this::loadLists);
         return orders;
+    }
+
+    /** This step is only for the customer, who sees that the order moves on. */
+    @Transactional
+    public Order pack(Long orderId) {
+        Order order = findOrder(orderId);
+        order.pack();
+        orderEventService.saveEvent("OrderPacked", order, null);
+        return order;
     }
 
     /**

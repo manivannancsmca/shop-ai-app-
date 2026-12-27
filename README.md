@@ -174,6 +174,7 @@ order-service            -- OrderPlaced -------------------->   the ordered item
 because it is only the next step of the order status:
 
 ```
+admin: POST /api/admin/orders/{id}/packing   ->  PACKED     ->  OrderPacked   (since phase 78, can be left out)
 admin: POST /api/admin/orders/{id}/shipment  ->  SHIPPED    ->  OrderShipped  ->  inventory: the items are gone
 admin: POST /api/admin/orders/{id}/delivery  ->  DELIVERED  ->  OrderDelivered
 ```
@@ -2417,7 +2418,8 @@ Until now, the customer saw a new answer on the page **Ask our team** only after
 
 - **Only while a question waits.** When all questions on the page have an answer, it stops. It also stops while the customer looks at another tab.
 - **Why not a connection that stays open, as in "Ask Kadai"?** A person needs minutes or hours for an answer. A small call twice a minute is enough, and
-  it is much easier. The page of an order works in the same way.
+  it is much easier. Since phase 78 there is such a connection for all messages, so the answer comes at once. The call stays for the case
+  that the connection does not work.
 
 **Read the code:** `isWaiting` in `supportTexts.js` and `refetchInterval` in `SupportPage.jsx`.
 
@@ -2453,6 +2455,50 @@ The page http://localhost:5173/search had filters for the highest price and the 
 Try it: open http://localhost:5173/search, choose **New items only** and move **Lowest price** to ₹100. Above the products, each filter has a button that removes it.
 
 **Read the code:** `SearchFilters.jsx`, `SearchFilter` and `createFilters` in `ProductSearchService`.
+
+## Phase 78: order updates at once
+
+Until now, the customer saw "Shipped" or "Delivered" only after loading the page again. Now it appears in the same moment, and there is a new step: **Packed**.
+
+```
+admin clicks "Mark as packed"
+  v
+order-service        saves PACKED and the event OrderPacked in one transaction
+  v  Debezium, Kafka
+notification-service saves the message and the email, as for every other step
+  v  after the transaction: LiveMessages
+api-gateway          GET /api/notifications/stream, an answer that stays open (Server-Sent Events, like in "Ask Kadai")
+  v
+LiveMessages.jsx     shows "Your order KD-12 is packed" and loads the orders again
+```
+
+- **All messages come this way**, not only orders: money that was sent back, a cheaper product from the wishlist, and an answer of our team.
+- **The connection is only the fast way.** Each message is saved first. If the connection breaks, nothing is lost: after connecting again, the page
+  loads the orders and messages again. If it never works, an open order page asks once a minute.
+- **"Packed" can be left out.** The admin can still ship a paid order directly. A packed order can be cancelled like a paid one, and it counts as sold in the sales report.
+
+**What can go wrong with a connection that stays open?**
+
+| Problem | What we do |
+|---|---|
+| A browser opens at most 6 connections to one address. With 6 tabs, the shop would hang | Only the tab that the customer looked at last is connected. It takes the connection over from the other tab (`navigator.locks`) |
+| The login token lives 15 minutes | The server closes the connection when the token is too old. The page connects again with a new one. A blocked customer gets no new token |
+| The connection is dead, but looks open, for example after sleep mode | The server sends a sign every 20 seconds. After 50 seconds without one, the page connects again |
+| `notification-service` starts again, and all customers come back in the same moment | Each page waits 1, 2, 4 and up to 30 seconds, with a random part |
+| One slow phone stops the messages for everybody | Each message is sent in its own virtual thread, not in the thread of the Kafka listener |
+| Somebody opens thousands of connections | At most 20 for one customer and 5000 together, and 30 new ones per minute in the gateway |
+| The gateway stops an answer after 12 seconds | This route has no time limit (`response-timeout: -1`) |
+| Spring waits 30 seconds for open connections before it stops | `LiveMessages.closeAll` closes them first |
+
+**Why not WebSocket?** It is for two directions, for example a game. Here only the server talks, and Server-Sent Events are normal HTTP, so the login, the gateway and the rate limit work as always.
+
+**Install it in this order:** first `order-service`, `notification-service`, `api-gateway`, `commerce-mcp-server` and `ai-assistant-service`, then the website. There is no
+migration. An older `order-service` cannot read an order with the status `PACKED`. So before you go back to an older version, ship the packed orders.
+
+Try it: sign in as a customer and open an order that is paid. In a second browser (or a private window), sign in as admin, open the same order in
+http://localhost:5173/admin/orders and click **Mark as packed**. Look at the first window: the step **Packed** is there. On every other page, a message appears.
+
+**Read the code:** `Order.pack` and `ShippingService.pack` in `order-service`, `MessageSaved` and `LiveMessages` in `notification-service`. Then `liveConnection.js` and `LiveMessages.jsx`.
 
 ## The search of the payments
 
@@ -2663,7 +2709,7 @@ Orders and stock:
 - The server calculates every price and total. The customer pays the price in the quote.
 - One quote can become only one order. A customer can buy 1 to 10 of each product.
 - An order gets all of its items or none of them. Available stock can never go below zero.
-- Allowed status changes: `PLACED` -> `STOCK_RESERVED` -> `CONFIRMED` -> `SHIPPED` -> `DELIVERED`. An order that is not paid can go
+- Allowed status changes: `PLACED` -> `STOCK_RESERVED` -> `CONFIRMED` -> `PACKED` -> `SHIPPED` -> `DELIVERED`. The admin can leave out `PACKED`. An order that is not paid can go
   to `CANCELLED`. A paid order goes to `REFUND_PENDING` and then `REFUNDED`.
 - Paid items stay `reserved` until the order is shipped. Then they leave the stock.
 - An order can be cancelled until it is shipped.
@@ -3571,7 +3617,8 @@ list, because "nearest" does not mean "right". After each change of a product, f
 for some seconds. If you change the embedding model, delete the index `products` and read all events again. The suggestions
 do not know what other customers search for, and they do not find a word with a wrong first letter. In the admin area, only products and customers
 are found with a typing mistake. There is one instance of each service. With two of
-`product-query-service`, `synchronized` would not be enough.
+`product-query-service`, `synchronized` would not be enough. With two of `notification-service`, a message would appear at once only on the pages that
+are connected to the right one. The others see it after a minute, or you send the message to both, for example through Redis. In the admin area, nothing appears at once: the numbers there are loaded every minute.
 
 A coupon is for all products or for one category. There is none for two categories. It saves the name of the
 category: with Swagger you can write a wrong name, and then the coupon fits no product. Everybody who knows the code can use it, except if the coupon is only for one customer. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin

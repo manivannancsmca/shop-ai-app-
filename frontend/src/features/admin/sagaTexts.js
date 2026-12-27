@@ -13,6 +13,7 @@ export const EVENT_TITLES = {
   PaymentCompleted: "The customer paid",
   PaymentFailed: "The payment did not work",
   OrderConfirmed: "The order is confirmed",
+  OrderPacked: "The order is packed",
   OrderShipped: "The parcel was sent",
   OrderDelivered: "The parcel arrived",
   OrderCancelled: "The order was cancelled",

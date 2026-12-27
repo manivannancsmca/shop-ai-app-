@@ -59,7 +59,8 @@ function OrderDetails({ order }) {
   return (
     <div className="order-panel">
       <div>
-        {order.status === "CONFIRMED" && <ShipForm order={order} />}
+        {order.status === "CONFIRMED" && <PackedButton order={order} />}
+        {["CONFIRMED", "PACKED"].includes(order.status) && <ShipForm order={order} />}
         {order.status === "SHIPPED" && <DeliveredButton order={order} />}
         <OrderItems order={order} />
         <section className="panel-box saga-box">
@@ -109,6 +110,22 @@ function PaymentText({ order }) {
   );
 }
 
+function PackedButton({ order }) {
+  const pack = useAdminChange("POST", `/api/admin/orders/${order.id}/packing`);
+  return (
+    <section className="panel-box next-step">
+      <h3>Pack</h3>
+      <ErrorMessage error={pack.error} />
+      <div className="next-step-line">
+        <p className="quiet">The customer sees at once that the order is packed. You can also send it without this step.</p>
+        <button className="button" disabled={pack.isPending} onClick={() => pack.mutate()}>
+          Mark as packed
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function ShipForm({ order }) {
   const ship = useAdminChange("POST", `/api/admin/orders/${order.id}/shipment`);
 
@@ -120,7 +137,7 @@ function ShipForm({ order }) {
 
   return (
     <form className="panel-box next-step" onSubmit={submit} onInput={markUnsaved}>
-      <h3>Pack and send</h3>
+      <h3>Send</h3>
       {order.deliveryTime && (
         <p>
           Our own team brings it on <strong>{order.deliveryTime}</strong>.
@@ -162,7 +179,7 @@ function DeliveredButton({ order }) {
 /** A paid order gets a refund. payment-service does it when it receives the event. */
 function CancelButton({ order }) {
   const cancel = useAdminChange("POST", `/api/admin/orders/${order.id}/cancellation`);
-  const isPaid = order.status === "CONFIRMED";
+  const isPaid = ["CONFIRMED", "PACKED"].includes(order.status);
   const text = isPaid ? `Cancel and refund ${formatPrice(order.total, order.currency)}` : "Cancel order";
 
   function ask() {

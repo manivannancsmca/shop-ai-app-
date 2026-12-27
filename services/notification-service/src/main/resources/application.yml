@@ -48,6 +48,11 @@ notification:
   from: shop@example.com
   retry-delays: 1m, 5m, 30m   # if an email was not sent, try again after these times
 
+# The open connections to the pages of the customers, for messages that appear at once
+live:
+  still-here-every: 20s   # liveMessages.js connects again after 50 seconds without a sign
+  most-connections: 5000  # Tomcat has 8192 for everything, so the other calls still work
+
 # Questions of customers to our team
 support:
   keep-answered: 180d   # then we delete the question. SupportPage.jsx tells the customer the same number

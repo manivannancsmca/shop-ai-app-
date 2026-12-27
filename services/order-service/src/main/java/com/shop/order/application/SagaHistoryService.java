@@ -65,7 +65,7 @@ public class SagaHistoryService {
             case REFUND_PENDING -> WaitingFor.REFUND;
             case CANCELLED, REFUNDED -> has(events, "StockReserved") && !has(events, "StockReleased")
                     ? WaitingFor.STOCK_BACK : null;
-            case CONFIRMED, SHIPPED, DELIVERED -> null; // a person does the next step, not a service
+            case CONFIRMED, PACKED, SHIPPED, DELIVERED -> null; // a person does the next step, not a service
         };
     }
 

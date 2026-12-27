@@ -33,7 +33,7 @@ class SalesReportServiceTest {
 
     @Test
     void onlyPaidOrdersAreRevenue() {
-        ordersAre(order("anna", OrderStatus.DELIVERED, "100"), order("anna", OrderStatus.CONFIRMED, "50"),
+        ordersAre(order("anna", OrderStatus.DELIVERED, "100"), order("anna", OrderStatus.PACKED, "50"),
                 order("ben", OrderStatus.CANCELLED, "999"), order("ben", OrderStatus.REFUNDED, "999"));
 
         SalesReport report = service.create(FROM, TO);

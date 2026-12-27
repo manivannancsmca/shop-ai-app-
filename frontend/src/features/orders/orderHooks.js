@@ -6,13 +6,21 @@ import { openPaymentWindow } from "./razorpay.js";
 /** Something will happen soon in these statuses, so we ask the server often. */
 export const WAITING = ["PLACED", "STOCK_RESERVED", "REFUND_PENDING"];
 
+/** Here a person does the next step. LiveMessages tells us at once, so this is only for a connection that does not work. */
+const WAITING_FOR_A_PERSON = ["CONFIRMED", "PACKED", "SHIPPED"];
+
+/** The milliseconds until we ask the server again. @param {string[]} statuses @param {number} often for WAITING */
+function askAgainAfter(statuses, often) {
+  if (statuses.some((status) => WAITING.includes(status))) return often;
+  return statuses.some((status) => WAITING_FOR_A_PERSON.includes(status)) ? 60_000 : false;
+}
+
 export function useOrders(page) {
   return useQuery({
     queryKey: ["orders", "list", page],
     queryFn: () => request("GET", `/api/orders?page=${page}&size=10`),
     placeholderData: keepPreviousData, // keep the old list until the new one is there
-    refetchInterval: (query) =>
-      query.state.data?.orders.some((order) => WAITING.includes(order.status)) ? 5000 : false,
+    refetchInterval: (query) => askAgainAfter(query.state.data?.orders.map((order) => order.status) ?? [], 5000),
   });
 }
 
@@ -20,7 +28,7 @@ export function useOrder(id) {
   return useQuery({
     queryKey: ["orders", id],
     queryFn: () => request("GET", `/api/orders/${encodeURIComponent(id)}`),
-    refetchInterval: (query) => (WAITING.includes(query.state.data?.status) ? 2000 : false),
+    refetchInterval: (query) => askAgainAfter([query.state.data?.status], 2000),
   });
 }
 

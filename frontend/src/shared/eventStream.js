@@ -16,13 +16,14 @@ export async function readEvents(response, onEvent) {
     waiting = events.pop();
     for (const event of events) {
       const lines = event.split("\n");
-      const name = findValue(lines, "event: ");
+      const name = findValue(lines, "event:");
       // A line that starts with ":" is only a comment. The server uses it to see if we are still here
-      if (name) onEvent(name, JSON.parse(findValue(lines, "data: ")));
+      if (name) onEvent(name, JSON.parse(findValue(lines, "data:")));
     }
   }
 }
 
+/** Some servers write a space after the ":", and some do not. */
 function findValue(lines, start) {
-  return lines.find((line) => line.startsWith(start))?.slice(start.length);
+  return lines.find((line) => line.startsWith(start))?.slice(start.length).trimStart();
 }

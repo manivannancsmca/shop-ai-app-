@@ -19,7 +19,7 @@ test("reads events that arrive in pieces, and skips comments", async () => {
   const response = responseOf(
     'event: text\ndata: {"te',
     'xt":"Bread."}\n\n: still working\n\neve',
-    'nt: answer\ndata: {"text":"Bread. ₹45"}\n\n',
+    'nt:answer\ndata:{"text":"Bread. ₹45"}\n\n', // without a space it is correct too
   );
 
   await readEvents(response, (name, data) => events.push([name, data.text]));

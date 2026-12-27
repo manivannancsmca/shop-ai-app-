@@ -3,6 +3,7 @@ export const STATUS_TITLES = {
   PLACED: "Order placed",
   STOCK_RESERVED: "Stock reserved",
   CONFIRMED: "Paid and confirmed",
+  PACKED: "Packed",
   SHIPPED: "Shipped",
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
@@ -19,7 +20,7 @@ export const RETURN_TITLES = {
   REFUSED: "Return refused",
 };
 
-const NORMAL_WAY = ["PLACED", "STOCK_RESERVED", "CONFIRMED", "SHIPPED", "DELIVERED"];
+const NORMAL_WAY = ["PLACED", "STOCK_RESERVED", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED"];
 
 /**
  * The steps that still come. A cancelled order has none.
@@ -37,5 +38,5 @@ export function isOnItsWay(status) {
 
 /** The same rule as in Order.java: until the order is shipped. */
 export function canBeCancelled(status) {
-  return ["PLACED", "STOCK_RESERVED", "CONFIRMED"].includes(status);
+  return ["PLACED", "STOCK_RESERVED", "CONFIRMED", "PACKED"].includes(status);
 }

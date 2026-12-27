@@ -3,6 +3,7 @@ import { STATUS_TITLES } from "./statusTexts.js";
 const TONES = {
   STOCK_RESERVED: "warning", // the customer has to pay now
   CONFIRMED: "success",
+  PACKED: "success",
   SHIPPED: "success",
   DELIVERED: "success",
   CANCELLED: "error",

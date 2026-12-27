@@ -6,6 +6,7 @@ import com.shop.events.WishlistEvent;
 import com.shop.notification.domain.Email;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -24,7 +25,8 @@ class NotificationServiceTest {
     private final NotificationRepository notifications = mock(NotificationRepository.class);
     private final EmailRepository emails = mock(EmailRepository.class);
     private final ProcessedEventRepository processedEvents = mock(ProcessedEventRepository.class);
-    private final NotificationService service = new NotificationService(notifications, emails, processedEvents);
+    private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+    private final NotificationService service = new NotificationService(notifications, emails, processedEvents, publisher);
 
     @Test
     void aLowerPriceShowsTheNewAndTheOldPrice() {
@@ -83,6 +85,15 @@ class NotificationServiceTest {
     }
 
     @Test
+    void packedOrderGoesToTheOpenPagesToo() {
+        service.orderChanged(event("OrderPacked"));
+
+        verify(emails).save(any());
+        verify(publisher).publishEvent(new MessageSaved("customer-1", 10001L, "Your order KD-10001 is packed",
+                "We send it soon. Then you get the tracking number."));
+    }
+
+    @Test
     void sameEventTwiceCreatesOnlyOneMessage() {
         when(processedEvents.existsById("event-1")).thenReturn(true);
 
@@ -90,6 +101,7 @@ class NotificationServiceTest {
 
         verify(emails, never()).save(any());
         verify(notifications, never()).save(any());
+        verify(publisher, never()).publishEvent(any());
     }
 
     @Test

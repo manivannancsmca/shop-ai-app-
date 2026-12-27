@@ -75,10 +75,37 @@ class OrderTest {
     }
 
     @Test
-    void unpaidOrderCannotBeShipped() {
+    void packedOrderCanBeShipped() {
+        Order order = newOrder();
+        order.markStockReserved();
+        order.confirm();
+
+        order.pack();
+        assertEquals(OrderStatus.PACKED, order.getStatus());
+        assertThrows(BusinessRuleException.class, order::pack);
+
+        order.ship("Blue Dart", "BD-1");
+        assertEquals(OrderStatus.SHIPPED, order.getStatus());
+    }
+
+    @Test
+    void packedOrderIsRefundedWhenCancelled() {
+        Order order = newOrder();
+        order.markStockReserved();
+        order.confirm();
+        order.pack();
+
+        order.cancel("You cancelled the order.");
+
+        assertEquals(OrderStatus.REFUND_PENDING, order.getStatus());
+    }
+
+    @Test
+    void unpaidOrderCannotBePackedOrShipped() {
         Order order = newOrder();
         order.markStockReserved();
 
+        assertThrows(BusinessRuleException.class, order::pack);
         assertThrows(BusinessRuleException.class, () -> order.ship("Blue Dart", "BD-1"));
     }
 

@@ -138,6 +138,18 @@ spring:
                 - Path=/api/payments/**,/api/admin/payments/**
               filters:
                 - *normal-limit
+            - id: live-messages
+              uri: http://localhost:8107
+              predicates:
+                - Path=/api/notifications/stream
+              metadata:
+                response-timeout: -1   # no limit: the connection stays open until the token is too old
+              filters:
+                - name: RequestRateLimiter
+                  args:   # 30 new connections per minute, with its own bucket
+                    redis-rate-limiter.requestedTokens: 2
+                    redis-rate-limiter.burstCapacity: 60
+                    redis-rate-limiter.replenishRate: 1
             - id: notifications
               uri: http://localhost:8107
               predicates:

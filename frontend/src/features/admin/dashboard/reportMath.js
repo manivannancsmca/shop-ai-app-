@@ -53,13 +53,13 @@ export function findTicks(highest) {
 }
 
 /**
- * The 8 order statuses are too many for one chart, so we show 5 groups.
+ * The 9 order statuses are too many for one chart, so we show 5 groups.
  * The colours are tested for colour-blind people in this order. Do not change the order.
  */
 export const ORDER_GROUPS = [
   { title: "Delivered", color: "var(--chart-1)", statuses: ["DELIVERED"] },
   { title: "Shipped", color: "var(--chart-2)", statuses: ["SHIPPED"] },
-  { title: "To pack", color: "var(--chart-3)", statuses: ["CONFIRMED"] },
+  { title: "To pack and send", color: "var(--chart-3)", statuses: ["CONFIRMED", "PACKED"] },
   { title: "Not paid yet", color: "var(--chart-4)", statuses: ["PLACED", "STOCK_RESERVED"] },
   { title: "Cancelled", color: "var(--chart-5)", statuses: ["CANCELLED", "REFUND_PENDING", "REFUNDED"] },
 ];

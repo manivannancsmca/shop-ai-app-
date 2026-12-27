@@ -8,6 +8,7 @@ import com.shop.notification.domain.SupportStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -30,14 +31,17 @@ public class SupportService {
     private final SupportRequestRepository supportRequestRepository;
     private final NotificationRepository notificationRepository;
     private final EmailRepository emailRepository;
+    private final ApplicationEventPublisher publisher;
     private final Duration keepAnswered;
 
     public SupportService(SupportRequestRepository supportRequestRepository,
                           NotificationRepository notificationRepository, EmailRepository emailRepository,
+                          ApplicationEventPublisher publisher,
                           @Value("${support.keep-answered}") Duration keepAnswered) {
         this.supportRequestRepository = supportRequestRepository;
         this.notificationRepository = notificationRepository;
         this.emailRepository = emailRepository;
+        this.publisher = publisher;
         this.keepAnswered = keepAnswered;
     }
 
@@ -118,6 +122,7 @@ public class SupportService {
         String title = "We answered your question " + request.getFirstNumber();
         notificationRepository.save(new Notification(request.getCustomerId(), title, request.getAnswer()));
         emailRepository.save(new Email(request.getCustomerId(), title, request.getAnswer()));
+        publisher.publishEvent(new MessageSaved(request.getCustomerId(), null, title, request.getAnswer()));
         return request;
     }
 

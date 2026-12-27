@@ -11,6 +11,9 @@ class AdminStatusFinderTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', nullValues = "all", value = {
             "ORDERS    | Which orders must be packed?            | CONFIRMED",
+            "ORDERS    | Which orders are not packed yet?        | CONFIRMED",
+            "ORDERS    | Which orders are packed?                | PACKED",
+            "ORDERS    | Which orders are packed but not shipped? | PACKED",
             "ORDERS    | Which orders are not shipped yet?       | CONFIRMED",
             "ORDERS    | Orders on their way to the customer     | SHIPPED",
             "ORDERS    | Which parcels are not delivered yet?    | SHIPPED",

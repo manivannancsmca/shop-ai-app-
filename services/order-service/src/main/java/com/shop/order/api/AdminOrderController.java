@@ -91,6 +91,11 @@ public class AdminOrderController {
         return SagaResponse.from(sagaHistoryService.getSaga(id));
     }
 
+    @PostMapping("/{id}/packing")
+    public OrderResponse pack(@PathVariable Long id) {
+        return OrderResponse.from(shippingService.pack(id));
+    }
+
     @PostMapping("/{id}/shipment")
     public OrderResponse ship(@PathVariable Long id, @Valid @RequestBody ShipOrderRequest request) {
         return OrderResponse.from(shippingService.ship(id, request.courier(), request.trackingNumber()));

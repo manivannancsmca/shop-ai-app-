@@ -6,6 +6,7 @@ import com.shop.notification.domain.SupportRequest;
 import com.shop.notification.domain.SupportStatus;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Duration;
@@ -26,7 +27,9 @@ class SupportServiceTest {
     private final SupportRequestRepository requests = mock(SupportRequestRepository.class);
     private final NotificationRepository notifications = mock(NotificationRepository.class);
     private final EmailRepository emails = mock(EmailRepository.class);
-    private final SupportService service = new SupportService(requests, notifications, emails, Duration.ofDays(180));
+    private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
+    private final SupportService service =
+            new SupportService(requests, notifications, emails, publisher, Duration.ofDays(180));
 
     @Test
     void theAnswerGoesToTheCustomerAsMessageAndEmail() {

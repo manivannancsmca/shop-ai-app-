@@ -32,6 +32,7 @@ function toParams(values) {
 const ORDER_WHAT = {
   STOCK_RESERVED: "waiting for the payment",
   CONFIRMED: "to pack",
+  PACKED: "that are packed",
   SHIPPED: "on their way",
   DELIVERED: "that arrived",
   CANCELLED: "that were cancelled",
