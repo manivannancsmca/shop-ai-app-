@@ -15,6 +15,7 @@ import { chooseChartDays } from "./orderCharts.js";
 import { OrderCharts } from "./OrderCharts.jsx";
 import { TableHead } from "./TableHead.jsx";
 import { PanelLink } from "./RoutePanel.jsx";
+import { useLiveOrders } from "./useLiveOrders.js";
 import { useWaitingTabs } from "./waitingTabs.js";
 
 const STUCK = "STUCK"; // not a status: the order waits too long for another service
@@ -47,6 +48,7 @@ export function AdminOrdersPage() {
   const [hasCharts, setHasCharts] = useState(readChartsNote);
   const chartDays = isOwnList ? null : chooseChartDays(options.from, options.to, today());
   const showsCharts = hasCharts && chartDays !== null;
+  const changedIds = useLiveOrders();
   const { data, error, isPlaceholderData } = useOrders({ text, status, isStuck, delivery, page, size, options });
 
   const tabs = useWaitingTabs(TABS, (tab) => `/admin/orders?${tab === STUCK ? "stuck=true" : `status=${tab}`}`);
@@ -105,7 +107,7 @@ export function AdminOrdersPage() {
         placeholder="Order number, customer, mobile, city, product or tracking number"
         days={isOwnList ? undefined : "Placed"} columns={columns}
         emptyText="There are no orders here.">
-        <OrderRows address={address} columns={columns} orders={data?.orders} isOld={isPlaceholderData} />
+        <OrderRows address={address} columns={columns} orders={data?.orders} changedIds={changedIds} isOld={isPlaceholderData} />
       </ListBox>
     </div>
   );
@@ -117,7 +119,7 @@ function readChartsNote() {
   return note ? note === "open" : window.matchMedia("(width > 48rem)").matches;
 }
 
-function OrderRows({ address, columns, orders, isOld }) {
+function OrderRows({ address, columns, orders, changedIds, isOld }) {
   return (
     // tabIndex: the keyboard can scroll the list
     <div className="table-box row-list order-list" tabIndex={0} role="group" aria-label="Orders" aria-busy={isOld}>
@@ -126,7 +128,8 @@ function OrderRows({ address, columns, orders, isOld }) {
         <tbody>
           {orders.map((order) => (
             // The link covers the row, so only a title on the row can show the texts that are cut
-            <tr key={order.id} title={`${order.address.fullName}, ${order.address.city}\n${listProducts(order.items)}`}>
+            <tr key={order.id} className={changedIds.includes(order.id) ? "just-changed" : undefined}
+              title={`${order.address.fullName}, ${order.address.city}\n${listProducts(order.items)}`}>
               <td>
                 <PanelLink to={`/admin/orders/${order.id}`}>{order.orderNumber}</PanelLink>
               </td>

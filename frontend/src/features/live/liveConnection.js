@@ -7,6 +7,7 @@ const LONGEST_WAIT = 30_000;
  *
  * Why only one? A browser opens at most 6 connections to one address. With one for each tab, a customer with many open
  * products could load nothing more. So the tab that the customer looked at last takes the connection over ("steal").
+ * "focus" is for two windows next to each other: both are visible, and the one with the last click gets it.
  * @param {(onEvent: (name: string, data: object) => void, signal: AbortSignal) => Promise<void>} watch opens the connection
  * @param {(name: string, data: object) => void} onEvent
  * @returns {() => void} stops everything
@@ -27,8 +28,10 @@ export function connectThisTab(watch, onEvent) {
 
   takeOver();
   document.addEventListener("visibilitychange", takeOver);
+  window.addEventListener("focus", takeOver);
   return () => {
     document.removeEventListener("visibilitychange", takeOver);
+    window.removeEventListener("focus", takeOver);
     connection?.abort();
   };
 }

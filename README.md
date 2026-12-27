@@ -2643,6 +2643,39 @@ The page of an old order has a new button, **Order again**. It puts the products
 
 **Read the code:** `planCart` in `orderAgain.js`, then `useOrderAgain` in `orderHooks.js`.
 
+## Phase 88: the order list of the admin changes by itself
+
+The page **Orders** of the admin now changes by itself, like the pages of the customer since phase 78. A new order, a payment, a cancellation or the click of a colleague is there in the same moment,
+and the row is yellow for a few seconds.
+
+```
+order-service        saves the order and its event, as before
+  v  Debezium, Kafka
+notification-service OrderEventListener -> LiveMessages: sends the id of the order to all admins
+  v
+api-gateway          GET /api/admin/live-orders, only for admins, an answer that stays open
+  v
+useLiveOrders.js     loads the list again, and also the open order, the charts and the numbers in the tabs
+```
+
+- **Only the id is sent**, no name and no price. The page loads the order itself, so filters, order and page numbers are always right.
+- **Nothing jumps.** The list stays where the admin scrolled to, and a half written tracking number stays in the form.
+
+| What can go wrong? | What we do |
+|---|---|
+| Hundreds of orders in a minute. The gateway allows 120 calls per minute | The first change loads at once. After that, the list loads at most every 3 seconds, and the charts and numbers every 20 seconds (`atMostEvery`) |
+| Nobody looks at the tab | It loads nothing. When the admin comes back, it loads once |
+| Two windows with the order list | One connection for each browser. The window with the last click has it, the other one asks once a minute |
+| The connection breaks, or never works | It connects again and loads what is missing. Without a connection, the list asks once a minute |
+| "Stock reserved" and "Refunded" have no event | While such an order is in the list, the page asks every 5 seconds |
+
+**Install it in this order:** first `notification-service` and `api-gateway`, then the website. There is no migration.
+
+**Try it:** sign in as admin and open http://localhost:5173/admin/orders. In a private window, sign in as a customer and buy something. Look at the first window: the order is there, and after the
+payment it is "Paid and confirmed".
+
+**Read the code:** `OrderEventListener`, `LiveMessages` and `AdminLiveOrderController` in `notification-service`. Then `useLiveOrders.js` and `atMostEvery.js`.
+
 ## Phase 89: a bill to print
 
 The page of a paid order has a new link, **Bill to print**. It opens `/orders/{id}/bill` with the products, the prices, the coupon, the total and the address.

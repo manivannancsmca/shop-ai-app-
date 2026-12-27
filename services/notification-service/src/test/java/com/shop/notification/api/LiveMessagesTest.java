@@ -1,6 +1,7 @@
 package com.shop.notification.api;
 
 import com.shop.notification.application.MessageSaved;
+import com.shop.notification.application.OrderChanged;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
@@ -45,6 +46,22 @@ class LiveMessagesTest {
     }
 
     @Test
+    void allAdminsHearAboutEachOrderButNoCustomerDoes() throws Exception {
+        MockHttpServletResponse admin = openPage("/admin-stream", "admin-1");
+        MockHttpServletResponse otherAdmin = openPage("/admin-stream", "admin-2");
+        MockHttpServletResponse customer = openPage("customer-1");
+
+        liveMessages.show(new OrderChanged(10001L));
+        liveMessages.show(PACKED); // the message of the customer is not for the admins
+
+        waitFor(admin, "event:order\ndata: {\"orderId\":10001}\n\n");
+        waitFor(otherAdmin, "event:order\ndata: {\"orderId\":10001}\n\n");
+        waitFor(customer, "KD-10001 is packed");
+        assertFalse(customer.getContentAsString().contains("event:order"));
+        assertFalse(admin.getContentAsString().contains("event:message"));
+    }
+
+    @Test
     void aSilentConnectionShowsThatItStillWorks() throws Exception {
         waitFor(openPage("customer-1"), "event:still-here\ndata: {}\n\n");
     }
@@ -70,7 +87,11 @@ class LiveMessagesTest {
     }
 
     private MockHttpServletResponse openPage(String customerId) throws Exception {
-        return mockMvc.perform(get("/stream").param("customerId", customerId)).andReturn().getResponse();
+        return openPage("/stream", customerId);
+    }
+
+    private MockHttpServletResponse openPage(String path, String userId) throws Exception {
+        return mockMvc.perform(get(path).param("userId", userId)).andReturn().getResponse();
     }
 
     /** The messages come from other threads, so they need a moment. */
@@ -89,8 +110,13 @@ class LiveMessagesTest {
     private record TestController(LiveMessages liveMessages) {
 
         @GetMapping("/stream")
-        SseEmitter watch(@RequestParam String customerId) {
-            return liveMessages.open(customerId, inFiveMinutes());
+        SseEmitter watch(@RequestParam String userId) {
+            return liveMessages.open(userId, inFiveMinutes());
+        }
+
+        @GetMapping("/admin-stream")
+        SseEmitter watchOrders(@RequestParam String userId) {
+            return liveMessages.openForAdmin(userId, inFiveMinutes());
         }
     }
 }

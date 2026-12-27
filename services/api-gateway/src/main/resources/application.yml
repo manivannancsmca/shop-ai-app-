@@ -141,7 +141,7 @@ spring:
             - id: live-messages
               uri: http://localhost:8107
               predicates:
-                - Path=/api/notifications/stream
+                - Path=/api/notifications/stream,/api/admin/live-orders
               metadata:
                 response-timeout: -1   # no limit: the connection stays open until the token is too old
               filters:

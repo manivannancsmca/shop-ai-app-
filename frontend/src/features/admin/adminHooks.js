@@ -51,6 +51,9 @@ export function useReturnReport({ from, to }) {
   return useAdminList("/api/admin/reports/returns", new URLSearchParams({ from, to }));
 }
 
+/** These orders change after a few seconds, but order-service sends no event for it. So useLiveOrders does not hear about it. */
+const CHANGES_SOON = ["PLACED", "REFUND_PENDING"];
+
 /**
  * One page of the order list.
  * With a text, it is a POST and not a GET, for the same reason as in useCustomers: the text can be a name.
@@ -73,6 +76,8 @@ export function useOrders({ text, status, isStuck, delivery, page, size, options
       return request("GET", `/api/admin/orders${isStuck ? "/stuck" : ""}?${params}`);
     },
     placeholderData: keepPreviousData,
+    refetchInterval: (query) =>
+      query.state.data?.orders.some((order) => CHANGES_SOON.includes(order.status)) ? 5000 : false,
   });
 }
 

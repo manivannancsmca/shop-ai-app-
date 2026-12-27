@@ -1,6 +1,7 @@
 package com.shop.notification.api;
 
 import com.shop.notification.application.MessageSaved;
+import com.shop.notification.application.OrderChanged;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.context.event.EventListener;
@@ -20,21 +21,21 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Sends new messages to the open pages of the customer at once, with Server-Sent Events (SSE): a normal HTTP answer
- * that stays open. There are three events. "ready": we are connected. "message": a new message. "still-here": nothing
- * new, but the connection works.
+ * that stays open. There are four events. "ready": we are connected. "message": a new message for this customer.
+ * "order": an order changed, only for admins. "still-here": nothing new, but the connection works.
  *
- * This is only the fast way. Each message is in the database too, so without a connection nothing is lost.
+ * This is only the fast way. Everything is in the database too, so without a connection nothing is lost.
  */
 @Component
 public class LiveMessages {
 
-    /** For one customer. Each browser has only one connection, but we notice only after about 40 seconds that one is gone. */
+    /** For one customer or admin. Each browser has only one connection, but we notice only after about 40 seconds that one is gone. */
     private static final int MOST_PAGES = 20;
 
     /** Spring accepts a token for one more minute after its end, because clocks can be a little different. */
     private static final Duration EXTRA_TIME = Duration.ofMinutes(1);
 
-    private record OpenPage(String customerId, SseEmitter connection) {
+    private record OpenPage(String userId, boolean isAdmin, SseEmitter connection) {
     }
 
     private final Set<OpenPage> openPages = ConcurrentHashMap.newKeySet();
@@ -52,14 +53,23 @@ public class LiveMessages {
      *                    token, and a customer who is blocked gets no new one
      */
     public SseEmitter open(String customerId, Instant loginEndsAt) {
-        long pages = openPages.stream().filter(page -> page.customerId().equals(customerId)).count();
+        return open(customerId, false, loginEndsAt);
+    }
+
+    /** @param loginEndsAt see above */
+    public SseEmitter openForAdmin(String adminId, Instant loginEndsAt) {
+        return open(adminId, true, loginEndsAt);
+    }
+
+    private SseEmitter open(String userId, boolean isAdmin, Instant loginEndsAt) {
+        long pages = openPages.stream().filter(page -> page.userId().equals(userId)).count();
         if (pages >= MOST_PAGES || openPages.size() >= mostConnections) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many pages are open.");
         }
 
         Duration timeLeft = Duration.between(Instant.now(), loginEndsAt.plus(EXTRA_TIME));
         SseEmitter connection = new SseEmitter(Math.max(timeLeft.toMillis(), 1)); // 0 would mean: never close it
-        OpenPage page = new OpenPage(customerId, connection);
+        OpenPage page = new OpenPage(userId, isAdmin, connection);
         connection.onTimeout(connection::complete);
         connection.onCompletion(() -> openPages.remove(page));
         openPages.add(page);
@@ -74,11 +84,25 @@ public class LiveMessages {
     public void show(MessageSaved message) {
         LiveMessageResponse response = new LiveMessageResponse(message.title(), message.text(), message.orderId());
         for (OpenPage page : openPages) {
-            if (page.customerId().equals(message.customerId())) {
-                // Not in this thread: a slow phone must not stop the Kafka listener
-                Thread.startVirtualThread(() -> send(page, "message", response));
+            if (!page.isAdmin() && page.userId().equals(message.customerId())) {
+                sendLater(page, "message", response);
             }
         }
+    }
+
+    /** All admins see all orders. They get only the id, and the page loads the order itself. */
+    @EventListener
+    public void show(OrderChanged change) {
+        for (OpenPage page : openPages) {
+            if (page.isAdmin()) {
+                sendLater(page, "order", change);
+            }
+        }
+    }
+
+    /** In its own thread: a slow phone must not stop the Kafka listener. */
+    private void sendLater(OpenPage page, String name, Object data) {
+        Thread.startVirtualThread(() -> send(page, name, data));
     }
 
     /** Only when we write something, we find out that the page is gone. And a proxy closes a silent connection. */
@@ -97,7 +121,7 @@ public class LiveMessages {
         try {
             page.connection().send(SseEmitter.event().name(name).data(data, MediaType.APPLICATION_JSON));
         } catch (IOException | IllegalStateException exception) {
-            openPages.remove(page); // the customer closed the page. That is normal
+            openPages.remove(page); // the page was closed. That is normal
         }
     }
 
