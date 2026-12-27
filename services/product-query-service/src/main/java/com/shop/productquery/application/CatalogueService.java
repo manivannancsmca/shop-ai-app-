@@ -4,6 +4,7 @@ import com.shop.productquery.domain.ProductDocument;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
+import org.springframework.data.elasticsearch.UncategorizedElasticsearchException;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -18,6 +19,7 @@ import java.util.function.Supplier;
  *
  * After an error we do not ask Elasticsearch for 30 seconds, so not every customer has to wait
  * for the same error. TextEmbedder does the same for the AI model.
+ * But if Elasticsearch only refuses one bad search, the other customers keep the normal search.
  */
 @Service
 public class CatalogueService {
@@ -67,11 +69,21 @@ public class CatalogueService {
         try {
             return search.get();
         } catch (DataAccessException exception) {
+            if (isBadSearch(exception)) {
+                log.warn("Elasticsearch refused one search, we use the list from MySQL for it. Problem: {}", exception.getMessage());
+                return backup.get();
+            }
             pauseUntil = Instant.now().plus(PAUSE);
             log.warn("No search for {} seconds, we use the list from MySQL. Is Elasticsearch running? Problem: {}",
                     PAUSE.toSeconds(), exception.getMessage());
             return backup.get();
         }
+    }
+
+    /** 400 = Elasticsearch works, but it does not like this one question. */
+    private boolean isBadSearch(DataAccessException exception) {
+        return exception instanceof UncategorizedElasticsearchException refused
+                && Integer.valueOf(400).equals(refused.getStatusCode());
     }
 
     private CataloguePage toPage(ProductSearchResult result) {

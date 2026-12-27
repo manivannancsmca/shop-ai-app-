@@ -5,6 +5,8 @@ import com.shop.productquery.application.CatalogueService;
 import com.shop.productquery.application.SearchFilter;
 import com.shop.productquery.application.SortOption;
 import com.shop.productquery.application.Suggestion;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -20,6 +22,11 @@ import java.util.List;
 @RestController
 public class ProductQueryController {
 
+    private static final String HIGHEST_PRICE = "1000000000"; // Elasticsearch cannot work with a number like 1e400
+    // "Ask Kadai" searches with the whole question of the customer, and that has at most 500 letters.
+    // A text with thousands of letters needs so much memory that Elasticsearch stops the search
+    private static final int LONGEST_TEXT = 500;
+
     private final CatalogueService catalogueService;
 
     public ProductQueryController(CatalogueService catalogueService) {
@@ -33,18 +40,18 @@ public class ProductQueryController {
 
     /** For the brand filter next to the results. */
     @GetMapping("/api/search/brands")
-    public List<String> findBrands(@RequestParam(required = false) String q,
+    public List<String> findBrands(@RequestParam(required = false) @Size(max = LONGEST_TEXT) String q,
                                    @RequestParam(required = false) String category) {
         return catalogueService.findBrands(q, category);
     }
 
     // Elasticsearch returns only the first 10,000 results, so page * size must stay below that
     @GetMapping("/api/search/products")
-    public SearchResponse search(@RequestParam(required = false) String q,
+    public SearchResponse search(@RequestParam(required = false) @Size(max = LONGEST_TEXT) String q,
                                  @RequestParam(required = false) String category,
                                  @RequestParam(required = false) List<String> brand,
-                                 @RequestParam(required = false) BigDecimal minPrice,
-                                 @RequestParam(required = false) BigDecimal maxPrice,
+                                 @RequestParam(required = false) @DecimalMin("0") @DecimalMax(HIGHEST_PRICE) BigDecimal minPrice,
+                                 @RequestParam(required = false) @DecimalMin("0") @DecimalMax(HIGHEST_PRICE) BigDecimal maxPrice,
                                  @RequestParam(defaultValue = "false") boolean onlyNew,
                                  @RequestParam(defaultValue = "BEST_MATCH") SortOption sort,
                                  @RequestParam(defaultValue = "0") @Min(0) @Max(99) int page,

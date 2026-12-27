@@ -4,6 +4,7 @@ import com.shop.productquery.domain.ProductDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.data.elasticsearch.UncategorizedElasticsearchException;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -15,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -81,6 +83,18 @@ class CatalogueServiceTest {
 
         verify(search, times(1)).search(any(), any(), any(), anyInt(), anyInt());
         assertEquals(List.of(), service.suggest("bre"));
+    }
+
+    @Test
+    void oneBadSearchDoesNotStopTheSearchForTheOthers() {
+        SearchFilter filter = SearchFilter.onlyCategory("Bakery");
+        doThrow(new UncategorizedElasticsearchException("Bad request", 400, "", null))
+                .when(search).search("bad", filter, SortOption.BEST_MATCH, 0, 20);
+        when(suggestions.suggest("bre")).thenReturn(List.of(new Suggestion(SuggestionType.PRODUCT, "Bread", false)));
+
+        assertTrue(service.search("bad", filter, SortOption.BEST_MATCH, 0, 20).limited());
+
+        assertEquals(1, service.suggest("bre").size()); // this still asks Elasticsearch
     }
 
     @Test

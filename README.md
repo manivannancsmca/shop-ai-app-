@@ -2500,6 +2500,23 @@ http://localhost:5173/admin/orders and click **Mark as packed**. Look at the fir
 
 **Read the code:** `Order.pack` and `ShippingService.pack` in `order-service`, `MessageSaved` and `LiveMessages` in `notification-service`. Then `liveConnection.js` and `LiveMessages.jsx`.
 
+## Phase 79: one bad search does not stop the search for the others
+
+If Elasticsearch has a problem, all customers get the simple list from MySQL for 30 seconds. But one call with an impossible price (`minPrice=1e400`) or with thousands of
+letters was enough to start this pause.
+
+| Call | Before | Now |
+|---|---|---|
+| A price below 0 or above 1,000,000,000 | The simple list, for everybody | `400`, only for this call |
+| A search text with more than 500 letters | The simple list, for everybody | `400`, only for this call |
+| Another search that Elasticsearch refuses | The simple list, for everybody | The simple list, only for this call |
+| Elasticsearch is down or has too much work | The simple list, for everybody | The same: this pause helps Elasticsearch |
+
+- **Why 500 letters?** The search boxes allow 100, but "Ask Kadai" searches with the whole question of the customer, and that can have 500.
+- **All normal searches** give the same answer as before.
+
+**Read the code:** `isBadSearch` in `CatalogueService`, and the limits in `ProductQueryController`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
