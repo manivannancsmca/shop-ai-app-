@@ -18,8 +18,8 @@ import java.util.List;
  * @param from the first day. @param to the last day, it is included
  * @param sort a column, for example "total". Null means the usual order
  * @param desc true: the biggest, the newest or the last letter comes first
- * @param minPrice the lowest total. @param maxPrice the highest total. Both are included.
- *   @Digits also stops numbers like 1e400: written out, they need much memory. Only the list of orders uses the prices
+ * @param minPrice the lowest total of an order, or the lowest refund of a return. @param maxPrice the highest one.
+ *   Both are included. @Digits also stops numbers like 1e400: written out, they need much memory
  */
 public record ListOptions(LocalDate from, LocalDate to, String sort, Boolean desc,
                           @DecimalMin("0") @Digits(integer = 10, fraction = 2) BigDecimal minPrice,
@@ -59,6 +59,18 @@ public record ListOptions(LocalDate from, LocalDate to, String sort, Boolean des
         }
         if (to != null) {
             rule = rule.and((row, query, builder) -> builder.lessThan(row.get(field), end()));
+        }
+        return rule;
+    }
+
+    /** @param field the money that must be between these prices */
+    <T> Specification<T> withThesePrices(String field) {
+        Specification<T> rule = Specification.unrestricted();
+        if (minPrice != null) {
+            rule = rule.and((row, query, builder) -> builder.greaterThanOrEqualTo(row.get(field), minPrice));
+        }
+        if (maxPrice != null) {
+            rule = rule.and((row, query, builder) -> builder.lessThanOrEqualTo(row.get(field), maxPrice));
         }
         return rule;
     }

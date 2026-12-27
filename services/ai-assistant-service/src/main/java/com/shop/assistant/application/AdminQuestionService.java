@@ -47,11 +47,12 @@ public class AdminQuestionService {
 
     /** Without one of these words, a question with a price is about products. */
     private static final Pattern OTHER_THING_WITH_PRICE = Pattern.compile("\\b(orders?|carts?|baskets?|payments?|pay|paid|refund(s|ed)?"
-            + "|returns?|coupons?|vouchers?|discounts?|sales|sell|sold|revenue|turnover|earn(ed)?|profit|spen[dt]|customers?"
+            + "|return(s|ed)?|coupons?|vouchers?|discounts?|sales|sell|sold|revenue|turnover|earn(ed)?|profit|spen[dt]|customers?"
             + "|deliver(y|ies)|ship(ping)?|ai|tokens?)\\b", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern ORDERS = Pattern.compile("\\borders?\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern PAYMENTS = Pattern.compile("\\bpayments?\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern RETURNS = Pattern.compile("\\breturn(s|ed)?\\b", Pattern.CASE_INSENSITIVE);
 
     /** Not "banana2" or "KD-12". And "the top 5" or "the last 10" is only a wish for a short list. */
     private static final Pattern NUMBER = Pattern.compile(
@@ -78,7 +79,12 @@ public class AdminQuestionService {
     private static final Set<AdminTopic> WITH_CATEGORIES = Set.of(AdminTopic.PRODUCTS, AdminTopic.SEARCH);
 
     /** Only these lists can filter a price. */
-    private static final Set<AdminTopic> WITH_PRICE = Set.of(AdminTopic.PRODUCTS, AdminTopic.ORDERS, AdminTopic.PAYMENTS);
+    private static final Set<AdminTopic> WITH_PRICE = Set.of(AdminTopic.PRODUCTS, AdminTopic.ORDERS,
+            AdminTopic.PAYMENTS, AdminTopic.RETURNS);
+
+    /** With a price, the model often finds one of these, but the question names another list. */
+    private static final Set<AdminTopic> UNSURE_WITH_PRICE = Set.of(AdminTopic.SALES, AdminTopic.PRODUCTS,
+            AdminTopic.STOCK, AdminTopic.PAYMENTS);
 
     private final TopicFinder topicFinder;
     private final SearchWords searchWords;
@@ -133,12 +139,12 @@ public class AdminQuestionService {
             AdminTopic topic = earlierTopic == AdminTopic.ORDER ? AdminTopic.ORDERS : earlierTopic;
             return create(topic, true, getOthers(found, topic), text, today);
         }
-        if (price != null && isAboutProducts(text, best)) {
-            return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
-        }
         AdminTopic list = price == null ? null : findListWithPrice(text, best.topic());
         if (list != null) {
             return create(list, true, getOthers(found, list), text, today);
+        }
+        if (price != null && isAboutProducts(text, best)) {
+            return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
         }
         if (best.similarity() < SURE && SIZE.matcher(text).find() && !isHowTo(text)) { // "rice 5 kg"
             return create(AdminTopic.PRODUCTS, true, getOthers(found, AdminTopic.PRODUCTS), text, today);
@@ -152,9 +158,10 @@ public class AdminQuestionService {
 
     /** "Orders with a total above 1000" sounds like the sales, but the sales have no price. Null: the first topic is right. */
     private AdminTopic findListWithPrice(String text, AdminTopic best) {
-        if (best != AdminTopic.SALES && best != AdminTopic.PRODUCTS && best != AdminTopic.STOCK) return null;
+        if (!UNSURE_WITH_PRICE.contains(best)) return null;
         if (PAYMENTS.matcher(text).find()) return AdminTopic.PAYMENTS;
-        return ORDERS.matcher(text).find() ? AdminTopic.ORDERS : null;
+        if (ORDERS.matcher(text).find()) return AdminTopic.ORDERS;
+        return RETURNS.matcher(text).find() ? AdminTopic.RETURNS : null;
     }
 
     /** Then "Is there any soap under 50?" has a price, but "Did the visits go above 500?" has none. */

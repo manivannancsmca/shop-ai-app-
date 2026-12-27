@@ -3140,6 +3140,7 @@ In the admin area, open **Ask Kadai** in the menu, and ask about the shop in you
 | "How much rice do we have?" | The stock of this product |
 | "How many products are below 150 rupees?", then "And above 500?" | The number of products with this price, the first five, and a link to the complete list |
 | "Which orders are above 1500 rupees?" or "failed payments below 500" | The orders with this total, or the payments with this amount |
+| "Which returns are above 200 rupees?" | The returns with this refund |
 | "What is the cheapest oil?" | The products with this word, the cheapest first |
 | "Which products cost around 100 rupees?" | The products from 80 to 120 rupees |
 | "rice 5 kg" | All products with "rice", and the size of each pack. Kadai cannot search a size, and says so |
@@ -3172,8 +3173,8 @@ the right topic was the answer or one of the buttons.
   when an order came in, but not when it was cancelled.
 - After a start of ai-assistant-service, the page needs some seconds until it can answer. On a busy computer it can be a
   minute. Until then it says so.
-- Products, orders and payments have a filter for the price. All other lists show all prices, for example "stuck orders above 500" or
-  "returns above 500", and Kadai says so.
+- Products, orders, payments and returns have a filter for the price. All other lists show all prices, for example "stuck orders above
+  500", and Kadai says so.
 - If Kadai cannot use a number, it says so too: "less than 5 in stock" shows the products that are low in stock.
 - The switch "Ask Kadai answers questions" is only for customers. This page works without it.
 - We save no question. The chat is only in the memory of the browser, and it is gone after a reload.

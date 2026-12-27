@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -98,8 +99,9 @@ public class ReturnService {
         // With a status, the oldest return comes first, because it has waited the longest
         Sort usual = status == null ? Sort.by("id").descending() : Sort.by("id");
         Sort sort = options.toSort(usual, "id", "id", "productName", "updatedAt", "refundAmount", "status");
-        return returnRepository.findAll(
-                ReturnFilter.of(text, status).and(options.onTheseDays("updatedAt")), PageRequest.of(page, size, sort));
+        Specification<OrderReturn> filter = ReturnFilter.of(text, status)
+                .and(options.onTheseDays("updatedAt")).and(options.withThesePrices("refundAmount"));
+        return returnRepository.findAll(filter, PageRequest.of(page, size, sort));
     }
 
     @Transactional

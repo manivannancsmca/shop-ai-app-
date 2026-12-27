@@ -92,8 +92,8 @@ const RETURN_WHAT = {
 };
 
 /** This list knows only the day of the last change. That is not "returns of last week", so it has all days. */
-export function ReturnAnswer({ status, word, from, onForgetWord }) {
-  const filter = { q: word, status };
+export function ReturnAnswer({ status, word, from, onForgetWord, ...price }) {
+  const filter = { q: word, status, ...choosePrices(price, "refundAmount") };
   const answer = useAdminList("/api/admin/returns", toParams({ ...filter, size: 5 }));
   const rows = answer.data?.returns.map((orderReturn) => ({
     id: orderReturn.id,
@@ -104,8 +104,11 @@ export function ReturnAnswer({ status, word, from, onForgetWord }) {
     badge: <Badge>{RETURN_TITLES[orderReturn.status]}</Badge>,
   }));
   return (
-    <AnswerList answer={answer} rows={rows} names={["return", "returns"]} what={RETURN_WHAT[status]} word={word}
-      onForgetWord={onForgetWord} asked={from} link={`/admin/returns?${toParams(filter)}`} />
+    <AnswerList answer={answer} rows={rows} names={["return", "returns"]}
+      what={joinTexts(priceText(price.minPrice, price.maxPrice), RETURN_WHAT[status])} word={word}
+      onForgetWord={onForgetWord} asked={from} link={`/admin/returns?${toParams(filter)}`}>
+      <OrderNote priceOrder={price.priceOrder} total={answer.data?.total} />
+    </AnswerList>
   );
 }
 

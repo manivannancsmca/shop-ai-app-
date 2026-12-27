@@ -35,7 +35,7 @@ public class AdminReturnController {
     @GetMapping
     public ReturnPageResponse list(@RequestParam(defaultValue = "") @Size(max = 200) String q,
                                    @RequestParam(required = false) ReturnStatus status,
-                                   @ParameterObject ListOptions options,
+                                   @Valid @ParameterObject ListOptions options,
                                    @RequestParam(defaultValue = "0") @Min(0) int page,
                                    @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         Page<OrderReturn> result = returnService.listAllReturns(q, status, options, page, size);

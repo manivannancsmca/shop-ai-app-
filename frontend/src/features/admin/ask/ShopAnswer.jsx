@@ -38,7 +38,7 @@ const ANSWERS = {
  */
 export function ShopAnswer({ understood, onForgetWord }) {
   const { topic, sure, howTo, word, minPrice, maxPrice, unusedNumber } = understood;
-  const canFilterPrice = ["PRODUCTS", "ORDERS", "PAYMENTS"].includes(topic) && understood.status !== "STUCK";
+  const canFilterPrice = ["PRODUCTS", "ORDERS", "PAYMENTS", "RETURNS"].includes(topic) && understood.status !== "STUCK";
   const hasPrice = minPrice != null || maxPrice != null;
   if (!sure) {
     return <p className="chat-answer">I am not sure what you mean. I know only this shop. What do you want to see?</p>;

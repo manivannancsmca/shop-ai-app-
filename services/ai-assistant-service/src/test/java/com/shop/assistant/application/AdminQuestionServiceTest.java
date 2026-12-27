@@ -188,7 +188,8 @@ class AdminQuestionServiceTest {
     @CsvSource(delimiter = '|', value = {
             "And below 500?       | ORDERS",
             "below 500?           | ORDERS",
-            "below 500 rupees?    | PAYMENTS"})
+            "below 500 rupees?    | PAYMENTS",
+            "below 500 rupees?    | RETURNS"})
     void aPriceAloneContinuesTheOrdersAndThePayments(String text, AdminTopic earlier) {
         found(AdminTopic.DELIVERY, 0.5);
 
@@ -204,6 +205,10 @@ class AdminQuestionServiceTest {
             "orders with a total above 1000 | SALES    | ORDERS",
             "Which orders cost below 1000?  | PRODUCTS | ORDERS",
             "payments above 1000            | SALES    | PAYMENTS",
+            "returns above 1000             | STOCK    | RETURNS",
+            "returned products above 1000   | RETURNS  | RETURNS",
+            "returns with a refund over 1000 | PAYMENTS | RETURNS",
+            "refunds above 1000             | PAYMENTS | PAYMENTS",
             "Did we sell for above 1000?    | SALES    | SALES",
             "How many orders this month?    | SALES    | SALES",
             "orders with above 3 stars      | REVIEWS  | REVIEWS"})

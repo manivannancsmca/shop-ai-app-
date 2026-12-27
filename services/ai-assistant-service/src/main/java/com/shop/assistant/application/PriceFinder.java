@@ -59,7 +59,7 @@ final class PriceFinder {
     private static final Pattern EXPENSIVE_WORDS = pattern("\\b(?:most expensive|costly|costliest|high(?:est)?[- ]priced?)\\b");
 
     private static final Pattern PRICE_WORD = pattern("\\b(?:prices?|priced|costs?|costing|cheaper|costlier|expensive)\\b");
-    private static final Pattern THINGS_WITH_PRICE = pattern("\\b(?:products?|prodcts?|items?|orders?|payments?|refunds?)\\b");
+    private static final Pattern THINGS_WITH_PRICE = pattern("\\b(?:products?|prodcts?|items?|orders?|payments?|refunds?|returns?)\\b");
     /** With one of these words, a number without "rupees" is probably not a price. */
     private static final Pattern OTHER_NUMBER = pattern(
             "\\b(?:stock|left|available|quantity|pieces?|pcs|units?|warehouse|sold|stars?|rat(?:ed|ings?)|times)\\b");
