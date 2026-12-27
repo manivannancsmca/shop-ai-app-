@@ -118,7 +118,7 @@ function OwnQuestions({ page, onPageChange }) {
     <section className="card support-questions">
       <h2>Your questions</h2>
       <ErrorMessage error={error} />
-      {!data && !error && <Loading />}
+      {!data && !error && <Loading shape="lines" />}
       {data?.total === 0 && <EmptyState icon="question" text="You have no questions yet." />}
       <ul>
         {data?.requests.map((question, index) => (

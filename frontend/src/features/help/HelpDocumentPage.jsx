@@ -15,7 +15,7 @@ export function HelpDocumentPage() {
   const { data: document, error } = useHelpDocument(id);
 
   if (!document) {
-    return error ? <ErrorMessage error={error} /> : <Loading />;
+    return error ? <ErrorMessage error={error} /> : <Loading shape="text" />;
   }
   return (
     <>

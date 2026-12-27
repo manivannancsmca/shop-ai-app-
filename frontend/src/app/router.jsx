@@ -39,7 +39,7 @@ export const router = createBrowserRouter([
   {
     element: <Layout />,
     errorElement: <ErrorPage />, // shown when a page has a bug
-    hydrateFallbackElement: <p>Loading...</p>,
+    hydrateFallbackElement: <></>, // nothing: index.html shows the leaves until the first page is here
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/search", element: <SearchPage /> },
@@ -72,7 +72,7 @@ export const router = createBrowserRouter([
     path: "/admin",
     lazy: adminPage("AdminLayout"), // also checks that an admin is signed in
     errorElement: <ErrorPage isAdminArea />,
-    hydrateFallbackElement: <p>Loading...</p>,
+    hydrateFallbackElement: <></>, // nothing: index.html shows the leaves until the first page is here
     children: [
       { index: true, lazy: adminPage("DashboardPage") },
       { path: "alerts", lazy: adminPage("AdminAlertsPage") },

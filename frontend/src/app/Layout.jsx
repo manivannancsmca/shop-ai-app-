@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { useAuth } from "../features/auth/AuthProvider.jsx";
 import { countStep } from "../features/visits/visits.js";
+import { LoadingBar } from "../shop/LoadingBar.jsx";
 import { ScrollToTop } from "../shop/ScrollToTop.jsx";
 import { Footer } from "./Footer.jsx";
 import { Header } from "./Header.jsx";
@@ -24,6 +25,7 @@ export function Layout() {
   }
   return (
     <div className="shop">
+      <LoadingBar />
       <a className="skip-link" href="#content">
         Skip to content
       </a>

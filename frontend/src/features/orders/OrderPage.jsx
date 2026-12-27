@@ -24,7 +24,7 @@ export function OrderPage() {
     return <ErrorMessage error={error} />;
   }
   if (!order) {
-    return <Loading />;
+    return <Loading shape="text" />;
   }
   return (
     <>

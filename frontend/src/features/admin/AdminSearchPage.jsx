@@ -119,7 +119,7 @@ function FoundCard({ title, list, text, answer: { data, error, isPlaceholderData
         )}
       </header>
       <ErrorMessage error={error} />
-      {!data && !error && <Loading />}
+      {!data && !error && <Loading shape="lines" />}
       {data?.correctedText && (
         <p className="quiet found-corrected">
           Nothing has these words. This is what we found for{" "}

@@ -22,7 +22,7 @@ export function CartPage() {
     return <ErrorMessage error={error} />;
   }
   if (!cart) {
-    return <Loading />;
+    return <Loading shape="lines" />;
   }
   const pieces = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   return (

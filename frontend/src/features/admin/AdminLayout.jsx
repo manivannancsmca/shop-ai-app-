@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { NoAdminPage } from "../../app/NotFoundPage.jsx";
+import { LoadingBar } from "../../shop/LoadingBar.jsx";
 import { ScrollToTop } from "../../shop/ScrollToTop.jsx";
 import { useAuth } from "../auth/AuthProvider.jsx";
 import { AdminMenu, MenuToggle } from "./AdminMenu.jsx";
@@ -47,6 +48,7 @@ function AdminArea() {
 
   return (
     <div className={isMenuOpen ? "admin" : "admin menu-closed"} ref={area}>
+      <LoadingBar />
       <a className="skip-link" href="#content">
         Skip to content
       </a>

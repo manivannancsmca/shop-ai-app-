@@ -33,7 +33,7 @@ export function AdminReportPage() {
         <HowWeCount />
       </div>
       <ErrorMessage error={error} />
-      {!report && !error && <Loading />}
+      {!report && !error && <Loading shape="report" />}
       {report && (
         <div className="report" aria-busy={isPlaceholderData}>
           <SalesTable report={report} />

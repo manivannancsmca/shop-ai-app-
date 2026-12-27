@@ -2,6 +2,7 @@ import { useParams } from "react-router";
 import { ErrorMessage } from "../../../shared/ErrorMessage.jsx";
 import { formatDateTime } from "../../../shared/formatters.js";
 import { Breadcrumb } from "../../../shop/Breadcrumb.jsx";
+import { Loading } from "../../../shop/Loading.jsx";
 import { useAdminList } from "../adminHooks.js";
 import { Badge } from "../Badge.jsx";
 import { share } from "../dashboard/reportMath.js";
@@ -19,6 +20,7 @@ export function TestRunPage() {
         <Breadcrumb links={[{ to: "/admin/ai-safety/tests", text: "Quality tests" }]} current={formatDateTime(data.run.startedAt)} />
       )}>
       <ErrorMessage error={error} />
+      {!data && !error && <Loading shape="table" />}
       {data && <Results results={data.results} />}
     </SafetyPage>
   );

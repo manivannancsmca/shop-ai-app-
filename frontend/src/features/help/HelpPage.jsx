@@ -52,10 +52,10 @@ export function HelpPage() {
         )}
       </div>
       <ErrorMessage error={error ?? textError} />
-      {!documents && !error && <Loading />}
+      {!documents && !error && <Loading shape="text" />}
       {documents?.length === 0 && <EmptyState icon="document" text="There are no help pages yet." />}
       {isSearching ? (
-        isLoading ? <Loading /> : <SearchResults sections={findSections(texts, search)} isComplete={!textError} />
+        isLoading ? <Loading shape="text" /> : <SearchResults sections={findSections(texts, search)} isComplete={!textError} />
       ) : (
         <ul className="help-list">
           {documents?.map(({ id, title }) => (

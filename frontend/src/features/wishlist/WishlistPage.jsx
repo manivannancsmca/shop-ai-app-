@@ -35,7 +35,7 @@ export function WishlistPage() {
         )}
       </div>
       <ErrorMessage error={error} />
-      {!wishlist && !error && <Loading />}
+      {!wishlist && !error && <Loading shape="lines" />}
       {wishlist && <WishlistItems items={wishlist.items} />}
     </>
   );

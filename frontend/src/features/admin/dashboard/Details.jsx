@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { ErrorMessage } from "../../../shared/ErrorMessage.jsx";
 import { Icon } from "../../../shop/Icon.jsx";
+import { Loading } from "../../../shop/Loading.jsx";
 import { useAdminList } from "../adminHooks.js";
 import { ListTabs } from "../ListTabs.jsx";
 import { OrderTable } from "../OrderTable.jsx";
@@ -46,6 +47,7 @@ function NewestOrders() {
   return (
     <>
       <ErrorMessage error={error} />
+      {!data && !error && <Loading shape="table" count={5} />}
       {data?.total === 0 && <p className="quiet">There are no orders yet.</p>}
       {data?.total > 0 && <OrderTable orders={data.orders} />}
     </>

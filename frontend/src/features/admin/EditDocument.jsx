@@ -28,7 +28,7 @@ export function EditDocument({ id, close }) {
         )}
       </PanelHead>
       {data && <EditForm document={data.document} text={data.text} />}
-      {!data && <div className="panel-body">{error ? <ErrorMessage error={error} /> : <Loading />}</div>}
+      {!data && <div className="panel-body">{error ? <ErrorMessage error={error} /> : <Loading shape="text" />}</div>}
     </>
   );
 }

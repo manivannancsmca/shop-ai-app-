@@ -55,7 +55,7 @@ function HomeProducts({ children }) {
       <section className="home-products">
         <SectionTitle title="In stock today" to="/search" linkText="See all products" />
         <ErrorMessage error={error} />
-        {!data && !error && <Loading />}
+        {!data && !error && <Loading shape="products" count={ROW_SIZE} />}
         {data && inStock.length === 0 && <EmptyState icon="box" text="There are no products yet." />}
         <ProductGrid products={firstRow} stock={stock} />
       </section>

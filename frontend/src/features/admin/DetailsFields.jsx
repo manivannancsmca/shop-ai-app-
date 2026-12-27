@@ -9,7 +9,7 @@ export function DetailsFields({ product, errors = {} }) {
   const { data: categories, error } = useCategories();
 
   if (!categories) {
-    return error ? <ErrorMessage error={error} /> : <Loading />;
+    return error ? <ErrorMessage error={error} /> : <Loading shape="text" />;
   }
   return (
     <>

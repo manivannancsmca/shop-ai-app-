@@ -62,7 +62,7 @@ export function Messages() {
         )}
       </div>
       <ErrorMessage error={error ?? markRead.error} />
-      {!data && !error && <Loading />}
+      {!data && !error && <Loading shape="lines" />}
       {data?.total === 0 && <EmptyState icon="bell" text="You have no messages yet." />}
       <ul className="message-list">
         {messages.slice(0, showAll ? undefined : FIRST_MESSAGES).map((message) => (

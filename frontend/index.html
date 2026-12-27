@@ -5,9 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Kadai</title>
+    <style>
+      /* The first moment: the leaves of the logo grow until the website is ready. The styles are here,
+         because the browser has no other file yet. Loading.jsx uses the leaves too. */
+      .start-screen { display: none; }
+      #root:empty + .start-screen { display: grid; position: fixed; inset: 0; place-items: center; background: #fff; }
+      .start-screen .leaf-loader { width: 5rem; height: 5rem; animation: leaf-show 0.3s 0.2s both; }
+      .leaf-loader > * { transform-box: fill-box; animation: leaf-grow 1.4s ease-in-out infinite; }
+      .leaf-loader > :nth-child(1) { fill: #1e7c2e; transform-origin: 100% 100%; }
+      .leaf-loader > :nth-child(2) { fill: #4ea63f; transform-origin: 0 100%; animation-delay: 0.18s; }
+      .leaf-loader > :nth-child(3) { fill: #ea5e11; animation-name: leaf-hop; animation-delay: 0.36s; }
+      @keyframes leaf-grow { 0%, 100% { transform: scale(0.55); } 45%, 60% { transform: scale(1); } }
+      @keyframes leaf-hop { 0%, 100% { transform: translateY(6px); } 45% { transform: translateY(-3px); } 60% { transform: none; } }
+      @keyframes leaf-show { from { opacity: 0; } }
+      @keyframes leaf-breathe { 50% { opacity: 0.3; } }
+      /* Only paler and darker for people who get dizzy from moving things. "!important" is stronger than the rule in base.css */
+      @media (prefers-reduced-motion: reduce) { .leaf-loader > * { animation-name: leaf-breathe; animation-duration: 2.4s !important; } }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div class="start-screen" role="status" aria-label="Kadai is loading">
+      <svg class="leaf-loader" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M19 36C19 22 12 14 3 12c0 12 5 20 16 24z" />
+        <path d="M21 36c0-16 5-26 16-30 1 15-4 26-16 30z" />
+        <circle cx="17" cy="8" r="4" />
+      </svg>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

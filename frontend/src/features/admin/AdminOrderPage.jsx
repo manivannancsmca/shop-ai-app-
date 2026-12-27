@@ -42,7 +42,7 @@ function Order({ id, close }) {
         )}
       </PanelHead>
       <div className="panel-body">
-        {order ? <OrderDetails order={order} /> : error ? <ErrorMessage error={error} /> : <Loading />}
+        {order ? <OrderDetails order={order} /> : error ? <ErrorMessage error={error} /> : <Loading shape="text" />}
       </div>
       <footer className="panel-foot">
         {order && canBeCancelled(order.status) && <CancelButton order={order} />}

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { formatNumber } from "../../shared/formatters.js";
 import { Icon } from "../../shop/Icon.jsx";
+import { Loading } from "../../shop/Loading.jsx";
 import { DaysFilter } from "./DaysFilter.jsx";
 import { ListSearch } from "./ListSearch.jsx";
 import { ListTabs } from "./ListTabs.jsx";
@@ -80,6 +81,7 @@ export function ListBox({ name, total, isOld, error, address, tabs, tabName = "s
         )}
         <ErrorMessage error={error} />
         {note && <p className="search-note">{note}</p>}
+        {total === undefined && !error && <Loading shape="table" />}
         {total === 0 && !isOld && (
           <div className="list-message">
             <p>{text ? `We found nothing for "${text}".` : emptyText}</p>

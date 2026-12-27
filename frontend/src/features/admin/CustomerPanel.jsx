@@ -37,7 +37,7 @@ function Customer({ id, close }) {
         )}
       </PanelHead>
       <div className="panel-body">
-        {!customer && (error ? <ErrorMessage error={error} /> : <Loading />)}
+        {!customer && (error ? <ErrorMessage error={error} /> : <Loading shape="text" />)}
         {customer && (
           <div className="customer-panel">
             {customer.blockedAt && <Blocked customer={customer} />}
@@ -66,6 +66,7 @@ function CustomerOrders({ customerId }) {
   return (
     <>
       <ErrorMessage error={error} />
+      {!data && !error && <Loading shape="table" count={3} />}
       {data?.total === 0 && <p>This customer has no orders.</p>}
       {data?.orders.length > 0 && <OrderTable orders={data.orders} />}
       {data?.orders.length > 0 && (

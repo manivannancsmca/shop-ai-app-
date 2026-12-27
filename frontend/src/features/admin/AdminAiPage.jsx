@@ -35,7 +35,7 @@ export function AdminAiPage() {
       {report && <MoneyWarning usedPercent={report.usedPercent} />}
       <div className="ai-layout">
         <div className="ai-usage" aria-busy={isPlaceholderData}>
-          {!report && !error && <Loading />}
+          {!report && !error && <Loading shape="report" />}
           {report && <Stats report={report} />}
           {report?.days.length === 0 && (
             <EmptyState icon="chat" text="Nobody used the assistant in this time" />

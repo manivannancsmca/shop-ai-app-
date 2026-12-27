@@ -39,7 +39,7 @@ export function DashboardPage() {
       <div className="ai-layout dash">
         {/* aria-busy: the new numbers are loading. admin.css makes the old ones paler */}
         <div className="ai-usage" aria-busy={isPlaceholderData}>
-          {!report && !error && <Loading />}
+          {!report && !error && <Loading shape="report" />}
           {report && (
             <>
               <Stats report={report} />

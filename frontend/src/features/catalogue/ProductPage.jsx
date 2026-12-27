@@ -33,7 +33,7 @@ export function ProductPage() {
     return <ErrorMessage error={error} />;
   }
   if (!product) {
-    return <Loading />;
+    return <Loading shape="product" />;
   }
   // Each category has its own colour, the same as on the page of the category
   const tone = CATEGORY_LOOKS[product.category]?.tone ?? "leaf";

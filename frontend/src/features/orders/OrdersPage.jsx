@@ -49,7 +49,7 @@ export function OrdersPage() {
         )}
       </div>
       <ErrorMessage error={error} />
-      {!data && !error && <Loading />}
+      {!data && !error && <Loading shape="lines" />}
       {data?.total === 0 && <EmptyState icon="box" text="You have no orders yet." to="/search" linkText="See all products" />}
       {data?.orders.length > 0 && <OrderCards orders={data.orders} isOld={isPlaceholderData} />}
       {data && (

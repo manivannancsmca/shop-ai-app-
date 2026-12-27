@@ -31,7 +31,7 @@ export function EditProduct({ id, close }) {
         )}
       </PanelHead>
       <div className="panel-body">
-        {!product && (error ? <ErrorMessage error={error} /> : <Loading />)}
+        {!product && (error ? <ErrorMessage error={error} /> : <Loading shape="text" />)}
         {product && (
           // A retired product cannot be changed
           <fieldset className="product-edit" disabled={product.status === "RETIRED"}>

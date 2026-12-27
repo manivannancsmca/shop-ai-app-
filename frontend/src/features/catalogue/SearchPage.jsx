@@ -80,7 +80,7 @@ export function SearchPage() {
         </div>
         <ChosenFilters params={params} setFilter={setFilter} onRemoveAll={removeAllFilters} />
         <ErrorMessage error={error} />
-        {!data && !error && <Loading />}
+        {!data && !error && <Loading shape="products" count={16} />}
         {data?.limited && (
           <p className="notice">
             Our search has a problem at the moment, so you see a simple list. Search with one exact word, for example milk, or choose a category.
