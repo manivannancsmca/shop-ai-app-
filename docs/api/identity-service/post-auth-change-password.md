@@ -76,6 +76,7 @@ Other browsers cannot refresh any more. But their access token is valid until it
 | 409 | `SAME_PASSWORD` | The new password is the old one |
 | 409 | `PASSWORD_TOO_LONG` | The new password has more than 72 bytes |
 | 409 | `STALE_VERSION` | Somebody changed this customer at the same moment |
+| 503 | none | Redis does not answer. Then the gateway does not allow this call, because there is no limit for wrong passwords |
 
 ## After the answer
 

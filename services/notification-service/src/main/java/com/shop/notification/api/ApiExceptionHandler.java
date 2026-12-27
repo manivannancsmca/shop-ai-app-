@@ -2,6 +2,7 @@ package com.shop.notification.api;
 
 import com.shop.notification.application.NotFoundException;
 import com.shop.notification.domain.BusinessRuleException;
+import com.shop.notification.domain.FailedMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -11,6 +12,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mail.MailException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
@@ -38,9 +40,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.CONFLICT, exception.getCode(), exception.getMessage());
     }
 
-    /** Two admins answered at the same moment. The database accepted only the first one. */
+    /** Two admins clicked at the same moment. The database accepted only the first one. */
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ProblemDetail handleSameTimeChange(OptimisticLockingFailureException exception) {
+        if (exception instanceof ObjectOptimisticLockingFailureException failure
+                && FailedMessage.class.getName().equals(failure.getPersistentClassName())) {
+            return problem(HttpStatus.CONFLICT, "ALREADY_DONE", "Somebody already took care of this message.");
+        }
         return problem(HttpStatus.CONFLICT, "ALREADY_ANSWERED", "This question already has an answer.");
     }
 

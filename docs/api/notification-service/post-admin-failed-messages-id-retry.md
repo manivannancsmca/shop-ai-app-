@@ -40,7 +40,7 @@ sequenceDiagram
     end
     S->>D: Save RETRIED at once
     alt Another admin clicked at the same moment
-        S-->>B: 409 ALREADY_ANSWERED
+        S-->>B: 409 ALREADY_DONE
     end
     S->>K: Send the message with the same key, and wait until Kafka has it
     alt Kafka does not take it
@@ -72,8 +72,7 @@ The key is the same as before. So the message goes to the same part of the topic
 | Status | Code | When |
 |---|---|---|
 | 404 | `NOT_FOUND` | There is no message with this id, or it was deleted after 30 days |
-| 409 | `ALREADY_DONE` | The message was already sent again or ignored |
-| 409 | `ALREADY_ANSWERED` | Two admins clicked at the same moment. The text of this error is about questions and does not fit here |
+| 409 | `ALREADY_DONE` | The message was already sent again or ignored, perhaps by another admin at the same moment |
 
 ## After the answer
 

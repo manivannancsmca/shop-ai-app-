@@ -69,6 +69,7 @@ Set-Cookie: refresh_token=; Path=/api/auth; Max-Age=0; Expires=...; Secure; Http
 | 409 | `ORDERS_NOT_FINISHED` | There is an order or a return that is not finished |
 | 409 | `STALE_VERSION` | Somebody changed this customer at the same moment |
 | 503 | `SERVICE_UNAVAILABLE` | `order-service` does not answer, so we cannot check the orders. Nothing is deleted |
+| 503 | none | Redis does not answer. Then the gateway does not allow this call, because there is no limit for wrong passwords |
 
 An access token from before is valid until its 15 minutes are over, but there is no account behind it any more.
 

@@ -20,7 +20,7 @@ sequenceDiagram
     else The address is /api/admin/... but the person is not an admin
         G-->>B: 403
     end
-    opt login, register, forgot or reset password
+    opt An address of the route "login": everything with a password
         G->>R: Do you answer?
         Note over G,R: Without Redis nobody counts wrong passwords, so the answer is 503
     end
@@ -44,14 +44,15 @@ sequenceDiagram
 - **The addresses under `/api/auth/`.** The gateway lets all of them through. `identity-service` checks who may call
   the account pages.
 - **The limit.** It works like a bucket of coins, and coins come back every second. "120 per minute" means: 120 calls
-  at once are possible, then 2 more per second. If Redis is down, there is no limit, only login is closed.
+  at once are possible, then 2 more per second. If Redis is down, there is no limit, but everything with a
+  password is closed: login, register, forgot, reset or change the password, change the email, delete the account.
 
 | What | Where |
 |---|---|
 | Which address goes to which service, and how many calls are allowed | [application.yml](../../services/api-gateway/src/main/resources/application.yml) of `api-gateway` |
 | Who may call what, first check | [SecurityConfig](../../services/api-gateway/src/main/java/com/shop/gateway/SecurityConfig.java) of `api-gateway` |
 | Who may call what, second check | `SecurityConfig` of each service. Only `product-query-service` has none, because everybody may read products |
-| No login without Redis | [LoginNeedsRedisFilter](../../services/api-gateway/src/main/java/com/shop/gateway/LoginNeedsRedisFilter.java) |
+| No login and no other call with a password without Redis | [LoginNeedsRedisFilter](../../services/api-gateway/src/main/java/com/shop/gateway/LoginNeedsRedisFilter.java) |
 | Errors as JSON | `ApiExceptionHandler` of each service |
 | The browser gets a new token after a `401` and tries again | [httpClient.js](../../frontend/src/shared/httpClient.js) |
 
@@ -140,5 +141,5 @@ These errors are possible for every API. The other pages list only the errors th
 | 429 | none | Gateway | Too many calls |
 | 500 | `INTERNAL_ERROR` | Service | A mistake in our code. The details are only in the log |
 | 500 | none | Gateway | The service is not running |
-| 503 | none | Gateway | Login, register, forgot or reset password without Redis |
+| 503 | none | Gateway | An address of the route `login` without Redis: everything with a password |
 | 504 | none | Gateway | The service was too slow |

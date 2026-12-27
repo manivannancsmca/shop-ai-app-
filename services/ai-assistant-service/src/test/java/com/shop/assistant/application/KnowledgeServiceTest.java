@@ -3,6 +3,7 @@ package com.shop.assistant.application;
 import com.shop.assistant.domain.ChatMessage;
 import com.shop.assistant.domain.Evidence;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.List;
 
@@ -11,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -59,6 +61,21 @@ class KnowledgeServiceTest {
         assertThrows(ServiceUnavailableException.class, () -> service.findRules("Is delivery free?", List.of()));
         assertThrows(ServiceUnavailableException.class, () -> service.findRules("Can I pay with UPI?", List.of()));
         verify(client, times(1)).search(anyString());
+    }
+
+    /** rag-service refuses a longer text. Then we would search nothing for 30 seconds, for all customers. */
+    @Test
+    void aFollowUpAfterLongQuestionsIsNotTooLongForTheSearch() {
+        String longQuestion = "Can I return a laptop? ".repeat(21).strip(); // almost 500 letters, the longest question
+
+        service.findRules("And how long do I have?",
+                List.of(new ChatMessage(true, longQuestion), new ChatMessage(true, longQuestion)));
+
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        verify(client, atLeastOnce()).search(text.capture());
+        String first = text.getAllValues().get(0);
+        assertTrue(first.length() <= 800, "It has " + first.length() + " letters");
+        assertTrue(first.endsWith("Can I return a laptop? And how long do I have?"));
     }
 
     @Test

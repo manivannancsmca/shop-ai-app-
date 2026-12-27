@@ -39,6 +39,12 @@ public class KnowledgeService {
 
     private static final int SHORT_QUESTION = 8; // words
 
+    /**
+     * rag-service takes 1000 letters. But the text is a part of the address, and there a Tamil letter
+     * needs 9 characters. The address may have only about 8000.
+     */
+    private static final int LONGEST_SEARCH = 800;
+
     private final KnowledgeClient knowledgeClient;
     private volatile Instant pauseUntil = Instant.MIN; // volatile: all threads see the new value at once
 
@@ -78,13 +84,18 @@ public class KnowledgeService {
             throw new ServiceUnavailableException("We do not search our help documents for a moment.", null);
         }
         try {
-            return knowledgeClient.search(question);
+            return knowledgeClient.search(keepEnd(question));
         } catch (ServiceUnavailableException exception) {
             pauseUntil = Instant.now().plus(PAUSE);
             log.warn("No help documents for {} seconds. Are rag-service and Elasticsearch running?",
                     PAUSE.toSeconds(), exception);
             throw exception;
         }
+    }
+
+    /** The new question is at the end, after the questions before. So we cut the start. */
+    private String keepEnd(String text) {
+        return text.substring(Math.max(0, text.length() - LONGEST_SEARCH));
     }
 
     /** For "And how long does it take?" we also look at the questions before. Here a long question can be a follow-up too. */

@@ -148,8 +148,8 @@ with the role `SERVICE`, which it gets with its own secret (`ServiceTokenClient`
 cannot call `/internal`, and the gateway does not forward it.
 
 **The rate limit.** The gateway allows 120 calls per minute on each route, and 5 for login,
-register and "forgot password" together.
-More calls get the answer `429`. If Redis is down, shopping still works, but login is refused.
+register, "forgot password" and all other calls with a password together.
+More calls get the answer `429`. If Redis is down, shopping still works, but these calls with a password are refused.
 
 **Read the code in this order.** `AuthController`, `AuthService` and `TokenService` in `identity-service`,
 then `application.yml` and `SecurityConfig` in `api-gateway`, then `SecurityConfig` and

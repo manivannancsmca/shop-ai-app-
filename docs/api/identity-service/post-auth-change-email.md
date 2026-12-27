@@ -73,6 +73,7 @@ The email is the last step of the transaction. So if it does not work, the custo
 | 409 | `EMAIL_ALREADY_USED` | An account uses this address. So a customer who is logged in can learn this |
 | 409 | `EMAIL_JUST_SENT` | We sent a link less than one minute ago |
 | 503 | `SERVICE_UNAVAILABLE` | `notification-service` does not answer, or the mail server does not work |
+| 503 | none | Redis does not answer. Then the gateway does not allow this call, because there is no limit for wrong passwords |
 
 ## After the answer
 

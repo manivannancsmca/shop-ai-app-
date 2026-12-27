@@ -33,7 +33,7 @@ spring:
           # the bucket holds "burstCapacity" coins, and "replenishRate" coins come back per second.
           # Each route has its own bucket for each customer, or for each IP address without login.
           routes:
-            - id: login
+            - id: login   # closed when Redis is down, see LoginNeedsRedisFilter
               uri: http://localhost:9000
               predicates:
                 - Path=/api/auth/login,/api/auth/register,/api/auth/forgot-password,/api/auth/reset-password,/api/auth/change-password,/api/auth/change-email,/api/auth/delete-account
