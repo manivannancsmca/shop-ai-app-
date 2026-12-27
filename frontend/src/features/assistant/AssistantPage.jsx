@@ -9,6 +9,7 @@ import { OrderList } from "../orders/OrderParts.jsx";
 import { PreparedOrder } from "../orders/PreparedOrder.jsx";
 import { Stars } from "../reviews/Stars.jsx";
 import { AskTeamLink } from "../support/AskTeamLink.jsx";
+import { AnswerActions } from "./AnswerActions.jsx";
 import { AnswerRating } from "./AnswerRating.jsx";
 import { useAsk, useChat, useNewChat, useUsage } from "./assistantHooks.js";
 import { ChatTurn } from "./ChatTurn.jsx";
@@ -186,6 +187,7 @@ function StoppedMessage({ question, text }) {
     <ChatTurn question={question}>
       {text && <p className="chat-answer">{text}</p>}
       <p className="quiet">You stopped this answer.</p>
+      {text && <AnswerActions />}
     </ChatTurn>
   );
 }
@@ -201,7 +203,9 @@ function Message({ chatId, question, answer }) {
       {answer.quoteId && <PreparedOrder quoteId={answer.quoteId} />}
       {answer.orders.length > 0 && <OrderList orders={answer.orders} />}
       {answer.sources.length > 0 && <Sources sources={answer.sources} />}
-      <AnswerRating chatId={chatId} answer={answer} />
+      <AnswerActions>
+        <AnswerRating chatId={chatId} answer={answer} />
+      </AnswerActions>
       <SupportOffer question={question} answer={answer} />
     </ChatTurn>
   );

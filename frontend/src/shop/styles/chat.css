@@ -69,7 +69,8 @@
   & .chat { flex: 1; }
   & .chat-main:has(> .notice) .chat { flex: none; } /* switched off: the notice is at the top */
   & .chat-turn { margin-bottom: var(--space-6); }
-  & .chat-question { width: fit-content; max-width: min(34rem, 85%); margin: 0 0 var(--space-4) auto; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg); background: var(--primary-dark); color: var(--text-on-dark); overflow-wrap: anywhere; }
+  & .chat-question-line { display: flex; align-items: center; justify-content: end; gap: var(--space-1); margin-bottom: var(--space-4); }
+  & .chat-question { min-width: 0; max-width: min(34rem, 85%); margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg); background: var(--primary-dark); color: var(--text-on-dark); overflow-wrap: anywhere; }
   & .chat-reply { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: var(--space-4); }
   & .chat-reply > div > * { margin: 0 0 var(--space-4); }
   & .chat-answer { max-width: 42rem; padding-top: 0.35rem; font-size: var(--text-lg); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
@@ -86,7 +87,16 @@
   & .prepared-order .summary { margin-bottom: var(--space-4); }
   & .chat-offer { width: fit-content; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--sun-light); }
 
-  /* "Was this answer helpful?" */
+  /* The line below an answer: "Copy answer", "Was this answer helpful?" */
+  & .chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+  & .chat-actions p { margin: 0; }
+  & .copy-button { flex: none; display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2rem; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-round); background: none; color: var(--text-secondary); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; }
+  & .copy-button:hover { background: var(--primary-light); color: var(--primary-dark); }
+  & .copy-button.copied { color: var(--success); }
+  /* The icon is exactly below the text. "Copied" is shorter than "Copy answer", but the buttons next to it must not move */
+  & .chat-reply .copy-button { min-width: 8.25rem; margin-left: calc(-1 * var(--space-2)); }
+  & .chat-reply:has(.loading) .copy-button { display: none; } /* there is nothing to copy yet */
+  & .copying :is(button, svg, .visually-hidden) { display: none; } /* see readAnswer.js. Some drawings have words on them */
   & .answer-rating { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
   & .answer-rating p { width: 100%; margin: 0; }
   & .answer-rating button { min-height: 2rem; padding: 0 var(--space-3); border: 1px solid var(--border-light); border-radius: var(--radius-round); background: var(--surface); color: var(--text); font: inherit; font-weight: var(--weight-medium); cursor: pointer; }

@@ -2877,6 +2877,11 @@ You need some products (`scripts\add-groceries.cmd`), and step 6 of "Run it the 
 **Sentence by sentence.** Ask `Do you have chips or chocolate? Tell me the prices and what is good about each.` The first sentence is
 there before the others. Ask again, and click **Stop** while Kadai writes. Then ask something else: it works at once.
 
+**Copy.** Click **Copy answer** below an answer, and paste it into an email or a document. You get the text and also the products, orders
+or help texts below it, one line for each. The small button next to your question copies the question. "Ask Kadai" for admins has the same
+buttons, and a copied table has columns in Excel again. The code is in `CopyButton.jsx` and `readAnswer.js`.
+Browsers allow copying only on `localhost` or with HTTPS.
+
 To see the plain JSON, open http://localhost:8088/swagger-ui.html, choose `assistant` and use a customer token.
 
 ## Try it: Ask Kadai for admins

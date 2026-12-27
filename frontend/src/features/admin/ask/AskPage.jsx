@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { ErrorMessage } from "../../../shared/ErrorMessage.jsx";
 import { Button } from "../../../shop/Button.jsx";
 import { Icon } from "../../../shop/Icon.jsx";
+import { AnswerActions } from "../../assistant/AnswerActions.jsx";
 import { ChatTurn } from "../../assistant/ChatTurn.jsx";
 import { QuestionForm, readQuestion } from "../../assistant/QuestionForm.jsx";
 import { useAskAdmin, useAskChat, useForgetWord, useNewAskChat } from "./askHooks.js";
@@ -90,7 +91,9 @@ function Turn({ turn, isLast, ask }) {
     <div className={isLast ? "chat-current" : undefined}>
       <ChatTurn question={turn.question}>
         <ShopAnswer understood={turn.understood} onForgetWord={forgetWord} />
-        <OtherTopics turn={turn} ask={ask} />
+        <AnswerActions>
+          <OtherTopics turn={turn} ask={ask} />
+        </AnswerActions>
       </ChatTurn>
     </div>
   );
