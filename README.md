@@ -19,6 +19,8 @@ We build this shop one application at a time. These applications are ready:
 | 11 | `commerce-mcp-server` | Offers products, reviews and orders to AI applications as tools (MCP) | 8202 | none |
 | 17 | `ai-governance-service` | Counts what the AI costs, keeps its limits and the off switch, and collects wrong answers | 8204 | MySQL |
 
+**How each API works:** [docs/api](docs/api/README.md) has a page with a flow diagram for each API.
+
 ## Phase 1: how the two product applications work together
 
 They never call each other. They are connected by events.
