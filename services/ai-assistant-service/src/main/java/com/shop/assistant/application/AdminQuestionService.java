@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -60,6 +62,10 @@ public class AdminQuestionService {
             + "\\b(\\d+(?:[.,]\\d+)? ?(?:kgs?|kilos?|g|gms?|grams?|ml|l|ltrs?|lit(?:re|er)s?))\\b"
             + "(?: " + PACK_WORD + "\\b)?", Pattern.CASE_INSENSITIVE);
     private static final int SHORT_QUESTION = 3;
+
+    /** The model finds the best sellers for only "products". As an example in topics.txt, it made longer questions worse. */
+    private static final Map<String, AdminTopic> ONE_WORD = Map.of("product", AdminTopic.PRODUCTS,
+            "products", AdminTopic.PRODUCTS, "delivery", AdminTopic.DELIVERY);
 
     /** Only these lists can search a word. */
     private static final Set<AdminTopic> WITH_SEARCH = Set.of(AdminTopic.ORDERS, AdminTopic.RETURNS, AdminTopic.PAYMENTS,
@@ -113,6 +119,10 @@ public class AdminQuestionService {
         String forModel = price == null ? question : price.rest(); // numbers like "100 and 200" confuse the model
         List<FoundTopic> found = topicFinder.find(forModel.isBlank() ? text : forModel);
         FoundTopic best = found.getFirst();
+        AdminTopic oneWord = ONE_WORD.get(question.replaceAll("[\\s?!.]+", "").toLowerCase(Locale.ROOT));
+        if (oneWord != null) {
+            return create(oneWord, true, getOthers(found, oneWord), text, today);
+        }
         if (price == null && isMaybeAboutProducts(question, best, earlierTopic)) {
             price = PriceFinder.find(question, true);
         }

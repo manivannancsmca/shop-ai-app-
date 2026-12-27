@@ -314,6 +314,19 @@ class AdminQuestionServiceTest {
         assertEquals(topic, ask(text, null, null).topic());
     }
 
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "products          | PRODUCTS",
+            "Prodcts ?         | PRODUCTS",
+            "and products?     | PRODUCTS",
+            "delivery          | DELIVERY",
+            "best products     | BEST_SELLERS"})
+    void onlyTheWordProductsShowsTheProducts(String text, AdminTopic topic) {
+        found(AdminTopic.BEST_SELLERS, 0.8);
+
+        assertEquals(topic, ask(text, null, AdminTopic.ORDERS).topic());
+    }
+
     @Test
     void aTypingMistakeInATopicIsNoName() {
         found(AdminTopic.ORDERS, 0.8);
