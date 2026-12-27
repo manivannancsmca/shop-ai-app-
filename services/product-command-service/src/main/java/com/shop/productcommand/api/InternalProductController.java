@@ -1,6 +1,7 @@
 package com.shop.productcommand.api;
 
 import com.shop.productcommand.application.ProductCommandService;
+import com.shop.productcommand.domain.Category;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -26,5 +27,11 @@ public class InternalProductController {
     @GetMapping("/internal/products")
     public List<InternalProductResponse> getPublished(@RequestParam @Size(min = 1, max = 100) List<Long> ids) {
         return productCommandService.getPublishedProducts(ids).stream().map(InternalProductResponse::from).toList();
+    }
+
+    /** order-service asks this before it saves a coupon for one category. */
+    @GetMapping("/internal/categories")
+    public List<String> getCategoryNames() {
+        return productCommandService.listCategories().stream().map(Category::getName).toList();
     }
 }

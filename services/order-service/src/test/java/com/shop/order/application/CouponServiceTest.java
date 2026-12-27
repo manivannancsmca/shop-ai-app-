@@ -18,6 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class CouponServiceTest {
@@ -27,7 +30,8 @@ class CouponServiceTest {
 
     private final CouponRepository coupons = mock(CouponRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
-    private final CouponService service = new CouponService(coupons, orders);
+    private final ProductClient products = mock(ProductClient.class);
+    private final CouponService service = new CouponService(coupons, orders, products);
 
     @BeforeEach
     void oneCouponForTwoCustomers() {
@@ -68,6 +72,29 @@ class CouponServiceTest {
         assertEquals("DIWALI", coupon.getCode());
         assertNull(coupon.getCategory()); // an empty category means all products
         assertNull(coupon.getCustomerId()); // the same for the customer
+        verifyNoInteractions(products); // a coupon for all products needs no other service
+    }
+
+    @Test
+    void theCategoryIsSavedAsTheShopWritesIt() {
+        when(products.getCategoryNames()).thenReturn(List.of("Bakery", "Dairy & Eggs"));
+        when(coupons.save(any())).thenAnswer(call -> call.getArgument(0));
+
+        assertEquals("Dairy & Eggs", createFor(" dairy & eggs ").getCategory());
+    }
+
+    @Test
+    void aCouponForAnUnknownCategoryIsNotSaved() {
+        when(products.getCategoryNames()).thenReturn(List.of("Bakery"));
+
+        BusinessRuleException exception = assertThrows(BusinessRuleException.class, () -> createFor("Bakary"));
+
+        assertEquals("COUPON_CATEGORY_UNKNOWN", exception.getCode());
+        verify(coupons, never()).save(any());
+    }
+
+    private Coupon createFor(String category) {
+        return service.create("FRESH10", null, category, 10, null, BigDecimal.ZERO, 100, null, LocalDate.now());
     }
 
     @Test

@@ -36,4 +36,17 @@ public class HttpProductClient implements ProductClient {
             throw new ServiceUnavailableException("We cannot check the price now. Please try again.", exception);
         }
     }
+
+    @Override
+    public List<String> getCategoryNames() {
+        try {
+            return restClient.get()
+                    .uri("/internal/categories")
+                    .headers(headers -> headers.setBearerAuth(serviceTokenClient.getToken()))
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<String>>() { });
+        } catch (RestClientException exception) {
+            throw new ServiceUnavailableException("We cannot check the category now. Please try again.", exception);
+        }
+    }
 }

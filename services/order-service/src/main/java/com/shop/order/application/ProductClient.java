@@ -10,4 +10,7 @@ public interface ProductClient {
 
     /** Returns only the products that can be sold now. */
     List<ProductInfo> getProducts(List<Long> productIds);
+
+    /** The names of all categories, for example "Bakery". */
+    List<String> getCategoryNames();
 }

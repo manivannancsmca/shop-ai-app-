@@ -2517,6 +2517,24 @@ letters was enough to start this pause.
 
 **Read the code:** `isBadSearch` in `CatalogueService`, and the limits in `ProductQueryController`.
 
+## Phase 80: a coupon only for a category that exists
+
+A coupon for one category saves the name of the category. On the website the admin chooses it from a list, but with Swagger it was possible to write "Bakary". The shop saved
+this coupon, and it never fitted any product.
+
+Now `order-service` asks `product-command-service` for the names (`GET /internal/categories`, only for our own services) before it saves the coupon:
+
+| The admin sends | Answer |
+|---|---|
+| No category | As before: the coupon is for all products. No other service is asked |
+| `Bakery` or `bakery` | The coupon is saved for "Bakery" |
+| `Bakary` | `409`, `COUPON_CATEGORY_UNKNOWN`: "There is no category Bakary." |
+| `Bakery`, but `product-command-service` is not running | `503`: "We cannot check the category now. Please try again." |
+
+Old coupons stay as they are. Both services must be started again for this phase.
+
+**Read the code:** `findCategory` in `CouponService`, and `InternalProductController`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.
@@ -3641,8 +3659,7 @@ are found with a typing mistake. There is one instance of each service. With two
 `product-query-service`, `synchronized` would not be enough. With two of `notification-service`, a message would appear at once only on the pages that
 are connected to the right one. The others see it after a minute, or you send the message to both, for example through Redis. In the admin area, nothing appears at once: the numbers there are loaded every minute.
 
-A coupon is for all products or for one category. There is none for two categories. It saves the name of the
-category: with Swagger you can write a wrong name, and then the coupon fits no product. Everybody who knows the code can use it, except if the coupon is only for one customer. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin
+A coupon is for all products or for one category. There is none for two categories. Everybody who knows the code can use it, except if the coupon is only for one customer. "Ask Kadai" cannot use coupons and does not know the wishlist. If an admin
 changes a price in small steps, the customer gets an email for each step. For many thousand wishlists, looking into all of them would be too slow.
 
 A product has at most 5 photos. If two admins add a photo at the same moment, there can be one too many. Ask Kadai shows the main photo only in an order, not next to a product. An old order shows the photo of today, not the one from the day of the order. The photos are in MySQL. This is simple

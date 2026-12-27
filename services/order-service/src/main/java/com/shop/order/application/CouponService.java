@@ -25,10 +25,12 @@ public class CouponService {
 
     private final CouponRepository couponRepository;
     private final OrderRepository orderRepository;
+    private final ProductClient productClient;
 
-    public CouponService(CouponRepository couponRepository, OrderRepository orderRepository) {
+    public CouponService(CouponRepository couponRepository, OrderRepository orderRepository, ProductClient productClient) {
         this.couponRepository = couponRepository;
         this.orderRepository = orderRepository;
+        this.productClient = productClient;
     }
 
     @Transactional(readOnly = true)
@@ -77,7 +79,7 @@ public class CouponService {
         if (couponRepository.existsByCode(upperCode)) {
             throw new BusinessRuleException("COUPON_ALREADY_EXISTS", "There is already a coupon " + upperCode + ".");
         }
-        String onlyCategory = category == null || category.isBlank() ? null : category.strip();
+        String onlyCategory = category == null || category.isBlank() ? null : findCategory(category.strip());
         Coupon coupon = new Coupon(upperCode, onlyCategory, percent, amount, minimumTotal, maxUses, firstDay, lastDay);
         if (customerId != null && !customerId.isBlank()) {
             coupon.reserveFor(customerId.strip());
@@ -97,6 +99,15 @@ public class CouponService {
         Coupon coupon = findForChange(id, version);
         coupon.start();
         return couponRepository.saveAndFlush(coupon);
+    }
+
+    /** A coupon for a category that does not exist would fit no product. "bakery" is fine, we save it as "Bakery". */
+    private String findCategory(String name) {
+        return productClient.getCategoryNames().stream()
+                .filter(category -> category.equalsIgnoreCase(name))
+                .findFirst()
+                .orElseThrow(() -> new BusinessRuleException("COUPON_CATEGORY_UNKNOWN",
+                        "There is no category " + name + "."));
     }
 
     private BusinessRuleException notValid(String code) {
