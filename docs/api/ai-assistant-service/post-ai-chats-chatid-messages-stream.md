@@ -8,16 +8,17 @@ liked it.
 
 | | |
 |---|---|
-| Who can call it | A customer. The gateway lets in every login, but the service wants the role `CUSTOMER`, so an admin gets `403` |
+| Who can call it | A customer or a guest (without a token). The gateway lets everybody in, but the service refuses other roles, so an admin gets `403` |
 | Called from | [assistantHooks.js](../../../frontend/src/features/assistant/assistantHooks.js), with `requestEvents` in [httpClient.js](../../../frontend/src/shared/httpClient.js) |
 | Service | `ai-assistant-service` (8201), Redis, and the AI model in Ollama |
-| Limit | 10 calls per minute (route `assistant-questions`). The gateway waits up to 120 seconds for the answer. Each customer also has a number of tokens for each day |
+| Limit | 10 calls per minute (route `assistant-questions`). The gateway waits up to 120 seconds for the answer. Each customer also has a number of tokens for each day, and guests have less |
 
 ## Request
 
 | Where | Name | Rule |
 |---|---|---|
 | Header | `Accept` | `text/event-stream`. The website sends `text/event-stream, application/json`, because an error is JSON |
+| Header | `X-Guest-Address` | The internet address of the caller. The gateway always writes it, so a caller cannot choose it. We count the questions of a guest with it |
 | Address | `chatId` | A UUID. The browser makes a random one for each new chat |
 | Body | `text` | Required, up to 500 characters |
 
@@ -151,6 +152,7 @@ The complete data of `answer`:
   "quoteId": null,
   "supportDraft": null,
   "comparison": [],
+  "signInNeeded": false,
   "usedPercent": 6
 }
 ```
@@ -160,6 +162,7 @@ Before the first part, these errors have a normal status:
 | Status | Code | When |
 |---|---|---|
 | 429 | `ALLOWANCE_USED` | The customer used all tokens of today |
+| 429 | `GUEST_ALLOWANCE_USED` | The tokens for guests are used for today |
 | 429 | `ASSISTANT_BUSY` | Two other questions need the model or the shop at this moment |
 | 503 | `ASSISTANT_OFF` | The admin switched it off, or the money for today is used |
 | 503 | `ASSISTANT_NOT_AVAILABLE` | Ollama, the shop or Redis does not answer, or we have no settings yet |

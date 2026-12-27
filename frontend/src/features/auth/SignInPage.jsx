@@ -27,7 +27,7 @@ export function SignInPage() {
 
   return (
     <>
-      <AuthForm title="Good food starts here" text="One account for your orders, your wishlist and Ask Kadai."
+      <AuthForm title="Good food starts here" text="One account for your orders, your returns and your wishlist."
         onSubmit={submit}>
         <title>Sign in | Kadai</title>
         <h1>Sign in</h1>

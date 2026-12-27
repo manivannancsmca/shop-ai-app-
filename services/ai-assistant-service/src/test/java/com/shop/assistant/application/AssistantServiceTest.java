@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,9 @@ import static org.mockito.Mockito.when;
 
 /** The model is a mock here: it always gives the answer that we want to test. */
 class AssistantServiceTest {
+
+    private static final Customer CUSTOMER = new Customer("customer-1", "token-1");
+    private static final Customer GUEST = Customer.guest("10.0.0.1");
 
     private static final Product LAPTOP = new Product(1L, "Arulon Book 14", "A quiet laptop.",
             "Arulon", "Laptops", new BigDecimal("57990"), "INR", Map.of(), 10, 4.3, 12);
@@ -84,7 +88,7 @@ class AssistantServiceTest {
 
         assertEquals("The Arulon Book 14 fits best. It costs ₹57,990.", answer.text());
         assertEquals(List.of(LAPTOP), answer.products());
-        verify(usage).record(eq("customer-1"), eq("PRODUCTS"), any());
+        verify(usage).record(eq(CUSTOMER), eq("PRODUCTS"), any());
     }
 
     @Test
@@ -445,7 +449,7 @@ class AssistantServiceTest {
 
     @Test
     void withoutAllowanceWeDoNotAskTheModel() {
-        doThrow(new LimitReachedException("ALLOWANCE_USED", "")).when(allowance).check("customer-1");
+        doThrow(new LimitReachedException("ALLOWANCE_USED", "")).when(allowance).check(CUSTOMER);
 
         assertThrows(LimitReachedException.class, () -> ask("quiet laptop"));
         verifyNoInteractions(model);
@@ -462,6 +466,45 @@ class AssistantServiceTest {
         assertEquals(List.of("₹57,990", "₹54,490"), answer.comparison().getFirst().values());
         verify(chats).saveLastProducts("customer-1", "chat-1", List.of("Arulon Book 14", "Tessera Slim 15"));
         verifyNoInteractions(model);
+    }
+
+    @Test
+    void aGuestCanAskAboutProducts() {
+        modelAnswers("The Arulon Book 14 fits best.");
+
+        assertEquals(List.of(LAPTOP), askAsGuest("quiet laptop").products());
+        verify(usage).record(eq(GUEST), eq("PRODUCTS"), any());
+        verify(chats).add("guest", "chat-1", "quiet laptop", "The Arulon Book 14 fits best.");
+    }
+
+    @Test
+    void aGuestMustSignInForOrdersAndReturns() {
+        for (String question : List.of("Where is my order?", "Where is KD-12?", "Where is my return?")) {
+            Answer answer = askAsGuest(question);
+
+            assertTrue(answer.signInNeeded(), question);
+            assertTrue(answer.text().contains("sign in"), question);
+        }
+        verify(shop, never()).getMyOrders(any(), any());
+        verify(shop, never()).getMyReturns(any());
+        verifyNoInteractions(model);
+    }
+
+    @Test
+    void onePlaceAtTheModelIsOnlyForCustomers() {
+        List<Object> results = new ArrayList<>();
+        when(model.askAboutProducts(any(), any(), any(), any())).thenAnswer(call -> {
+            if (results.isEmpty()) { // the first guest is still waiting. What do the others get?
+                results.add(assertThrows(LimitReachedException.class, () -> askAsGuest("big laptop")).getCode());
+                results.add(ask("big laptop").text());
+            }
+            return result("Sorry, I help only with products.");
+        });
+
+        askAsGuest("quiet laptop");
+        askAsGuest("quiet laptop"); // the place is free again
+
+        assertEquals(List.of("ASSISTANT_BUSY", "Sorry, I help only with products."), results);
     }
 
     @Test
@@ -567,7 +610,11 @@ class AssistantServiceTest {
     }
 
     private Answer ask(String question) {
-        return service.ask(new Customer("customer-1", "token-1"), "chat-1", question, shown::add);
+        return service.ask(CUSTOMER, "chat-1", question, shown::add);
+    }
+
+    private Answer askAsGuest(String question) {
+        return service.ask(GUEST, "chat-1", question, shown::add);
     }
 
     /** The model calls the tool first, and then answers with this text. */

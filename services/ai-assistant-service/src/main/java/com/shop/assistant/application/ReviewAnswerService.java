@@ -94,7 +94,7 @@ public class ReviewAnswerService {
                 && isGoodSummary(text, facts, product));
         ModelResult result = modelService.askAboutReviews(question.question(), product.name(), texts,
                 preview::modelWrote);
-        usageService.record(customer.id(), "REVIEWS", result);
+        usageService.record(customer, "REVIEWS", result);
 
         String summary = result.text();
         if (answerChecker.isNoAnswer(summary)) {

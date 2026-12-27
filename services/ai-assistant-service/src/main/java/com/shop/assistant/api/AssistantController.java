@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,10 +29,16 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.UUID;
 
-/** The customer id always comes from the login token. The browser chooses a random id for each chat. */
+/**
+ * The customer id always comes from the login token. The browser chooses a random id for each chat.
+ * A guest has no login, so "login" is null. Nobody can guess the random id, so nobody can read the chat of another guest.
+ */
 @RestController
 @RequestMapping("/api/ai")
 public class AssistantController {
+
+    /** From the gateway. It is the internet address of the caller. */
+    private static final String GUEST_ADDRESS = "X-Guest-Address";
 
     private static final Logger log = LoggerFactory.getLogger(AssistantController.class);
 
@@ -52,18 +59,20 @@ public class AssistantController {
     }
 
     @PostMapping("/chats/{chatId}/messages")
-    public AnswerResponse ask(@AuthenticationPrincipal Jwt login, @PathVariable UUID chatId,
-                              @Valid @RequestBody AskRequest request) {
-        return createAnswer(login, chatId, request, checkedText -> { }); // nobody looks before the end
+    public AnswerResponse ask(@AuthenticationPrincipal Jwt login,
+                              @RequestHeader(value = GUEST_ADDRESS, required = false) String address,
+                              @PathVariable UUID chatId, @Valid @RequestBody AskRequest request) {
+        return createAnswer(findCustomer(login, address), chatId, request, checkedText -> { }); // nobody looks before the end
     }
 
     /** The same address and the same answer, but the sentences come one after the other. The header "Accept" decides. */
     @PostMapping(value = "/chats/{chatId}/messages", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public void askAndWatch(@AuthenticationPrincipal Jwt login, @PathVariable UUID chatId,
-                            @Valid @RequestBody AskRequest request, HttpServletResponse response) {
+    public void askAndWatch(@AuthenticationPrincipal Jwt login,
+                            @RequestHeader(value = GUEST_ADDRESS, required = false) String address,
+                            @PathVariable UUID chatId, @Valid @RequestBody AskRequest request, HttpServletResponse response) {
         AnswerStream stream = new AnswerStream(response, jsonMapper);
         try {
-            stream.sendAnswer(createAnswer(login, chatId, request, stream));
+            stream.sendAnswer(createAnswer(findCustomer(login, address), chatId, request, stream));
         } catch (AnswerStoppedException exception) {
             log.info("The customer stopped the answer");
         } catch (RuntimeException exception) {
@@ -75,30 +84,34 @@ public class AssistantController {
         }
     }
 
-    private AnswerResponse createAnswer(Jwt login, UUID chatId, AskRequest request, AnswerListener listener) {
-        Customer customer = new Customer(login.getSubject(), login.getTokenValue());
+    private AnswerResponse createAnswer(Customer customer, UUID chatId, AskRequest request, AnswerListener listener) {
         Answer answer = assistantService.ask(customer, chatId.toString(), request.text(), listener);
-        String answerId = ratingService.remember(login.getSubject(), chatId.toString(), request.text(), answer);
-        return AnswerResponse.from(answerId, answer, allowanceService.getUsedPercent(login.getSubject()));
+        String answerId = ratingService.remember(customer.id(), chatId.toString(), request.text(), answer);
+        return AnswerResponse.from(answerId, answer, allowanceService.getUsedPercent(customer));
     }
 
     @PostMapping("/chats/{chatId}/answers/{answerId}/rating")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void rate(@AuthenticationPrincipal Jwt login, @PathVariable UUID chatId, @PathVariable UUID answerId,
                      @Valid @RequestBody RatingRequest request) {
-        ratingService.rate(login.getSubject(), chatId.toString(), answerId.toString(), request.helpful(),
+        ratingService.rate(findCustomer(login, null).id(), chatId.toString(), answerId.toString(), request.helpful(),
                 request.reason());
     }
 
     @DeleteMapping("/chats/{chatId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteChat(@AuthenticationPrincipal Jwt login, @PathVariable UUID chatId) {
-        assistantService.deleteChat(login.getSubject(), chatId.toString());
+        assistantService.deleteChat(findCustomer(login, null).id(), chatId.toString());
     }
 
     @GetMapping("/usage/me")
-    public UsageResponse usage(@AuthenticationPrincipal Jwt login) {
-        return new UsageResponse(allowanceService.getUsedPercent(login.getSubject()),
+    public UsageResponse usage(@AuthenticationPrincipal Jwt login,
+                               @RequestHeader(value = GUEST_ADDRESS, required = false) String address) {
+        return new UsageResponse(allowanceService.getUsedPercent(findCustomer(login, address)),
                 settingsService.get().assistantOn());
+    }
+
+    private static Customer findCustomer(Jwt login, String address) {
+        return login == null ? Customer.guest(address) : new Customer(login.getSubject(), login.getTokenValue());
     }
 }

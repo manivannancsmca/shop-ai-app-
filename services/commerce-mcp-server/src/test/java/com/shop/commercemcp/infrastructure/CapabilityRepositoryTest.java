@@ -11,8 +11,14 @@ import io.modelcontextprotocol.modern.McpSchema.Tool;
 import io.modelcontextprotocol.modern.server.McpRequestContext;
 import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.security.oauth2.jwt.Jwt;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +85,30 @@ class CapabilityRepositoryTest {
         assertNull(repository.find(login("CUSTOMER"), "delete_all_orders")); // there is no such tool
 
         assertEquals(List.of(Result.DENIED, Result.DENIED), written.stream().map(ToolCall::result).toList());
+    }
+
+    /** ai-assistant-service comes with its own token if a guest asks. */
+    @Test
+    void aCallForAGuestIsWrittenDownAsGuest() {
+        CapabilityRepository repository = create(List.of(tool),
+                new Capability("find_products", 1, true, Risk.READ, Set.of("CUSTOMER", "SERVICE")));
+
+        repository.find(login("SERVICE"), "get_my_orders");
+
+        assertEquals("guest", written.getFirst().customerId());
+    }
+
+    /** The real capabilities.yml. */
+    @Test
+    void aGuestSeesOnlyTheToolsAboutProducts() throws IOException {
+        PropertySource<?> file = new YamlPropertySourceLoader()
+                .load("capabilities", new ClassPathResource("capabilities.yml")).getFirst();
+        CapabilityProperties properties = new Binder(ConfigurationPropertySources.from(file))
+                .bind("commerce", CapabilityProperties.class).get();
+
+        assertEquals(List.of("find_products", "find_matching_products", "get_product_reviews"),
+                properties.capabilities().stream().filter(capability -> capability.roles().contains("SERVICE"))
+                        .map(Capability::name).toList());
     }
 
     private McpRequestContext login(String role) {

@@ -48,6 +48,7 @@ export const router = createBrowserRouter([
       { path: "/categories", element: <CategoriesPage /> },
       { path: "/products/:id", element: <ProductPage /> },
       { path: "/cart", element: <CartPage /> },
+      { path: "/assistant", lazy: assistantPage },
       { path: "/help", element: <HelpPage /> },
       { path: "/help/:id", element: <HelpDocumentPage /> },
       {
@@ -62,7 +63,6 @@ export const router = createBrowserRouter([
           { path: "/support", element: <SupportPage /> },
           { path: "/account", element: <AccountPage /> },
           { path: "/confirm-email", element: <ConfirmEmailPage /> },
-          { path: "/assistant", lazy: assistantPage },
         ],
       },
       { path: "/sign-in", element: <SignInPage /> },

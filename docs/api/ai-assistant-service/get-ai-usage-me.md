@@ -7,14 +7,15 @@ how many percent are used, and if the assistant is on at all.
 
 | | |
 |---|---|
-| Who can call it | A customer. An admin gets `403` from the service |
+| Who can call it | A customer or a guest. An admin gets `403` from the service |
 | Called from | [assistantHooks.js](../../../frontend/src/features/assistant/assistantHooks.js), when the page opens and after each question |
 | Service | `ai-assistant-service` (8201), Redis |
 | Limit | 120 calls per minute (route `assistant`) |
 
 ## Request
 
-Nothing. The customer comes from the token.
+Nothing. The customer comes from the token. Without a token it is a guest, and we count with the header
+`X-Guest-Address`. The gateway writes it.
 
 ## Flow
 
@@ -49,7 +50,8 @@ sequenceDiagram
 { "usedPercent": 12, "assistantOn": true }
 ```
 
-`usedPercent` is never more than 100. `assistantOn` is `false` if an admin switched the assistant off, or if the money
+`usedPercent` is never more than 100. For a guest, 100 means a fifth of the tokens of a customer, or that all guests
+together used as much as 10 customers. `assistantOn` is `false` if an admin switched the assistant off, or if the money
 of the shop for today is used. Then the page shows no input.
 
 | Status | Code | When |

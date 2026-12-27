@@ -39,7 +39,7 @@ sequenceDiagram
     G-->>B: The same answer
 ```
 
-- **Open addresses.** Products, the search, the cart, login and some more need no token. But if the browser sends a
+- **Open addresses.** Products, the search, the cart, Ask Kadai, login and some more need no token. But if the browser sends a
   broken or old token there, the answer is still `401`.
 - **The addresses under `/api/auth/`.** The gateway lets all of them through. `identity-service` checks who may call
   the account pages.
@@ -53,6 +53,7 @@ sequenceDiagram
 | Who may call what, first check | [SecurityConfig](../../services/api-gateway/src/main/java/com/shop/gateway/SecurityConfig.java) of `api-gateway` |
 | Who may call what, second check | `SecurityConfig` of each service. Only `product-query-service` has none, because everybody may read products |
 | No login and no other call with a password without Redis | [LoginNeedsRedisFilter](../../services/api-gateway/src/main/java/com/shop/gateway/LoginNeedsRedisFilter.java) |
+| The internet address of a guest for Ask Kadai | [GuestAddressFilter](../../services/api-gateway/src/main/java/com/shop/gateway/GuestAddressFilter.java) |
 | Errors as JSON | `ApiExceptionHandler` of each service |
 | The browser gets a new token after a `401` and tries again | [httpClient.js](../../frontend/src/shared/httpClient.js) |
 

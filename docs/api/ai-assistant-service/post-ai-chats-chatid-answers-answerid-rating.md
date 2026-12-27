@@ -7,7 +7,7 @@ comes from our Redis, so nobody can send us a text that the assistant never wrot
 
 | | |
 |---|---|
-| Who can call it | A customer, only for the own chats. An admin gets `403` from the service |
+| Who can call it | A customer, only for the own chats. A guest too: nobody else knows the random `chatId`. An admin gets `403` from the service |
 | Called from | [assistantHooks.js](../../../frontend/src/features/assistant/assistantHooks.js) |
 | Service | `ai-assistant-service` (8201), Redis |
 | Limit | 120 calls per minute (route `assistant`) |

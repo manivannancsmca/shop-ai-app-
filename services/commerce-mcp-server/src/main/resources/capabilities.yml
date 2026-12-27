@@ -4,24 +4,25 @@
 # risk:  READ     only reads
 #        PREPARE  prepares something, and the customer must confirm it on our website
 #        COMMIT   changes something. The server refuses to start with it: an AI never does this alone
-# roles: who sees the tool and may call it
+# roles: who sees the tool and may call it. SERVICE is ai-assistant-service when a guest asks. So never give it a tool
+#        with data of a customer
 commerce:
   capabilities:
     - name: find_products
       version: 1
       enabled: true
       risk: READ
-      roles: CUSTOMER
+      roles: CUSTOMER, SERVICE
     - name: find_matching_products
       version: 1
       enabled: true
       risk: READ
-      roles: CUSTOMER
+      roles: CUSTOMER, SERVICE
     - name: get_product_reviews
       version: 1
       enabled: true
       risk: READ
-      roles: CUSTOMER
+      roles: CUSTOMER, SERVICE
     - name: get_my_orders
       version: 1
       enabled: true

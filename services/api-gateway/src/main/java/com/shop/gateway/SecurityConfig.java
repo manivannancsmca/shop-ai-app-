@@ -32,6 +32,7 @@ public class SecurityConfig {
                 .pathMatchers(HttpMethod.GET, "/api/product-photos/**", "/api/product-matches", "/api/categories").permitAll()
                 .pathMatchers(HttpMethod.POST, "/api/visits").permitAll() // only counts, saves no personal data
                 .pathMatchers("/api/cart/**").permitAll() // guests have a cart too
+                .pathMatchers("/api/ai/**").permitAll() // guests can ask Kadai too, but not about orders
                 .pathMatchers("/api/payments/webhooks/**").permitAll() // payment-service checks the signature
                 .pathMatchers("/actuator/health/**").permitAll()
                 .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**", "/docs/**").permitAll()

@@ -18,6 +18,8 @@ public class AssistantService {
 
     /** The model is slow. If many customers waited for it, everybody would get an error in the end. */
     private final Semaphore freePlaces = new Semaphore(2);
+    /** So one place is always for customers, also if many guests ask. */
+    private final Semaphore freeGuestPlaces = new Semaphore(1);
 
     private final ModelService modelService;
     private final CommerceClient commerceClient;
@@ -63,7 +65,7 @@ public class AssistantService {
     public Answer ask(Customer customer, String chatId, String text, AnswerListener listener) {
         String customerId = customer.id();
         settingsService.checkIsOn();
-        allowanceService.check(customerId);
+        allowanceService.check(customer);
 
         String question = PersonalData.hide(text);
         if (!question.equals(text)) {
@@ -102,7 +104,7 @@ public class AssistantService {
             chatRepository.add(customerId, chatId, question, answer.text());
             return answer;
         }
-        if (!freePlaces.tryAcquire()) {
+        if (!takePlace(customer)) {
             throw new LimitReachedException("ASSISTANT_BUSY", "Ask Kadai is busy. Please try again in a minute.");
         }
         try {
@@ -144,7 +146,25 @@ public class AssistantService {
             }
             return answer;
         } finally {
-            freePlaces.release();
+            leavePlace(customer);
+        }
+    }
+
+    private boolean takePlace(Customer customer) {
+        if (customer.isGuest() && !freeGuestPlaces.tryAcquire()) {
+            return false;
+        }
+        boolean hasPlace = freePlaces.tryAcquire();
+        if (!hasPlace && customer.isGuest()) {
+            freeGuestPlaces.release();
+        }
+        return hasPlace;
+    }
+
+    private void leavePlace(Customer customer) {
+        freePlaces.release();
+        if (customer.isGuest()) {
+            freeGuestPlaces.release();
         }
     }
 
@@ -152,6 +172,9 @@ public class AssistantService {
     private Answer answerFromOrders(Customer customer, OrderQuestion question, AnswerListener listener) {
         if (!settingsService.get().ordersOn()) {
             return Answer.withOrders("I cannot look at orders at the moment. Please open the page Orders.", List.of());
+        }
+        if (customer.isGuest()) {
+            return Answer.withSignIn("Please sign in first. Then I can look at your orders.");
         }
         List<Order> found = commerceClient.getMyOrders(customer.token(), question.orderNumber());
         if (found.isEmpty()) {
@@ -172,7 +195,7 @@ public class AssistantService {
         AnswerPreview preview = new AnswerPreview(listener, text -> !answerChecker.isNoAnswer(text)
                 && answerChecker.hasOnlyKnownNumbers(text, orderText + " " + question.question()));
         ModelResult result = modelService.askAboutOrders(question, orderText, preview::modelWrote);
-        usageService.record(customer.id(), "ORDERS", result);
+        usageService.record(customer, "ORDERS", result);
 
         String text = result.text();
         if (answerChecker.isNoAnswer(text) && question.asksWhere()) {
@@ -221,7 +244,7 @@ public class AssistantService {
             rules = new FoundRules(question, "", List.of()); // products still work without the documents
         }
         if (!rules.evidence().isEmpty() && !productFinder.asksForOurProduct(customer, question)) {
-            Answer answer = answerFromRules(customer.id(), rules, listener);
+            Answer answer = answerFromRules(customer, rules, listener);
             if (answer != null) {
                 return answer;
             }
@@ -253,12 +276,12 @@ public class AssistantService {
     }
 
     /** Delivery, returns, warranty, payment. Returns null if our documents do not answer the question. */
-    private Answer answerFromRules(String customerId, FoundRules rules, AnswerListener listener) {
+    private Answer answerFromRules(Customer customer, FoundRules rules, AnswerListener listener) {
         boolean asksIfAllowed = PermissionQuestion.matches(rules.question());
         AnswerPreview preview = new AnswerPreview(listener, text -> !asksIfAllowed && !answerChecker.isNoAnswer(text)
                 && !answerChecker.hasNoWords(text) && answerChecker.hasOnlyKnownNumbers(text, rules.allText()));
         ModelResult result = modelService.askAboutRules(rules, preview::modelWrote);
-        usageService.record(customerId, "RULES", result);
+        usageService.record(customer, "RULES", result);
 
         String text = result.text();
         if (answerChecker.isNoAnswer(text)) {
@@ -297,7 +320,7 @@ public class AssistantService {
         AnswerPreview preview = new AnswerPreview(listener,
                 text -> answerChecker.findProblem(text, tools.getFound(), question) == null);
         ModelResult result = modelService.askAboutProducts(oldMessages, question, tools, preview::modelWrote);
-        usageService.record(customer.id(), "PRODUCTS", result);
+        usageService.record(customer, "PRODUCTS", result);
 
         String text = result.text();
         List<Product> found = tools.getFound();

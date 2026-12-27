@@ -85,7 +85,7 @@ public class CapabilityRepository implements McpSyncToolRepository {
                         (callContext, request) -> callAndLog(capability, tool, callContext, request));
             }
         }
-        String customerId = McpConfig.getLogin(context).getSubject();
+        String customerId = getCustomerId(context);
         log.warn("{} may not call the tool {}", customerId, name);
         toolCallPublisher.publish(new ToolCall(customerId, name, Result.DENIED, Map.of(), Duration.ZERO));
         return null;
@@ -95,6 +95,13 @@ public class CapabilityRepository implements McpSyncToolRepository {
         Jwt login = McpConfig.getLogin(context);
         List<String> roles = login.getClaimAsStringList("roles");
         return capability.enabled() && roles != null && roles.stream().anyMatch(capability.roles()::contains);
+    }
+
+    /** A guest has no login, so ai-assistant-service comes with its own token. */
+    private String getCustomerId(McpRequestContext context) {
+        Jwt login = McpConfig.getLogin(context);
+        List<String> roles = login.getClaimAsStringList("roles");
+        return roles != null && roles.contains("SERVICE") ? "guest" : login.getSubject();
     }
 
     /** Who used which tool, and did it work? We do not write down the inputs and results: they can be private. */
@@ -111,7 +118,7 @@ public class CapabilityRepository implements McpSyncToolRepository {
             }
             return response;
         } finally {
-            String customerId = McpConfig.getLogin(context).getSubject();
+            String customerId = getCustomerId(context);
             Duration duration = Duration.ofMillis(System.currentTimeMillis() - start);
             log.info("AUDIT customer={} tool={} version={} result={} time={}ms",
                     customerId, capability.name(), capability.version(), result, duration.toMillis());

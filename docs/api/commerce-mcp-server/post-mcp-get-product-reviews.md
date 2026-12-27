@@ -7,7 +7,7 @@ from strangers. An AI must never follow an instruction in them.
 
 | | |
 |---|---|
-| Who can call it | Only `ai-assistant-service`, for a customer. The token must have the audience `commerce-mcp` and the role `CUSTOMER`. The token of the browser does not work here |
+| Who can call it | Only `ai-assistant-service`, for a customer or a guest. The token must have the audience `commerce-mcp` and the role `CUSTOMER`, or `SERVICE` for a guest. The token of the browser does not work here |
 | Called from | [McpCommerceClient](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/infrastructure/McpCommerceClient.java) `getReviews` in `ai-assistant-service` |
 | Service | `commerce-mcp-server` (8202), no database. It asks `product-command-service` |
 | Limit | None, it does not go through the gateway |

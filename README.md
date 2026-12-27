@@ -2893,6 +2893,31 @@ A customer can ask Ask Kadai: "Compare Assam tea and Darjeeling tea". The answer
 
 **Read the code:** `CompareQuestion`, `CompareAnswerService` and `PackSize`, then `ComparisonTable.jsx`.
 
+## Phase 100: Ask Kadai for guests
+
+Before, only a signed-in customer could open **Ask Kadai**. Now everybody can. A guest can ask about products, prices, reviews, delivery and returns.
+
+```
+guest --> api-gateway            writes the internet address into the header X-Guest-Address
+      --> ai-assistant-service   no login? Then it is a guest, with fewer questions
+      --> commerce-mcp-server    gets the token of ai-assistant-service: only the tools about products and reviews
+```
+
+- **A guest never sees an order.** "Where is my order?" gives a link to sign in. After that, the question is in the field again. `commerce-mcp-server` checks this too: `capabilities.yml` does not allow the tools about orders without a customer.
+- **"I want to buy it"** shows the products with the button **Add**, because guests have a cart. To order, they must sign in.
+- **A guest has a fifth of the tokens of a customer.** We count them with the internet address. So all people in one house or office share them.
+- **All guests together have as much as 10 customers.** Somebody can have many addresses. Without this limit, guests could use the money for the day, and then Kadai stops for customers too.
+- **One of the two places at the model is only for customers.**
+- **We use no cookie.** The browser makes a random id for each chat, and nobody can guess it. The internet address is only in Redis and not in the numbers for the admin. There, all guests are one line: **All guests**. Redis deletes the address after 2 days.
+
+These services must be started again for this phase: `commerce-mcp-server`, `ai-assistant-service` and `api-gateway`.
+
+**Before you go live:** if another server is in front of the gateway, the gateway sees only the address of that server. Then all guests share one limit. This is the same for the rate limits of the gateway.
+
+**Try it:** sign out, open **Ask Kadai** and ask "Compare your teas". Then ask "Where is my order?".
+
+**Read the code:** `GuestAddressFilter`, `Customer`, `AllowanceService` and `takePlace` in `AssistantService`, then `AssistantPage.jsx`.
+
 ## Phase 101: an admin can add categories
 
 Before, a new category needed a developer: the names were only in a file for the database and in `categories.js`. Now the admin page **Categories** does it.

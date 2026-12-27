@@ -41,10 +41,12 @@ public class McpCommerceClient implements CommerceClient {
 
     private final HttpClientMcpTransport transport;
     private final TokenExchangeClient tokenExchangeClient;
+    private final ServiceTokenClient serviceTokenClient;
     private final JsonMapper jsonMapper;
 
     public McpCommerceClient(@Value("${services.commerce-mcp.url}") String url,
-                             TokenExchangeClient tokenExchangeClient, JsonMapper jsonMapper) {
+                             TokenExchangeClient tokenExchangeClient, ServiceTokenClient serviceTokenClient,
+                             JsonMapper jsonMapper) {
         this.transport = HttpClientMcpTransport.builder(url)
                 .connectTimeout(Duration.ofSeconds(1))
                 // Runs before every HTTP call. The token comes from the context of the client in call(...)
@@ -52,6 +54,7 @@ public class McpCommerceClient implements CommerceClient {
                         headers.set("Authorization", "Bearer " + context.get(TOKEN))))
                 .build();
         this.tokenExchangeClient = tokenExchangeClient;
+        this.serviceTokenClient = serviceTokenClient;
         this.jsonMapper = jsonMapper;
     }
 
@@ -102,8 +105,9 @@ public class McpCommerceClient implements CommerceClient {
         input.values().removeIf(value -> value == null); // send only what we have
         CallToolResult result;
         try {
-            McpTransportContext context =
-                    McpTransportContext.create(Map.of(TOKEN, tokenExchangeClient.exchange(customerToken)));
+            // For a guest we ask in our own name. capabilities.yml says what this token may do
+            String token = customerToken == null ? serviceTokenClient.getToken() : customerToken;
+            McpTransportContext context = McpTransportContext.create(Map.of(TOKEN, tokenExchangeClient.exchange(token)));
             // A client is a small object. Every call gets its own, so the tokens of two customers never mix
             McpSyncClient client = McpClient.sync(transport)
                     .transportContextProvider(() -> context)

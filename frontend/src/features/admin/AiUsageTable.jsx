@@ -25,7 +25,7 @@ export function AiUsageTable({ report }) {
   function findName(name) {
     if (tab === "features") return FEATURES[name] ?? name;
     if (tab === "days") return formatDay(name);
-    return name;
+    return tab === "customers" ? "All guests" : name; // the customers have a link, see CustomerName
   }
 
   return (
@@ -55,7 +55,7 @@ export function AiUsageTable({ report }) {
               return (
                 <tr key={name}>
                   <td className={tab === "customers" ? "ai-customer" : "ai-name"}>
-                    {tab === "customers" ? <CustomerName id={name} /> : findName(name)}
+                    {tab === "customers" && name !== "guest" ? <CustomerName id={name} /> : findName(name)}
                   </td>
                   <td>
                     <div className="ai-share">

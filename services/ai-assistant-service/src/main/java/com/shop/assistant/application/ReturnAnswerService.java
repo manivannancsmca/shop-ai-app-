@@ -31,6 +31,9 @@ public class ReturnAnswerService {
         if (!settingsService.get().ordersOn()) {
             return Answer.withOrders("I cannot look at returns at the moment. Please open the page Orders.", List.of());
         }
+        if (customer.isGuest()) {
+            return Answer.withSignIn("Please sign in first. Then I can look at your returns.");
+        }
         List<OrderReturn> all = commerceClient.getMyReturns(customer.token());
         if (all.isEmpty()) {
             return Answer.withOrders("You have no returns. You can ask for one on the page of a delivered order.", List.of());

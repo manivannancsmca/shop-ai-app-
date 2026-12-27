@@ -8,8 +8,8 @@ export function readQuestion(form) {
   return new FormData(form).get("text").replaceAll(/\s+/g, " ").trim();
 }
 
-/** onStop is undefined if Kadai is not working. isLocked: the customer has to wait until the new chat is ready. */
-export function QuestionForm({ onSubmit, onStop, isLocked }) {
+/** draft is a text for the start, or undefined. onStop is undefined if Kadai is not working. isLocked: the customer has to wait until the new chat is ready. */
+export function QuestionForm({ draft, onSubmit, onStop, isLocked }) {
   const input = useRef(null);
   const [voiceError, setVoiceError] = useState(null);
 
@@ -29,7 +29,7 @@ export function QuestionForm({ onSubmit, onStop, isLocked }) {
       </label>
       <div className="chat-box">
         <textarea ref={input} id="question" name="text" rows={1} maxLength={500} required autoComplete="off"
-          placeholder="Write your question" readOnly={Boolean(onStop) || isLocked} onKeyDown={sendWithEnter} />
+          placeholder="Write your question" defaultValue={draft} readOnly={Boolean(onStop) || isLocked} onKeyDown={sendWithEnter} />
         {SpeechRecognition && !onStop && (
           <VoiceButton disabled={isLocked} onError={setVoiceError} onText={(text) => (input.current.value = text)} />
         )}

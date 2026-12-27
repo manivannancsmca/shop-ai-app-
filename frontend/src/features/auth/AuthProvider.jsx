@@ -23,6 +23,7 @@ export function AuthProvider({ children }) {
     setOnSessionEnd(() => {
       localStorage.removeItem(SIGNED_IN_NOTE);
       clearRecentIds();
+      queryClient.removeQueries({ queryKey: ["assistant"] }); // a guest can open this page too, and must not see the old chat
       setRole(null);
     });
 

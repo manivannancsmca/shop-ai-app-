@@ -9,7 +9,10 @@ import com.shop.assistant.domain.ProductReviews;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** The tools of commerce-mcp-server. It gets the customer from the token, so we never send a customer id. */
+/**
+ * The tools of commerce-mcp-server. It gets the customer from the token, so we never send a customer id.
+ * The token of a guest is null. For a guest, only the tools about products and reviews work.
+ */
 public interface CommerceClient {
 
     /** text, category and maxPrice can be null. Then they are not used. */

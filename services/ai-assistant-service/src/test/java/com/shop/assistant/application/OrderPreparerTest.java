@@ -12,6 +12,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -76,6 +77,19 @@ class OrderPreparerTest {
     @Test
     void anUnknownProductIsNotPrepared() {
         assertNull(prepare("I want to buy headphones"));
+    }
+
+    @Test
+    void aGuestGetsTheProductCardAndNoOrder() {
+        when(shop.findProducts(any(), any(), any(), any())).thenReturn(List.of(MOUSE));
+
+        Answer answer = preparer.prepare(Customer.guest("10.0.0.1"), "chat-1",
+                BuyQuestion.find("Buy the Drift mouse", List.of()));
+
+        assertEquals(List.of(MOUSE), answer.products());
+        assertTrue(answer.text().contains("cart"));
+        assertNull(answer.quoteId());
+        verify(shop, never()).prepareOrder(any(), any(), anyInt());
     }
 
     private Answer prepare(String question) {

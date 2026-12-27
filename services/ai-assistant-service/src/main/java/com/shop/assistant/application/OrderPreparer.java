@@ -38,6 +38,9 @@ public class OrderPreparer {
             return Answer.withProducts("I cannot prepare orders at the moment. Please open the product and add it to your cart.",
                     products);
         }
+        if (customer.isGuest()) {
+            return Answer.withProducts("Add what you like to your cart here. Then please sign in to order.", products);
+        }
         if (products.size() > 1) {
             return Answer.withProducts(BuyQuestion.WHICH_ONE, products);
         }

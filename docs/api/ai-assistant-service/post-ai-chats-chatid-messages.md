@@ -8,16 +8,17 @@ The same address can also send the answer sentence by sentence, see
 
 | | |
 |---|---|
-| Who can call it | A customer. The gateway lets in every login, but the service wants the role `CUSTOMER`, so an admin gets `403` |
+| Who can call it | A customer or a guest (without a token). The gateway lets everybody in, but the service refuses other roles, so an admin gets `403` |
 | Called from | [run.mjs](../../../ai-tests/run.mjs), the quality tests. They call port 8201 directly. The website uses [the stream](post-ai-chats-chatid-messages-stream.md) |
 | Service | `ai-assistant-service` (8201), Redis, and the AI model in Ollama |
-| Limit | 10 calls per minute (route `assistant-questions`). The gateway waits up to 120 seconds for the answer. Each customer also has a number of tokens for each day |
+| Limit | 10 calls per minute (route `assistant-questions`). The gateway waits up to 120 seconds for the answer. Each customer also has a number of tokens for each day, and guests have less |
 
 ## Request
 
 | Where | Name | Rule |
 |---|---|---|
 | Header | `Accept` | `application/json`, or leave it out. With `text/event-stream` you get the stream |
+| Header | `X-Guest-Address` | The internet address of the caller. The gateway always writes it, so a caller cannot choose it. We count the questions of a guest with it |
 | Address | `chatId` | A UUID. The browser makes a random one for each new chat |
 | Body | `text` | Required, up to 500 characters |
 
@@ -126,6 +127,12 @@ So one question can use the model more than once.
 | Our rules | "How long does the delivery take?" | [GET /api/knowledge/search](../rag-service/get-knowledge-search.md) | Yes, it gets the parts that we found |
 | Products | Everything else | `find_products` | Yes, it can ask for the tool `findProducts` |
 
+**A guest** has no orders. So for "My returns" and "My orders" the answer is "Please sign in first", and for "Buy"
+we show the products to add them to the cart. All other kinds are the same.
+
+For a guest, the tools get the token of `ai-assistant-service`, and [capabilities.yml](../../../services/commerce-mcp-server/src/main/resources/capabilities.yml)
+allows only the tools about products and reviews for it.
+
 The admin can switch off orders (with the returns), reviews and buying. Then the customer gets a fixed sentence with
 `200`.
 
@@ -178,6 +185,7 @@ For reviews we check numbers, prices and words, and the name is always `WRONG_SU
   "quoteId": null,
   "supportDraft": null,
   "comparison": [],
+  "signInNeeded": false,
   "usedPercent": 4
 }
 ```
@@ -189,12 +197,14 @@ For reviews we check numbers, prices and words, and the name is always `WRONG_SU
 | `quoteId` | A prepared order. Only the customer can place it, with [POST /api/orders](../order-service/post-orders.md) |
 | `supportDraft` | Not `null`: the customer can send this text to our team |
 | `comparison` | The rows of the table if the customer compares products, for example `{ "title": "Price", "values": ["₹68", "₹54"] }`. The values have the same order as `products` |
+| `signInNeeded` | `true`: a guest asked about orders or returns. The website shows a link to sign in |
 | `usedPercent` | How much of the tokens for today is used, 0 to 100 |
 
 | Status | Code | When |
 |---|---|---|
 | 429 | `ALLOWANCE_USED` | The customer used all tokens of today. It starts again at midnight in India |
-| 429 | `ASSISTANT_BUSY` | Two other questions need the model or the shop at this moment |
+| 429 | `GUEST_ALLOWANCE_USED` | A guest used a fifth of the tokens of a customer, or all guests together used as much as 10 customers |
+| 429 | `ASSISTANT_BUSY` | Two other questions need the model or the shop at this moment. For a guest: one other guest is enough |
 | 503 | `ASSISTANT_OFF` | The admin switched it off, or the money for today is used |
 | 503 | `ASSISTANT_NOT_AVAILABLE` | Ollama, the shop or Redis does not answer, or we have no settings yet |
 

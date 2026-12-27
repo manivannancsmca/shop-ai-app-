@@ -7,7 +7,7 @@ so the facts come from our shop and not from the AI model.
 
 | | |
 |---|---|
-| Who can call it | Only `ai-assistant-service`, for a customer. The token must have the audience `commerce-mcp` and the role `CUSTOMER`. The token of the browser does not work here |
+| Who can call it | Only `ai-assistant-service`, for a customer or a guest. The token must have the audience `commerce-mcp` and the role `CUSTOMER`, or `SERVICE` for a guest. The token of the browser does not work here |
 | Called from | [McpCommerceClient](../../../services/ai-assistant-service/src/main/java/com/shop/assistant/infrastructure/McpCommerceClient.java) `findProducts` in `ai-assistant-service` |
 | Service | `commerce-mcp-server` (8202), no database. It asks three other services |
 | Limit | None, it does not go through the gateway |

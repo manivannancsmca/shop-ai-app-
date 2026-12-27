@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
-import { Link } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Button } from "../../shop/Button.jsx";
 import { Icon } from "../../shop/Icon.jsx";
 import { LogoMark } from "../../shop/Logo.jsx";
+import { useAuth } from "../auth/AuthProvider.jsx";
 import { ProductGrid } from "../catalogue/ProductGrid.jsx";
 import { OrderList } from "../orders/OrderParts.jsx";
 import { PreparedOrder } from "../orders/PreparedOrder.jsx";
@@ -20,7 +21,8 @@ import { QuestionForm, readQuestion } from "./QuestionForm.jsx";
 const EXAMPLES = [
   { icon: "search", text: "What can I cook for a quick breakfast?" },
   { icon: "star", text: "What do customers say about your basmati rice?" },
-  { icon: "box", text: "Where is my last order?" },
+  { icon: "box", text: "Where is my last order?", needsLogin: true },
+  { icon: "cart", text: "Compare your teas", isForGuests: true },
   { icon: "return", text: "How can I return a product?" },
 ];
 
@@ -28,12 +30,25 @@ const EXAMPLES = [
 const TOPICS = [
   { icon: "cart", text: "Products and prices" },
   { icon: "star", text: "Reviews of customers" },
-  { icon: "box", text: "Your orders" },
+  { icon: "box", text: "Your orders", needsLogin: true },
   { icon: "truck", text: "Delivery and returns" },
   { icon: "card", text: "Payment" },
 ];
 
 export function AssistantPage() {
+  const { isSignedIn, isAdmin } = useAuth();
+  const [wasSignedIn] = useState(isSignedIn);
+
+  if (isAdmin) {
+    return <Navigate to="/admin/ask" replace />; // admins have their own Kadai
+  }
+  if (wasSignedIn && !isSignedIn) {
+    return <Navigate to="/sign-in" replace state={{ from: "/assistant" }} />; // the login ended while the page was open
+  }
+  return <OpenChat />;
+}
+
+function OpenChat() {
   const { data: chat } = useChat();
   return chat ? <Chat key={chat.id} chat={chat} /> : null;
 }
@@ -42,6 +57,9 @@ function Chat({ chat }) {
   const ask = useAsk(chat.id);
   const newChat = useNewChat(chat.id);
   const { data: usage } = useUsage();
+  const { isSignedIn } = useAuth();
+  const draft = useLocation().state?.question; // a guest asked this, and then signed in
+  const navigate = useNavigate();
   // From the chat and not from "ask", so it is still true when the customer opens a product and comes back
   const isWorking = chat.current !== undefined;
   const isSending = useRef(false);
@@ -61,7 +79,11 @@ function Chat({ chat }) {
     const form = event.target;
     const text = readQuestion(form);
     if (text) {
-      send(text, () => form.reset()); // after an error the text stays there, so the customer can send it again
+      // After an error the text stays there, so the customer can send it again
+      send(text, () => {
+        form.elements.text.value = ""; // not form.reset(), it would bring the draft back
+        if (draft) navigate("/assistant", { replace: true, state: null, preventScrollReset: true }); // forget the draft
+      });
     }
   }
 
@@ -79,7 +101,7 @@ function Chat({ chat }) {
       <div className="chat-side">
         <div className="chat-head">
           <h1>Ask Kadai</h1>
-          {!isOff && <Topics />}
+          {!isOff && <Topics isSignedIn={isSignedIn} />}
           {!isEmpty && (
             <Button variant="white" size="small" icon="chat" disabled={isWorking || newChat.isPending}
               onClick={startAgain}>
@@ -93,6 +115,11 @@ function Chat({ chat }) {
             always right.
           </p>
           {usage && !isOff && <Usage usage={usage} />}
+          {!isSignedIn && !isOff && (
+            <p>
+              You ask as a guest. <SignInLink>Sign in</SignInLink> to ask more, and to ask about your orders.
+            </p>
+          )}
         </div>
       </div>
       <div className={hasWelcome ? "chat-main chat-start" : "chat-main"}>
@@ -116,21 +143,30 @@ function Chat({ chat }) {
         ) : (
           <div className="chat-dock">
             <AssistantError error={ask.error ?? newChat.error} />
-            <QuestionForm onSubmit={submit} onStop={chat.current?.stop} isLocked={newChat.isPending} />
+            <QuestionForm draft={draft} onSubmit={submit} onStop={chat.current?.stop} isLocked={newChat.isPending} />
           </div>
         )}
-        {hasWelcome && <Examples onAsk={send} isLocked={newChat.isPending} />}
+        {hasWelcome && <Examples isSignedIn={isSignedIn} onAsk={send} isLocked={newChat.isPending} />}
       </div>
     </div>
   );
 }
 
-function Topics() {
+/** The customer comes back to the chat, and the question is in the field again. */
+function SignInLink({ question, children }) {
+  return (
+    <Link to="/sign-in" state={{ from: "/assistant", fromState: { question } }}>
+      {children}
+    </Link>
+  );
+}
+
+function Topics({ isSignedIn }) {
   return (
     <div className="chat-topics">
       <p>You can ask about</p>
       <ul>
-        {TOPICS.map(({ icon, text }) => (
+        {TOPICS.filter(({ needsLogin }) => isSignedIn || !needsLogin).map(({ icon, text }) => (
           <li key={text}>
             <Icon name={icon} /> {text}
           </li>
@@ -152,10 +188,11 @@ function Welcome() {
   );
 }
 
-function Examples({ onAsk, isLocked }) {
+function Examples({ isSignedIn, onAsk, isLocked }) {
+  const examples = EXAMPLES.filter(({ needsLogin, isForGuests }) => (isSignedIn ? !isForGuests : !needsLogin));
   return (
     <ul className="chat-examples" aria-label="Examples">
-      {EXAMPLES.map(({ icon, text }) => (
+      {examples.map(({ icon, text }) => (
         <li key={text}>
           <button type="button" disabled={isLocked} onClick={() => onAsk(text)}>
             <Icon name={icon} /> {text}
@@ -212,6 +249,11 @@ function Message({ chatId, question, answer }) {
       {answer.quoteId && <PreparedOrder quoteId={answer.quoteId} />}
       {answer.orders.length > 0 && <OrderList orders={answer.orders} />}
       {answer.sources.length > 0 && <Sources sources={answer.sources} />}
+      {answer.signInNeeded && (
+        <p className="chat-offer">
+          <SignInLink question={question}>Sign in</SignInLink> and ask this question again.
+        </p>
+      )}
       <AnswerActions>
         <AnswerRating chatId={chatId} answer={answer} />
       </AnswerActions>
@@ -282,6 +324,11 @@ function AssistantError({ error }) {
     <>
       <ErrorMessage error={isDown ? { message: "Ask Kadai is not available now." } : error} />
       <p>
+        {error.code === "GUEST_ALLOWANCE_USED" && (
+          <>
+            <SignInLink>Sign in</SignInLink>,{" "}
+          </>
+        )}
         <Link to="/search">Search the products</Link> or <AskTeamLink>ask our team</AskTeamLink>.
       </p>
     </>
