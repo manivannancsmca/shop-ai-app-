@@ -2629,6 +2629,20 @@ No service must be started again for this phase.
 
 **Read the code:** `recentProducts.js`, then `RecentProducts.jsx`.
 
+## Phase 87: order again
+
+The page of an old order has a new button, **Order again**. It puts the products of this order into the cart, so nobody has to search them each week.
+
+- **When:** as soon as the order cannot be cancelled any more: shipped, delivered, cancelled or refunded. Before that, the page shows "Cancel order".
+- **The prices are from today**, and not from the old order. The customer sees them in the cart. Nothing is ordered or paid yet.
+- **Not everything is possible.** The page then says why: a product is not available, there are fewer pieces than last time, it is no longer sold, or the cart already has 10 different products.
+- **If a product is already in the cart**, the larger quantity stays. So a second click changes nothing.
+- The website uses the same calls as "Add to cart". So all rules of `cart-service` are the same, and no service must be started again for this phase.
+
+**Try it:** open http://localhost:5173/orders, choose a delivered order, and click **Order again**.
+
+**Read the code:** `planCart` in `orderAgain.js`, then `useOrderAgain` in `orderHooks.js`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.

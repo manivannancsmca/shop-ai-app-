@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { request } from "../../shared/httpClient.js";
+import { countStep } from "../visits/visits.js";
+import { planCart } from "./orderAgain.js";
 import { openPaymentWindow } from "./razorpay.js";
 
 /** Something will happen soon in these statuses, so we ask the server often. */
@@ -39,6 +41,51 @@ export function useCancelOrder(id) {
     // Load the order again also after an error: maybe it was shipped in the meantime
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
   });
+}
+
+/**
+ * Puts the products of an old order into the cart, with the same call as "Add to cart".
+ * The answer is { inCart, notes }: how many products of the order are in the cart now, and what did not work.
+ */
+export function useOrderAgain(order) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      let cart = await request("GET", "/api/cart");
+      const { toSave, notes } = planCart(order.items, cart.items, await loadStock(order.items));
+
+      // One after the other, because each answer is the whole cart
+      for (const { productId, name, quantity } of toSave) {
+        try {
+          cart = await request("PUT", `/api/cart/items/${productId}`, { quantity });
+          queryClient.setQueryData(["cart"], cart);
+          countStep("ADD_TO_CART");
+        } catch (error) {
+          // Only this product does not work, so continue with the next one
+          if (error.code === "CART_FULL") {
+            notes.push(`${name} did not fit. A cart can have 10 different products.`);
+          } else if (error.status === 404 || error.code === "PRODUCT_NOT_AVAILABLE") {
+            notes.push(`${name} is no longer sold.`);
+          } else {
+            throw error;
+          }
+        }
+      }
+      const isInCart = (item) => cart.items.some((other) => other.productId === item.productId && other.canBeBought);
+      return { inCart: order.items.filter(isInCart).length, notes };
+    },
+  });
+}
+
+/** A map: product id -> how many can be bought. null if inventory-service does not answer. */
+async function loadStock(items) {
+  const ids = items.map((item) => item.productId).join(",");
+  try {
+    const stock = await request("GET", `/api/stock?productIds=${ids}`);
+    return new Map(stock.map((product) => [product.productId, product.available]));
+  } catch {
+    return null;
+  }
 }
 
 /** The returns of one order: { returnUntil, returns }. */

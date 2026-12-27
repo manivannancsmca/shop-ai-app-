@@ -10,6 +10,7 @@ import { Icon } from "../../shop/Icon.jsx";
 import { Loading } from "../../shop/Loading.jsx";
 import { usePhotoIds } from "../catalogue/catalogueHooks.js";
 import { useCancelOrder, useOrder, usePayment } from "./orderHooks.js";
+import { OrderAgain } from "./OrderAgain.jsx";
 import { OrderTotal, Progress } from "./OrderParts.jsx";
 import { Returns } from "./Returns.jsx";
 import { canBeCancelled, isOnItsWay, STATUS_TITLES } from "./statusTexts.js";
@@ -66,7 +67,7 @@ export function OrderPage() {
         <aside className="summary">
           <h2>Order summary</h2>
           <OrderTotal order={order} />
-          {canBeCancelled(order.status) && <CancelButton order={order} />}
+          {canBeCancelled(order.status) ? <CancelButton order={order} /> : <OrderAgain order={order} />}
         </aside>
       </div>
     </>

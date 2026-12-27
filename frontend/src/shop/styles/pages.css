@@ -170,6 +170,7 @@
   & .summary > h2 + .summary-total { padding-top: 0; border-top: 0; }
   & .order-returns section { margin: 0; }
   & .order-returns .message-list:not(:empty) { margin-bottom: var(--space-4); }
+  & .order-again-result { margin-top: var(--space-3); }
   & .summary > .button-red + p { margin: var(--space-2) 0 0; }
 
   /* Account: who is signed in with the links, then the messages, then the details */
