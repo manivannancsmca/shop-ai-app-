@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { chooseDays, countText, daysText, priceText, readDays } from "./askTexts.js";
+import { chooseDays, countText, daysText, priceText, readDays, withoutCustomer } from "./askTexts.js";
 
 const ORDERS = ["order", "orders"];
 const NOW = "2026-12-27";
@@ -39,4 +39,10 @@ test("writes the days like a person", () => {
   expect(daysText({ from: "2026-11-28", to: NOW }, NOW)).toBe("in the last 30 days");
   expect(daysText({ from: "2026-12-24", to: "2026-12-24" }, NOW)).toBe("on 24 Dec 2026");
   expect(daysText({ from: "2026-11-01", to: "2026-11-30" }, NOW)).toBe("from 1 Nov to 30 Nov 2026");
+});
+
+test("takes \"customer\" out of a name", () => {
+  expect(withoutCustomer("ravi customer")).toBe("ravi");
+  expect(withoutCustomer("Test Customer rice")).toBe("Test rice");
+  expect(withoutCustomer("ravi")).toBe("ravi");
 });

@@ -24,8 +24,9 @@ public class SearchWords {
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N}.@+&_'-]*");
     /** Not a part of an email address, or of a code like "KD-12". */
     private static final Pattern ONLY_LETTERS = Pattern.compile("(?<![\\p{N}.@+_-])\\b\\p{L}++(?![\\p{N}@+_-])");
-    /** "Test Customer" is a full name. But not "the Customer James Miller" or "Show Ravi Customer Orders". */
-    private static final Pattern NAME_WITH_CUSTOMER = Pattern.compile("\\b(\\p{Lu}[\\p{L}-]*) (Customer)\\b(?! \\p{Lu})");
+    /** "test customer" can be a full name, but not "Ravi's customer account". */
+    private static final Pattern NAME_WITH_CUSTOMER = Pattern.compile(
+            "(?<![\\p{L}.@]|\\p{L}')([\\p{L}-]+) (customer)\\b", Pattern.CASE_INSENSITIVE);
     private static final int MAX_WORDS = 4;
     /** A category, but also a normal word. Only the product list can search a category. */
     private static final String VEGETABLES = "vegetables";
@@ -57,10 +58,18 @@ public class SearchWords {
                 .collect(Collectors.joining(" "));
     }
 
-    /** The place of the word "Customer" in the question, if it is a part of a name. Else -1. */
+    /**
+     * The place of the word "customer" in the question, if it can be a part of a name. Else -1.
+     * "ravi customer" can also mean the customer Ravi. The website knows the customers, so it decides (ShopAnswer.jsx).
+     */
     private int findCustomerInName(String text) {
         Matcher name = NAME_WITH_CUSTOMER.matcher(text);
-        return name.find() && !isCommon(name.group(1)) ? name.start(2) : -1;
+        while (name.find()) {
+            if (!isCommon(name.group(1))) { // not "the customer"
+                return name.start(2);
+            }
+        }
+        return -1;
     }
 
     /** "Ravi's" -> "Ravi" */

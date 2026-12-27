@@ -294,6 +294,7 @@ class AdminQuestionServiceTest {
             "Ravi Kumar        | Ravi Kumar",
             "Test Customer     | Test Customer",
             "Test Custmer      | Test Customer",
+            "test customer     | test customer",
             "vegetables        | vegetable",
             "show me bananas   | banana"})
     void onlyANameIsASearch(String text, String word) {

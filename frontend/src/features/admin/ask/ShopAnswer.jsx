@@ -1,5 +1,7 @@
 import { Link } from "react-router";
-import { HELP } from "./askTexts.js";
+import { Loading } from "../../../shop/Loading.jsx";
+import { useCustomers } from "../adminHooks.js";
+import { HELP, withoutCustomer } from "./askTexts.js";
 import {
   AlertAnswer, CouponAnswer, CustomerAnswer, DeliveryAnswer, DocumentAnswer, MessageAnswer, OrderAnswer, PaymentAnswer,
   ProductAnswer, QuestionAnswer, ReturnAnswer, ReviewAnswer, StockAnswer,
@@ -46,7 +48,7 @@ export function ShopAnswer({ understood, onForgetWord }) {
   if (topic === "OTHER") {
     return <p className="chat-answer">I can only answer questions about this shop, for example about sales, orders or the stock.</p>;
   }
-  const Answer = ANSWERS[topic];
+  const Answer = word && withoutCustomer(word) !== word ? AnswerForName : ANSWERS[topic];
   return (
     <>
       {howTo && <Help topic={topic} />}
@@ -57,6 +59,15 @@ export function ShopAnswer({ understood, onForgetWord }) {
       {unusedNumber && <p className="quiet">I could not use "{unusedNumber}". This answer does not look at it.</p>}
     </>
   );
+}
+
+/** "test customer" can be a full name, but "ravi customer" means the customer Ravi. So we look if the full name exists. */
+function AnswerForName({ word, ...understood }) {
+  const customers = useCustomers(word, false, 0, 5, {});
+  if (customers.isPending) return <Loading />;
+
+  const Answer = ANSWERS[understood.topic];
+  return <Answer {...understood} word={customers.data?.total > 0 ? word : withoutCustomer(word)} />;
 }
 
 function Help({ topic }) {

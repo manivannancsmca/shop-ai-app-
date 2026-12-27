@@ -106,3 +106,8 @@ export function daysText({ from, to }, now) {
   if (to === now && from === addDays(now, -29)) return "in the last 30 days";
   return from === to ? `on ${formatDays(from, to)}` : `from ${formatDays(from, to)}`;
 }
+
+/** "ravi customer" -> "ravi". But only "customer" stays. */
+export function withoutCustomer(word) {
+  return word.replace(/ customer\b/i, "");
+}
