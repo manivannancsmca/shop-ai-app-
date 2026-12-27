@@ -1,7 +1,7 @@
 # How each API works
 
 One page for each API: who calls it, what it needs, a flow diagram, the answer and the errors.
-There are 200 APIs in 13 services.
+There are 201 APIs in 13 services.
 
 **Read these two pages first:**
 
@@ -29,8 +29,8 @@ To try an API, use Swagger, see "Test the APIs in the browser" in the [README](.
 | [payment-service](#payment-service) | 8106 | Payments and refunds | 16 |
 | [cart-service](#cart-service) | 8103 | Cart and wishlist | 7 |
 | [product-query-service](#product-query-service) | 8102 | Search and product details for customers | 4 |
-| [product-command-service](#product-command-service) | 8101 | Products for admins, photos, reviews | 35 |
-| [inventory-service](#inventory-service) | 8104 | Stock | 7 |
+| [product-command-service](#product-command-service) | 8101 | Products for admins, photos, reviews | 38 |
+| [inventory-service](#inventory-service) | 8104 | Stock | 8 |
 | [identity-service](#identity-service) | 9000 | Login, account, customers and tokens | 24 |
 | [notification-service](#notification-service) | 8107 | Messages, emails, questions of customers, alerts and failed messages | 21 |
 | [ai-assistant-service](#ai-assistant-service) | 8201 | Ask Kadai, the AI chat | 6 |
@@ -226,6 +226,7 @@ To try an API, use Swagger, see "Test the APIs in the browser" in the [README](.
 | [`GET /api/admin/stock/products`](inventory-service/get-admin-stock-products.md) | Show the stock of some products to the admin |
 | [`POST /api/admin/stock/{productId}/adjustments`](inventory-service/post-admin-stock-productid-adjustments.md) | Add or remove pieces of a product |
 | [`GET /api/admin/stock/movements`](inventory-service/get-admin-stock-movements.md) | Show the last changes of the stock |
+| [`GET /api/admin/stock/{productId}/reservations`](inventory-service/get-admin-stock-productid-reservations.md) | Show which orders reserve a product |
 
 **Between services**
 

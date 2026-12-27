@@ -54,6 +54,12 @@ public class StockAdminController {
         return StockResponse.from(stockService.adjust(productId, request.change(), request.reason()));
     }
 
+    /** The orders that hold the reserved pieces of a product, at most the 50 oldest. */
+    @GetMapping("/{productId}/reservations")
+    public List<ReservationResponse> openReservations(@PathVariable Long productId) {
+        return stockService.findOpenReservations(productId).stream().map(ReservationResponse::from).toList();
+    }
+
     /** The last 20 changes made by admins, and by returned products. */
     @GetMapping("/movements")
     public List<StockMovementResponse> recentMovements() {

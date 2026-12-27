@@ -50,7 +50,7 @@ export function AdminStockPage() {
       <div className="ai-head">
         <div>
           <h1>Stock</h1>
-          {!saved && <p className="quiet ai-note">Reserved items belong to orders that are not shipped yet.</p>}
+          {!saved && <p className="quiet ai-note">Reserved items belong to orders that are not shipped yet. Click a product to see these orders.</p>}
           <p className="ai-note saved-note" role="status">{saved}</p>
         </div>
       </div>

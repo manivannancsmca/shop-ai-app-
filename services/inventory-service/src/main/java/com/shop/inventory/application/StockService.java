@@ -1,6 +1,8 @@
 package com.shop.inventory.application;
 
 import com.shop.inventory.domain.AdjustmentReason;
+import com.shop.inventory.domain.Reservation;
+import com.shop.inventory.domain.ReservationStatus;
 import com.shop.inventory.domain.StockItem;
 import com.shop.inventory.domain.StockMovement;
 import org.springframework.data.domain.Page;
@@ -20,10 +22,13 @@ public class StockService {
 
     private final StockItemRepository stockItemRepository;
     private final StockMovementRepository stockMovementRepository;
+    private final ReservationRepository reservationRepository;
 
-    public StockService(StockItemRepository stockItemRepository, StockMovementRepository stockMovementRepository) {
+    public StockService(StockItemRepository stockItemRepository, StockMovementRepository stockMovementRepository,
+                        ReservationRepository reservationRepository) {
         this.stockItemRepository = stockItemRepository;
         this.stockMovementRepository = stockMovementRepository;
+        this.reservationRepository = reservationRepository;
     }
 
     /** A product was published, changed or retired. Create its stock row, or update it. */
@@ -63,6 +68,12 @@ public class StockService {
     /** The products that a customer can buy now. */
     public List<Long> findProductsInStock() {
         return stockItemRepository.findProductsInStock();
+    }
+
+    /** Which orders hold the reserved pieces of this product? Shipped and cancelled orders do not hold any more. */
+    public List<Reservation> findOpenReservations(Long productId) {
+        return reservationRepository.findTop50ByProductIdAndStatusInOrderById(
+                productId, List.of(ReservationStatus.RESERVED, ReservationStatus.COMMITTED));
     }
 
     public List<StockMovement> recentMovements() {

@@ -47,6 +47,10 @@ public class Reservation {
         this.status = ReservationStatus.RELEASED;
     }
 
+    public Long getOrderId() {
+        return orderId;
+    }
+
     public Long getProductId() {
         return productId;
     }

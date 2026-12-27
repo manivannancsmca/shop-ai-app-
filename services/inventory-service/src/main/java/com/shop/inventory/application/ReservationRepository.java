@@ -9,4 +9,7 @@ import java.util.List;
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
     List<Reservation> findByOrderIdAndStatusIn(Long orderId, List<ReservationStatus> statuses);
+
+    /** The oldest orders first, because they should be packed first. */
+    List<Reservation> findTop50ByProductIdAndStatusInOrderById(Long productId, List<ReservationStatus> statuses);
 }

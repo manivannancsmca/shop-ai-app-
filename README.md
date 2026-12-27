@@ -2946,6 +2946,33 @@ Customer:  "All categories" and the filter of the search show "Garden" too
 
 **Read the code:** `CategoryService` and `CategoryRepository`, then `AdminCategoriesPage.jsx` and `addNewCategories` in `categories.js`.
 
+## Phase 102: which orders reserve a product
+
+The admin page **Stock** already showed "Reserved: 5", but not for whom. Now a click on the product shows the orders:
+
+```
+Milk    Available 10    Reserved 5
+
+Reserved for these orders
+KD-12   2 pieces   Paid, not shipped yet
+KD-13   3 pieces   Waits for the payment
+```
+
+- **Why is this useful?** When a product is damaged or a delivery is late, the admin sees which customers wait for it. A click on the number opens the order.
+- **Which orders are in the list?** Only the ones that still hold pieces. A shipped or cancelled order does not hold any more.
+- **At most 50 orders, the oldest first.** The oldest order should be packed first. With 50 orders, a line below the list says that there can be more.
+- **Why a new index?** `reservations` also keeps the old orders. In a test with 300,000 old orders of one product, MySQL needed 337 ms to find the open ones. With the index on `product_id` and `status` it needs 10 ms.
+
+| API | What it does |
+|---|---|
+| `GET /api/admin/stock/{productId}/reservations` | The orders that hold the reserved pieces of a product |
+
+`inventory-service` must be started again for this phase. It adds the index by itself (`V5__add_reservation_index.sql`).
+
+**Try it:** place an order in the shop, but do not pay yet. Then sign in as the admin, open **Stock** and click the product: the order "Waits for the payment". After the payment it is "Paid, not shipped yet", and after shipping it is gone.
+
+**Read the code:** `openReservations` in `StockAdminController`, `findOpenReservations` in `StockService`, then `ReservedOrders.jsx`.
+
 ## The search of the payments
 
 The search on the page **Payments** now works like a search engine. The admin can type a part of a word, and a small typing mistake in a name does no harm.

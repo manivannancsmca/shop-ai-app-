@@ -2,11 +2,12 @@ import { useState } from "react";
 import { ErrorMessage } from "../../shared/ErrorMessage.jsx";
 import { Field } from "../../shared/Field.jsx";
 import { useAdminChange } from "./adminHooks.js";
+import { ReservedOrders } from "./ReservedOrders.jsx";
 import { markSaved, markUnsaved, PanelHead } from "./SidePanel.jsx";
 import { StockLevel } from "./StockLevel.jsx";
 import { REASONS } from "./stockTexts.js";
 
-/** The form in the side panel: add items to a product, or remove some. */
+/** The side panel of a product: add items, or remove some, and see which orders hold the reserved ones. */
 export function ChangeStock({ item, close, onSaved }) {
   const [number, setNumber] = useState(""); // a text, because the admin can be in the middle of typing "-2"
   const change = Number(number);
@@ -56,6 +57,7 @@ export function ChangeStock({ item, close, onSaved }) {
               ))}
             </Field>
           </div>
+          {item.reserved > 0 && <ReservedOrders productId={item.productId} />}
         </div>
         <footer className="panel-foot">
           <ErrorMessage error={save.error} />
