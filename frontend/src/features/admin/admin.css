@@ -64,7 +64,7 @@
   & .bar-menu a:hover, & .bar-menu-button:hover { background: var(--surface-mint); }
 
   /* Every page */
-  & .admin-content { width: 100%; max-width: 88rem; padding: var(--space-5) var(--space-6) var(--space-6); }
+  & .admin-content { width: 100%; padding: var(--space-5) var(--space-6) var(--space-6); }
   & h1 { margin-bottom: var(--space-2); font-size: 1.75rem; }
   & h2 { font-size: 1.15rem; }
   & section { margin-bottom: var(--space-5); }
