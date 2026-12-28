@@ -2624,7 +2624,7 @@ If `inventory-service` does not answer, the customer reads "We cannot check the 
 
 ## Phase 86: recently viewed products
 
-The start page http://localhost:5173 has a new row, **Recently viewed**: the last 8 products that the customer opened, the newest first.
+The start page http://localhost:5173 has a new row, **Recently viewed**: the last 10 products that the customer opened, the newest first.
 
 - **The list is only in the browser of the customer** (`localStorage`), not on our servers. So it also works for guests, but the customer does not see it on another phone or computer.
 - **We save only the ids.** The website loads the name, the price and the stock each time, so an old price is never shown. A product that is no longer sold is left out.

@@ -43,7 +43,7 @@ export function HomePage() {
   );
 }
 
-const ROW_SIZE = 8; // the same number as in .home-products in compact.css
+const ROW_SIZE = 10; // the same number as in .home-products in compact.css
 
 /** Two rows of products, loaded only once. "children" is between them, so the first row is near the top of the page. */
 function HomeProducts({ children }) {

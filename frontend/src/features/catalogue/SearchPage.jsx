@@ -12,7 +12,7 @@ import { DidYouMean } from "./DidYouMean.jsx";
 import { ProductGrid } from "./ProductGrid.jsx";
 import { ChosenFilters, SearchFilters } from "./SearchFilters.jsx";
 
-const PAGE_SIZE = 24; // full rows with 8, 6, 4, 3 or 2 products
+const PAGE_SIZE = 30; // full rows with 10, 6, 5, 3 or 2 products
 
 /**
  * All filters are in the address, for example /search?q=milk&brand=Green%20Valley.

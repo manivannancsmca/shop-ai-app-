@@ -1,5 +1,5 @@
 const RECENT_NOTE = "kadai-recent-products";
-const MAX_PRODUCTS = 8; // one row on the start page
+const MAX_PRODUCTS = 10; // one row on the start page
 
 /**
  * The ids of the last products that the customer opened here, the newest first.

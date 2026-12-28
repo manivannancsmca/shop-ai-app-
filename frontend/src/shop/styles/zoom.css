@@ -1,0 +1,10 @@
+/*
+ * The customer website at 80 %, like the zoom of the browser, so more content is on the screen.
+ * All our sizes use "rem", and 1rem is the text size of <html>. So this one line makes everything smaller.
+ * Not on phones: there, the texts would be too small to read and the buttons too small for a finger.
+ * Not in the admin area, because it has no element with the class "shop". Not on paper.
+ */
+@media screen and (width > 48rem) {
+  html:has(.shop) { font-size: 80%; }
+  .shop { --page-width: 97.5rem; } /* 80 % of it is the old width of 78rem, so the page does not get narrower */
+}

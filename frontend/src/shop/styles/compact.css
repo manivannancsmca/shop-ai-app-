@@ -31,7 +31,7 @@
 
   /* Product cards. The low picture saves the most space, so more products are on the screen */
   & .product-grid { grid-template-columns: repeat(auto-fill, minmax(8.25rem, 1fr)); gap: var(--space-2); }
-  & .home-products .product-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  & .home-products .product-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   & .product-card .picture { padding: var(--space-2); }
   & .product-card .picture :is(svg, img) { aspect-ratio: 2.2; }
   & .product-card-text { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: var(--space-2); padding: 0.35rem var(--space-2) 0; }
@@ -75,10 +75,10 @@
   }
 }
 
-/* The 8 products of a row on the start page: 2 rows of 4. Phones show one row that the finger moves */
+/* The 10 products of a row on the start page: 2 rows of 5. Phones show one row that the finger moves */
 @media (max-width: 68rem) {
   .shop {
-    & .home-products .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    & .home-products .product-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   }
 }
 @media (max-width: 48rem) {
