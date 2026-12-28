@@ -65,7 +65,7 @@
   --radius-round: 999px;
   --shadow-sm: 0 1px 3px rgb(5 52 32 / 0.08);
   --shadow-md: 0 8px 24px rgb(5 52 32 / 0.12);
-  --page-width: 78rem;
+  --page-width: max(78rem, 80vw); /* 80 % of the screen. On a laptop this would be too narrow, so never less than 78rem */
 
   /* Banners */
   --gradient-hero: radial-gradient(circle at 88% 15%, #ffe27a 0%, transparent 38%), radial-gradient(circle at 60% 110%, #ffc9a3 0%, transparent 42%), linear-gradient(100deg, #eefadf 0%, #d9f2c4 60%, #c4eab2 100%);

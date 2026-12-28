@@ -75,6 +75,14 @@
   }
 }
 
+/* A laptop has space for 8 products in a row on the start page. A bigger screen shows all 10 */
+@media (68rem < width <= 97.5rem) {
+  .shop {
+    & .home-products .product-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    & .home-products .product-grid > :nth-child(n + 9) { display: none; }
+  }
+}
+
 /* The 10 products of a row on the start page: 2 rows of 5. Phones show one row that the finger moves */
 @media (max-width: 68rem) {
   .shop {
