@@ -20,6 +20,9 @@ public final class PriceLimit {
                     + "(\\d[\\d,]*+(?:\\.\\d+)?+)(k\\b)?+" + NOT_A_UNIT,
             Pattern.CASE_INSENSITIVE);
 
+    private static final Pattern LIMIT_AND_CURRENCY =
+            Pattern.compile(LIMIT.pattern() + "(?:\\s*(?:rupees?|rs|inr)\\b\\.?)?", Pattern.CASE_INSENSITIVE);
+
     private PriceLimit() {
     }
 
@@ -34,5 +37,10 @@ public final class PriceLimit {
             price = price.multiply(new BigDecimal(1000)); // "2k"
         }
         return price;
+    }
+
+    /** "snack under 100 rupees" becomes "snack", because the price words lead the search to wrong products. */
+    static String remove(String text) {
+        return LIMIT_AND_CURRENCY.matcher(text).replaceAll(" ").replaceAll("\\s+", " ").strip();
     }
 }

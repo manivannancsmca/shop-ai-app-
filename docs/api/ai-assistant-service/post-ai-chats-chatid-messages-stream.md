@@ -67,7 +67,7 @@ sequenceDiagram
                     S-->>B: A comment "still working". The browser ignores it
                 end
             end
-            opt For products, the model can ask for findProducts, up to 4 rounds
+            opt For products, if our own search is not sure: the model asks for findProducts
                 S->>H: find_products (MCP), then ask the model again
             end
             S->>R: Add the used tokens

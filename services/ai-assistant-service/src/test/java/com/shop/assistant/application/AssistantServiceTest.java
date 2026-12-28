@@ -150,6 +150,24 @@ class AssistantServiceTest {
         verifyNoInteractions(model);
     }
 
+    /** "Do you have milk?" found four products. The model needed 12 seconds here, and sometimes forgot the prices. */
+    @Test
+    void howMuchIsItNeedsNoModelForAllLastProducts() {
+        List<Product> last = List.of(food(1L, "Fresh Milk", 9), food(2L, "Toned Milk", 9), food(3L, "Oat Milk", 9),
+                food(4L, "Condensed Milk", 9));
+        when(chats.findLastProducts("customer-1", "chat-1")).thenReturn(last.stream().map(Product::name).toList());
+        for (Product product : last) {
+            when(shop.findProducts("token-1", product.name(), null, null)).thenReturn(List.of(product));
+        }
+
+        Answer answer = ask("How much is it?");
+
+        assertEquals("The Fresh Milk costs ₹120. The Toned Milk costs ₹120. The Oat Milk costs ₹120. "
+                + "The Condensed Milk costs ₹120.", answer.text());
+        assertEquals(last, answer.products());
+        verifyNoInteractions(model);
+    }
+
     @Test
     void doYouHaveRiceNeedsNoModel() {
         Product basmati = food(4L, "Basmati Rice", 10);
@@ -295,6 +313,33 @@ class AssistantServiceTest {
         modelAnswers("Yes, we have the Arulon Book 14.");
 
         assertEquals("Yes, we have the Arulon Book 14.", ask(question).text());
+    }
+
+    /** Our help texts have the words "fresh" and "pack" too. The model read them and said "I do not know": 6 to 12 seconds. */
+    @Test
+    void aWishForAProductDoesNotAskForTheRules() {
+        when(documents.search(any())).thenReturn(List.of(RULE));
+        when(shop.findProducts(any(), any(), any(), any())).thenReturn(List.of(food(1L, "Farm Fresh Eggs", 9)));
+        modelAnswers("The Farm Fresh Eggs fit.");
+
+        assertEquals("The Farm Fresh Eggs fit.", ask("I need eggs for a cake").text());
+        assertEquals("The Farm Fresh Eggs fit.", ask("Something for breakfast under 200 rupees").text());
+        when(chats.findLastProducts("customer-1", "chat-1")).thenReturn(List.of("Farm Fresh Eggs"));
+        assertEquals("The Farm Fresh Eggs fit.", ask("How many pieces are in one pack?").text());
+        verify(model, never()).askAboutRules(any(), any());
+    }
+
+    @Test
+    void aProblemWithAProductStillAsksForTheRules() {
+        when(documents.search(any())).thenReturn(List.of(RULE));
+        when(shop.findProducts(any(), any(), any(), any())).thenReturn(List.of(food(1L, "Farm Fresh Eggs", 9)));
+        modelAnswersFromRules("You can return a product within 10 days.");
+
+        for (String question : List.of("The eggs arrived spoiled. How fast do I have to tell you?",
+                "I want to give the eggs back, can you refund me?", "I need my money for the bad eggs",
+                "I need a new address for my eggs", "How long do I have to return the eggs?")) {
+            assertEquals(1, ask(question).sources().size(), question);
+        }
     }
 
     @Test

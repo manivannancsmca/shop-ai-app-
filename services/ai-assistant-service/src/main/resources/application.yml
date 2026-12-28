@@ -43,7 +43,7 @@ spring:
         model: llama3.2:3b   # a small model. The same name is in scripts\start-ai.cmd
         temperature: 0       # always choose the most likely word. Good for facts, bad for poems
         num-predict: 400     # the longest answer, in tokens
-        num-ctx: 8192        # how many tokens the model can read at once
+        num-ctx: 4096        # how many tokens the model can read at once. 8192 needs 0.5 GB more memory
       embedding:
         model: nomic-embed-text   # compares the questions of admins. rag-service uses it too
     retry:

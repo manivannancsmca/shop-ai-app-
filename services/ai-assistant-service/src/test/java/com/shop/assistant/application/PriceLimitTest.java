@@ -24,6 +24,15 @@ class PriceLimitTest {
     }
 
     @Test
+    void removesTheLimit() {
+        assertEquals("snack", PriceLimit.remove("snack under 100 rupees"));
+        assertEquals("A gift for Diwali", PriceLimit.remove("A gift below ₹1,500 for Diwali"));
+        assertEquals("rice", PriceLimit.remove("rice up to Rs. 2k"));
+        assertEquals("oil under 2 kg", PriceLimit.remove("oil under 2 kg"));
+        assertEquals("", PriceLimit.remove("under 50 rs"));
+    }
+
+    @Test
     void otherNumbersAreNotALimit() {
         assertNull(PriceLimit.find("Rice under 2 kg"));
         assertNull(PriceLimit.find("Nuts up to 500 g"));

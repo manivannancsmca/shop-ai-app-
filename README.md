@@ -320,7 +320,7 @@ AnswerChecker: are the prices real?  -- yes -->  answer + product cards
                                      -- no  -->  a safe text + product cards
 ```
 
-`ModelService` runs this loop, at most 4 rounds.
+`ModelService` runs this loop, at most 4 rounds. Since phase 103, one round is often enough.
 
 **The model suggests, our code decides.** A model can be wrong and still sound sure. So these things are in Java:
 
@@ -1073,7 +1073,7 @@ In the first phases Kadai sold laptops and phones, so you still see them in some
 |---|---|
 | The names of the categories in the database | `V5__change_to_grocery_categories.sql` and `V12__add_more_categories.sql` in `product-command-service` |
 | The same names on the website | `categories.js`. The header, the start page and the footer show the first 8, the page `/categories` shows all 28 |
-| The same names for "Ask Kadai" | `ProductTools` and `products-v5.txt` in `ai-assistant-service`, `ProductTool` in `commerce-mcp-server` |
+| The same names for "Ask Kadai" | `ProductTools` and `products-v5.txt` (only used to choose the search words) in `ai-assistant-service`, `ProductTool` in `commerce-mcp-server` |
 | The start page | `HomePage.jsx`: the banner, the categories, two rows of products, and banners between them |
 | The drawings | `productDrawings.jsx` |
 | The sample products | `scripts\groceries\products.json` (19) and `more-products.json` (200 more) |
@@ -2972,6 +2972,41 @@ KD-13   3 pieces   Waits for the payment
 **Try it:** place an order in the shop, but do not pay yet. Then sign in as the admin, open **Stock** and click the product: the order "Waits for the payment". After the payment it is "Paid, not shipped yet", and after shipping it is gone.
 
 **Read the code:** `openReservations` in `StockAdminController`, `findOpenReservations` in `StockService`, then `ReservedOrders.jsx`.
+
+## Phase 103: faster answers from Ask Kadai
+
+The model runs on the processor of this computer. It reads about 100 tokens in a second and writes about 10. So the best way to a fast answer is to give the model less to read and less to do.
+
+```
+Before:  question --> model chooses search words --> search --> model reads everything again and answers
+Now:     question --> our own search is sure     ------------> model answers from the products
+```
+
+- **When is our own search sure?** If a word of the question is in the name of a product: "Which rice is good for biryani?". Or if the customer means the products of the last answer: "How many are in one pack?".
+- **When is it not sure?** "A snack under 100 rupees" has no product name. Then the model still chooses the search words, but it answers with the same short prompt.
+- **Some words do not count.** "Something to wash my clothes" is not our "Aloe Face Wash": the word after "to" says what the customer does. "In one pack" is not our "Noodles Family Pack".
+- **The price is not in the search words.** For "snack under 100 rupees" the search found spinach and curry leaves. Our code checks the price anyway, so now it searches only for "snack".
+- **"I need eggs for a cake" does not ask the help texts any more.** Before, the model read them first, only to say "I do not know that".
+- **"How much is it?" needs no model**, also if the last answer had three or four products.
+- **Less memory.** `num-ctx` is 4096 instead of 8192. That saves 0.5 GB. The longest question until now needed less than 2,000 tokens.
+
+We asked the old and the new version the same questions in turns, on the same computer:
+
+| | Before | Now |
+|---|---|---|
+| 9 questions about products, time in the middle | 12.0 s | 3.9 s |
+| The slowest of them | 15.7 s | 7.2 s |
+| 2 questions about our rules | 2.5 and 3.6 s | 2.4 and 5.1 s: nothing changed here |
+
+126 of the 127 test questions in `ai-tests` are right. The other one ("When does your store in Mumbai open?") gets "I am not sure", as before.
+
+**The first question after a long break is still slow.** After 30 minutes without a question, Ollama takes the model out of the memory. Loading it again can take 30 to 50 seconds.
+
+`ai-assistant-service` must be started again for this phase.
+
+**Try it:** open **Ask Kadai** and ask "Which rice is good for biryani?", then "How much is it?".
+
+**Read the code:** `findSureProducts` in `ProductTools`, `askAboutProducts` in `ModelService` and `WishQuestion`, then `products-found-v1.txt`.
 
 ## The search of the payments
 

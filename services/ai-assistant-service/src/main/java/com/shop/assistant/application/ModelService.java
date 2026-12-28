@@ -2,6 +2,7 @@ package com.shop.assistant.application;
 
 import com.shop.assistant.domain.ChatMessage;
 import com.shop.assistant.domain.Evidence;
+import com.shop.assistant.domain.Product;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.AssistantMessage;
@@ -27,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -41,6 +43,7 @@ public class ModelService {
     private final ChatModel chatModel;
     private final ToolCallingManager toolCallingManager;
     private final Resource productsPrompt;
+    private final Resource foundPrompt;
     private final Resource rulesPrompt;
     private final Resource ordersPrompt;
     private final Resource reviewsPrompt;
@@ -49,6 +52,7 @@ public class ModelService {
 
     public ModelService(ChatModel chatModel, ToolCallingManager toolCallingManager,
                         @Value("classpath:prompts/products-v5.txt") Resource productsPrompt,
+                        @Value("classpath:prompts/products-found-v1.txt") Resource foundPrompt,
                         @Value("classpath:prompts/rules-v3.txt") Resource rulesPrompt,
                         @Value("classpath:prompts/orders-v2.txt") Resource ordersPrompt,
                         @Value("classpath:prompts/reviews-v2.txt") Resource reviewsPrompt,
@@ -57,6 +61,7 @@ public class ModelService {
         this.chatModel = chatModel;
         this.toolCallingManager = toolCallingManager;
         this.productsPrompt = productsPrompt;
+        this.foundPrompt = foundPrompt;
         this.rulesPrompt = rulesPrompt;
         this.ordersPrompt = ordersPrompt;
         this.reviewsPrompt = reviewsPrompt;
@@ -102,12 +107,21 @@ public class ModelService {
     }
 
     /**
-     * One question can need several rounds: the model asks for a tool, we run it and send the result back,
-     * and the model answers or asks for a tool again.
+     * If our own search is sure, one round is enough: the model gets the products together with the question.
+     * If not, one question can need several rounds: the model asks for a tool, and we run it. When it found
+     * products, the model answers with the same short prompt. If not, it can ask for a tool again.
      * We write this loop ourselves, so our code decides when it ends, and not the model.
      */
     public ModelResult askAboutProducts(List<ChatMessage> oldMessages, String question, ProductTools tools,
                                         Consumer<String> onText) {
+        List<Product> sureProducts = tools.findSureProducts();
+        if (!sureProducts.isEmpty()) {
+            Instant start = Instant.now();
+            Reply reply = askAboutFound(oldMessages, question, sureProducts, onText);
+            return new ModelResult(reply.text(), getVersion(foundPrompt), reply.inputTokens(), reply.outputTokens(), 1,
+                    Duration.between(start, Instant.now()), reply.stopped());
+        }
+
         // The settings from application.yml, and our tools
         ToolCallingChatOptions settings = (ToolCallingChatOptions) chatModel.getOptions();
         ToolCallingChatOptions options = settings.mutate().toolCallbacks(ToolCallbacks.from(tools)).build();
@@ -120,9 +134,14 @@ public class ModelService {
         long outputTokens = 0;
         int rounds = 0;
         boolean stopped = false;
+        Resource lastPrompt = productsPrompt;
 
         while (text == null && !stopped && rounds < maxRounds && Instant.now().isBefore(endTime)) {
-            Reply reply = call(prompt, onText);
+            boolean hasProducts = !tools.getFound().isEmpty();
+            Reply reply = hasProducts
+                    ? askAboutFound(oldMessages, question, tools.getFound(), onText)
+                    : call(prompt, onText);
+            lastPrompt = hasProducts ? foundPrompt : productsPrompt;
             rounds++;
             inputTokens += reply.inputTokens();
             outputTokens += reply.outputTokens();
@@ -139,8 +158,17 @@ public class ModelService {
         if (text == null) {
             log.warn("The model did not finish after {} rounds or {}", maxRounds, maxTime);
         }
-        return new ModelResult(text, getVersion(productsPrompt), inputTokens, outputTokens, rounds,
+        return new ModelResult(text, getVersion(lastPrompt), inputTokens, outputTokens, rounds,
                 Duration.between(startTime, Instant.now()), stopped);
+    }
+
+    /** The model has no tools here. The long text about the tool would only cost time. */
+    private Reply askAboutFound(List<ChatMessage> oldMessages, String question, List<Product> products,
+                                Consumer<String> onText) {
+        String facts = products.stream().map(product -> "- " + ProductTools.ProductForModel.asText(product))
+                .collect(Collectors.joining("\n"));
+        return call(new Prompt(createMessages(foundPrompt, oldMessages,
+                "PRODUCTS:\n" + facts + "\n\nQUESTION: " + question)), onText);
     }
 
     private List<Message> createMessages(Resource systemPrompt, List<ChatMessage> oldMessages, String question) {

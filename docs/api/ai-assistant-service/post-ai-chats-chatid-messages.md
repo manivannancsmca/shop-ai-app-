@@ -65,10 +65,10 @@ sequenceDiagram
         S->>H: Get products, reviews or orders (MCP), or parts of our help documents
         opt This kind needs the model
             S->>M: Our rules, the facts and the question
-            opt Only for products, up to 4 rounds
+            opt Only for products, and only if our own search is not sure
                 M-->>S: Please call findProducts
                 S->>H: find_products (MCP)
-                S->>M: The products
+                S->>M: The products and the question, without tools
             end
             alt Ollama does not answer
                 S-->>T: 503 ASSISTANT_NOT_AVAILABLE
@@ -122,10 +122,10 @@ So one question can use the model more than once.
 | My returns | "Where is my return?" | [get_my_returns](../commerce-mcp-server/post-mcp-get-my-returns.md), `get_my_orders` for the cards of the orders | No, our code writes the status |
 | My orders | "Where is my order?" | [get_my_orders](../commerce-mcp-server/post-mcp-get-my-orders.md) | Only for a question about one order. A list of orders needs none |
 | Reviews | "What do customers say about it?" | `find_products`, [get_product_reviews](../commerce-mcp-server/post-mcp-get-product-reviews.md) | Yes, it writes a summary |
-| Price | "How much is the milk?" | `find_products` | No, if one or two products fit |
+| Price | "How much is the milk?" | `find_products` | No, if one or two products fit. "How much is it?" gives the prices of all products of the last answer |
 | Do we have it | "Do you have rice?" | `find_products` | No, if all words are in the name of a product that we can sell now, or in the name of a category. For "red rice" we show our other rice |
-| Our rules | "How long does the delivery take?" | [GET /api/knowledge/search](../rag-service/get-knowledge-search.md) | Yes, it gets the parts that we found |
-| Products | Everything else | `find_products` | Yes, it can ask for the tool `findProducts` |
+| Our rules | "How long does the delivery take?" | [GET /api/knowledge/search](../rag-service/get-knowledge-search.md) | Yes, it gets the parts that we found. A clear wish for a product ("I need eggs for a cake") does not ask for the rules |
+| Products | Everything else | `find_products` | Yes. If a word of the question is in the name of a product, the model gets these products at once: one round. If not, it asks for the tool `findProducts` first: two rounds or more, at most 4 |
 
 **A guest** has no orders. So for "My returns" and "My orders" the answer is "Please sign in first", and for "Buy"
 we show the products to add them to the cart. All other kinds are the same.

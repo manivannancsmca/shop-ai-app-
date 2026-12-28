@@ -65,6 +65,15 @@ public class ProductFinder {
                 .anyMatch(product -> ProductWords.hasWordOf(product, question));
     }
 
+    /** A wish, and we know a product for it. A price limit is enough: no help text knows what costs under 100 rupees. */
+    public boolean isWishForOurProduct(Customer customer, String chatId, String question) {
+        return WishQuestion.matches(question)
+                && (PriceLimit.find(question) != null
+                || commerceClient.findProducts(customer.token(), question, null, null).stream()
+                .anyMatch(product -> ProductWords.hasWordOf(product, question))
+                || !findMeantProducts(customer, chatId, question).isEmpty());
+    }
+
     /** "How much is it?" or "How many are in one pack?" Empty if the question does not say "it". */
     public List<Product> findMeantProducts(Customer customer, String chatId, String question) {
         return LAST_PRODUCT.matcher(question).find() ? findLastProducts(customer, chatId) : List.of();

@@ -33,9 +33,11 @@ final class PriceQuestion {
 
     /** Returns null if it is not clear which product the customer means. Then the model must find it. */
     static String answer(List<Product> products) {
-        if (products.isEmpty() || products.size() > MAX_PRODUCTS) {
-            return null;
-        }
+        return products.isEmpty() || products.size() > MAX_PRODUCTS ? null : writePrices(products);
+    }
+
+    /** "How much is it?" Here we know what the customer means: all products of the last answer. */
+    static String writePrices(List<Product> products) {
         List<String> sentences = products.stream()
                 .map(product -> "The " + product.name() + " costs ₹" + product.price().stripTrailingZeros().toPlainString() + ".")
                 .toList();

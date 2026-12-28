@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -31,9 +32,13 @@ public class ProductTools {
                     "Ready to Eat", "Ice Cream & Desserts", "Baby Care", "Pet Care", "Personal Care",
                     "Kitchen & Dining", "Paper & Party", "Puja & Festival");
 
+    /** "Something to wash my clothes" is not a face wash, and "in one pack" is not a "Family Pack". */
+    private static final Pattern NOT_A_PRODUCT = Pattern.compile("\\b(to \\w+|packs?)\\b", Pattern.CASE_INSENSITIVE);
+
     private final CommerceClient commerceClient;
     private final String customerToken;
     private final String question;
+    private final String wantedWords;
     private final List<Product> lastProducts;
     private final BigDecimal priceLimit;
     private final List<Product> found = new ArrayList<>();
@@ -44,6 +49,7 @@ public class ProductTools {
         this.commerceClient = commerceClient;
         this.customerToken = customerToken;
         this.question = question;
+        this.wantedWords = NOT_A_PRODUCT.matcher(question).replaceAll(" ");
         this.lastProducts = lastProducts;
         this.priceLimit = PriceLimit.find(question);
     }
@@ -57,13 +63,7 @@ public class ProductTools {
                     One to three search words: a product name, a brand or a feature, for example "whole wheat".
                     Leave it empty to see all products of a category.""") String searchWords,
             @ToolParam(required = false, description = """
-                    Exactly one of:
-                    Fruits & Vegetables, Dairy & Eggs, Bakery, Meat & Seafood, Pantry & Staples,
-                    Snacks & Chocolates, Beverages, Household Essentials, Frozen Food, Breakfast & Cereals,
-                    Spices & Masala, Pulses & Beans, Flour & Sugar, Noodles & Pasta, Sauces & Spreads,
-                    Pickles & Chutneys, Biscuits & Cookies, Indian Sweets, Tea & Coffee, Dry Fruits & Seeds,
-                    Ready to Eat, Ice Cream & Desserts, Baby Care, Pet Care, Personal Care, Kitchen & Dining,
-                    Paper & Party, Puja & Festival.
+                    Exactly one of the names after "The shop sells only", for example "Dairy & Eggs".
                     Leave it empty if you are not sure.""") String category) {
 
         log.info("The model searches: words={}, category={}. Price limit: {}", searchWords, category, priceLimit);
@@ -72,11 +72,11 @@ public class ProductTools {
         if (products.isEmpty()) {
             products = search(searchWords, category);
         }
-        if (products.stream().noneMatch(product -> ProductWords.hasWordOf(product, question))) {
+        if (products.stream().noneMatch(product -> ProductWords.hasWordOf(product, wantedWords))) {
             // "How much is it?" In our tests the model often sent an empty search for this, or it searched for "pack"
             products = Stream.concat(lastProducts.stream(), products.stream()).distinct().toList();
         }
-        if (lastProducts.isEmpty() && products.stream().noneMatch(product -> ProductWords.hasWordOf(product, question))) {
+        if (lastProducts.isEmpty() && products.stream().noneMatch(product -> ProductWords.hasWordOf(product, wantedWords))) {
             // "I need eggs for a cake": in our tests the model looked in "Bakery", or it sent an empty search
             products = Stream.concat(findByOneWord().stream(), products.stream()).toList();
         }
@@ -87,12 +87,33 @@ public class ProductTools {
                     .filter(product -> ProductWords.isDescribedBy(product, question))
                     .toList();
         }
+        remember(products);
+        return products.stream().map(ProductForModel::from).toList();
+    }
+
+    private void remember(List<Product> products) {
         for (Product product : products) {
             if (!found.contains(product)) {
                 found.add(product);
             }
         }
-        return products.stream().map(ProductForModel::from).toList();
+    }
+
+    /**
+     * The products that our code finds without the model: their name is in the question, or the customer means
+     * the last products with "it". Then the model does not need to choose search words. This saves one round,
+     * and one round takes 7 to 20 seconds. Empty if we are not sure, for example for "something for breakfast".
+     */
+    public List<Product> findSureProducts() {
+        List<Product> products = findNamedProducts();
+        if (products.isEmpty()) {
+            products = findByOneWord();
+        }
+        if (products.isEmpty()) {
+            products = lastProducts;
+        }
+        remember(products);
+        return products;
     }
 
     /** If the customer wrote the full name of a product, we do not need the search words of the model. */
@@ -105,20 +126,21 @@ public class ProductTools {
     /** The search by meaning always finds something, so one word of the name must be in the question. */
     private List<Product> findByOneWord() {
         return find(question, null, priceLimit).stream()
-                .filter(product -> ProductWords.hasWordOf(product, question))
+                .filter(product -> ProductWords.hasWordOf(product, wantedWords))
                 .toList();
     }
 
     /** Models make mistakes, so we check the values like the input of a user. */
     private List<Product> search(String searchWords, String category) {
-        boolean hasWords = searchWords != null && !searchWords.isBlank();
+        String words = searchWords == null ? "" : PriceLimit.remove(searchWords);
+        boolean hasWords = !words.isBlank();
         String ourCategory = findCategory(category);
 
         if (ourCategory == null) {
             // No words and no category: this would find everything, and the model would think that it fits
-            return hasWords ? find(searchWords, null, priceLimit) : List.of();
+            return hasWords ? find(words, null, priceLimit) : List.of();
         }
-        List<Product> products = find(hasWords ? searchWords : question, ourCategory, priceLimit);
+        List<Product> products = find(hasWords ? words : question, ourCategory, priceLimit);
         if (products.isEmpty()) {
             // No product has these words. Show what the category has
             products = find(null, ourCategory, priceLimit);
@@ -158,6 +180,19 @@ public class ProductTools {
             }
             return new ProductForModel(product.name(), product.description(), product.brand(),
                     product.price().stripTrailingZeros().toPlainString(), product.attributes(), stock, writeRating(product));
+        }
+
+        /**
+         * One line. The same facts as JSON are about 40% more tokens, and the model reads only about 100 in a second.
+         * With the category the model knows that chips are a snack, also if the description does not say it.
+         */
+        static String asText(Product found) {
+            ProductForModel product = from(found);
+            StringBuilder text = new StringBuilder(product.name).append(": ").append(product.description)
+                    .append(" Category ").append(found.category()).append(", brand ").append(product.brand)
+                    .append(", ").append(product.priceInRupees).append(" rupees");
+            product.features.forEach((feature, value) -> text.append(", ").append(feature).append(" ").append(value));
+            return text.append(", ").append(product.stock).append(", ").append(product.rating).toString();
         }
 
         private static String writeRating(Product product) {

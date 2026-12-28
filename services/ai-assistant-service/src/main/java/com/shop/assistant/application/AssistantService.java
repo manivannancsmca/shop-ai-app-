@@ -234,6 +234,10 @@ public class AssistantService {
                 return answer;
             }
         }
+        if (productFinder.isWishForOurProduct(customer, chatId, question)) {
+            FoundRules noRules = new FoundRules(question, "", List.of());
+            return answerFromProducts(customer, chatId, oldMessages, question, noRules, listener);
+        }
         FoundRules rules;
         try {
             rules = knowledgeService.findRules(question, oldMessages);
@@ -313,8 +317,8 @@ public class AssistantService {
     private Answer answerFromProducts(Customer customer, String chatId, List<ChatMessage> oldMessages, String question,
                                       FoundRules rules, AnswerListener listener) {
         List<Product> meant = productFinder.findMeantProducts(customer, chatId, question);
-        if (PriceQuestion.matches(question) && PriceQuestion.answer(meant) != null) {
-            return Answer.withProducts(PriceQuestion.answer(meant), meant); // "How much is it?"
+        if (PriceQuestion.matches(question) && !meant.isEmpty()) {
+            return Answer.withProducts(PriceQuestion.writePrices(meant), meant); // "How much is it?"
         }
         ProductTools tools = new ProductTools(commerceClient, customer.token(), question, meant);
         AnswerPreview preview = new AnswerPreview(listener,

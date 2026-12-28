@@ -114,6 +114,94 @@ class ProductToolsTest {
         assertEquals(List.of(MILK, BREAD), tools.getFound());
     }
 
+    /** Then the model does not need to choose the search words, and the customer gets the answer much faster. */
+    @Test
+    void aWordOfTheNameIsSure() {
+        String question = "Which bread is good for toast?";
+        when(client.findProducts(TOKEN, question, null, null)).thenReturn(List.of(MILK, BREAD));
+
+        ProductTools tools = new ProductTools(client, TOKEN, question, List.of());
+
+        assertEquals(List.of(BREAD), tools.findSureProducts());
+        assertEquals(List.of(BREAD), tools.getFound());
+    }
+
+    @Test
+    void theFullNameIsSurerThanOneWord() {
+        Product toned = new Product(3L, "Toned Milk", "Light milk.", "Morning Farm", "Dairy & Eggs",
+                new BigDecimal("60"), "INR", Map.of(), 10, null, 0);
+        String question = "How long does fresh milk stay good?";
+        when(client.findProducts(TOKEN, question, null, null)).thenReturn(List.of(toned, MILK));
+
+        assertEquals(List.of(MILK), new ProductTools(client, TOKEN, question, List.of()).findSureProducts());
+    }
+
+    @Test
+    void sureProductsAreNotOverThePriceLimit() {
+        String question = "Bread under 200 rupees";
+        when(client.findProducts(TOKEN, question, null, null)).thenReturn(List.of(BREAD, MILK));
+        when(client.findProducts(TOKEN, question, null, LIMIT)).thenReturn(List.of(BREAD));
+
+        assertEquals(List.of(BREAD), new ProductTools(client, TOKEN, question, List.of()).findSureProducts());
+    }
+
+    @Test
+    void itMeansTheLastProductsForSure() {
+        String question = "How many pieces are in one pack?";
+        when(client.findProducts(TOKEN, question, null, null)).thenReturn(List.of(BREAD));
+
+        assertEquals(List.of(MILK), new ProductTools(client, TOKEN, question, List.of(MILK)).findSureProducts());
+    }
+
+    /** The question is about the milk. The noodles only have the word "pack" in their name. */
+    @Test
+    void packIsNotAProduct() {
+        Product noodles = new Product(3L, "Masala Noodles Family Pack", "Four packs.", "Happy Bites",
+                "Noodles & Pasta", new BigDecimal("55"), "INR", Map.of(), 10, null, 0);
+        String question = "How many are in one pack?";
+        when(client.findProducts(TOKEN, question, null, null)).thenReturn(List.of(noodles));
+
+        assertEquals(List.of(MILK), new ProductTools(client, TOKEN, question, List.of(MILK)).findSureProducts());
+    }
+
+    /** With "snack under 200 rupees" the search found spinach. Our code checks the price, so the search needs only "snack". */
+    @Test
+    void theSearchDoesNotGetThePrice() {
+        when(client.findProducts(TOKEN, "A snack", null, LIMIT)).thenReturn(List.of(BREAD));
+
+        ProductTools tools = new ProductTools(client, TOKEN, "A snack under 200 rupees", List.of());
+        tools.findProducts("A snack under 200 rupees", null);
+
+        assertEquals(List.of(BREAD), tools.getFound());
+    }
+
+    @Test
+    void somethingForTheMorningIsNotSure() {
+        String question = "Something for the morning?";
+        when(client.findProducts(TOKEN, question, null, null)).thenReturn(List.of(BREAD, MILK));
+
+        ProductTools tools = new ProductTools(client, TOKEN, question, List.of());
+
+        assertEquals(List.of(), tools.findSureProducts());
+        assertEquals(List.of(), tools.getFound());
+    }
+
+    /** The customer wants to wash clothes. The face wash has the word "wash" in its name, but it is wrong. */
+    @Test
+    void theWordAfterToIsNotTheProduct() {
+        Product faceWash = new Product(3L, "Aloe Face Wash", "Cleans the face.", "Soft Leaf", "Personal Care",
+                new BigDecimal("165"), "INR", Map.of(), 10, null, 0);
+        Product handSoap = new Product(4L, "Hand Soap", "Soft for the skin.", "Soft Leaf", "Personal Care",
+                new BigDecimal("110"), "INR", Map.of(), 10, null, 0);
+        String clothes = "I need something to wash my clothes";
+        String hands = "Something to wash my hands";
+        when(client.findProducts(TOKEN, clothes, null, null)).thenReturn(List.of(faceWash, handSoap));
+        when(client.findProducts(TOKEN, hands, null, null)).thenReturn(List.of(faceWash, handSoap));
+
+        assertEquals(List.of(), new ProductTools(client, TOKEN, clothes, List.of()).findSureProducts());
+        assertEquals(List.of(handSoap), new ProductTools(client, TOKEN, hands, List.of()).findSureProducts());
+    }
+
     @Test
     void theDescriptionHelpsIfNothingElseFits() {
         String need = "I need something soft";
